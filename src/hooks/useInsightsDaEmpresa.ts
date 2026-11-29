@@ -2,13 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import { useInformarFaturamento, useInformarFuncionarios } from '@/hooks/usePaginaDaEmpresa';
 import { mensagemParaUsuario } from '@/lib/errors/userMessage';
-import { ORIGEM_DO_TIME } from '@/lib/prospecting/funcionarios.constants';
 import {
   CHAVE_DAS_PROPOSTAS, CHAVE_DO_PEDIDO, CHAVE_DO_RUNNER, CHAVE_DOS_INSIGHTS, ESTADO_DA_PROPOSTA,
-  INTERVALO_DO_PEDIDO_MS, INTERVALO_DO_RUNNER_MS, PEDIDO_ABERTO, STATUS_DO_PEDIDO, TEMA_TODOS, TEMAS_DOS_INSIGHTS, TIPO_DE_PROPOSTA,
-  type TemaDoPedido,
+  INTERVALO_DO_PEDIDO_MS, INTERVALO_DO_RUNNER_MS, PEDIDO_ABERTO, STATUS_DO_PEDIDO, TEMA_TODOS, TEMAS_DOS_INSIGHTS,
+  type EstadoDaProposta, type TemaDoPedido, type TipoDeProposta,
 } from '@/lib/prospecting/insights.constants';
 import {
   decidirProposta, pedidosRecentes, pedirInsights, propostasDePorte, runnerDisponivel, versoesDosInsights,
@@ -57,10 +55,11 @@ export function useInsightsDaEmpresa(companyId: string): InsightsPorTema {
   const pedidos = useQuery({
     queryKey: [CHAVE_DO_PEDIDO, companyId],
     queryFn: () => pedidosRecentes(companyId),
+    enabled: !!companyId,
     refetchInterval: (q) => (algumAberto(q.state.data) ? INTERVALO_DO_PEDIDO_MS : false),
   });
-  const versoes = useQuery({ queryKey: [CHAVE_DOS_INSIGHTS, companyId], queryFn: () => versoesDosInsights(companyId) });
-  const propostas = useQuery({ queryKey: [CHAVE_DAS_PROPOSTAS, companyId], queryFn: () => propostasDePorte(companyId) });
+  const versoes = useQuery({ queryKey: [CHAVE_DOS_INSIGHTS, companyId], queryFn: () => versoesDosInsights(companyId), enabled: !!companyId });
+  const propostas = useQuery({ queryKey: [CHAVE_DAS_PROPOSTAS, companyId], queryFn: () => propostasDePorte(companyId), enabled: !!companyId });
   const lista = useMemo(() => pedidos.data ?? [], [pedidos.data]);
   useAoTerminar(companyId, lista);
   return useMemo(() => porTema(lista, versoes.data ?? [], propostas.data ?? []), [lista, versoes.data, propostas.data]);
@@ -79,26 +78,23 @@ export function usePedirInsights(companyId: string) {
   });
 }
 
+/** A proposta de porte mais recente do tipo, se ninguém decidiu ainda (US-0057). */
+export function usePropostaPendente(companyId: string, tipo: TipoDeProposta): PropostaDePorte | null {
+  const { propostas } = useInsightsDaEmpresa(companyId);
+  const ultima = propostas.find((p) => p.tipo === tipo);
+  return ultima?.estado === ESTADO_DA_PROPOSTA.PROPOSTA ? ultima : null;
+}
+
 /**
- * Aceitar grava a faixa na empresa pelo caminho do modal da US-0056 (estimada, com a confiança e a
- * fonte da proposta) e só então marca a proposta; recusar só marca. A IA nunca grava na empresa.
+ * Marca a proposta: aceita quando a pessoa salvou o modal com ela (a faixa já foi gravada pelo
+ * modal da US-0056), recusada quando descartou. A IA nunca grava na empresa.
  */
-export function useDecidirProposta(companyId: string) {
+export function useMarcarProposta(companyId: string) {
   const qc = useQueryClient();
-  const funcionarios = useInformarFuncionarios();
-  const faturamento = useInformarFaturamento();
-  const gravarNaEmpresa = (p: PropostaDePorte) => {
-    const informado = { de: p.de, ate: p.ate, origem: ORIGEM_DO_TIME.ESTIMADO, confianca: p.confianca, fonte: p.fonte };
-    const campo = p.tipo === TIPO_DE_PROPOSTA.FUNCIONARIOS ? funcionarios : faturamento;
-    return campo.mutateAsync({ id: companyId, informado });
-  };
   return useMutation({
-    mutationFn: async ({ proposta, aceitar }: { proposta: PropostaDePorte; aceitar: boolean }) => {
-      if (aceitar) await gravarNaEmpresa(proposta);
-      await decidirProposta(proposta.id, aceitar ? ESTADO_DA_PROPOSTA.ACEITA : ESTADO_DA_PROPOSTA.RECUSADA);
-    },
+    mutationFn: ({ id, estado }: { id: string; estado: EstadoDaProposta }) => decidirProposta(id, estado),
     onSettled: () => qc.invalidateQueries({ queryKey: [CHAVE_DAS_PROPOSTAS, companyId] }),
-    onError: (erro) => toast({ title: 'Não deu para decidir a proposta', description: mensagemParaUsuario(erro), variant: 'destructive' }),
+    onError: (erro) => toast({ title: 'Não deu para marcar a proposta', description: mensagemParaUsuario(erro), variant: 'destructive' }),
   });
 }
 

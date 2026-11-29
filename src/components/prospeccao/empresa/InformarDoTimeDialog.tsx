@@ -186,6 +186,8 @@ interface InformarDoTimeDialogProps {
   /** "Voltar à RAIS": apaga o que o time informou. */
   textoDeLimpar?: string;
   onLimpar?: () => void;
+  /** A proposta da IA (US-0057), no topo do formulário; "Usar" preenche os campos. */
+  sugestao?: (preencher: (i: InformadoPeloTime) => void) => ReactNode;
 }
 
 type RodapeProps = Pick<InformarDoTimeDialogProps, 'onAbertoChange' | 'pendente' | 'textoDeLimpar' | 'onLimpar'> & { pronto: boolean };
@@ -210,9 +212,10 @@ type FormularioProps = Omit<InformarDoTimeDialogProps, 'aberto' | 'titulo' | 'at
 
 /** Montado só com o modal aberto: o estado nasce do valor salvo, sem efeito para reiniciar. */
 function Formulario(props: FormularioProps) {
-  const { unidade, inicial, atalhos, onSalvar } = props;
+  const { unidade, inicial, atalhos, onSalvar, sugestao } = props;
   const [e, setE] = useState<Estado>(() => estadoInicial(inicial, unidade));
   const mudar: Mudar = (parte) => setE((atual) => ({ ...atual, ...parte }));
+  const preencher = (i: InformadoPeloTime) => setE(estadoInicial(i, unidade));
   const pronto = informado(e, unidade);
   const salvar = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -220,6 +223,7 @@ function Formulario(props: FormularioProps) {
   };
   return (
     <form onSubmit={salvar} className="space-y-5">
+      {sugestao?.(preencher)}
       <Valores unidade={unidade} atalhos={atalhos} e={e} mudar={mudar} />
       <CampoDeCerteza e={e} mudar={mudar} />
       <Campo id="informar-fonte" rotulo="Fonte">

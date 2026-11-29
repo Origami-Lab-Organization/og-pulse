@@ -1,4 +1,5 @@
 import type { ConfiancaDoTime } from '@/lib/prospecting/funcionarios.constants';
+import type { InformadoPeloTime } from '@/types/paginaDaEmpresa';
 import type { EstadoDaProposta, StatusDoPedido, TemaDoPedido, TemaDosInsights, TipoDeProposta } from '@/lib/prospecting/insights.constants';
 
 /** Insights de IA no Estudo da conta (US-0057, migration 20261127160000). */
@@ -85,9 +86,19 @@ export interface PropsDoSeletorDeVersao {
   onTrocar: (id: string) => void;
 }
 
-export interface PropsDaPropostaNoPorte {
+export interface PropsDaSugestaoDaIA {
+  companyId: string;
+  tipo: TipoDeProposta;
+  preencher: (i: InformadoPeloTime) => void;
+  onUsar: (id: string) => void;
+  podeGerar: boolean;
+}
+
+export interface PropsDaPropostaDaIA {
   companyId: string;
   proposta: PropostaDePorte;
+  preencher: (i: InformadoPeloTime) => void;
+  onUsar: (id: string) => void;
 }
 
 export interface PropsDaVersaoDoTema {

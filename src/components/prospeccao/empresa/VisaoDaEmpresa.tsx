@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInformarFaturamento, useInformarFuncionarios } from '@/hooks/usePaginaDaEmpresa';
 import { rotuloDaFaixa } from '@/lib/prospecting/funcionariosDoTime';
@@ -8,7 +8,7 @@ import { divisaoDoCnae, nomeDoRamo, setorDoCnae, SETORES } from '@/lib/prospecti
 import { BASE_PISO, textoDoFaturamento, textoDoInformado } from '@/lib/prospecting/faturamentoEstimado';
 import { faixaDoFaturamento, faixaDosFuncionarios, faturamentoEmFaixa, faturamentoInformadoPeloTime } from '@/lib/prospecting/faixasDeFaturamento';
 import { CAMPO_DA_EMPRESA, SECAO_DA_EMPRESA } from '@/lib/prospecting/faseDaEmpresa.constants';
-import { TEMA_DO_PORTE, TIPO_DE_PROPOSTA } from '@/lib/prospecting/insights.constants';
+import { TIPO_DE_PROPOSTA } from '@/lib/prospecting/insights.constants';
 import {
   ATALHOS_DO_LINKEDIN,
   faixaDePessoas,
@@ -32,8 +32,8 @@ import type { EmpresaDaFicha } from '@/types/fichaReceita';
 import type { ProspectCompanyDB } from '@/types/prospect';
 import type { InformadoPeloTime } from '@/types/paginaDaEmpresa';
 import { InformarDoTimeDialog } from './InformarDoTimeDialog';
-import { AcaoDoTema } from './PecasDosInsights';
-import { PropostaNoPorte } from './PropostaNoPorte';
+import { useSugestaoDaIA } from './useSugestaoDaIA';
+import { usePropostaPendente } from '@/hooks/useInsightsDaEmpresa';
 import { useCampoAberto, useEdicaoDaEmpresa } from './edicaoDaEmpresa';
 import type { EmpresaDaPagina } from './useEmpresaDaPagina';
 
@@ -74,18 +74,20 @@ function Linhas({ itens }: { itens: Array<[string, ReactNode]> }) {
   );
 }
 
-function BotaoDeInformar({ texto, onClick }: { texto: string; onClick: () => void }) {
+/** Com uma proposta da IA esperando no modal (US-0057), o ícone troca para o da IA. */
+function BotaoDeInformar({ texto, comProposta = false, onClick }: { texto: string; comProposta?: boolean; onClick: () => void }) {
+  const Icone = comProposta ? Sparkles : Pencil;
   return (
     <button type="button" onClick={onClick} className="inline-flex items-center gap-1 rounded-sm text-[12px] font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <Pencil className="h-3 w-3" aria-hidden="true" />
+      <Icone className="h-3 w-3" aria-hidden="true" />
       {texto}
     </button>
   );
 }
 
 /** Um número do porte: o nome em cima, o valor e, embaixo, de onde vem e a ação. Os dois números alinham. */
-function NumeroDoPorte(props: { nome: string; valor: string; emFaixa?: boolean; origem: string; acao?: ReactNode; edicao?: ReactNode; proposta?: ReactNode; ancora: React.Ref<HTMLDivElement>; id: string }) {
-  const { nome, valor, emFaixa = false, origem, acao, edicao, proposta, ancora, id } = props;
+function NumeroDoPorte(props: { nome: string; valor: string; emFaixa?: boolean; origem: string; acao?: ReactNode; edicao?: ReactNode; ancora: React.Ref<HTMLDivElement>; id: string }) {
+  const { nome, valor, emFaixa = false, origem, acao, edicao, ancora, id } = props;
   return (
     <div ref={ancora} id={id} className="grid min-w-0 content-start gap-1">
       <span className={APOIO}>{nome}</span>
@@ -94,7 +96,6 @@ function NumeroDoPorte(props: { nome: string; valor: string; emFaixa?: boolean; 
         <span className={APOIO}>{origem}</span>
         {acao}
       </span>
-      {proposta}
     </div>
   );
 }
@@ -136,8 +137,9 @@ interface ModalDoPorteProps {
 function ModalDeFuncionarios(props: ModalDoPorteProps) {
   const { doPulse, atual, aberto, onAbrir, onFechar } = props;
   const salvar = useInformarFuncionarios();
+  const ia = useSugestaoDaIA(doPulse.id, TIPO_DE_PROPOSTA.FUNCIONARIOS);
   const inicial = funcionariosInformados(doPulse);
-  const gravar = (informado: InformadoPeloTime | null) => salvar.mutate({ id: doPulse.id, informado }, { onSuccess: onFechar });
+  const gravar = (informado: InformadoPeloTime | null) => salvar.mutate({ id: doPulse.id, informado }, { onSuccess: () => { if (informado) ia.aoSalvar(); onFechar(); } });
   return (
     <InformarDoTimeDialog
       aberto={aberto}
@@ -146,6 +148,7 @@ function ModalDeFuncionarios(props: ModalDoPorteProps) {
       atual={atual}
       unidade={UNIDADE_EM_PESSOAS}
       atalhos={ATALHOS_DO_LINKEDIN}
+      sugestao={ia.sugestao}
       inicial={inicial}
       pendente={salvar.isPending}
       onSalvar={gravar}
@@ -161,6 +164,7 @@ function Funcionarios({ pagina, empresa }: { pagina: EmpresaDaPagina; empresa: E
   const doPulse = can('prospeccao:editar') ? pagina.empresaDoPulse : null;
   const { valor, origem, emFaixa } = funcionariosDaPagina(empresa);
   const texto = empresa.funcionarios_do_time ? 'Corrigir' : 'Informar';
+  const comProposta = !!usePropostaPendente(pagina.empresaDoPulse?.id ?? '', TIPO_DE_PROPOSTA.FUNCIONARIOS);
   return (
     <>
       <NumeroDoPorte
@@ -170,8 +174,7 @@ function Funcionarios({ pagina, empresa }: { pagina: EmpresaDaPagina; empresa: E
         valor={valor}
         emFaixa={emFaixa}
         origem={origem}
-        acao={doPulse ? <BotaoDeInformar texto={texto} onClick={campo.abrir} /> : undefined}
-        proposta={pagina.empresaDoPulse && <PropostaNoPorte companyId={pagina.empresaDoPulse.id} tipo={TIPO_DE_PROPOSTA.FUNCIONARIOS} />}
+        acao={doPulse ? <BotaoDeInformar texto={texto} comProposta={comProposta} onClick={campo.abrir} /> : undefined}
       />
       {doPulse && <ModalDeFuncionarios doPulse={doPulse} atual={`${valor} · ${origem}`} aberto={campo.aberto} onAbrir={campo.abrir} onFechar={campo.fechar} />}
     </>
@@ -219,6 +222,7 @@ function origemDoEstimado(empresa: EmpresaDaFicha): string {
 function ModalDeFaturamento(props: ModalDoPorteProps) {
   const { doPulse, atual, aberto, onAbrir, onFechar } = props;
   const salvar = useInformarFaturamento();
+  const ia = useSugestaoDaIA(doPulse.id, TIPO_DE_PROPOSTA.FATURAMENTO);
   return (
     <InformarDoTimeDialog
       aberto={aberto}
@@ -228,7 +232,8 @@ function ModalDeFaturamento(props: ModalDoPorteProps) {
       unidade={UNIDADE_EM_MILHOES}
       inicial={faturamentoInformado(doPulse)}
       pendente={salvar.isPending}
-      onSalvar={(informado) => salvar.mutate({ id: doPulse.id, informado }, { onSuccess: onFechar })}
+      sugestao={ia.sugestao}
+      onSalvar={(informado) => salvar.mutate({ id: doPulse.id, informado }, { onSuccess: () => { ia.aoSalvar(); onFechar(); } })}
     />
   );
 }
@@ -239,6 +244,7 @@ function Faturamento({ pagina, empresa }: { pagina: EmpresaDaPagina; empresa: Em
   const doPulse = can('prospeccao:editar') ? pagina.empresaDoPulse : null;
   const { valor, origem, emFaixa } = faturamentoDaPagina(empresa);
   const texto = faturamentoInformadoPeloTime(empresa) ? 'Corrigir' : 'Informar';
+  const comProposta = !!usePropostaPendente(pagina.empresaDoPulse?.id ?? '', TIPO_DE_PROPOSTA.FATURAMENTO);
   return (
     <>
       <NumeroDoPorte
@@ -248,8 +254,7 @@ function Faturamento({ pagina, empresa }: { pagina: EmpresaDaPagina; empresa: Em
         valor={valor}
         emFaixa={emFaixa}
         origem={origem}
-        acao={doPulse ? <BotaoDeInformar texto={texto} onClick={campo.abrir} /> : undefined}
-        proposta={pagina.empresaDoPulse && <PropostaNoPorte companyId={pagina.empresaDoPulse.id} tipo={TIPO_DE_PROPOSTA.FATURAMENTO} />}
+        acao={doPulse ? <BotaoDeInformar texto={texto} comProposta={comProposta} onClick={campo.abrir} /> : undefined}
       />
       {doPulse && <ModalDeFaturamento doPulse={doPulse} atual={`${valor} · ${origem}`} aberto={campo.aberto} onAbrir={campo.abrir} onFechar={campo.fechar} />}
     </>
@@ -257,9 +262,8 @@ function Faturamento({ pagina, empresa }: { pagina: EmpresaDaPagina; empresa: Em
 }
 
 function Porte({ pagina, empresa }: { pagina: EmpresaDaPagina; empresa: EmpresaDaFicha }) {
-  const doPulse = pagina.empresaDoPulse;
   return (
-    <Grupo rotulo="Porte" acao={doPulse && <AcaoDoTema companyId={doPulse.id} tema={TEMA_DO_PORTE} jaTem={false} />}>
+    <Grupo rotulo="Porte">
       <div className="grid grid-cols-2 gap-4">
         <Faturamento pagina={pagina} empresa={empresa} />
         <Funcionarios pagina={pagina} empresa={empresa} />
