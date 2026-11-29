@@ -1,10 +1,9 @@
 # US-0057 — Insights de IA no Estudo da conta
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Empresa e cliente (épico 2 do roadmap em `prd/refino-fluxo-comercial-a-projeto.md`)
-- **Prioridade:** 01 em `4-em-desenvolvimento`
 - **Pedida por / em:** Victor Couto, 26/11/2026 ("gerar insights de IA igual no Econodata… quando
   colocarmos a empresa para qualificar, o usuário pode pressionar os insights de IA para ajudar na
   qualificação")
@@ -53,13 +52,13 @@ com chave de API (fase 2 do ADR-0054), quando outra pessoa precisar gerar.
 
 ## Critérios de aceite
 
-**Cenário 1: pedir os insights**
+**Cenário 1: gerar um bloco do Estudo da conta**
 
 - **Dado** uma empresa no Pulse, o runner disponível e alguém com a capacidade de gerar insights;
-- **Quando** clica em "Gerar insights com IA";
-- **Então** a página mostra o pedido na fila e, depois, gerando;
-- **E** ao terminar, mostra os quatro temas (produtos e serviços, clientes, concorrentes, notícias e
-  referências), cada um com as fontes em link e a data da geração.
+- **Quando** clica em "Gerar com IA" num bloco do Estudo da conta (produtos e serviços, clientes,
+  concorrentes ou notícias e referências);
+- **Então** só esse bloco mostra o pedido na fila e, depois, gerando;
+- **E** ao terminar, o bloco mostra os itens com as fontes em link e a data da geração.
 
 **Cenário 2: fonte obrigatória**
 
@@ -67,21 +66,22 @@ com chave de API (fase 2 do ADR-0054), quando outra pessoa precisar gerar.
 - **Então** ele não aparece;
 - **E** o tema sem nenhum insight com fonte aparece vazio, sem texto inventado.
 
-**Cenário 3: proposta de porte**
+**Cenário 3: proposta de porte, no modal de Informar**
 
-- **Dado** que a geração trouxe uma faixa de funcionários ou de faturamento com fonte;
-- **Então** a página mostra a proposta com a fonte e os botões Aceitar e Recusar;
-- **Quando** a pessoa aceita;
-- **Então** a faixa passa a valer como informada pelo time, estimada, com a confiança e a fonte da
-  proposta, como no modal da US-0056 (cartão Porte, contas, fit e filtros pelo ponto médio);
-- **E** quem aceitou e quando ficam registrados;
-- **Quando** a pessoa recusa, nada muda na empresa e a recusa fica registrada.
+- **Dado** o modal de Informar ou Corrigir faturamento ou funcionários;
+- **Quando** a pessoa clica em "Gerar com IA" e a geração traz uma faixa com fonte;
+- **Então** o modal mostra a proposta com a confiança, a fonte e os botões Usar e Descartar;
+- **E** no cartão Porte, o "Informar"/"Corrigir" do número mostra o ícone da IA enquanto ela espera;
+- **Quando** a pessoa usa a proposta e salva o modal;
+- **Então** a faixa passa a valer como informada pelo time, estimada, com a confiança e a fonte, como
+  na US-0056, e a proposta fica aceita, com quem e quando;
+- **Quando** a pessoa descarta, nada muda na empresa e a recusa fica registrada.
 
-**Cenário 4: gerar de novo**
+**Cenário 4: gerar de novo, dizendo o que buscar**
 
-- **Dado** uma empresa com insights gerados;
-- **Quando** a pessoa gera de novo;
-- **Então** a página mostra a versão nova;
+- **Dado** um bloco já gerado;
+- **Quando** a pessoa clica em "Gerar de novo" e, se quiser, escreve o que buscar;
+- **Então** o bloco mostra a versão nova, com o que se pediu acima dos itens;
 - **E** as versões anteriores continuam consultáveis, com a data de cada uma.
 
 **Cenário 5: runner fora do ar**
@@ -120,6 +120,20 @@ com chave de API (fase 2 do ADR-0054), quando outra pessoa precisar gerar.
 7. **Gerar de novo:** cria uma versão nova; as anteriores ficam consultáveis.
 8. **Fonte obrigatória:** insight sem fonte não aparece (regra do ADR-0054).
 
+## Decisões ao conferir a tela (Victor Couto, 27 e 29/11/2026)
+
+9. **Um bloco por tema, como no Econodata** (27/11): cada bloco tem o seu "Gerar com IA", a sua data e
+   as suas versões; o pedido e a versão passam a ter tema (migration 20261127170000).
+10. **O Estudo da conta é só a IA** (27/11): os quatro blocos gerados viram a aba Estudo da conta; a
+    Síntese e os Materiais (links, arquivos e notas) saem da página. O passo "Síntese da pesquisa
+    escrita" do widget de Qualificação vira "Estudo da conta gerado", pronto com os quatro blocos.
+    Os textos antigos do campo da síntese continuam guardados.
+11. **Gerar de novo com o que buscar** (27/11): campo opcional, levado ao Claude e mostrado com a
+    versão (migration 20261127180000).
+12. **A IA do porte mora no modal de Informar** (29/11): "Usar" preenche de–até, confiança e fonte; a
+    proposta só fica aceita quando a pessoa salva; "Descartar" a recusa. No cartão Porte, a ação fica
+    na linha do nome e o valor tem o mesmo tamanho em número e em faixa.
+
 ## Contexto técnico
 
 - **Objetivo observável:** na página da empresa, quem tem a capacidade pede os insights, vê o
@@ -156,18 +170,20 @@ com chave de API (fase 2 do ADR-0054), quando outra pessoa precisar gerar.
 
 ## Implementação
 
-- **Migration** `20261127160000_insights_de_ia.sql`, aplicada em produção em 27/11/2026 e levada ao
-  main pelo PR #128: capacidade só no perfil do Victor, fila, sinal de vida, versões e propostas.
-- **Runner** `apps/insights-runner` (ADR-0057): Claude Code isolado, com `--json-schema`, só
-  `WebSearch` e `WebFetch`, sem MCP nem configurações do usuário; login do Victor no Pulse.
-- **Tela**: bloco "Insights de IA" no topo da aba Estudo da conta (`InsightsDaIA.tsx`).
+- **Migrations** `20261127160000_insights_de_ia.sql`, `20261127170000_insights_por_tema.sql` e
+  `20261127180000_orientacao_do_pedido.sql`, aplicadas em produção e levadas ao main pelo PR #128.
+- **Runner** `apps/insights-runner` (ADR-0057): Claude Code isolado, um tema por pedido, com
+  `--json-schema`, só `WebSearch` e `WebFetch`, sem MCP nem configurações do usuário; login do
+  Victor no Pulse.
+- **Tela**: blocos da aba Estudo da conta (`SecaoEstudo.tsx`, `PecasDosInsights.tsx`), "Gerar de
+  novo" (`GerarDeNovoDialog.tsx`) e a IA no modal de Informar (`SugestaoDaIA.tsx`).
 
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| 1. Pedir os insights | Pendente: conferir no localhost com o runner ligado. |
-| 2. Fonte obrigatória | Ensaio da migration em produção (transação desfeita, 27/11/2026): item sem fonte e tema desconhecido saem. |
-| 3. Proposta de porte | Ensaio: decidida uma vez, com quem decidiu, sem mudar a faixa. Pendente: aceitar no localhost e ver no cartão Porte. |
-| 4. Gerar de novo | Pendente: conferir as versões no localhost. |
-| 5. Runner fora do ar | Ensaio: sem sinal, o banco recusa o pedido com "Runner indisponível.". Pendente: conferir na tela. |
-| 6. Quem pode gerar | Ensaio: pedido de outra pessoa recusado. Pendente: o botão some para quem não tem a capacidade. |
-| 7. A geração falha | Pendente: conferir parando o runner no meio de uma geração. |
+| 1. Gerar um bloco | Victor no localhost, 29/11/2026: Produtos e serviços da Vale D'ouro gerado em 0,8 min, só no bloco pedido. |
+| 2. Fonte obrigatória | Ensaio da migration em produção (transação desfeita, 27/11): item sem fonte e tema desconhecido saem. |
+| 3. Proposta de porte | Victor no localhost, 29/11: porte gerado em 1,6 min; a proposta de funcionários da Vale D'ouro usada e salva, aceita com quem e quando; o cartão mostra "100 a 200 · estimado pelo time · confiança baixa". |
+| 4. Gerar de novo | Ensaio (27/11): o que buscar gravado sem os espaços das pontas e sem mudar depois. |
+| 5. Runner fora do ar | Ensaio (27/11): sem sinal, o banco recusa o pedido com "Runner indisponível."; a tela troca o botão pelo aviso. |
+| 6. Quem pode gerar | Ensaio (27/11): pedido de outra pessoa recusado; o botão só aparece com `prospeccao:gerar-insights`. |
+| 7. A geração falha | Produção, 27/11: pedido da Arapé interrompido no runner antigo ficou "Falhou · O Claude Code parou com erro." e pôde ser pedido de novo. |
