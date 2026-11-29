@@ -42,9 +42,11 @@ import type { EmpresaDaPagina } from './useEmpresaDaPagina';
  * relação. Cada cartão tem um dado principal e linhas de apoio, no padrão de métrica do sistema.
  */
 
-const NUMERO = 'font-mono text-[1.375rem] font-semibold leading-none tabular-nums xl:text-[1.625rem]';
-/** Faixa ("R$ 300 a 500 mi"): um pouco menor e quebrando, para não cortar no cartão (US-0056). */
-const FAIXA = 'font-mono text-[1.125rem] font-semibold leading-tight tabular-nums';
+/**
+ * Valor do porte: o mesmo tamanho para número e faixa, para as duas colunas alinharem. A faixa
+ * ("R$ 300 a 500 mi") pode quebrar; o número exato não.
+ */
+const VALOR = 'font-mono text-[1.25rem] font-semibold leading-tight tabular-nums xl:text-[1.375rem]';
 const DESTAQUE = 'line-clamp-2 text-[17px] font-semibold leading-snug';
 const APOIO = 'text-[12px] text-muted-foreground';
 
@@ -85,17 +87,20 @@ function BotaoDeInformar({ texto, comProposta = false, onClick }: { texto: strin
   );
 }
 
-/** Um número do porte: o nome em cima, o valor e, embaixo, de onde vem e a ação. Os dois números alinham. */
+/**
+ * Um número do porte: o nome com a ação (Informar ou Corrigir) na mesma linha, o valor e, embaixo,
+ * de onde vem. Cada parte numa linha própria, então as duas colunas alinham.
+ */
 function NumeroDoPorte(props: { nome: string; valor: string; emFaixa?: boolean; origem: string; acao?: ReactNode; edicao?: ReactNode; ancora: React.Ref<HTMLDivElement>; id: string }) {
   const { nome, valor, emFaixa = false, origem, acao, edicao, ancora, id } = props;
   return (
     <div ref={ancora} id={id} className="grid min-w-0 content-start gap-1">
-      <span className={APOIO}>{nome}</span>
-      {edicao ?? <span className={emFaixa ? FAIXA : `${NUMERO} truncate`} title={valor}>{valor}</span>}
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <span className={APOIO}>{origem}</span>
+      <span className="flex min-h-5 items-center justify-between gap-2">
+        <span className={APOIO}>{nome}</span>
         {acao}
       </span>
+      {edicao ?? <span className={emFaixa ? VALOR : `${VALOR} truncate`} title={valor}>{valor}</span>}
+      <span className={APOIO}>{origem}</span>
     </div>
   );
 }
