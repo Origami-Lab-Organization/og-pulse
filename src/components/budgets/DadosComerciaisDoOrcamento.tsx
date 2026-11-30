@@ -6,6 +6,7 @@ import { useServiceRevenueModels } from '@/hooks/useServiceRevenueModels';
 import { useServiceLines } from '@/hooks/useServiceLines';
 import { useServices } from '@/hooks/useServices';
 import { dataDaqui } from '@/lib/budget/estadoDoOrcamento';
+import { modelosOrcaveis } from '@/lib/budget/modeloDoOrcamento';
 import type { PropsDosDadosComerciais } from '@/types/estadoDoOrcamento';
 import type { Service } from '@/types/service';
 
@@ -37,12 +38,17 @@ function LinhaServicoEModelo(props: PropsDosDadosComerciais) {
   const { data: servicos = [] } = useServices();
   const { data: modelos = [] } = useServiceRevenueModels();
   useLinhaDoServicoSalvo(props, servicos);
-  const ativo = (s: Service) => s.isActive || s.id === dados.serviceId;
-  const comServico = new Set(servicos.filter(ativo).map((s) => s.serviceLineId));
+  // Só serviço com algum modelo que já dá para orçar; só linha com algum desses serviços.
+  const orcavel = (s: Service) => (s.isActive || s.id === dados.serviceId) && modelosOrcaveis(modelos, s.id, dados.revenueModelId).length > 0;
+  const comServico = new Set(servicos.filter(orcavel).map((s) => s.serviceLineId));
   const linhasAtivas = linhas.filter((l) => (l.isActive && comServico.has(l.id)) || l.id === dados.linhaId);
-  const daLinha = servicos.filter((s) => s.serviceLineId === dados.linhaId && ativo(s));
-  const doServico = modelos.filter((m) => m.serviceId === dados.serviceId && (m.isActive || m.id === dados.revenueModelId));
-  const escolherServico = (id: string) => mudar({ serviceId: id, revenueModelId: '' });
+  const daLinha = servicos.filter((s) => s.serviceLineId === dados.linhaId && orcavel(s));
+  const doServico = modelosOrcaveis(modelos, dados.serviceId, dados.revenueModelId);
+  // Com um modelo só, ele já vem escolhido (30/11/2026).
+  const escolherServico = (id: string) => {
+    const unicos = modelosOrcaveis(modelos, id);
+    mudar({ serviceId: id, revenueModelId: unicos.length === 1 ? unicos[0].id : '' });
+  };
   return (
     <>
       <Campo id="orcamento-linha" rotulo="Linha de serviço">

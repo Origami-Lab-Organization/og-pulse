@@ -9,6 +9,8 @@
 -- 2. A guarda passa a valer para todo estado: só as funções da 20261130100000 mudam o estado.
 -- 3. Orçamento novo (que não é modelo) só nasce de uma Oportunidade em "Oportunidade qualificada" ou
 --    em Ganho, e nasce Rascunho.
+-- 4. A chance sai do orçamento (decisão do Victor, 30/11/2026): ela só pondera a parte em percentual,
+--    com a chance padrão do serviço (catálogo). A coluna `chance_percent` não chegou a ser usada.
 --
 -- Rollback: supabase/rollback/20261130110000_orcamento_de_para_e_trava_rollback.sql
 
@@ -65,3 +67,7 @@ DROP TRIGGER IF EXISTS budgets_nasce_na_oportunidade ON public.budgets;
 CREATE TRIGGER budgets_nasce_na_oportunidade
   BEFORE INSERT ON public.budgets
   FOR EACH ROW EXECUTE FUNCTION public.budgets_nasce_na_oportunidade();
+
+-- 4. Sem chance no orçamento ------------------------------------------------------------------------
+
+ALTER TABLE public.budgets DROP COLUMN IF EXISTS chance_percent;

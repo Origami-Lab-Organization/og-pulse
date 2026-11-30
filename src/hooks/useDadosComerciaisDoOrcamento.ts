@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useServiceRevenueModels } from '@/hooks/useServiceRevenueModels';
+import { formularioDoModelo } from '@/lib/budget/modeloDoOrcamento';
 import type { DadosComerciaisDoOrcamento } from '@/types/estadoDoOrcamento';
+import type { BillingType } from '@/types/service';
 
 const VAZIO: DadosComerciaisDoOrcamento = { linhaId: '', serviceId: '', revenueModelId: '', validUntil: '' };
 
@@ -39,5 +42,19 @@ export function useDadosComerciaisDoOrcamento(salvo: OrcamentoSalvo | null | und
     revenueModelId: dados.revenueModelId || null,
     validUntil: dados.validUntil || undefined,
   });
-  return { dados, mudar, paraSalvar, eModelo };
+  // Orçamento da Oportunidade só anda com o modelo de receita escolhido.
+  return { dados, mudar, paraSalvar, eModelo, faltaModelo: !eModelo && !dados.revenueModelId };
+}
+
+/**
+ * O modelo de receita escolhido decide o formulário do orçamento (30/11/2026), no lugar do antigo
+ * "Tipo de orçamento": avisa o formulário cada vez que o modelo muda.
+ */
+export function useFormularioPeloModelo(revenueModelId: string, aplicar: (tipo: BillingType) => void) {
+  const { data: modelos = [] } = useServiceRevenueModels();
+  const modelo = modelos.find((m) => m.id === revenueModelId);
+  const tipo = modelo ? formularioDoModelo(modelo) : null;
+  useEffect(() => {
+    if (tipo) aplicar(tipo);
+  }, [tipo, aplicar]);
 }

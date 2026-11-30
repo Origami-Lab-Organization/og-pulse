@@ -1,4 +1,4 @@
--- Rollback de 20261130110000_orcamento_de_para_e_trava.sql: tira a trava de etapa, volta a guarda só
+-- Rollback de 20261130110000_orcamento_de_para_e_trava.sql: volta a coluna da chance, tira a trava de etapa, volta a guarda só
 -- para os estados novos e desfaz o de-para (Aceito → Ativo; Enviado e Vencido → Proposta).
 
 DROP TRIGGER IF EXISTS budgets_nasce_na_oportunidade ON public.budgets;
@@ -27,3 +27,6 @@ BEGIN
   PERFORM set_config('pulse.orcamento_estado', 'off', true);
 END;
 $$;
+
+ALTER TABLE public.budgets
+  ADD COLUMN IF NOT EXISTS chance_percent numeric(5,2) CHECK (chance_percent IS NULL OR chance_percent BETWEEN 0 AND 100);

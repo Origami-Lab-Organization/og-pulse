@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/contexts/AuthContext';
@@ -42,7 +42,7 @@ import { serviceService } from '@/services/serviceService';
 import { supabase } from '@/integrations/supabase/client';
 import { BillingType, BILLING_TYPE_LABELS } from '@/types/service';
 import { DadosComerciaisDoOrcamento } from '@/components/budgets/DadosComerciaisDoOrcamento';
-import { useDadosComerciaisDoOrcamento } from '@/hooks/useDadosComerciaisDoOrcamento';
+import { useDadosComerciaisDoOrcamento, useFormularioPeloModelo } from '@/hooks/useDadosComerciaisDoOrcamento';
 import { podeEditarNoFormulario, podeTerOrcamento } from '@/lib/budget/estadoDoOrcamento';
 import { cn } from '@/lib/utils';
 
@@ -128,6 +128,9 @@ export default function BudgetForm() {
   const [overrideBillingType, setOverrideBillingType] = useState<BillingType | null>(null);
   // Whether the budget uses continuous (monthly) mode — relevant for no_revenue budgets
   const [isContinuous, setIsContinuous] = useState(false);
+  // US-0058: o modelo de receita decide o formulário (no lugar do "Tipo de orçamento").
+  const aplicarFormulario = useCallback((tipo: BillingType) => { setOverrideBillingType(tipo); setIsContinuous(false); }, []);
+  useFormularioPeloModelo(comercial.dados.revenueModelId, aplicarFormulario);
 
   const billingType = useMemo<BillingType>(() => {
     // Manual override always wins (user changed the selector)
@@ -559,8 +562,8 @@ export default function BudgetForm() {
                 </Alert>
               )}
 
-              {/* Tipo de orçamento: o contato não guarda serviço, então a pessoa escolhe */}
-              <div className="space-y-1">
+              {/* Tipo de orçamento: só no modelo de serviço; no orçamento da Oportunidade, o modelo de receita decide (US-0058) */}
+              {comercial.eModelo && <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Tipo de Orçamento</p>
                 <Select
                   value={billingType}
@@ -576,7 +579,7 @@ export default function BudgetForm() {
                     <SelectItem value="no_revenue">Interno (sem receita)</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
 
               <DadosComerciaisDoOrcamento dados={comercial.dados} mudar={comercial.mudar} oculto={comercial.eModelo} />
 
@@ -1333,6 +1336,7 @@ export default function BudgetForm() {
                 wizardSteps={wizardSteps}
                 isSubmitting={isSubmitting}
                 isSaveDisabled={isSaveBlocked}
+                isNextDisabled={comercial.faltaModelo}
                 onPrevious={handlePrevious}
                 onNext={handleNext}
                 onCancel={() => navigate(prospectId ? `/comercial/prospeccao?contato=${prospectId}` : '/comercial/prospeccao')}
