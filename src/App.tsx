@@ -19,7 +19,7 @@ import ChangePassword from "./pages/ChangePassword";
 import PrimeiroAcesso from "./pages/PrimeiroAcesso";
 import ReenviarPrimeiroAcesso from "./pages/ReenviarPrimeiroAcesso";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
-import Clients from "./pages/Clients";
+import { CARTEIRA_OU_PROSPECCAO, ROTA_DA_CARTEIRA } from "@/lib/carteira.constants";
 import ClientDetail from "./pages/ClientDetail";
 import ClientFormPage from "./pages/ClientFormPage";
 import NotFound from "./pages/NotFound";
@@ -48,6 +48,7 @@ import BudgetDetail from "./pages/BudgetDetail";
 import Suppliers from "./pages/Suppliers";
 import Prospeccao from "./pages/Prospeccao";
 import ProspeccaoEmpresas from "./pages/ProspeccaoEmpresas";
+import EmpresaPage from "./pages/EmpresaPage";
 import ProspeccaoContatos from "./pages/ProspeccaoContatos";
 import ProspeccaoMetricas from "./pages/ProspeccaoMetricas";
 import Portfolio from "./pages/Portfolio";
@@ -265,26 +266,13 @@ const App = () => (
                   </RoleProtectedRoute>
                 }
               />
-              <Route
-                path="/clients"
-                element={
-                  <RoleProtectedRoute requireCapability="cliente:ler">
-                    <Clients />
-                  </RoleProtectedRoute>
-                }
-              />
-              <Route
-                path="/clients/new"
-                element={
-                  <RoleProtectedRoute requireCapability="cliente:editar">
-                    <ClientFormPage />
-                  </RoleProtectedRoute>
-                }
-              />
+              {/* US-0049: a página Clientes saiu; a carteira é a aba Clientes de Empresas. */}
+              <Route path="/clients" element={<Navigate to={ROTA_DA_CARTEIRA} replace />} />
+              <Route path="/clients/new" element={<Navigate to={ROTA_DA_CARTEIRA} replace />} />
               <Route
                 path="/clients/:id/edit"
                 element={
-                  <RoleProtectedRoute requireCapability="cliente:editar">
+                  <RoleProtectedRoute requireCapability="prospeccao:editar">
                     <ClientFormPage />
                   </RoleProtectedRoute>
                 }
@@ -292,7 +280,7 @@ const App = () => (
               <Route
                 path="/clients/:id"
                 element={
-                  <RoleProtectedRoute requireCapability="cliente:ler">
+                  <RoleProtectedRoute requireCapability={CARTEIRA_OU_PROSPECCAO}>
                     <ClientDetail />
                   </RoleProtectedRoute>
                 }
@@ -307,7 +295,7 @@ const App = () => (
               />
               {/* Projetos */}
               <Route
-                path="/projetos"
+                path="/projetos/portfolio"
                 element={
                   <RoleProtectedRoute requireCapability="portfolio:ler">
                     <Portfolio />
@@ -446,8 +434,17 @@ const App = () => (
               <Route
                 path="/comercial/empresas"
                 element={
-                  <RoleProtectedRoute requireCapability="prospeccao:ler">
+                  <RoleProtectedRoute requireCapability={CARTEIRA_OU_PROSPECCAO}>
                     <ProspeccaoEmpresas />
+                  </RoleProtectedRoute>
+                }
+              />
+              {/* US-0053: a página da empresa, aberta pelas listas e pelo Pipeline. */}
+              <Route
+                path="/comercial/empresas/:cnpj"
+                element={
+                  <RoleProtectedRoute requireCapability="prospeccao:ler">
+                    <EmpresaPage />
                   </RoleProtectedRoute>
                 }
               />
@@ -472,7 +469,9 @@ const App = () => (
               {/* Backward compat redirects */}
               <Route path="/crm" element={<Navigate to="/comercial/prospeccao" replace />} />
               <Route path="/crm/archived" element={<Navigate to="/comercial/prospeccao" replace />} />
-              <Route path="/portfolio" element={<Navigate to="/projetos" replace />} />
+              <Route path="/portfolio" element={<Navigate to="/projetos/portfolio" replace />} />
+              {/* Portfólio mudou para /projetos/portfolio (US-0048); /projetos continua abrindo ele. */}
+              <Route path="/projetos" element={<Navigate to="/projetos/portfolio" replace />} />
               <Route path="/alocacao" element={<Navigate to="/projetos/alocacoes" replace />} />
               <Route path="/analises/alocacoes" element={<Navigate to="/projetos/alocacoes" replace />} />
               <Route path="/analises/alocacoes/pessoa/:employeeId" element={<RedirectAlocacaoPessoa />} />

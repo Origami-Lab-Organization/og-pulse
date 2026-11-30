@@ -1,8 +1,56 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
+import { tabela } from '@/services/prospectingTables';
 import { countCommercialContactsByClient } from '@/services/commercialContactService';
 import { ClientDB, CreateClientInput } from '@/types/client';
+import { MESES_DE_ENCERRAMENTO_RECENTE, STATUS_CONCLUIDO, STATUS_EM_ANDAMENTO } from '@/lib/clientesDoFiltro.constants';
+import { format, subMonths } from 'date-fns';
+
+export interface ClienteDoFiltro {
+  id: string;
+  company_name: string;
+  trading_name: string | null;
+}
+
+export type ClienteDaCarteira = Database['public']['Functions']['carteira_de_clientes']['Returns'][number];
 
 export const clientService = {
+  /**
+   * US-0048: clientes dos filtros do Portfólio e de Análises — só os que têm projeto em
+   * andamento ou concluído nos últimos meses, não o cadastro inteiro.
+   */
+  async comProjetoRecente(tenantId: string): Promise<ClienteDoFiltro[]> {
+    const desde = format(subMonths(new Date(), MESES_DE_ENCERRAMENTO_RECENTE), 'yyyy-MM-dd');
+    const { data, error } = await supabase
+      .from('projects')
+      .select('client:clients(id, company_name, trading_name)')
+      .eq('tenant_id', tenantId)
+      .not('client_id', 'is', null)
+      .or(`status.in.(${STATUS_EM_ANDAMENTO.join(',')}),and(status.eq.${STATUS_CONCLUIDO},completed_date.gte.${desde})`);
+    if (error) throw error;
+    const porId = new Map<string, ClienteDoFiltro>();
+    for (const { client } of data ?? []) if (client) porId.set(client.id, client);
+    return [...porId.values()].sort((a, b) => a.company_name.localeCompare(b.company_name, 'pt-BR'));
+  },
+
+  /** US-0049: a carteira da aba Clientes de Empresas — empresas com Ganho ou projeto (ADR-0056). */
+  async carteira(tenantId: string): Promise<ClienteDaCarteira[]> {
+    const { data, error } = await supabase.rpc('carteira_de_clientes', { p_tenant: tenantId });
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  /** A empresa ligada ao cliente, se houver (US-0049): com ela, a identificação vem da empresa. */
+  async empresaLigada(clientId: string): Promise<string | null> {
+    const { data, error } = await tabela('prospect_companies')
+      .select('id')
+      .eq('client_id', clientId)
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.id ?? null;
+  },
+
   async getAll(tenantId: string): Promise<ClientDB[]> {
     const { data, error } = await supabase
       .from('clients')

@@ -6271,6 +6271,7 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          icone: string
           id: string
           is_active: boolean
           name: string
@@ -6281,6 +6282,7 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          icone?: string
           id?: string
           is_active?: boolean
           name: string
@@ -6291,6 +6293,7 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          icone?: string
           id?: string
           is_active?: boolean
           name?: string
@@ -6383,6 +6386,7 @@ export type Database = {
           is_active: boolean
           name: string
           project_type: string
+          regra_de_fit: string | null
           service_line_id: string | null
           template_budget_id: string | null
           tenant_id: string
@@ -6403,6 +6407,7 @@ export type Database = {
           is_active?: boolean
           name: string
           project_type: string
+          regra_de_fit?: string | null
           service_line_id?: string | null
           template_budget_id?: string | null
           tenant_id: string
@@ -6423,6 +6428,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           project_type?: string
+          regra_de_fit?: string | null
           service_line_id?: string | null
           template_budget_id?: string | null
           tenant_id?: string
@@ -8157,6 +8163,35 @@ export type Database = {
       can_link_project_rito: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
+      }
+      juntar_empresas: {
+        Args: { p_de: string; p_para: string }
+        Returns: string
+      }
+      carteira_de_clientes: {
+        Args: { p_tenant: string }
+        Returns: {
+          client_id: string | null
+          empresa_id: string | null
+          nome: string
+          razao_social: string
+          cnpj: string | null
+          cidade: string | null
+          estado: string | null
+          relacao: string | null
+          projetos_ativos: number
+          projetos: number
+          projeto_id: string | null
+          projeto_nome: string | null
+          projeto_status: string | null
+          projeto_data: string | null
+          ganho_id: string | null
+          ganho_titulo: string | null
+          ganho_responsavel: string | null
+          ganho_em: string | null
+          parceiro: boolean
+          antes_do_pulse: number | null
+        }[]
       }
       can_manage_project: {
         Args: { _project_id: string; _user_id: string }
