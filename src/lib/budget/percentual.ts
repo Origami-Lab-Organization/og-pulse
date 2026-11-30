@@ -1,4 +1,5 @@
 import type { BudgetCalculation } from '@/types/budget';
+import { FORMULARIOS_SEM_MARGEM } from './comissaoPorIndicacao.constants';
 
 /**
  * Percentual no orçamento (US-0060): receita cheia (benefício × percentual) e ponderada pela chance
@@ -54,7 +55,7 @@ export interface EntradaDaRegra {
  * percentual, a do conjunto; no resto, a de hoje. Cortesia (sem receita) não tem regra: nulo.
  */
 export function margemDaRegra(e: EntradaDaRegra): number | null {
-  if (e.formulario === 'no_revenue') return null;
+  if (FORMULARIOS_SEM_MARGEM.includes(e.formulario)) return null;
   if (e.formulario === 'success_fee') return ponderarPercentual(e.calculo.finalTotal, e.chance, e.calculo.totalCost, e.despesas).margemPercent;
   if (e.comPercentual) return margemDoConjunto(e.calculo, e.percentualCheio, e.chance, e.despesas).margemPercent;
   return e.calculo.effectiveMarginPercent;

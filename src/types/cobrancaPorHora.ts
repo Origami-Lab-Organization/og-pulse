@@ -1,4 +1,5 @@
 import type { AO_BATER_O_TETO } from '@/lib/budget/cobrancaPorHora.constants';
+import type { DadosDaIndicacao } from '@/types/comissaoPorIndicacao';
 import type { BudgetCalculation, BudgetMaterialInput, BudgetRoleInput, BudgetSupplierInput } from '@/types/budget';
 
 /** O combinado com o cliente ao bater o teto de horas (US-0061). */
@@ -63,4 +64,6 @@ export interface EntradaDoCalculo {
   adminExpensesPercent: number;
   taxesPercent: number;
   commissionPercent: number;
+  /** US-0062: os dados da comissão por indicação. */
+  indicacao: DadosDaIndicacao;
 }

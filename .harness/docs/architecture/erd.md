@@ -144,6 +144,9 @@ sources:
 # 30/11/2026: 20261130130000 — US-0061: budget_roles ganha tarifa (por hora, negociada; nula = a da
 #  Tabela de preços), piso_horas_mes e teto_horas_mes (piso ≤ teto); budgets ganha ao_bater_o_teto
 #  (bloquear, lancar_sem_faturar, lancar_cobrando). Sem FK nova. Conferida contra src/types/budget.ts.
+# 30/11/2026: 20261130140000 — US-0062: budgets ganha empresa_atendida_id (FK prospect_companies, ON
+#  DELETE SET NULL; gatilho exige o mesmo tenant), valor_do_pleito, percentual_do_parceiro e
+#  percentual_da_origami (0 a 100). Conferida contra src/types/budget.ts.
 # 27/11/2026: 20261127170000 e 20261127180000 — US-0057: prospect_insights_pedidos ganha tema e
 #  orientacao (o que buscar ao gerar de novo); prospect_company_insights ganha tema (um bloco por
 #  tema; 'todos' para as versões de antes). Um pedido aberto por empresa e tema.
@@ -294,6 +297,7 @@ erDiagram
     employees |o--o{ prospect_porte_propostas : "decidida_por"
     services |o--o{ budgets : "service_id: serviço do orçamento (US-0058)"
     service_revenue_models |o--o{ budgets : "revenue_model_id (US-0058)"
+    prospect_companies |o--o{ budgets : "empresa_atendida_id: atendida na indicação (US-0062)"
     tenants ||--o| comercial_settings : "validade padrão do orçamento (US-0058)"
     prospects |o--o{ projects : "projects.prospect_id (projeto do Ganho)"
 
@@ -512,6 +516,8 @@ erDiagram
         bool is_template ""
         int parcelas "US-0059"
         text ao_bater_o_teto "US-0061"
+        uuid empresa_atendida_id "US-0062, FK prospect_companies"
+        numeric valor_do_pleito "US-0062"
     }
     budget_roles {
         numeric hourly_rate "custo, da Tabela de preços"

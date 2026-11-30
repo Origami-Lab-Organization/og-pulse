@@ -43,6 +43,13 @@ export interface BudgetDB {
   template_for_service_id: string | null;
   /** US-0061: o combinado ao bater o teto de horas (cobrança por hora). */
   ao_bater_o_teto?: string | null;
+  /** A Oportunidade do orçamento (desde 29/09/2026). */
+  prospect_id?: string | null;
+  /** US-0062: comissão por indicação. */
+  empresa_atendida_id?: string | null;
+  valor_do_pleito?: number | null;
+  percentual_do_parceiro?: number | null;
+  percentual_da_origami?: number | null;
 }
 
 export interface BudgetRoleDB {
@@ -135,6 +142,11 @@ export interface CreateBudgetInput {
   parcelas?: number | null;
   /** US-0061: o combinado ao bater o teto de horas (cobrança por hora). */
   aoBaterOTeto?: string | null;
+  /** US-0062 (comissão por indicação): a empresa atendida, o pleito e os percentuais. */
+  empresaAtendidaId?: string | null;
+  valorDoPleito?: number | null;
+  percentualDoParceiro?: number | null;
+  percentualDaOrigami?: number | null;
   validUntil?: string;
   clientId?: string;
   leadName?: string;

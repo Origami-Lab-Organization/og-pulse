@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { colunaDoTeto, colunasDaHora } from '@/lib/budget/cobrancaPorHora';
 import { totaisAoGravarForaDoMarkup } from '@/lib/budget/calculoDoFormulario';
+import { colunasDaIndicacao } from '@/lib/budget/comissaoPorIndicacao';
 import {
   BudgetDB,
   BudgetWithDetails,
@@ -348,6 +349,7 @@ export const budgetService = {
         revenue_model_id: input.revenueModelId ?? null,
         parcelas: input.parcelas ?? null,
         ...colunaDoTeto(input),
+        ...colunasDaIndicacao(input),
       })
       .select()
       .single();
@@ -476,7 +478,7 @@ export const budgetService = {
     if (input.serviceId !== undefined) updateData.service_id = input.serviceId;
     if (input.revenueModelId !== undefined) updateData.revenue_model_id = input.revenueModelId;
     if (input.parcelas !== undefined) updateData.parcelas = input.parcelas;
-    Object.assign(updateData, colunaDoTeto(input));
+    Object.assign(updateData, colunaDoTeto(input), colunasDaIndicacao(input));
     if (input.clientId !== undefined) updateData.client_id = input.clientId || null;
     if (input.leadName !== undefined) updateData.lead_name = input.leadName || null;
     if (input.leadContact !== undefined) updateData.lead_contact = input.leadContact || null;

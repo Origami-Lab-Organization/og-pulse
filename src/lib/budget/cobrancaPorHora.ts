@@ -91,11 +91,3 @@ export const nomeDoCargo = (nome: string, senioridade: string, opcoes: ReadonlyA
 /** A coluna do combinado do teto ao gravar o orçamento; nada quando a entrada não traz o campo. */
 export const colunaDoTeto = (input: { aoBaterOTeto?: string | null }) =>
   input.aoBaterOTeto === undefined ? {} : { ao_bater_o_teto: input.aoBaterOTeto };
-
-/** Salvar fica bloqueado com margem abaixo do mínimo sem a confirmação do admin, ou com a cobrança por hora incompleta. */
-export function salvarBloqueado(e: {
-  abaixo: boolean; isAdmin: boolean; confirmado: boolean; formulario: string; cargos: readonly CargoDaHora[]; aoBater: AoBaterOTeto | null;
-}): boolean {
-  if (e.abaixo && e.isAdmin && !e.confirmado) return true;
-  return cobrancaPorHoraIncompleta(e.formulario, e.cargos, e.aoBater);
-}

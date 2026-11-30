@@ -44,7 +44,11 @@ import { DadosComerciaisDoOrcamento } from '@/components/budgets/DadosComerciais
 import { useChanceDoServico, useDadosComerciaisDoOrcamento, useFormularioPeloModelo, useModeloComPercentual } from '@/hooks/useDadosComerciaisDoOrcamento';
 import { camposDoPercentual, margemDaRegra } from '@/lib/budget/percentual';
 import { calculoForaDoMarkup } from '@/lib/budget/calculoDoFormulario';
-import { camposDaCobrancaPorHora, cargoDaHoraGravado, eCobrancaPorHora, salvarBloqueado } from '@/lib/budget/cobrancaPorHora';
+import { camposDaCobrancaPorHora, cargoDaHoraGravado, eCobrancaPorHora } from '@/lib/budget/cobrancaPorHora';
+import { camposDaIndicacao, eComissaoPorIndicacao } from '@/lib/budget/comissaoPorIndicacao';
+import { oportunidadeDoOrcamento, salvarBloqueado } from '@/lib/budget/salvarOrcamento';
+import { useComissaoPorIndicacao } from '@/hooks/useComissaoPorIndicacao';
+import { ComissaoPorIndicacao } from '@/components/budgets/ComissaoPorIndicacao';
 import { useAoBaterOTeto } from '@/hooks/useCobrancaPorHora';
 import { CobrancaPorHora } from '@/components/budgets/CobrancaPorHora';
 import { AlertaDeMargem } from '@/components/budgets/AlertaDeMargem';
@@ -88,6 +92,10 @@ const WIZARD_STEPS_BY_TYPE: Record<BillingType, { id: number; title: string }[]>
     { id: 2, title: 'Composição' },
     { id: 3, title: 'Cobrança por hora' },
   ],
+  indication: [
+    { id: 1, title: 'Dados Básicos' },
+    { id: 2, title: 'Comissão' },
+  ],
 };
 
 function getWizardSteps(billingType: BillingType, isContinuous: boolean) {
@@ -106,6 +114,7 @@ const TYPE_BADGE_CLASSES: Record<BillingType, string> = {
   success_fee: 'bg-amber-100 text-amber-800 border-amber-200',
   no_revenue: 'bg-gray-100 text-gray-600 border-gray-200',
   hourly: 'bg-accent text-accent-foreground border-border',
+  indication: 'bg-accent text-accent-foreground border-border',
 };
 
 export default function BudgetForm() {
@@ -130,6 +139,7 @@ export default function BudgetForm() {
   const chance = useChanceDoServico(comercial.dados.serviceId);
   const comPercentual = useModeloComPercentual(comercial.dados.revenueModelId);
   const { aoBaterOTeto, setAoBaterOTeto } = useAoBaterOTeto(budget);
+  const indicacao = useComissaoPorIndicacao(budget);
   const queryClient = useQueryClient();
   const { data: services = [] } = useServices();
   const createMutation = useCreateBudget(
@@ -249,7 +259,7 @@ export default function BudgetForm() {
     // Percentual e cobrança por hora (US-0061) não saem do markup.
     const foraDoMarkup = calculoForaDoMarkup({
       formulario: billingType, roles, materials, suppliers, durationMonths, successFeePercent,
-      expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent,
+      expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent, indicacao: indicacao.dados,
     });
     if (foraDoMarkup) return foraDoMarkup;
     // For recurring/continuous modes, BudgetRolesEditor uses a single column (monthlyMode).
@@ -268,7 +278,7 @@ export default function BudgetForm() {
     return isMonthlyMode
       ? calculateRecurringTotals(...args)
       : calculateBudgetTotals(...args);
-  }, [roles, materials, suppliers, durationMonths, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, discountValue, billingType, isContinuous, isMonthlyMode, successFeePercent, expectedRevenue12m, plannedCosts]);
+  }, [roles, materials, suppliers, durationMonths, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, discountValue, billingType, isContinuous, isMonthlyMode, successFeePercent, expectedRevenue12m, plannedCosts, indicacao.dados]);
 
   const initializedRef = useRef(false);
 
@@ -343,6 +353,7 @@ export default function BudgetForm() {
   // US-0061: a cobrança por hora só salva com o combinado do teto e nenhum piso acima do teto.
   const isSaveBlocked = salvarBloqueado({
     abaixo: isMarginBelowMinimum, isAdmin, confirmado: marginOverrideConfirmed, formulario: billingType, cargos: roles, aoBater: aoBaterOTeto,
+    indicacao: indicacao.dados,
   });
 
   const sendMarginApprovalNotifications = async (budgetId: string, budgetTitle: string) => {
@@ -427,6 +438,7 @@ export default function BudgetForm() {
       billingType,
       ...camposDoPercentual(billingType, comPercentual, { successFeePercent, expectedRevenue12m, plannedCosts }),
       ...camposDaCobrancaPorHora(billingType, roles, aoBaterOTeto),
+      ...camposDaIndicacao(billingType, indicacao.dados),
       successFeeType: billingType === 'success_fee' ? successFeeType : undefined,
       monthlyValue: isMonthlyMode ? (calculation as RecurringCalculation).monthlyFinalPrice : undefined,
       isRecurring: isMonthlyMode,
@@ -772,6 +784,15 @@ export default function BudgetForm() {
           </Card>
         );
       case 2: {
+        if (eComissaoPorIndicacao(billingType)) {
+          return (
+            <Card className="overflow-hidden">
+              <CardContent className="pt-5">
+                <ComissaoPorIndicacao dados={indicacao.dados} onDados={indicacao.setDados} oportunidadeId={oportunidadeDoOrcamento(prospectId, budget)} />
+              </CardContent>
+            </Card>
+          );
+        }
         const recCalc2 = isMonthlyMode ? calculation as RecurringCalculation : null;
         const monthlyLaborCost2 = recCalc2
           ? recCalc2.monthlyCost - suppliers.reduce((a, s) => a + s.monthlyValue, 0) - (durationMonths > 0 ? recCalc2.materialsTotal / durationMonths : 0)

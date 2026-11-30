@@ -1,21 +1,27 @@
 import type { BudgetCalculation, CreateBudgetInput } from '@/types/budget';
 import type { EntradaDoCalculo } from '@/types/cobrancaPorHora';
 import { calculateSuccessFeeTotals } from '@/types/budget';
-import { calcularCobrancaPorHora, eCobrancaPorHora } from './cobrancaPorHora';
+import { calcularCobrancaPorHora } from './cobrancaPorHora';
+import { calcularComissaoPorIndicacao, indicacaoGravada } from './comissaoPorIndicacao';
 
 /**
- * Os formulários que não saem do markup: o percentual (receita sobre o benefício) e a cobrança por
- * hora (receita do piso, US-0061). Nulo para os que usam o markup.
+ * Os formulários que não saem do markup: o percentual (receita sobre o benefício), a cobrança por
+ * hora (receita do piso, US-0061) e a comissão por indicação (só a receita, US-0062).
  */
+const FORA_DO_MARKUP: Readonly<Record<string, (e: EntradaDoCalculo) => BudgetCalculation>> = {
+  success_fee: (e) =>
+    calculateSuccessFeeTotals(e.roles, e.materials, e.suppliers, e.durationMonths, e.successFeePercent, e.expectedRevenue12m, e.plannedCosts, e.adminExpensesPercent, e.taxesPercent),
+  hourly: (e) =>
+    calcularCobrancaPorHora({
+      cargos: e.roles, materiais: e.materials, fornecedores: e.suppliers, meses: e.durationMonths,
+      administrativas: e.adminExpensesPercent, impostos: e.taxesPercent, comissao: e.commissionPercent,
+    }),
+  indication: (e) => calcularComissaoPorIndicacao(e.indicacao),
+};
+
+/** O cálculo dos formulários fora do markup; nulo para os que usam o markup. */
 export function calculoForaDoMarkup(e: EntradaDoCalculo): BudgetCalculation | null {
-  if (e.formulario === 'success_fee') {
-    return calculateSuccessFeeTotals(e.roles, e.materials, e.suppliers, e.durationMonths, e.successFeePercent, e.expectedRevenue12m, e.plannedCosts, e.adminExpensesPercent, e.taxesPercent);
-  }
-  if (!eCobrancaPorHora(e.formulario)) return null;
-  return calcularCobrancaPorHora({
-    cargos: e.roles, materiais: e.materials, fornecedores: e.suppliers, meses: e.durationMonths,
-    administrativas: e.adminExpensesPercent, impostos: e.taxesPercent, comissao: e.commissionPercent,
-  });
+  return FORA_DO_MARKUP[e.formulario]?.(e) ?? null;
 }
 
 const totaisDoPercentualAoGravar = (input: CreateBudgetInput, meses: number) =>
@@ -24,17 +30,29 @@ const totaisDoPercentualAoGravar = (input: CreateBudgetInput, meses: number) =>
     input.expectedRevenue12m ?? input.estimatedBase ?? 0, input.plannedCosts ?? 0,
   );
 
+const entradaAoGravar = (input: CreateBudgetInput, meses: number): EntradaDoCalculo => ({
+  formulario: input.billingType ?? '',
+  roles: input.roles,
+  materials: input.materials || [],
+  suppliers: input.suppliers || [],
+  durationMonths: meses,
+  successFeePercent: 0,
+  expectedRevenue12m: 0,
+  plannedCosts: 0,
+  adminExpensesPercent: input.adminExpensesPercent,
+  taxesPercent: input.taxesPercent,
+  commissionPercent: input.commissionPercent,
+  indicacao: indicacaoGravada({
+    empresa_atendida_id: input.empresaAtendidaId, valor_do_pleito: input.valorDoPleito,
+    percentual_do_parceiro: input.percentualDoParceiro, percentual_da_origami: input.percentualDaOrigami,
+  }),
+});
+
 /**
  * Os totais gravados pelo service, para os formulários fora do markup; nulo para os que usam o markup.
- * O percentual grava como sempre gravou (sem despesas no cálculo); a cobrança por hora grava a receita do piso.
+ * O percentual grava como sempre gravou (sem despesas no cálculo).
  */
 export function totaisAoGravarForaDoMarkup(input: CreateBudgetInput, meses: number): BudgetCalculation | null {
-  const materiais = input.materials || [];
-  const fornecedores = input.suppliers || [];
   if (input.billingType === 'success_fee') return totaisDoPercentualAoGravar(input, meses);
-  if (!eCobrancaPorHora(input.billingType)) return null;
-  return calcularCobrancaPorHora({
-    cargos: input.roles, materiais, fornecedores, meses,
-    administrativas: input.adminExpensesPercent, impostos: input.taxesPercent, comissao: input.commissionPercent,
-  });
+  return calculoForaDoMarkup(entradaAoGravar(input, meses));
 }
