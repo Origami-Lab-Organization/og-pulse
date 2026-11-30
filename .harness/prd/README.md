@@ -79,8 +79,8 @@ conversa. A oportunidade nasce em **A abordar** no Pipeline.
 | [US-0009](stories/9-arquivadas/US-0009-comercial-abrir-oportunidades-em-lote.md) | Abrir oportunidades em lote | Pessoa do comercial | Arquivada (na US-0008) | — |
 | [US-0010](stories/5-pronto/US-0010-comercial-nao-agora-e-descartar.md) | Descartar a empresa ou marcar "Não agora" | Pessoa do comercial | Pronto | Pronta com ressalvas |
 | [US-0011](stories/9-arquivadas/US-0011-comercial-abas-da-classificacao.md) | Acompanhar a classificação pelas abas e desfazer | Pessoa do comercial | Arquivada (tela sem abas) | — |
-| [US-0012](stories/2-em-refinamento/US-0012-comercial-classificar-pelo-teclado.md) | Classificar pelo teclado | Pessoa do comercial | Em refinamento | Pronta |
-| [US-0013](stories/1-a-fazer/US-0013-comercial-salvar-filtro-para-o-time.md) | Salvar um filtro para o time | Pessoa do comercial | A fazer | Não pronta |
+| [US-0012](stories/2-em-refinamento/09-US-0012-comercial-classificar-pelo-teclado.md) | Classificar pelo teclado | Pessoa do comercial | Em refinamento | Pronta |
+| [US-0013](stories/1-a-fazer/01-US-0013-comercial-salvar-filtro-para-o-time.md) | Salvar um filtro para o time | Pessoa do comercial | A fazer | Não pronta |
 | [US-0014](stories/5-pronto/US-0014-comercial-fit-com-funcionarios-e-divida.md) | Fit por serviço que separa as contas: tamanho real, dívida, distância e faturamento | Pessoa do comercial | Pronto | Pronta |
 | [US-0015](stories/5-pronto/US-0015-comercial-distancia-de-formiga.md) | Filtrar e ordenar pela distância de Formiga | Pessoa do comercial | Pronto | Pronta |
 | [US-0016](stories/9-arquivadas/US-0016-comercial-tipo-de-conta.md) | Classificar a conta como Âncora, Ponte ou Satélite | Pessoa do comercial | Arquivada (na US-0008) | — |
@@ -258,7 +258,7 @@ os projetos, porque o defeito está no cálculo das telas, não nos dados lança
 | [US-0028](stories/5-pronto/US-0028-projetos-grafico-planejado-x-realizado-so-com-totais.md) | O gráfico Planejado × Realizado mostra só os totais | GP ou admin | Pronto | Pronta com ressalvas |
 | [US-0029](stories/4-em-desenvolvimento/US-0029-projetos-total-dos-custos-lancados.md) | Ver o total dos custos lançados | GP ou admin | Em desenvolvimento | Pronta |
 | [US-0030](stories/4-em-desenvolvimento/US-0030-projetos-lancamento-so-dentro-do-periodo.md) | Lançar horas e custos só dentro do período do projeto | GP ou admin | Em desenvolvimento | Pronta |
-| [US-0031](stories/4-em-desenvolvimento/US-0031-projetos-forecast-usa-todos-os-meses.md) | O forecast e a curva da aba Financeiro usam todos os meses do projeto | GP ou admin | Em desenvolvimento | Pronta |
+| [US-0031](stories/5-pronto/US-0031-projetos-forecast-usa-todos-os-meses.md) | O forecast e a curva da aba Financeiro usam todos os meses do projeto | GP ou admin | Pronto | Pronta |
 | [US-0032](stories/4-em-desenvolvimento/US-0032-projetos-card-de-forecast-claro.md) | O card de forecast diz o que significa | GP ou admin | Em desenvolvimento | Pronta |
 | [US-0033](stories/5-pronto/US-0033-projetos-pl-realizado.md) | Ver o P&L realizado ao lado do projetado | GP ou admin | Pronto | Pronta |
 
@@ -302,17 +302,18 @@ membro e permissões por capacidade. Protótipo: `prototipos/portfolio-de-projet
 
 | ID | História | Persona | Status | Prontidão |
 |---|---|---|---|---|
-| [US-0034](stories/4-em-desenvolvimento/US-0034-projetos-indicadores-do-portfolio-com-periodo.md) | Indicadores do portfólio com o período e as metas | GP ou admin | Em desenvolvimento | Pronta |
-| [US-0035](stories/4-em-desenvolvimento/US-0035-projetos-quadro-do-portfolio-por-fase.md) | Quadro do portfólio por fase, sem rolagem longa | GP ou admin | Em desenvolvimento | Pronta |
-| [US-0036](stories/4-em-desenvolvimento/US-0036-projetos-metas-e-margem-do-portfolio.md) | Metas de receita e margem bruta do portfólio | Admin | Em desenvolvimento | Pronta |
-| [US-0037](stories/4-em-desenvolvimento/US-0037-projetos-sino-de-pendencias-no-card.md) | Sino de pendências no card e pendências na Visão Geral | GP | Em desenvolvimento | Pronta |
-| [US-0039](stories/4-em-desenvolvimento/US-0039-projetos-planejamento-guiado-por-checklist.md) | Planejar o projeto guiado por um checklist que acompanha o preenchimento | GP ou admin | Em desenvolvimento | Pronta |
-| [US-0043](stories/2-em-refinamento/US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Em refinamento | Pronta com ressalvas |
-| [US-0045](stories/2-em-refinamento/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | Empresa e cliente num cadastro só (pré-requisito da US-0043) | Pessoa do comercial ou GP | Em refinamento | Pronta com ressalvas |
+| [US-0034](stories/5-pronto/US-0034-projetos-indicadores-do-portfolio-com-periodo.md) | Indicadores do portfólio com o período e as metas | GP ou admin | Pronto | Pronta |
+| [US-0035](stories/5-pronto/US-0035-projetos-quadro-do-portfolio-por-fase.md) | Quadro do portfólio por fase, sem rolagem longa | GP ou admin | Pronto | Pronta |
+| [US-0036](stories/5-pronto/US-0036-projetos-metas-e-margem-do-portfolio.md) | Metas de receita e margem bruta do portfólio | Admin | Pronto | Pronta |
+| [US-0037](stories/5-pronto/US-0037-projetos-sino-de-pendencias-no-card.md) | Sino de pendências no card e pendências na Visão Geral | GP | Pronto | Pronta |
+| [US-0039](stories/5-pronto/US-0039-projetos-planejamento-guiado-por-checklist.md) | Planejar o projeto guiado por um checklist que acompanha o preenchimento | GP ou admin | Pronto | Pronta |
+| [US-0043](stories/2-em-refinamento/08-US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Em refinamento | Pronta com ressalvas |
+| [US-0045](stories/5-pronto/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | A empresa é o cadastro do cliente (pré-requisito da US-0043; épico 2 abaixo) | Pessoa do comercial ou GP | Pronto | Pronta |
 
 O modo planejamento foi aprovado pelo Victor em 23/11/2026 (protótipo versão 8) e virou a
 US-0039. O encerramento com renovação virou a US-0043 em 24/11/2026 e está em espera pelo
-refino "Do Pipeline ao fim do projeto" (abaixo), junto com a US-0045. As telas de visão do
+refino "Do Pipeline ao fim do projeto" (abaixo). A US-0045, pré-requisito dela, saiu da espera em
+25/11/2026: foi reescrita e está pronta para desenvolver, com o épico 2. As telas de visão do
 membro e permissões estão no protótipo e aguardam a validação do Victor para virar histórias.
 
 ### Do Pipeline ao fim do projeto (aberto em 2026-11-25)
@@ -327,9 +328,43 @@ US-0045 aguardam os épicos anteriores do roadmap.
 
 | ID | História | Persona | Status | Prontidão |
 |---|---|---|---|---|
-| [US-0046](stories/3-pronta-para-desenvolver/US-0046-catalogo-2027-linhas-servicos-e-formas-de-receita.md) | Catálogo 2027: linhas, serviços e formas de receita | Admin | Pronta para desenvolver | Pronta com ressalvas |
-| [US-0047](stories/3-pronta-para-desenvolver/US-0047-fit-por-servico-segue-o-catalogo.md) | Fit por serviço segue o catálogo | Pessoa do comercial | Pronta para desenvolver | Pronta com ressalvas |
-| [US-0048](stories/3-pronta-para-desenvolver/US-0048-filtro-por-linha-e-servico.md) | Filtrar e ver projetos por linha e por serviço | Admin, GP ou comercial | Pronta para desenvolver | Pronta com ressalvas |
+| [US-0046](stories/5-pronto/US-0046-catalogo-2027-linhas-servicos-e-formas-de-receita.md) | Catálogo 2027: linhas, serviços e formas de receita | Admin | Pronto | Pronta com ressalvas |
+| [US-0047](stories/5-pronto/US-0047-fit-por-servico-segue-o-catalogo.md) | Fit por serviço segue o catálogo | Pessoa do comercial | Pronto | Pronta com ressalvas |
+| [US-0048](stories/5-pronto/US-0048-filtro-por-linha-e-servico.md) | Filtrar e ver projetos por linha e por serviço | Admin, GP ou comercial | Pronto | Pronta com ressalvas |
+
+**Épico 2 — Empresa e cliente**
+
+Um cadastro só, a empresa; cliente é a empresa com Ganho ou com projeto; uma tela só, Empresas;
+matriz e filiais na mesma ficha; regularização caso a caso (Victor Couto, 25/11/2026).
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0045](stories/5-pronto/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | A empresa é o cadastro do cliente | Pessoa do comercial ou GP | Pronto | Pronta |
+| [US-0049](stories/5-pronto/US-0049-comercial-uma-tela-so-para-empresas-e-clientes.md) | Uma tela só para empresas e clientes | Comercial, GP ou admin | Pronto | Pronta |
+| [US-0050](stories/5-pronto/US-0050-comercial-matriz-e-filiais-na-mesma-ficha.md) | Matriz e filiais na mesma ficha | Pessoa do comercial | Pronto | Pronta |
+| [US-0051](stories/5-pronto/US-0051-comercial-marcas-parceiro-e-cliente-antes-do-pulse.md) | Marcas Parceiro e Cliente antes do Pulse | Admin ou comercial | Pronto | Pronta |
+| [US-0052](stories/5-pronto/US-0052-comercial-regularizar-os-clientes-caso-a-caso.md) | Regularizar os clientes atuais, caso a caso | Admin | Pronto | Pronta |
+| [US-0053](stories/5-pronto/US-0053-comercial-pagina-da-empresa.md) | Página da empresa | Comercial, GP ou admin | Pronto | Pronta |
+| [US-0054](stories/5-pronto/US-0054-comercial-funcionarios-alem-da-rais.md) | Funcionários além da RAIS: RAIS improvável e faixa do LinkedIn | Pessoa do comercial | Pronto | Pronta |
+| [US-0056](stories/5-pronto/US-0056-comercial-faturamento-estimado-em-faixa.md) | Faturamento estimado em faixa | Pessoa do comercial | Pronto | Pronta |
+| [US-0057](stories/5-pronto/US-0057-comercial-insights-de-ia-no-estudo-da-conta.md) | Insights de IA no Estudo da conta | Admin | Pronto | Pronta |
+
+**Épico 3 — Orçamento composto**
+
+O orçamento nasce na Oportunidade qualificada, com o serviço e o modelo de receita do catálogo, anda
+por Rascunho, Enviado, Aceito, Recusado e Vencido, e combina formas de receita (uma história por
+forma). Decisões no refino e em 29/11/2026 (de-para Ativo → Aceito e Proposta → Enviado; Vencido
+sozinho na validade).
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0058](stories/2-em-refinamento/01-US-0058-comercial-orcamento-da-oportunidade-com-estados.md) | Orçamento da Oportunidade qualificada, com serviço e estados | Pessoa do comercial | Em refinamento | Pronta com ressalvas |
+| [US-0059](stories/2-em-refinamento/02-US-0059-comercial-orcamento-combina-formas-escopo-fixo-e-cortesia.md) | Orçamento combina formas de receita: escopo fixo e cortesia | Pessoa do comercial | Em refinamento | Pronta com ressalvas |
+| [US-0060](stories/2-em-refinamento/03-US-0060-comercial-orcamento-percentual-receita-cheia-e-ponderada.md) | Orçamento com percentual: receita cheia e ponderada | Pessoa do comercial | Em refinamento | Não pronta |
+| [US-0061](stories/2-em-refinamento/04-US-0061-comercial-orcamento-cobranca-por-hora-com-teto-e-piso.md) | Orçamento com cobrança por hora: tarifa, teto e piso | Pessoa do comercial | Em refinamento | Pronta com ressalvas |
+| [US-0062](stories/2-em-refinamento/05-US-0062-comercial-orcamento-comissao-por-indicacao.md) | Orçamento com comissão por indicação | Pessoa do comercial | Em refinamento | Pronta com ressalvas |
+| [US-0063](stories/2-em-refinamento/06-US-0063-comercial-custos-do-orcamento-revistos.md) | Custos do orçamento revistos | Pessoa do comercial | Em refinamento | Não pronta |
+| [US-0064](stories/2-em-refinamento/07-US-0064-projetos-aditivo-do-orcamento.md) | Aditivo do orçamento, registrado pelo GP | GP | Em refinamento | Pronta com ressalvas |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 

@@ -1,6 +1,6 @@
 # US-0054 — Funcionários além da RAIS: RAIS improvável e faixa do LinkedIn
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Empresa e cliente (épico 2 do roadmap em `prd/refino-fluxo-comercial-a-projeto.md`)
