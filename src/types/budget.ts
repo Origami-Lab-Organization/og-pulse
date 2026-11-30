@@ -1,14 +1,10 @@
 import { BillingType } from './service';
+import { ESTILO_DO_ESTADO, ROTULO_DO_ESTADO } from '@/lib/budget/estadoDoOrcamento.constants';
+import { estadoDoOrcamento } from '@/lib/budget/estadoDoOrcamento';
 
-// CRM Status Types
+// Estados do orçamento: os de antes da US-0058 (proposal, negotiation, active) até o de-para.
 export type BudgetStatus = 'proposal' | 'negotiation' | 'active' | 'draft' | 'sent' | 'approved' | 'rejected' | 'expired';
 
-// CRM Kanban Columns
-export const CRM_COLUMNS = [
-  { id: 'proposal' as const, label: 'Proposta', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
-  { id: 'negotiation' as const, label: 'Negociação', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400' },
-  { id: 'active' as const, label: 'Negócio Fechado', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
-] as const;
 
 export interface BudgetDB {
   id: string;
@@ -121,6 +117,10 @@ export interface BudgetRoleInput {
 
 export interface CreateBudgetInput {
   title: string;
+  /** US-0058: serviço e modelo de receita do catálogo e a chance da receita ponderada. */
+  serviceId?: string | null;
+  revenueModelId?: string | null;
+  chancePercent?: number | null;
   validUntil?: string;
   clientId?: string;
   leadName?: string;
@@ -376,18 +376,8 @@ export function calculateSuccessFeeTotals(
   };
 }
 
-export const BUDGET_STATUS_OPTIONS = [
-  { value: 'proposal', label: 'Proposta', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
-  { value: 'negotiation', label: 'Negociação', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400' },
-  { value: 'active', label: 'Ativo', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
-  // Legacy statuses (for compatibility)
-  { value: 'draft', label: 'Rascunho', color: 'bg-muted text-muted-foreground' },
-  { value: 'sent', label: 'Enviado', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
-  { value: 'approved', label: 'Aprovado', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
-  { value: 'rejected', label: 'Rejeitado', color: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' },
-  { value: 'expired', label: 'Expirado', color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400' },
-] as const;
-
+/** Rótulo e cor do estado (US-0058), lendo os de antes do de-para como os novos. */
 export function getBudgetStatusOption(status: BudgetStatus) {
-  return BUDGET_STATUS_OPTIONS.find((s) => s.value === status) || BUDGET_STATUS_OPTIONS[0];
+  const estado = estadoDoOrcamento(status);
+  return { value: estado, label: ROTULO_DO_ESTADO[estado] ?? status, color: ESTILO_DO_ESTADO[estado] ?? '' };
 }

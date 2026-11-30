@@ -348,6 +348,11 @@ export const budgetService = {
         margin_override_pending: input.marginOverridePending || false,
         is_template: options?.isTemplate ?? false,
         template_for_service_id: options?.templateForServiceId ?? null,
+        // US-0058: o orçamento nasce Rascunho, com o serviço, o modelo e a chance.
+        ...(options?.isTemplate ? {} : { status: 'draft' }),
+        service_id: input.serviceId ?? null,
+        revenue_model_id: input.revenueModelId ?? null,
+        chance_percent: input.chancePercent ?? null,
       })
       .select()
       .single();
@@ -472,6 +477,9 @@ export const budgetService = {
     if (input.title !== undefined) updateData.title = input.title;
     if (input.status !== undefined) updateData.status = input.status;
     if (input.validUntil !== undefined) updateData.valid_until = input.validUntil || null;
+    if (input.serviceId !== undefined) updateData.service_id = input.serviceId;
+    if (input.revenueModelId !== undefined) updateData.revenue_model_id = input.revenueModelId;
+    if (input.chancePercent !== undefined) updateData.chance_percent = input.chancePercent;
     if (input.clientId !== undefined) updateData.client_id = input.clientId || null;
     if (input.leadName !== undefined) updateData.lead_name = input.leadName || null;
     if (input.leadContact !== undefined) updateData.lead_contact = input.leadContact || null;
@@ -643,20 +651,6 @@ export const budgetService = {
     return updatedBudget;
   },
 
-  async updateStatus(id: string, status: BudgetStatus): Promise<BudgetDB> {
-    const { data, error } = await fromTable('budgets')
-      .update({ status })
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error updating budget status:', error);
-      throw error;
-    }
-
-    return data as unknown as BudgetDB;
-  },
 
   async delete(id: string): Promise<void> {
     const { error } = await fromTable('budgets')

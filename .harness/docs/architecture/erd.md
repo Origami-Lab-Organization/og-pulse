@@ -136,6 +136,10 @@ sources:
 # 19/11/2026: 20261119120000 — etapa `qualificacao` em prospects_stage_valid; nova tabela
 #  prospect_bant_evidencias (FK prospects e tenants; RLS como prospect_activities), conferida
 #  contra EvidenciaBantDB (src/types/bant.ts).
+# 30/11/2026: 20261130100000 e 20261130110000 — US-0058: budgets ganha service_id (FK services),
+#  revenue_model_id (FK service_revenue_models), chance_percent, versao, enviado_em, respondido_em e
+#  respondido_por (FK employees); índice de um aceito por Oportunidade; nova tabela comercial_settings
+#  (PK tenant_id, FK tenants: validade padrão do orçamento). Conferida contra src/types/estadoDoOrcamento.ts.
 # 27/11/2026: 20261127170000 e 20261127180000 — US-0057: prospect_insights_pedidos ganha tema e
 #  orientacao (o que buscar ao gerar de novo); prospect_company_insights ganha tema (um bloco por
 #  tema; 'todos' para as versões de antes). Um pedido aberto por empresa e tema.
@@ -284,6 +288,9 @@ erDiagram
     prospect_insights_pedidos |o--o{ prospect_company_insights : "pedido_id"
     prospect_company_insights ||--o{ prospect_porte_propostas : "proposta de porte, aceita ou recusada (US-0057)"
     employees |o--o{ prospect_porte_propostas : "decidida_por"
+    services |o--o{ budgets : "service_id: serviço do orçamento (US-0058)"
+    service_revenue_models |o--o{ budgets : "revenue_model_id (US-0058)"
+    tenants ||--o| comercial_settings : "validade padrão do orçamento (US-0058)"
     prospects |o--o{ projects : "projects.prospect_id (projeto do Ganho)"
 
     prospect_companies {

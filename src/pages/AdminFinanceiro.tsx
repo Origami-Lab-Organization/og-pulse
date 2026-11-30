@@ -7,6 +7,7 @@
 import { AppLayout } from '@/components/layout/AppLayout';
 import { FinancialSettingsForm } from '@/components/settings/FinancialSettingsForm';
 import { PortfolioGoalsForm } from '@/components/settings/PortfolioGoalsForm';
+import { ValidadeDoOrcamentoForm } from '@/components/settings/ValidadeDoOrcamentoForm';
 
 export default function AdminFinanceiro() {
   return (
@@ -17,6 +18,7 @@ export default function AdminFinanceiro() {
     >
       <div className="space-y-6">
         <FinancialSettingsForm />
+        <ValidadeDoOrcamentoForm />
         <PortfolioGoalsForm />
       </div>
     </AppLayout>

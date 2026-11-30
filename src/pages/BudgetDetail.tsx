@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { useBudget } from '@/hooks/useBudgets';
 import { BudgetStatusBadge } from '@/components/budgets/BudgetStatusBadge';
+import { AcoesDoOrcamento } from '@/components/budgets/AcoesDoOrcamento';
+import type { OrcamentoComEstado } from '@/types/estadoDoOrcamento';
 import { BudgetHoursChart } from '@/components/budgets/BudgetHoursChart';
 import { BudgetCostBreakdownChart } from '@/components/budgets/BudgetCostBreakdownChart';
 import { BudgetVersionsSection } from '@/components/budgets/BudgetVersionsSection';
@@ -96,18 +98,7 @@ export default function BudgetDetail() {
         { label: 'Orçamentos', href: '/budgets' },
         { label: budget.budget_number },
       ]}
-      actions={
-        budget.status === 'active' ? (
-          <Badge variant="secondary" className="text-sm">
-            Orçamento fechado - não pode ser editado
-          </Badge>
-        ) : (
-          <Button onClick={() => navigate(`/budgets/${id}/edit`)}>
-            <Edit className="mr-2 h-4 w-4" />
-            Editar
-          </Button>
-        )
-      }
+      actions={<AcoesDoOrcamento orcamento={budget as unknown as OrcamentoComEstado} />}
     >
       <div className="space-y-6">
         {/* Status and basic info cards */}
@@ -117,7 +108,7 @@ export default function BudgetDetail() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Status</p>
-                  <div className="mt-1"><BudgetStatusBadge status={budget.status} /></div>
+                  <div className="mt-1"><BudgetStatusBadge status={budget.status} validade={budget.valid_until} /></div>
                 </div>
               </div>
             </CardContent>

@@ -41,6 +41,9 @@ import { useServices, useLinkServiceTemplate } from '@/hooks/useServices';
 import { serviceService } from '@/services/serviceService';
 import { supabase } from '@/integrations/supabase/client';
 import { BillingType, BILLING_TYPE_LABELS } from '@/types/service';
+import { DadosComerciaisDoOrcamento } from '@/components/budgets/DadosComerciaisDoOrcamento';
+import { useDadosComerciaisDoOrcamento } from '@/hooks/useDadosComerciaisDoOrcamento';
+import { podeEditarNoFormulario, podeTerOrcamento } from '@/lib/budget/estadoDoOrcamento';
 import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
@@ -109,6 +112,7 @@ export default function BudgetForm() {
   const { data: roleRates = [] } = useActiveRoleRates();
   const { data: financialSettings } = useFinancialSettings();
   const { data: prospect } = useProspect(prospectId);
+  const comercial = useDadosComerciaisDoOrcamento(isEditing ? budget : null, isTemplateMode);
   const queryClient = useQueryClient();
   const { data: services = [] } = useServices();
   const createMutation = useCreateBudget(
@@ -179,6 +183,13 @@ export default function BudgetForm() {
 
   const durationMonths = form.watch('durationMonths');
   const watchedTitle = form.watch('title');
+
+  // US-0058: o orçamento nasce de uma Oportunidade qualificada (ou Ganho).
+  useEffect(() => {
+    if (isEditing || !prospect || podeTerOrcamento(prospect.stage)) return;
+    toast({ title: 'O orçamento nasce de uma Oportunidade qualificada', variant: 'destructive' });
+    navigate(`/comercial/prospeccao?contato=${prospect.id}`);
+  }, [isEditing, prospect, navigate, toast]);
 
   // Guard: orçamento novo nasce de um contato da Prospecção ou é template de serviço
   useEffect(() => {
@@ -388,6 +399,7 @@ export default function BudgetForm() {
       successFeeType: billingType === 'success_fee' ? successFeeType : undefined,
       monthlyValue: isMonthlyMode ? (calculation as RecurringCalculation).monthlyFinalPrice : undefined,
       isRecurring: isMonthlyMode,
+      ...comercial.paraSalvar(),
     };
 
     const needsApprovalNotif = isMarginBelowMinimum && !isAdmin;
@@ -427,7 +439,7 @@ export default function BudgetForm() {
           if (isFromProspect && prospectId && data?.id) {
             try {
               await linkBudgetToProspect(data.id, prospectId);
-              queryClient.invalidateQueries({ queryKey: ['prospect-budget', prospectId] });
+              queryClient.invalidateQueries({ queryKey: ['prospect-budgets', prospectId] });
             } catch {
               toast({
                 title: 'Orçamento salvo sem vínculo',
@@ -488,8 +500,8 @@ export default function BudgetForm() {
     );
   }
 
-  // Block editing of active (closed) budgets (but allow template budgets)
-  if (isEditing && budget && budget.status === 'active' && !(budget as any).is_template) {
+  // US-0058: só o Rascunho se edita; o resto passa pelas ações da página (nova versão). Modelo edita.
+  if (isEditing && budget && !podeEditarNoFormulario(budget)) {
     navigate(`/budgets/${id}`);
     return null;
   }
@@ -565,6 +577,8 @@ export default function BudgetForm() {
                   </SelectContent>
                 </Select>
               </div>
+
+              <DadosComerciaisDoOrcamento dados={comercial.dados} mudar={comercial.mudar} oculto={comercial.eModelo} />
 
               {/* Segmented control Pontual/Contínuo — for success_fee */}
               {billingType === 'success_fee' && (

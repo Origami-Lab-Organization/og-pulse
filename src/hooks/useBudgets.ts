@@ -82,30 +82,6 @@ export function useUpdateBudget() {
   });
 }
 
-export function useUpdateBudgetStatus() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: BudgetStatus }) =>
-      budgetService.updateStatus(id, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['budgets'] });
-      toast({
-        title: 'Sucesso',
-        description: 'Status atualizado com sucesso!',
-      });
-    },
-    onError: () => {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao atualizar status. Tente novamente.',
-        variant: 'destructive',
-      });
-    },
-  });
-}
-
 export function useDeleteBudget() {
   const queryClient = useQueryClient();
   const { toast } = useToast();

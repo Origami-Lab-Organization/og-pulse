@@ -50,6 +50,7 @@ export const CAPABILITY_KEYS = [
   'okr:editar',
   'orcamento:editar',
   'orcamento:ler',
+  'orcamento:registrar-resposta',
   'parametro-folha:ler',
   'pessoa:administrar',
   'pessoa:editar',
