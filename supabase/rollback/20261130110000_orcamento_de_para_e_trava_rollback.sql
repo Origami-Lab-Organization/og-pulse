@@ -1,0 +1,29 @@
+-- Rollback de 20261130110000_orcamento_de_para_e_trava.sql: tira a trava de etapa, volta a guarda só
+-- para os estados novos e desfaz o de-para (Aceito → Ativo; Enviado e Vencido → Proposta).
+
+DROP TRIGGER IF EXISTS budgets_nasce_na_oportunidade ON public.budgets;
+DROP FUNCTION IF EXISTS public.budgets_nasce_na_oportunidade();
+
+CREATE OR REPLACE FUNCTION public.budgets_guarda_estado()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status
+     AND NEW.status IN ('draft', 'sent', 'approved', 'rejected', 'expired')
+     AND coalesce(current_setting('pulse.orcamento_estado', true), 'off') <> 'on' THEN
+    RAISE EXCEPTION 'Use as ações do orçamento para mudar o estado.' USING ERRCODE = 'PU001';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DO $$
+BEGIN
+  PERFORM set_config('pulse.orcamento_estado', 'on', true);
+  UPDATE public.budgets SET status = 'active' WHERE status = 'approved';
+  UPDATE public.budgets SET status = 'proposal' WHERE status IN ('sent', 'expired');
+  PERFORM set_config('pulse.orcamento_estado', 'off', true);
+END;
+$$;
