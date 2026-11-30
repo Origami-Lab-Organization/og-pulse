@@ -42,7 +42,9 @@ import { serviceService } from '@/services/serviceService';
 import { supabase } from '@/integrations/supabase/client';
 import { BillingType, BILLING_TYPE_LABELS } from '@/types/service';
 import { DadosComerciaisDoOrcamento } from '@/components/budgets/DadosComerciaisDoOrcamento';
-import { useDadosComerciaisDoOrcamento, useFormularioPeloModelo } from '@/hooks/useDadosComerciaisDoOrcamento';
+import { useChanceDoServico, useDadosComerciaisDoOrcamento, useFormularioPeloModelo, useModeloComPercentual } from '@/hooks/useDadosComerciaisDoOrcamento';
+import { camposDoPercentual, margemDaRegra } from '@/lib/budget/percentual';
+import { PercentualAdicional, ReceitaPonderada } from '@/components/budgets/PercentualDoOrcamento';
 import { podeEditarNoFormulario, podeTerOrcamento } from '@/lib/budget/estadoDoOrcamento';
 import { ParcelasDoOrcamento } from '@/components/budgets/ParcelasDoOrcamento';
 import { cn } from '@/lib/utils';
@@ -114,6 +116,9 @@ export default function BudgetForm() {
   const { data: financialSettings } = useFinancialSettings();
   const { data: prospect } = useProspect(prospectId);
   const comercial = useDadosComerciaisDoOrcamento(isEditing ? budget : null, isTemplateMode);
+  // US-0060: a chance do serviço pondera o percentual; o modelo pode juntar o percentual ao fixo.
+  const chance = useChanceDoServico(comercial.dados.serviceId);
+  const comPercentual = useModeloComPercentual(comercial.dados.revenueModelId);
   const queryClient = useQueryClient();
   const { data: services = [] } = useServices();
   const createMutation = useCreateBudget(
@@ -311,7 +316,12 @@ export default function BudgetForm() {
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
-  const isMarginBelowMinimum = billingType !== 'no_revenue' && billingType !== 'success_fee' && calculation.effectiveMarginPercent < minNetMarginPercent;
+  const despesas = { administrativas: adminExpensesPercent, impostos: taxesPercent };
+  const margemConferida = margemDaRegra({
+    formulario: billingType, calculo: calculation, chance, comPercentual,
+    percentualCheio: expectedRevenue12m * (successFeePercent / 100), despesas,
+  });
+  const isMarginBelowMinimum = margemConferida != null && margemConferida < minNetMarginPercent;
   const isAdmin = employee?.isAdmin ?? false;
   const canSaveWithLowMargin = isAdmin && marginOverrideConfirmed;
   // Non-admins can save with pending flag (sends notification to admins); admins must confirm checkbox
@@ -397,9 +407,7 @@ export default function BudgetForm() {
       marginOverrideApproved: isMarginBelowMinimum && canSaveWithLowMargin,
       marginOverridePending: isMarginBelowMinimum && !isAdmin,
       billingType,
-      successFeePercent: billingType === 'success_fee' ? successFeePercent : undefined,
-      expectedRevenue12m: billingType === 'success_fee' ? expectedRevenue12m : undefined,
-      plannedCosts: billingType === 'success_fee' ? plannedCosts : undefined,
+      ...camposDoPercentual(billingType, comPercentual, { successFeePercent, expectedRevenue12m, plannedCosts }),
       successFeeType: billingType === 'success_fee' ? successFeeType : undefined,
       monthlyValue: isMonthlyMode ? (calculation as RecurringCalculation).monthlyFinalPrice : undefined,
       isRecurring: isMonthlyMode,
@@ -1123,6 +1131,7 @@ export default function BudgetForm() {
                       {formatCurrency(sf.estimatedMargin)}
                     </span>
                   </div>
+                  <ReceitaPonderada cheia={sf.estimatedRevenue} chance={chance} custos={sf.totalCost} despesas={despesas} minimo={minNetMarginPercent} />
                   {sf.estimatedRevenue === 0 && (
                     <p className="text-xs text-muted-foreground text-center mt-2">
                       Preencha o percentual e a expectativa de faturamento para ver o resultado projetado.
@@ -1277,6 +1286,17 @@ export default function BudgetForm() {
                   <span className="text-2xl font-bold text-primary">{formatCurrency(calculation.finalTotal)}</span>
                 </div>
                 <ParcelasDoOrcamento formulario={billingType} parcelas={comercial.dados.parcelas} total={calculation.finalTotal} mudar={comercial.mudar} />
+                <PercentualAdicional
+                  ativo={comPercentual}
+                  percentual={successFeePercent}
+                  base={expectedRevenue12m}
+                  onPercentual={(v) => setSuccessFeePercent(Math.min(v, 100))}
+                  onBase={setExpectedRevenue12m}
+                  chance={chance}
+                  calculo={calculation}
+                  despesas={despesas}
+                  minimo={minNetMarginPercent}
+                />
                 <MarginGauge effectiveMarginPercent={calculation.effectiveMarginPercent} minMarginPercent={minNetMarginPercent} netMarginPercent={netMarginPercent} />
                 {marginAlert}
               </div>

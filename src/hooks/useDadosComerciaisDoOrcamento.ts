@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useServiceRevenueModels } from '@/hooks/useServiceRevenueModels';
-import { formularioDoModelo } from '@/lib/budget/modeloDoOrcamento';
+import { useServices } from '@/hooks/useServices';
+import { combinaPercentual, formularioDoModelo } from '@/lib/budget/modeloDoOrcamento';
 import type { DadosComerciaisDoOrcamento } from '@/types/estadoDoOrcamento';
 import type { BillingType } from '@/types/service';
 
@@ -66,4 +67,16 @@ export function useFormularioPeloModelo(revenueModelId: string, aplicar: (tipo: 
   useEffect(() => {
     if (tipo) aplicar(tipo);
   }, [tipo, aplicar]);
+}
+
+/** Chance padrão do serviço escolhido (catálogo, US-0046): pondera só o percentual (US-0060). */
+export function useChanceDoServico(serviceId: string): number | null {
+  const { data: servicos = [] } = useServices();
+  return servicos.find((s) => s.id === serviceId)?.chancePadraoPercent ?? null;
+}
+
+/** O modelo escolhido junta o percentual a outra forma (escopo fixo + percentual, US-0060). */
+export function useModeloComPercentual(revenueModelId: string): boolean {
+  const { data: modelos = [] } = useServiceRevenueModels();
+  return combinaPercentual(modelos.find((m) => m.id === revenueModelId));
 }
