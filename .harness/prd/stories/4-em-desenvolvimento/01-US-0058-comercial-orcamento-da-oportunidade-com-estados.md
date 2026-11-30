@@ -27,7 +27,11 @@ aceito (épico 4).
 
 - Inclui:
   - criar orçamento só a partir de uma Oportunidade em "Oportunidade qualificada" ou depois;
-  - serviço e modelo de receita do catálogo (US-0046), só os ativos;
+  - linha de serviço, serviço e modelo de receita do catálogo (US-0046), só os ativos, cada um no
+    seu campo: a linha filtra os serviços e o serviço filtra os modelos; com um modelo só, ele já vem
+    escolhido; a junção dos três substitui o antigo "Tipo de orçamento" e decide o formulário;
+  - até as US-0059 a US-0062, só os modelos que já têm formulário (escopo fixo, percentual e
+    cortesia); cobrança por hora, comissão por indicação e os modelos combinados não aparecem;
   - estados Rascunho, Enviado, Aceito, Recusado e Vencido;
   - Vencido sozinho, na data de validade, para o Enviado sem resposta; o Vencido pode ter a validade
     prorrogada e volta a Enviado;
@@ -39,7 +43,6 @@ aceito (épico 4).
     envio, configurável pelo admin;
   - na Oportunidade, a lista dos orçamentos dela (número, versão, valor e estado, com a validade do
     Enviado); na página do orçamento, só as ações que valem no estado dele;
-  - chance da receita ponderada, vinda do serviço, ajustável pelo comercial e pelo admin;
   - de-para dos 34 atuais: Ativo vira Aceito, Proposta vira Enviado; os 7 sem Oportunidade ficam
     como estão, só para consulta.
 - Não inclui:
@@ -94,11 +97,15 @@ aceito (épico 4).
 - **Então** nenhum outro orçamento dela pode ser aceito;
 - **E** o que vale é a última versão aceita.
 
-**Cenário 5: chance da receita ponderada**
+**Cenário 5: linha, serviço e modelo decidem o formulário**
 
-- **Dado** um orçamento;
-- **Então** ele traz a chance padrão do serviço;
-- **E** o comercial e o admin podem ajustá-la.
+- **Dado** um orçamento novo;
+- **Quando** o comercial escolhe a linha de serviço;
+- **Então** o campo Serviço lista só os serviços ativos dela, sem repetidos;
+- **E** com um modelo de receita só, o serviço já traz o modelo escolhido;
+- **E** o modelo escolhido decide o formulário (escopo fixo, percentual ou cortesia), sem o antigo
+  "Tipo de orçamento";
+- **E** sem o modelo, o assistente não passa do primeiro passo.
 
 **Cenário 6: os orçamentos de hoje**
 
@@ -111,7 +118,8 @@ aceito (épico 4).
 1. Orçamento só a partir de Oportunidade qualificada (25/11/2026).
 2. Estados Rascunho, Enviado, Aceito, Recusado e Vencido; vale a última versão aceita; só um aceito
    por Oportunidade (24/11/2026).
-3. Chance da receita ponderada ajustada pelo comercial e pelo admin (25/11/2026).
+3. ~~Chance da receita ponderada ajustada pelo comercial e pelo admin (25/11/2026).~~ Trocada pela
+   decisão 12.
 4. De-para: Ativo → Aceito, Proposta → Enviado; os sem Oportunidade ficam como estão (29/11/2026).
 5. Vencido sozinho na data de validade; reabrir é versão nova (29/11/2026).
 
@@ -124,6 +132,13 @@ aceito (épico 4).
     responder; muda a decisão 5, que só previa a versão nova (30/11/2026).
 11. Na Oportunidade, a lista curta dos orçamentos; na página do orçamento, as ações no cabeçalho, só
     as do estado (30/11/2026).
+12. A chance não fica no orçamento; ela só pondera a parte em percentual, com a chance padrão do
+    serviço, do catálogo (30/11/2026, ao conferir a tela).
+13. Linha de serviço e serviço em campos separados; a linha filtra os serviços, para não haver
+    serviço repetido (30/11/2026).
+14. Com um modelo de receita só, o formulário já o preenche (30/11/2026).
+15. A junção de linha, serviço e modelo de receita substitui o "Tipo de orçamento" (30/11/2026); os
+    modelos sem formulário não aparecem até a história deles (US-0059 a US-0062).
 
 ## Contexto técnico
 

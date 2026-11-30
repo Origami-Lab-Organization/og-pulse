@@ -2,7 +2,7 @@
 
 - **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA
+- **Prontidão:** PRONTA COM RESSALVAS
 - **Épico:** Orçamento composto (épico 3), 3.2d
 - **Pedida por / em:** Victor Couto, refino de 25/11/2026; pendências respondidas em 30/11/2026
 - **Depende de:** US-0058, US-0059
@@ -64,6 +64,13 @@ Base; a página da empresa já mostra empresas que só existem no Pulse (US-0053
 4. Só receita: sem composição de custos nem margem mínima (30/11/2026).
 5. Parceiros ME ou EPP entram pelo cadastro com CNPJ, fora da Base (30/11/2026).
 6. A Oportunidade do parceiro passa pela qualificação, como as outras (30/11/2026).
+
+## Decisões pendentes
+
+- **Receita ponderada na indicação** (30/11/2026): a chance só pondera a parte em percentual, com a
+  chance padrão do serviço. A comissão por indicação é um percentual do que o parceiro cobra, mas não é
+  a forma "percentual": ela tem receita ponderada (pela chance padrão do serviço) ou só a cheia? Muda o
+  cenário 1. Refinar antes de desenvolver.
 
 ## Contexto técnico
 

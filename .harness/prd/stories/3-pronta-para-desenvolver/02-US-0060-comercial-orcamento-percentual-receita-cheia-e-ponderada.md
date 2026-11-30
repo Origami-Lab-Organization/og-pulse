@@ -25,7 +25,7 @@ impostos). Projeto baseado em sucesso guarda o valor que geramos e o valor que r
 
 - Inclui:
   - benefício potencial e percentual;
-  - receita cheia (potencial × percentual) e ponderada (cheia × chance do orçamento, US-0058), só o
+  - receita cheia (potencial × percentual) e ponderada (cheia × chance padrão do serviço, do catálogo; a chance não fica no orçamento, US-0058), só o
     total, sem distribuir no tempo;
   - a composição de custos (equipe e outros custos), como em todo orçamento (US-0059);
   - margem líquida calculada sobre a receita ponderada; abaixo do mínimo da configuração, pede a
@@ -52,7 +52,8 @@ impostos). Projeto baseado em sucesso guarda o valor que geramos e o valor que r
 ## Decisões (Victor Couto)
 
 1. Percentual sobre o potencial benefício gerado (24/11/2026).
-2. Receita ponderada pela chance: aceita (25/11/2026).
+2. Receita ponderada pela chance: aceita (25/11/2026). A chance é a padrão do serviço, do catálogo,
+   e só pondera a parte em percentual; não fica no orçamento (30/11/2026).
 3. O GP lança depois o benefício potencial e o utilizado, pelo valor real da NF (24/11/2026).
 
 4. Só o total no orçamento; quando a receita entra é lançado no projeto (30/11/2026).
