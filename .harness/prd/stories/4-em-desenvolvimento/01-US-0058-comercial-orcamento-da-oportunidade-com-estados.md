@@ -1,6 +1,6 @@
 # US-0058 — Orçamento da Oportunidade qualificada, com serviço e estados
 
-- **Status:** Pronta para desenvolver
+- **Status:** Em desenvolvimento
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Orçamento composto (épico 3 do roadmap em `prd/refino-fluxo-comercial-a-projeto.md`), 3.1
@@ -29,12 +29,16 @@ aceito (épico 4).
   - criar orçamento só a partir de uma Oportunidade em "Oportunidade qualificada" ou depois;
   - serviço e modelo de receita do catálogo (US-0046), só os ativos;
   - estados Rascunho, Enviado, Aceito, Recusado e Vencido;
-  - Vencido sozinho, na data de validade, para o Enviado sem resposta;
+  - Vencido sozinho, na data de validade, para o Enviado sem resposta; o Vencido pode ter a validade
+    prorrogada e volta a Enviado;
   - versões: vale a última versão aceita; só um orçamento aceito por Oportunidade;
   - editar um orçamento Enviado cria uma versão nova, em Rascunho;
   - registrar a resposta do cliente (Aceito ou Recusado) por capacidade própria, que nasce com o
     comercial e o admin e se ajusta em Perfis;
-  - validade padrão de 15 dias depois do envio, configurável pelo admin;
+  - a validade é informada por quem gera o orçamento; sem ela, vale a padrão de 15 dias depois do
+    envio, configurável pelo admin;
+  - na Oportunidade, a lista dos orçamentos dela (número, versão, valor e estado, com a validade do
+    Enviado); na página do orçamento, só as ações que valem no estado dele;
   - chance da receita ponderada, vinda do serviço, ajustável pelo comercial e pelo admin;
   - de-para dos 34 atuais: Ativo vira Aceito, Proposta vira Enviado; os 7 sem Oportunidade ficam
     como estão, só para consulta.
@@ -60,7 +64,16 @@ aceito (épico 4).
 - **E** passa a Enviado quando o comercial o envia ao cliente, com a data de validade;
 - **E** passa a Aceito ou Recusado quando alguém com a capacidade de registrar a resposta (o comercial e
   o admin, ajustável em Perfis) registra a resposta do cliente;
-- **E** sem validade informada, o Enviado vale por 15 dias, ou pelo prazo que o admin configurou.
+- **E** a validade é a que o comercial informou; sem ela, o Enviado vale por 15 dias, ou pelo prazo que o
+  admin configurou.
+
+**Cenário 2c: a Oportunidade mostra os orçamentos**
+
+- **Dado** uma Oportunidade com orçamentos;
+- **Então** ela lista cada um com número, versão, valor e estado, e a validade do Enviado;
+- **E** a página do orçamento mostra só as ações do estado: Rascunho (Editar, Enviar ao cliente),
+  Enviado (Registrar resposta, Prorrogar validade, Editar como versão nova), Recusado e Vencido
+  (Nova versão; o Vencido também Prorrogar validade), Aceito (só consulta).
 
 **Cenário 2b: editar o que já foi enviado**
 
@@ -68,12 +81,12 @@ aceito (épico 4).
 - **Quando** o comercial o edita;
 - **Então** nasce uma versão nova, em Rascunho, e a enviada fica guardada como estava.
 
-**Cenário 3: vencido**
+**Cenário 3: vencido e prorrogado**
 
 - **Dado** um orçamento Enviado sem resposta;
 - **Quando** passa a data de validade;
 - **Então** ele vira Vencido sozinho;
-- **E** para propor de novo, o comercial cria uma versão nova.
+- **E** o comercial pode prorrogar a validade, e ele volta a Enviado, ou criar uma versão nova.
 
 **Cenário 4: um aceito por Oportunidade**
 
@@ -106,6 +119,11 @@ aceito (épico 4).
 7. Registrar a resposta do cliente: comercial e admin, por capacidade própria ajustável em Perfis
    (30/11/2026).
 8. Validade padrão de 15 dias, configurável no painel do admin (30/11/2026).
+9. Quem gera o orçamento informa a validade; os 15 dias só valem sem ela (30/11/2026).
+10. O Vencido pode ter a validade prorrogada e volta a Enviado, porque o cliente pode demorar a
+    responder; muda a decisão 5, que só previa a versão nova (30/11/2026).
+11. Na Oportunidade, a lista curta dos orçamentos; na página do orçamento, as ações no cabeçalho, só
+    as do estado (30/11/2026).
 
 ## Contexto técnico
 
