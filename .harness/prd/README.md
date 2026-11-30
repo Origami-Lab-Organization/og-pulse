@@ -358,7 +358,7 @@ sozinho na validade).
 
 | ID | História | Persona | Status | Prontidão |
 |---|---|---|---|---|
-| [US-0058](stories/4-em-desenvolvimento/01-US-0058-comercial-orcamento-da-oportunidade-com-estados.md) | Orçamento da Oportunidade qualificada, com serviço e estados | Pessoa do comercial | Em desenvolvimento | Pronta |
+| [US-0058](stories/5-pronto/US-0058-comercial-orcamento-da-oportunidade-com-estados.md) | Orçamento da Oportunidade qualificada, com serviço e estados | Pessoa do comercial | Pronto | Pronta |
 | [US-0059](stories/3-pronta-para-desenvolver/01-US-0059-comercial-orcamento-combina-formas-escopo-fixo-e-cortesia.md) | Orçamento combina formas de receita: escopo fixo e cortesia | Pessoa do comercial | Pronta para desenvolver | Pronta |
 | [US-0060](stories/3-pronta-para-desenvolver/02-US-0060-comercial-orcamento-percentual-receita-cheia-e-ponderada.md) | Orçamento com percentual: receita cheia e ponderada | Pessoa do comercial | Pronta para desenvolver | Pronta |
 | [US-0061](stories/3-pronta-para-desenvolver/03-US-0061-comercial-orcamento-cobranca-por-hora-com-teto-e-piso.md) | Orçamento com cobrança por hora: tarifa, teto e piso | Pessoa do comercial | Pronta para desenvolver | Pronta com ressalvas |

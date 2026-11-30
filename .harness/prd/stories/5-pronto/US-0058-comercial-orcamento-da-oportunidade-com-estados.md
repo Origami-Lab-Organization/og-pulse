@@ -1,6 +1,6 @@
 # US-0058 — Orçamento da Oportunidade qualificada, com serviço e estados
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Orçamento composto (épico 3 do roadmap em `prd/refino-fluxo-comercial-a-projeto.md`), 3.1
@@ -164,6 +164,25 @@ aceito (épico 4).
 
 ## Implementação
 
+- **Migration** `20261130100000_orcamento_estados_e_validade.sql`, aplicada em produção e levada ao main
+  pelo PR #131: capacidade `orcamento:registrar-resposta`, colunas do orçamento, `comercial_settings`,
+  funções dos estados (enviar, registrar a resposta, prorrogar, nova versão), guarda dos estados, um
+  aceito por Oportunidade e o cron do Vencido.
+- **Migration** `20261130110000_orcamento_de_para_e_trava.sql`, que só roda no merge: de-para (Ativo →
+  Aceito, Proposta → Enviado), Vencido na hora, guarda para todo estado, trava de etapa (nasce na
+  Oportunidade qualificada, como Rascunho) e a coluna da chance fora.
+- **Tela:** lista dos orçamentos na Oportunidade (`OrcamentosDaOportunidade.tsx`), ações no cabeçalho
+  (`AcoesDoOrcamento.tsx`), linha, serviço, modelo e validade no formulário
+  (`DadosComerciaisDoOrcamento.tsx`), validade padrão em Configurações › Financeiro.
+- **Orçamento vigente** (`orcamentoVigente`) no valor da Oportunidade, no Ganho e no MCP.
+
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| — | — |
+| 1. Só da Oportunidade qualificada | Victor no localhost, 30/11/2026: "Novo orçamento" só nas qualificadas. Ensaio da 110000 (transação desfeita): o banco recusa antes de qualificada e nasce Rascunho na qualificada. |
+| 2. Estados | Ensaio da 100000 em produção (transação desfeita, 30/11): enviar (15 dias sem data, 30 com data), recusar com quem respondeu, aceitar como final; mudar o estado direto é barrado. Pela tela, só conferido até o formulário: o teste não gravou orçamento. |
+| 2b. Editar o enviado | Ensaio: nova versão volta a Rascunho como v2. |
+| 2c. Lista e ações | Victor no localhost, 30/11: lista e cabeçalho conferidos. |
+| 3. Vencido e prorrogado | Ensaio: o cron vence o Enviado com a validade passada; prorrogar volta a Enviado. |
+| 4. Um aceito por Oportunidade | Ensaio: o segundo aceite é recusado. |
+| 5. Linha, serviço e modelo | Victor no localhost, 30/11: linha filtra serviço sem repetidos, modelo único preenchido, sem "Tipo de orçamento". |
+| 6. Orçamentos de hoje | Ensaio da 110000: Origami fica com 24 Aceito, 9 Enviado, 1 Vencido. |
