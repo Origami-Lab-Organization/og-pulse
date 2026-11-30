@@ -226,6 +226,11 @@ reativacao sao decisao da Origami: as colunas so mudam por service role ou sessa
 
 **Centro de custo (PUL-216, ADR-0031).** O *cadastro* do centro (`cost_centers`) e escrito por `configuracao:editar` (cadastro-base do tenant, so Admin no seed) e lido por todo membro do tenant — quem lanca hora precisa ver a lista. O *campo de centro no item* (servico e atividade interna) **herda a capacidade do cadastro onde vive**, `catalogo:editar`: nao se cria capacidade para um campo. Divergencia aberta (P2 de PUL-216): em producao `catalogo:editar` esta habilitada para Admin **e** Gerente, mas `Services.tsx` restringe a acao a admin (`canManage = isAdmin`). Recomendacao do ADR-0031: alinhar a tela ao banco.
 
+**Perfil RH vira DP (30/11/2026, migration 20261201100000).** O perfil padrao "RH" passa a se
+chamar "DP" (departamento pessoal), no padrao das contas novas e nas contas existentes, com as
+mesmas capacidades; onde esta matriz diz "RH", leia "DP". O perfil "TESTE" da conta da Origami saiu
+(estava vazio). Conta bloqueada pelo plano (teste vencido) fica com "RH" ate ser reativada.
+
 ---
 
 ## 10. Integracoes e conciliacao
