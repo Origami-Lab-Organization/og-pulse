@@ -2,6 +2,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { colunaDoTeto, colunasDaHora } from '@/lib/budget/cobrancaPorHora';
 import { totaisAoGravarForaDoMarkup } from '@/lib/budget/calculoDoFormulario';
 import { colunasDaIndicacao } from '@/lib/budget/comissaoPorIndicacao';
+import { categoriaDoCusto, materiaisAoGravar } from '@/lib/budget/custosDoOrcamento';
+import { gravarComissoes } from '@/services/comissoesDoOrcamentoService';
 import {
   BudgetDB,
   BudgetWithDetails,
@@ -94,7 +96,7 @@ function computeTotals(input: CreateBudgetInput, durationMonths: number): Budget
   // Percentual e cobrança por hora (US-0061) não saem do markup.
   return totaisAoGravarForaDoMarkup(input, durationMonths) ?? calculateBudgetTotals(
     input.roles,
-    input.materials || [],
+    materiaisAoGravar(input),
     input.suppliers || [],
     durationMonths,
     input.adminExpensesPercent,
@@ -410,6 +412,7 @@ export const budgetService = {
           budget_id: createdBudget.id,
           description: m.description,
           value: m.value || 0,
+          categoria: categoriaDoCusto(m),
         }));
 
       if (materialsToInsert.length > 0) {
@@ -444,6 +447,9 @@ export const budgetService = {
         }
       }
     }
+
+    // US-0063: comissões pagas, uma por beneficiário.
+    await gravarComissoes(createdBudget.id, input.comissoes);
 
     return createdBudget;
   },
@@ -599,6 +605,7 @@ export const budgetService = {
             budget_id: id,
             description: m.description,
             value: m.value || 0,
+            categoria: categoriaDoCusto(m),
           }));
 
         if (materialsToInsert.length > 0) {
@@ -647,6 +654,9 @@ export const budgetService = {
         }
       }
     }
+
+    // US-0063: comissões pagas (sem a lista na entrada, não mexe).
+    await gravarComissoes(id, input.comissoes);
 
     return updatedBudget;
   },

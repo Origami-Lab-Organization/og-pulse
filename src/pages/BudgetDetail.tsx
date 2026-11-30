@@ -27,6 +27,8 @@ import { ParcelasNoDetalhe } from '@/components/budgets/ParcelasDoOrcamento';
 import { PercentualNoDetalhe } from '@/components/budgets/PercentualDoOrcamento';
 import { CobrancaPorHoraNoDetalhe } from '@/components/budgets/CobrancaPorHora';
 import { IndicacaoNoDetalhe } from '@/components/budgets/ComissaoPorIndicacao';
+import { ComissoesPagasNoDetalhe } from '@/components/budgets/ComissoesPagas';
+import { descricaoDoCusto } from '@/lib/budget/custosDoOrcamento';
 import type { OrcamentoComEstado } from '@/types/estadoDoOrcamento';
 import { BudgetHoursChart } from '@/components/budgets/BudgetHoursChart';
 import { BudgetCostBreakdownChart } from '@/components/budgets/BudgetCostBreakdownChart';
@@ -273,6 +275,7 @@ export default function BudgetDetail() {
               <PercentualNoDetalhe orcamento={budget} />
               <CobrancaPorHoraNoDetalhe orcamento={budget} />
               <IndicacaoNoDetalhe orcamento={budget} />
+              <ComissoesPagasNoDetalhe budgetId={budget.id} receita={budget.final_total} />
             </div>
           </CardContent>
         </Card>
@@ -399,7 +402,7 @@ export default function BudgetDetail() {
                   <tbody>
                     {budget.materials.map((material) => (
                       <tr key={material.id} className="border-b hover:bg-muted/50">
-                        <td className="p-2">{material.description}</td>
+                        <td className="p-2">{descricaoDoCusto(material)}</td>
                         <td className="p-2 text-right font-medium">{formatCurrency(material.value)}</td>
                       </tr>
                     ))}

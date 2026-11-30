@@ -1,0 +1,31 @@
+/** Custos do orçamento revistos (US-0063). */
+import type { BeneficiarioDaComissao, CategoriaDoCusto, FormaDaComissao } from '@/types/custosDoOrcamento';
+
+export const CATEGORIA_DO_CUSTO = { MATERIAL: 'material', VIAGEM: 'viagem', OUTROS: 'outros' } as const;
+
+/** Viagem e "Outros", na aba própria da composição; materiais ficam na aba deles. */
+export const CATEGORIAS_DE_VIAGEM_E_OUTROS: readonly CategoriaDoCusto[] = ['viagem', 'outros'];
+export const CATEGORIAS_DE_MATERIAIS: readonly CategoriaDoCusto[] = ['material'];
+
+export const ROTULO_DA_CATEGORIA: Readonly<Record<CategoriaDoCusto, string>> = {
+  material: 'Material',
+  viagem: 'Viagem',
+  outros: 'Outros',
+};
+
+export const ROTULO_DO_BENEFICIARIO: Readonly<Record<BeneficiarioDaComissao, string>> = {
+  parceiro: 'Parceiro que indicou',
+  pessoa: 'Quem vendeu',
+};
+
+export const ROTULO_DA_FORMA: Readonly<Record<FormaDaComissao, string>> = {
+  percentual: '% da receita',
+  valor: 'Valor',
+};
+
+/** As abas novas da composição de custos. */
+export const ABA_VIAGEM_E_OUTROS = 'outros';
+export const ABA_COMISSOES = 'comissoes';
+
+/** Formulários sem comissão paga nem viagem: sem receita, ou só receita (indicação). */
+export const FORMULARIOS_SEM_COMISSAO_PAGA: readonly string[] = ['no_revenue', 'indication'];

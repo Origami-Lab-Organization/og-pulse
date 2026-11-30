@@ -1,6 +1,7 @@
 import { BillingType } from './service';
 import { ESTILO_DO_ESTADO, ROTULO_DO_ESTADO } from '@/lib/budget/estadoDoOrcamento.constants';
 import { estadoDoOrcamento } from '@/lib/budget/estadoDoOrcamento';
+import type { CategoriaDoCusto, ComissaoPaga } from '@/types/custosDoOrcamento';
 
 // Estados do orçamento: os de antes da US-0058 (proposal, negotiation, active) até o de-para.
 export type BudgetStatus = 'proposal' | 'negotiation' | 'active' | 'draft' | 'sent' | 'approved' | 'rejected' | 'expired';
@@ -79,6 +80,8 @@ export interface BudgetMaterialDB {
   budget_id: string;
   description: string;
   value: number;
+  /** US-0063: material, viagem ou outros. */
+  categoria?: CategoriaDoCusto;
   created_at: string;
 }
 
@@ -111,6 +114,8 @@ export interface BudgetMaterialInput {
   tempId: string;
   description: string;
   value: number;
+  /** US-0063: material, viagem ou outros; ausente = material. */
+  categoria?: CategoriaDoCusto;
 }
 
 export interface BudgetSupplierInput {
@@ -147,6 +152,8 @@ export interface CreateBudgetInput {
   valorDoPleito?: number | null;
   percentualDoParceiro?: number | null;
   percentualDaOrigami?: number | null;
+  /** US-0063: comissões pagas; ausente = não mexe nas gravadas. */
+  comissoes?: ComissaoPaga[];
   validUntil?: string;
   clientId?: string;
   leadName?: string;

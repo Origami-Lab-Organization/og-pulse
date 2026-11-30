@@ -3,6 +3,7 @@ import type { EntradaDoCalculo } from '@/types/cobrancaPorHora';
 import { calculateSuccessFeeTotals } from '@/types/budget';
 import { calcularCobrancaPorHora } from './cobrancaPorHora';
 import { calcularComissaoPorIndicacao, indicacaoGravada } from './comissaoPorIndicacao';
+import { materiaisAoGravar } from './custosDoOrcamento';
 
 /**
  * Os formulários que não saem do markup: o percentual (receita sobre o benefício), a cobrança por
@@ -26,14 +27,14 @@ export function calculoForaDoMarkup(e: EntradaDoCalculo): BudgetCalculation | nu
 
 const totaisDoPercentualAoGravar = (input: CreateBudgetInput, meses: number) =>
   calculateSuccessFeeTotals(
-    input.roles, input.materials || [], input.suppliers || [], meses, input.successFeePercent ?? 0,
+    input.roles, materiaisAoGravar(input), input.suppliers || [], meses, input.successFeePercent ?? 0,
     input.expectedRevenue12m ?? input.estimatedBase ?? 0, input.plannedCosts ?? 0,
   );
 
 const entradaAoGravar = (input: CreateBudgetInput, meses: number): EntradaDoCalculo => ({
   formulario: input.billingType ?? '',
   roles: input.roles,
-  materials: input.materials || [],
+  materials: materiaisAoGravar(input),
   suppliers: input.suppliers || [],
   durationMonths: meses,
   successFeePercent: 0,

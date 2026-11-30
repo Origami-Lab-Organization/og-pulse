@@ -38,7 +38,7 @@ export function camposDaIndicacao(formulario: string, d: DadosDaIndicacao) {
   if (!eComissaoPorIndicacao(formulario)) {
     return { empresaAtendidaId: null, valorDoPleito: null, percentualDoParceiro: null, percentualDaOrigami: null };
   }
-  return { ...d, roles: [], materials: [], suppliers: [] };
+  return { ...d, roles: [], materials: [], suppliers: [], comissoes: [] };
 }
 
 /** Os dados gravados no orçamento. */

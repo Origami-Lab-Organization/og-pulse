@@ -110,7 +110,7 @@ Tres coisas que a tornam diferente de todas as outras:
 
 | Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
-| `orcamento:ler` | sim | sim | — | — | `is_admin_or_manager` (ADR-0023) |
+| `orcamento:ler` — inclui as comissões pagas do orçamento (`budget_comissoes`, US-0063, 20261130150000), dado financeiro lido só por essa capacidade; gravadas com `orcamento:editar` | sim | sim | — | — | `is_admin_or_manager` (ADR-0023); `has_capability` na RLS de `budget_comissoes` |
 | `orcamento:editar` — criar e editar o orçamento (só o Rascunho, US-0058), enviar ao cliente, prorrogar a validade e criar a versão nova (funções definer `enviar_orcamento`, `prorrogar_orcamento` e `nova_versao_do_orcamento`, 20261130100000) | sim | sim | — | — | `is_admin_or_manager` (ADR-0023); `has_capability` nas funções |
 | `orcamento:registrar-resposta` — registrar a resposta do cliente ao orçamento enviado, Aceito ou Recusado (US-0058, função definer `registrar_resposta_do_orcamento`, 20261130100000); o Ganho registra o aceite pela mesma função. Nasce com quem tem `prospeccao:editar` (comercial) ou `configuracao:editar` (Admin); ajusta-se em Perfis. A validade padrão do orçamento (`comercial_settings`) é lida com `orcamento:ler`, `prospeccao:ler` ou `configuracao:editar` e gravada com `configuracao:editar` | sim | — | — | — | `has_capability` (função e RLS) |
 | `catalogo:ler` — servicos, linhas de servico | sim | sim | sim | sim | SELECT tenant-wide **de proposito** (ADR-0023) |

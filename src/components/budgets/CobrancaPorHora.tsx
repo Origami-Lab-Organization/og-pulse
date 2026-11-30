@@ -76,7 +76,7 @@ function AoBaterOTetoCampo(props: { valor: AoBaterOTeto | null; onValor: (v: AoB
 
 /** Passo 3 da cobrança por hora (US-0061): tarifa, piso e teto por cargo, o combinado e a receita do piso. */
 export function CobrancaPorHora(props: PropsDaCobrancaPorHora) {
-  const { cargos, onCargos, aoBaterOTeto, onAoBaterOTeto, calculo, meses, administrativas, impostos, comissao, comissaoMaxima, onComissao, minimo } = props;
+  const { cargos, onCargos, aoBaterOTeto, onAoBaterOTeto, calculo, meses, administrativas, impostos, comissao, comissaoMaxima, minimo } = props;
   const trocar = (novo: (typeof cargos)[number]) => onCargos(cargos.map((c) => (c.tempId === novo.tempId ? novo : c)));
   return (
     <div className="space-y-6">
@@ -92,14 +92,7 @@ export function CobrancaPorHora(props: PropsDaCobrancaPorHora) {
         <Linha rotulo="Custo total" valor={`- ${formatCurrency(calculo.totalCost)}`} />
         <Linha rotulo={`Impostos (${impostos}%)`} valor={`- ${formatCurrency(calculo.taxes)}`} />
         <Linha rotulo={`Desp. administrativas (${administrativas}%)`} valor={`- ${formatCurrency(calculo.adminExpenses)}`} />
-        <div className="flex items-center justify-between gap-2 py-1">
-          <Label htmlFor="hora-comissao" className="text-sm font-normal text-muted-foreground">Comissão (máx. {comissaoMaxima}%)</Label>
-          <div className="flex items-center gap-2">
-            <Input id="hora-comissao" type="number" min={0} max={comissaoMaxima} step={0.1} value={comissao} className="h-8 w-20 text-right"
-              onChange={(e) => onComissao(Math.min(Number(e.target.value) || 0, comissaoMaxima))} />
-            <span className="w-28 text-right text-sm tabular-nums">- {formatCurrency(calculo.commission)}</span>
-          </div>
-        </div>
+        <Linha rotulo={`Comissões (${comissao}% · máx. ${comissaoMaxima}%)`} valor={`- ${formatCurrency(calculo.commission)}`} />
         <Linha rotulo="Margem líquida" valor={formatCurrency(calculo.netMargin)} forte />
         <Linha rotulo={`Margem (mín. ${minimo}%)`} valor={`${calculo.effectiveMarginPercent.toFixed(1)}%`} alerta={calculo.effectiveMarginPercent < minimo} />
       </div>

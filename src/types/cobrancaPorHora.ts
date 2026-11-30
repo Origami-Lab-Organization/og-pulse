@@ -29,7 +29,6 @@ export interface PropsDaCobrancaPorHora {
   impostos: number;
   comissao: number;
   comissaoMaxima: number;
-  onComissao: (v: number) => void;
   minimo: number;
 }
 

@@ -5,4 +5,7 @@ export interface PropsDoAlertaDeMargem {
   isAdmin: boolean;
   confirmado: boolean;
   onConfirmado: (v: boolean) => void;
+  /** US-0063: as comissões passam do máximo da configuração. */
+  comissaoAcima?: boolean;
+  maximoDeComissao?: number;
 }

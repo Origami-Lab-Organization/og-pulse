@@ -147,6 +147,10 @@ sources:
 # 30/11/2026: 20261130140000 — US-0062: budgets ganha empresa_atendida_id (FK prospect_companies, ON
 #  DELETE SET NULL; gatilho exige o mesmo tenant), valor_do_pleito, percentual_do_parceiro e
 #  percentual_da_origami (0 a 100). Conferida contra src/types/budget.ts.
+# 30/11/2026: 20261130150000 — US-0063: budget_materials ganha categoria (material, viagem, outros);
+#  nova tabela budget_comissoes (FK budgets ON DELETE CASCADE, FK prospect_companies e employees;
+#  um beneficiário por linha, parceiro ou pessoa; percentual ou valor; RLS orcamento:ler/editar pelo
+#  orçamento; gatilho exige o mesmo tenant). Conferida contra src/types/custosDoOrcamento.ts.
 # 27/11/2026: 20261127170000 e 20261127180000 — US-0057: prospect_insights_pedidos ganha tema e
 #  orientacao (o que buscar ao gerar de novo); prospect_company_insights ganha tema (um bloco por
 #  tema; 'todos' para as versões de antes). Um pedido aberto por empresa e tema.
@@ -500,6 +504,7 @@ erDiagram
     prospects |o--o| budgets : "prospect_id"
     budgets ||--o{ budget_roles : ""
     budget_roles ||--o{ budget_role_months : ""
+    budgets ||--o{ budget_comissoes : "comissões pagas (US-0063)"
     budgets ||--o{ budget_versions : "snapshot jsonb"
     budgets ||--o{ budget_suppliers : ""
     projects ||--o{ project_installments : ""
