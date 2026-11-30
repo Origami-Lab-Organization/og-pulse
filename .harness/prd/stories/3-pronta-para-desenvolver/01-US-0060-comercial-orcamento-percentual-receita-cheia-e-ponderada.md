@@ -24,6 +24,9 @@ impostos). Projeto baseado em sucesso guarda o valor que geramos e o valor que r
 ### Escopo
 
 - Inclui:
+  - combinar formas num orçamento (vinda da US-0059, 30/11/2026): um componente de receita por forma
+    do modelo escolhido, a começar por escopo fixo + percentual, que passa a aparecer na lista de
+    modelos; o total é a soma dos componentes;
   - benefício potencial e percentual;
   - receita cheia (potencial × percentual) e ponderada (cheia × chance padrão do serviço, do catálogo; a chance não fica no orçamento, US-0058), só o
     total, sem distribuir no tempo;
@@ -41,6 +44,13 @@ impostos). Projeto baseado em sucesso guarda o valor que geramos e o valor que r
 
 - **Dado** o componente de percentual com benefício potencial e percentual;
 - **Então** o orçamento mostra a receita cheia e a ponderada pela chance, só os totais.
+
+**Cenário 1b: escopo fixo + percentual**
+
+- **Dado** um serviço com o modelo "Escopo fixo + Percentual";
+- **Então** o orçamento mostra um componente de escopo fixo (US-0059) e um de percentual;
+- **E** não deixa incluir forma que o modelo não aceita;
+- **E** o total soma os dois.
 
 **Cenário 2: margem pela receita ponderada**
 

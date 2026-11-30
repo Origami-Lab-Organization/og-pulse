@@ -359,12 +359,12 @@ sozinho na validade).
 | ID | História | Persona | Status | Prontidão |
 |---|---|---|---|---|
 | [US-0058](stories/5-pronto/US-0058-comercial-orcamento-da-oportunidade-com-estados.md) | Orçamento da Oportunidade qualificada, com serviço e estados | Pessoa do comercial | Pronto | Pronta |
-| [US-0059](stories/3-pronta-para-desenvolver/01-US-0059-comercial-orcamento-combina-formas-escopo-fixo-e-cortesia.md) | Orçamento combina formas de receita: escopo fixo e cortesia | Pessoa do comercial | Pronta para desenvolver | Pronta |
-| [US-0060](stories/3-pronta-para-desenvolver/02-US-0060-comercial-orcamento-percentual-receita-cheia-e-ponderada.md) | Orçamento com percentual: receita cheia e ponderada | Pessoa do comercial | Pronta para desenvolver | Pronta |
-| [US-0061](stories/3-pronta-para-desenvolver/03-US-0061-comercial-orcamento-cobranca-por-hora-com-teto-e-piso.md) | Orçamento com cobrança por hora: tarifa, teto e piso | Pessoa do comercial | Pronta para desenvolver | Pronta com ressalvas |
-| [US-0062](stories/3-pronta-para-desenvolver/04-US-0062-comercial-orcamento-comissao-por-indicacao.md) | Orçamento com comissão por indicação | Pessoa do comercial | Pronta para desenvolver | Pronta com ressalvas |
-| [US-0063](stories/3-pronta-para-desenvolver/05-US-0063-comercial-custos-do-orcamento-revistos.md) | Custos do orçamento revistos | Pessoa do comercial | Pronta para desenvolver | Pronta com ressalvas |
-| [US-0064](stories/3-pronta-para-desenvolver/06-US-0064-projetos-aditivo-do-orcamento.md) | Aditivo do orçamento, registrado pelo GP | GP | Pronta para desenvolver | Pronta |
+| [US-0059](stories/4-em-desenvolvimento/01-US-0059-comercial-orcamento-escopo-fixo-e-cortesia.md) | Orçamento de escopo fixo em parcelas, e cortesia | Pessoa do comercial | Em desenvolvimento | Pronta |
+| [US-0060](stories/3-pronta-para-desenvolver/01-US-0060-comercial-orcamento-percentual-receita-cheia-e-ponderada.md) | Orçamento com percentual (e a combinação de formas): receita cheia e ponderada | Pessoa do comercial | Pronta para desenvolver | Pronta |
+| [US-0061](stories/3-pronta-para-desenvolver/02-US-0061-comercial-orcamento-cobranca-por-hora-com-teto-e-piso.md) | Orçamento com cobrança por hora: tarifa, teto e piso | Pessoa do comercial | Pronta para desenvolver | Pronta com ressalvas |
+| [US-0062](stories/3-pronta-para-desenvolver/03-US-0062-comercial-orcamento-comissao-por-indicacao.md) | Orçamento com comissão por indicação | Pessoa do comercial | Pronta para desenvolver | Pronta com ressalvas |
+| [US-0063](stories/3-pronta-para-desenvolver/04-US-0063-comercial-custos-do-orcamento-revistos.md) | Custos do orçamento revistos | Pessoa do comercial | Pronta para desenvolver | Pronta com ressalvas |
+| [US-0064](stories/3-pronta-para-desenvolver/05-US-0064-projetos-aditivo-do-orcamento.md) | Aditivo do orçamento, registrado pelo GP | GP | Pronta para desenvolver | Pronta |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 

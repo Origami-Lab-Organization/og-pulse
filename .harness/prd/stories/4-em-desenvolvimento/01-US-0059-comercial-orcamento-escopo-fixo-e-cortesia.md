@@ -1,6 +1,6 @@
-# US-0059 — Orçamento combina formas de receita: escopo fixo e cortesia
+# US-0059 — Orçamento de escopo fixo em parcelas, e cortesia
 
-- **Status:** Pronta para desenvolver
+- **Status:** Em desenvolvimento
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Orçamento composto (épico 3), 3.2a
@@ -12,9 +12,9 @@
 ## Descrição
 
 **Como** pessoa do comercial,
-**quero** montar o orçamento com uma ou mais formas de receita, conforme o modelo do serviço,
-começando pelo escopo fixo e pela cortesia,
-**para** propor exatamente o que foi combinado com o cliente, mesmo quando mistura formas.
+**quero** orçar o escopo fixo pela composição de custos, dividido nas parcelas combinadas, e a
+cortesia sem receita,
+**para** propor ao cliente o valor e as parcelas que a Origami pode cumprir.
 
 ### Contexto
 
@@ -31,7 +31,6 @@ o comercial aponta.
 ### Escopo
 
 - Inclui:
-  - o orçamento tem componentes de receita, um por forma do modelo escolhido;
   - escopo fixo: valor pela composição de custos com o markup, dividido em parcelas iguais pelo
     número de parcelas informado; sem datas no orçamento;
   - comissão (até o máximo da configuração, hoje 5%) e margem líquida (com o mínimo da configuração,
@@ -42,18 +41,17 @@ o comercial aponta.
     dos indicadores de receita e margem; o projeto de cortesia só fica ativo no portfólio com a
     aprovação do admin;
   - total do orçamento como soma dos componentes.
-- Não inclui: percentual, cobrança por hora e comissão por indicação (US-0060 a US-0062); as datas das
-  parcelas, que entram no Ganho, quando o projeto abre no portfólio (épico 4).
+- Não inclui:
+  - percentual, cobrança por hora e comissão por indicação (US-0060 a US-0062);
+  - combinar formas num orçamento (componentes de receita), que vai para a US-0060, com o primeiro
+    modelo combinado com formulário (escopo fixo + percentual) (30/11/2026);
+  - as datas das parcelas, que entram no Ganho, quando o projeto abre no portfólio (épico 4);
+  - a aprovação do admin para o projeto de cortesia ficar ativo e a saída dele dos indicadores, que
+    entram no épico 4, quando o projeto herdar o modelo de receita do orçamento (30/11/2026).
 
 ## Critérios de aceite
 
-**Cenário 1: as formas vêm do modelo**
-
-- **Dado** um orçamento com um modelo de receita de duas formas (ex.: escopo fixo + percentual);
-- **Então** ele mostra um componente para cada forma do modelo;
-- **E** não deixa incluir forma que o modelo não aceita.
-
-**Cenário 2: escopo fixo pela composição de custos**
+**Cenário 1: escopo fixo pela composição de custos**
 
 - **Dado** o componente de escopo fixo com a equipe (cargos e horas) e os outros custos;
 - **Então** o valor sai da composição com o markup (despesas administrativas, impostos, comissão e
@@ -61,7 +59,7 @@ o comercial aponta.
 - **Quando** o comercial informa o número de parcelas;
 - **Então** o orçamento mostra o valor de cada parcela, igual, sem datas.
 
-**Cenário 3: aprovação fora da regra**
+**Cenário 2: aprovação fora da regra**
 
 - **Dado** um orçamento com margem líquida abaixo do mínimo ou comissão acima do máximo da
   configuração;
@@ -69,12 +67,11 @@ o comercial aponta.
 - **E** enquanto a aprovação estiver pendente, não vai para Enviado;
 - **E** dentro da regra, vai direto para Enviado.
 
-**Cenário 4: cortesia**
+**Cenário 3: cortesia**
 
 - **Dado** um serviço com o modelo de receita "Cortesia";
-- **Então** o orçamento de cortesia tem equipe e custos, sem receita;
-- **E** o projeto que nascer dele fica fora dos indicadores de receita e de margem;
-- **E** só fica ativo no portfólio depois da aprovação do admin.
+- **Então** o orçamento de cortesia tem equipe e custos, sem receita (o formulário sem receita, pelo
+  modelo, US-0058).
 
 ## Decisões (Victor Couto)
 
@@ -93,6 +90,10 @@ o comercial aponta.
    Oportunidade vai a Ganho e o projeto abre no portfólio.
 8. **Cortesia é modelo de receita** (30/11/2026); o projeto de cortesia só fica ativo no portfólio com
    a aprovação do admin.
+9. **Combinar formas vai para a US-0060** (30/11/2026): só há modelo combinado com formulário quando o
+   percentual existir.
+10. **Aprovação e indicadores da cortesia no épico 4** (30/11/2026), com a herança do modelo de receita
+    pelo projeto no Ganho; a regra (decisão 8) continua valendo.
 
 ## Contexto técnico
 
