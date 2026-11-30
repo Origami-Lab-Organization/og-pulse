@@ -140,6 +140,10 @@ sources:
 #  revenue_model_id (FK service_revenue_models), versao, enviado_em, respondido_em e respondido_por
 #  (FK employees) (chance_percent entra na 100000 e sai na 110000: a chance não fica no orçamento); índice de um aceito por Oportunidade; nova tabela comercial_settings
 #  (PK tenant_id, FK tenants: validade padrão do orçamento). Conferida contra src/types/estadoDoOrcamento.ts.
+# 30/11/2026: 20261130120000 — US-0059: budgets ganha parcelas (1 a 120, escopo fixo).
+# 30/11/2026: 20261130130000 — US-0061: budget_roles ganha tarifa (por hora, negociada; nula = a da
+#  Tabela de preços), piso_horas_mes e teto_horas_mes (piso ≤ teto); budgets ganha ao_bater_o_teto
+#  (bloquear, lancar_sem_faturar, lancar_cobrando). Sem FK nova. Conferida contra src/types/budget.ts.
 # 27/11/2026: 20261127170000 e 20261127180000 — US-0057: prospect_insights_pedidos ganha tema e
 #  orientacao (o que buscar ao gerar de novo); prospect_company_insights ganha tema (um bloco por
 #  tema; 'todos' para as versões de antes). Um pedido aberto por empresa e tema.
@@ -503,9 +507,17 @@ erDiagram
 
     budgets {
         enum status "budget_status: draft..active"
-        numeric final_total ""
+        numeric final_total "cobrança por hora: receita do piso"
         numeric net_margin_percent ""
         bool is_template ""
+        int parcelas "US-0059"
+        text ao_bater_o_teto "US-0061"
+    }
+    budget_roles {
+        numeric hourly_rate "custo, da Tabela de preços"
+        numeric tarifa "US-0061, cobrada do cliente"
+        numeric piso_horas_mes "US-0061"
+        numeric teto_horas_mes "US-0061"
     }
     projects {
         enum status "project_status: planning..cancelled"

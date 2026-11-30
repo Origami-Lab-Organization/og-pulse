@@ -1,4 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
+import { colunaDoTeto, colunasDaHora } from '@/lib/budget/cobrancaPorHora';
+import { totaisAoGravarForaDoMarkup } from '@/lib/budget/calculoDoFormulario';
 import {
   BudgetDB,
   BudgetWithDetails,
@@ -7,7 +9,6 @@ import {
   BudgetStatus,
   BudgetCalculation,
   calculateBudgetTotals,
-  calculateSuccessFeeTotals,
   BudgetRoleWithMonths,
 } from '@/types/budget';
 
@@ -55,6 +56,9 @@ type BudgetRoleRow = {
   role_name: string;
   seniority: string;
   hourly_rate: number;
+  tarifa?: number | null;
+  piso_horas_mes?: number | null;
+  teto_horas_mes?: number | null;
   created_at: string;
 };
 
@@ -86,18 +90,8 @@ type BudgetSupplierRow = {
 const fromTable = (table: string) => supabase.from(table as any);
 
 function computeTotals(input: CreateBudgetInput, durationMonths: number): BudgetCalculation {
-  if (input.billingType === 'success_fee') {
-    return calculateSuccessFeeTotals(
-      input.roles,
-      input.materials || [],
-      input.suppliers || [],
-      durationMonths,
-      input.successFeePercent ?? 0,
-      input.expectedRevenue12m ?? input.estimatedBase ?? 0,
-      input.plannedCosts ?? 0
-    );
-  }
-  return calculateBudgetTotals(
+  // Percentual e cobrança por hora (US-0061) não saem do markup.
+  return totaisAoGravarForaDoMarkup(input, durationMonths) ?? calculateBudgetTotals(
     input.roles,
     input.materials || [],
     input.suppliers || [],
@@ -353,6 +347,7 @@ export const budgetService = {
         service_id: input.serviceId ?? null,
         revenue_model_id: input.revenueModelId ?? null,
         parcelas: input.parcelas ?? null,
+        ...colunaDoTeto(input),
       })
       .select()
       .single();
@@ -373,6 +368,7 @@ export const budgetService = {
           role_name: roleInput.roleName,
           seniority: roleInput.seniority,
           hourly_rate: roleInput.hourlyRate,
+          ...colunasDaHora(roleInput),
         })
         .select()
         .single();
@@ -480,6 +476,7 @@ export const budgetService = {
     if (input.serviceId !== undefined) updateData.service_id = input.serviceId;
     if (input.revenueModelId !== undefined) updateData.revenue_model_id = input.revenueModelId;
     if (input.parcelas !== undefined) updateData.parcelas = input.parcelas;
+    Object.assign(updateData, colunaDoTeto(input));
     if (input.clientId !== undefined) updateData.client_id = input.clientId || null;
     if (input.leadName !== undefined) updateData.lead_name = input.leadName || null;
     if (input.leadContact !== undefined) updateData.lead_contact = input.leadContact || null;
@@ -548,6 +545,7 @@ export const budgetService = {
             role_name: roleInput.roleName,
             seniority: roleInput.seniority,
             hourly_rate: roleInput.hourlyRate,
+            ...colunasDaHora(roleInput),
           })
           .select()
           .single();

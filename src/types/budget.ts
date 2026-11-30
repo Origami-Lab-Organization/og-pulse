@@ -41,6 +41,8 @@ export interface BudgetDB {
   margin_override_pending?: boolean;
   is_template: boolean;
   template_for_service_id: string | null;
+  /** US-0061: o combinado ao bater o teto de horas (cobrança por hora). */
+  ao_bater_o_teto?: string | null;
 }
 
 export interface BudgetRoleDB {
@@ -50,6 +52,11 @@ export interface BudgetRoleDB {
   role_name: string;
   seniority: string;
   hourly_rate: number;
+  /** US-0061: tarifa negociada por hora; nula = a da Tabela de preços. */
+  tarifa?: number | null;
+  /** US-0061: piso e teto de horas por mês do cargo. */
+  piso_horas_mes?: number | null;
+  teto_horas_mes?: number | null;
   created_at: string;
 }
 
@@ -113,6 +120,10 @@ export interface BudgetRoleInput {
   seniority: string;
   hourlyRate: number;
   months: { monthNumber: number; hours: number }[];
+  /** US-0061 (cobrança por hora): tarifa negociada; nula = a da Tabela de preços. */
+  tarifa?: number | null;
+  pisoHorasMes?: number | null;
+  tetoHorasMes?: number | null;
 }
 
 export interface CreateBudgetInput {
@@ -122,6 +133,8 @@ export interface CreateBudgetInput {
   revenueModelId?: string | null;
   /** US-0059: parcelas iguais do escopo fixo. */
   parcelas?: number | null;
+  /** US-0061: o combinado ao bater o teto de horas (cobrança por hora). */
+  aoBaterOTeto?: string | null;
   validUntil?: string;
   clientId?: string;
   leadName?: string;

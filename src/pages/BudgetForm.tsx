@@ -17,7 +17,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, Save, Info } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Checkbox } from '@/components/ui/checkbox';
 import { BudgetRolesEditor } from '@/components/budgets/BudgetRolesEditor';
 import { BudgetSuppliersEditor } from '@/components/budgets/BudgetSuppliersEditor';
 import { BudgetMaterialsEditor } from '@/components/budgets/BudgetMaterialsEditor';
@@ -25,7 +24,7 @@ import { MarginGauge } from '@/components/budgets/MarginGauge';
 import { BudgetWizardFooter } from '@/components/budgets/BudgetWizardFooter';
 import { Separator } from '@/components/ui/separator';
 import { formatCurrency, truncateToCents } from '@/lib/formatters';
-import { CreateBudgetInput, BudgetRoleInput, BudgetMaterialInput, BudgetSupplierInput, BudgetCalculation, RecurringCalculation, SuccessFeeCalculation, calculateBudgetTotals, calculateRecurringTotals, calculateSuccessFeeTotals } from '@/types/budget';
+import { CreateBudgetInput, BudgetRoleInput, BudgetMaterialInput, BudgetSupplierInput, BudgetCalculation, RecurringCalculation, SuccessFeeCalculation, calculateBudgetTotals, calculateRecurringTotals } from '@/types/budget';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useClients } from '@/hooks/useClients';
@@ -44,6 +43,11 @@ import { BillingType, BILLING_TYPE_LABELS } from '@/types/service';
 import { DadosComerciaisDoOrcamento } from '@/components/budgets/DadosComerciaisDoOrcamento';
 import { useChanceDoServico, useDadosComerciaisDoOrcamento, useFormularioPeloModelo, useModeloComPercentual } from '@/hooks/useDadosComerciaisDoOrcamento';
 import { camposDoPercentual, margemDaRegra } from '@/lib/budget/percentual';
+import { calculoForaDoMarkup } from '@/lib/budget/calculoDoFormulario';
+import { camposDaCobrancaPorHora, cargoDaHoraGravado, eCobrancaPorHora, salvarBloqueado } from '@/lib/budget/cobrancaPorHora';
+import { useAoBaterOTeto } from '@/hooks/useCobrancaPorHora';
+import { CobrancaPorHora } from '@/components/budgets/CobrancaPorHora';
+import { AlertaDeMargem } from '@/components/budgets/AlertaDeMargem';
 import { PercentualAdicional, ReceitaPonderada } from '@/components/budgets/PercentualDoOrcamento';
 import { podeEditarNoFormulario, podeTerOrcamento } from '@/lib/budget/estadoDoOrcamento';
 import { ParcelasDoOrcamento } from '@/components/budgets/ParcelasDoOrcamento';
@@ -79,6 +83,11 @@ const WIZARD_STEPS_BY_TYPE: Record<BillingType, { id: number; title: string }[]>
     { id: 1, title: 'Dados Básicos' },
     { id: 2, title: 'Equipe Interna' },
   ],
+  hourly: [
+    { id: 1, title: 'Dados Básicos' },
+    { id: 2, title: 'Composição' },
+    { id: 3, title: 'Cobrança por hora' },
+  ],
 };
 
 function getWizardSteps(billingType: BillingType, isContinuous: boolean) {
@@ -96,6 +105,7 @@ const TYPE_BADGE_CLASSES: Record<BillingType, string> = {
   recurring: 'bg-blue-100 text-blue-800 border-blue-200',
   success_fee: 'bg-amber-100 text-amber-800 border-amber-200',
   no_revenue: 'bg-gray-100 text-gray-600 border-gray-200',
+  hourly: 'bg-accent text-accent-foreground border-border',
 };
 
 export default function BudgetForm() {
@@ -119,6 +129,7 @@ export default function BudgetForm() {
   // US-0060: a chance do serviço pondera o percentual; o modelo pode juntar o percentual ao fixo.
   const chance = useChanceDoServico(comercial.dados.serviceId);
   const comPercentual = useModeloComPercentual(comercial.dados.revenueModelId);
+  const { aoBaterOTeto, setAoBaterOTeto } = useAoBaterOTeto(budget);
   const queryClient = useQueryClient();
   const { data: services = [] } = useServices();
   const createMutation = useCreateBudget(
@@ -235,9 +246,12 @@ export default function BudgetForm() {
   const isMonthlyMode = billingType === 'recurring' || (billingType === 'no_revenue' && isContinuous);
 
   const calculation = useMemo<BudgetCalculation>(() => {
-    if (billingType === 'success_fee') {
-      return calculateSuccessFeeTotals(roles, materials, suppliers, durationMonths, successFeePercent, expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent);
-    }
+    // Percentual e cobrança por hora (US-0061) não saem do markup.
+    const foraDoMarkup = calculoForaDoMarkup({
+      formulario: billingType, roles, materials, suppliers, durationMonths, successFeePercent,
+      expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent,
+    });
+    if (foraDoMarkup) return foraDoMarkup;
     // For recurring/continuous modes, BudgetRolesEditor uses a single column (monthlyMode).
     // Expand roles to N months so calculateRecurringTotals receives the correct total hours.
     const expandedRoles = isMonthlyMode
@@ -295,6 +309,7 @@ export default function BudgetForm() {
         roleName: r.role_name,
         seniority: r.seniority,
         hourlyRate: r.hourly_rate,
+        ...cargoDaHoraGravado(r),
         months: r.months.map((m) => ({ monthNumber: m.month_number, hours: m.hours })),
       })));
       setMaterials(budget.materials?.map((m) => ({
@@ -325,7 +340,10 @@ export default function BudgetForm() {
   const isAdmin = employee?.isAdmin ?? false;
   const canSaveWithLowMargin = isAdmin && marginOverrideConfirmed;
   // Non-admins can save with pending flag (sends notification to admins); admins must confirm checkbox
-  const isSaveBlocked = isMarginBelowMinimum && isAdmin && !marginOverrideConfirmed;
+  // US-0061: a cobrança por hora só salva com o combinado do teto e nenhum piso acima do teto.
+  const isSaveBlocked = salvarBloqueado({
+    abaixo: isMarginBelowMinimum, isAdmin, confirmado: marginOverrideConfirmed, formulario: billingType, cargos: roles, aoBater: aoBaterOTeto,
+  });
 
   const sendMarginApprovalNotifications = async (budgetId: string, budgetTitle: string) => {
     try {
@@ -408,6 +426,7 @@ export default function BudgetForm() {
       marginOverridePending: isMarginBelowMinimum && !isAdmin,
       billingType,
       ...camposDoPercentual(billingType, comPercentual, { successFeePercent, expectedRevenue12m, plannedCosts }),
+      ...camposDaCobrancaPorHora(billingType, roles, aoBaterOTeto),
       successFeeType: billingType === 'success_fee' ? successFeeType : undefined,
       monthlyValue: isMonthlyMode ? (calculation as RecurringCalculation).monthlyFinalPrice : undefined,
       isRecurring: isMonthlyMode,
@@ -944,22 +963,11 @@ export default function BudgetForm() {
         );
       }
       case 3: {
-        const marginAlert = isMarginBelowMinimum && (
-          <div className="rounded-lg border border-destructive bg-destructive/5 p-4 space-y-3">
-            <p className="text-sm text-destructive font-medium">
-              Margem efetiva ({calculation.effectiveMarginPercent.toFixed(1)}%) abaixo do mínimo ({minNetMarginPercent}%).
-            </p>
-            {isAdmin ? (
-              <div className="flex items-center gap-2">
-                <Checkbox id="margin-override" checked={marginOverrideConfirmed} onCheckedChange={(c) => setMarginOverrideConfirmed(c === true)} />
-                <label htmlFor="margin-override" className="text-sm cursor-pointer">Aprovar margem abaixo do mínimo configurado</label>
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Ao salvar, uma solicitação de aprovação será enviada automaticamente aos administradores.
-              </p>
-            )}
-          </div>
+        const marginAlert = (
+          <AlertaDeMargem
+            abaixo={isMarginBelowMinimum} margem={calculation.effectiveMarginPercent} minimo={minNetMarginPercent}
+            isAdmin={isAdmin} confirmado={marginOverrideConfirmed} onConfirmado={setMarginOverrideConfirmed}
+          />
         );
 
         const stepHeader = (stepTitle: string) => (
@@ -1031,6 +1039,22 @@ export default function BudgetForm() {
             </div>
           );
         };
+
+        if (eCobrancaPorHora(billingType)) {
+          return (
+            <Card className="overflow-hidden">
+              {stepHeader('Cobrança por hora')}
+              <CardContent className="pt-5 space-y-6">
+                <CobrancaPorHora
+                  cargos={roles} onCargos={setRoles} aoBaterOTeto={aoBaterOTeto} onAoBaterOTeto={setAoBaterOTeto}
+                  calculo={calculation} meses={durationMonths} administrativas={adminExpensesPercent} impostos={taxesPercent}
+                  comissao={commissionPercent} comissaoMaxima={maxCommissionPercent} onComissao={setCommissionPercent} minimo={minNetMarginPercent}
+                />
+                {marginAlert}
+              </CardContent>
+            </Card>
+          );
+        }
 
         if (billingType === 'success_fee') {
           const sf = calculation as SuccessFeeCalculation;
