@@ -1,55 +1,82 @@
+import { useEffect, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useServiceRevenueModels } from '@/hooks/useServiceRevenueModels';
+import { useServiceLines } from '@/hooks/useServiceLines';
 import { useServices } from '@/hooks/useServices';
 import { dataDaqui } from '@/lib/budget/estadoDoOrcamento';
 import type { PropsDosDadosComerciais } from '@/types/estadoDoOrcamento';
+import type { Service } from '@/types/service';
 
-/** Serviço e modelo de receita do catálogo (só os ativos); trocar o serviço traz a chance padrão dele. */
-function ServicoEModelo({ dados, mudar }: PropsDosDadosComerciais) {
+/** A linha do serviço salvo, quando o orçamento é aberto para editar e a linha ainda não veio. */
+function useLinhaDoServicoSalvo({ dados, mudar }: PropsDosDadosComerciais, servicos: Service[]) {
+  const linhaSalva = servicos.find((s) => s.id === dados.serviceId)?.serviceLineId ?? '';
+  useEffect(() => {
+    if (!dados.linhaId && linhaSalva) mudar({ linhaId: linhaSalva });
+  }, [dados.linhaId, linhaSalva, mudar]);
+}
+
+function Campo(props: { id: string; rotulo: string; children: ReactNode }) {
+  const { id, rotulo, children } = props;
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{rotulo}</Label>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Linha de serviço, serviço e modelo de receita do catálogo, cada um no seu campo (30/11/2026): a
+ * linha filtra os serviços, para o mesmo serviço de duas linhas não aparecer duplicado. Só os ativos.
+ */
+function LinhaServicoEModelo(props: PropsDosDadosComerciais) {
+  const { dados, mudar } = props;
+  const { data: linhas = [] } = useServiceLines();
   const { data: servicos = [] } = useServices();
   const { data: modelos = [] } = useServiceRevenueModels();
-  const ativos = servicos.filter((s) => s.isActive || s.id === dados.serviceId);
+  useLinhaDoServicoSalvo(props, servicos);
+  const ativo = (s: Service) => s.isActive || s.id === dados.serviceId;
+  const comServico = new Set(servicos.filter(ativo).map((s) => s.serviceLineId));
+  const linhasAtivas = linhas.filter((l) => (l.isActive && comServico.has(l.id)) || l.id === dados.linhaId);
+  const daLinha = servicos.filter((s) => s.serviceLineId === dados.linhaId && ativo(s));
   const doServico = modelos.filter((m) => m.serviceId === dados.serviceId && (m.isActive || m.id === dados.revenueModelId));
-  const escolherServico = (id: string) => {
-    const chance = servicos.find((s) => s.id === id)?.chancePadraoPercent;
-    mudar({ serviceId: id, revenueModelId: '', chancePercent: chance == null ? dados.chancePercent : String(chance) });
-  };
+  const escolherServico = (id: string) => mudar({ serviceId: id, revenueModelId: '' });
   return (
     <>
-      <div className="grid gap-1.5">
-        <Label htmlFor="orcamento-servico">Serviço</Label>
-        <Select value={dados.serviceId} onValueChange={escolherServico}>
-          <SelectTrigger id="orcamento-servico"><SelectValue /></SelectTrigger>
-          <SelectContent>{ativos.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+      <Campo id="orcamento-linha" rotulo="Linha de serviço">
+        <Select value={dados.linhaId} onValueChange={(id) => mudar({ linhaId: id, serviceId: '', revenueModelId: '' })}>
+          <SelectTrigger id="orcamento-linha"><SelectValue /></SelectTrigger>
+          <SelectContent>{linhasAtivas.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
         </Select>
-      </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor="orcamento-modelo">Modelo de receita</Label>
+      </Campo>
+      <Campo id="orcamento-servico" rotulo="Serviço">
+        <Select value={dados.serviceId} onValueChange={escolherServico} disabled={!dados.linhaId}>
+          <SelectTrigger id="orcamento-servico"><SelectValue /></SelectTrigger>
+          <SelectContent>{daLinha.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+        </Select>
+      </Campo>
+      <Campo id="orcamento-modelo" rotulo="Modelo de receita">
         <Select value={dados.revenueModelId} onValueChange={(id) => mudar({ revenueModelId: id })} disabled={!dados.serviceId}>
           <SelectTrigger id="orcamento-modelo"><SelectValue /></SelectTrigger>
           <SelectContent>{doServico.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent>
         </Select>
-      </div>
+      </Campo>
     </>
   );
 }
 
 /**
- * Dados comerciais do orçamento (US-0058): serviço e modelo de receita do catálogo, a chance da
- * receita ponderada e a validade. Sem validade, vale a padrão do tenant ao enviar.
+ * Dados comerciais do orçamento (US-0058): linha, serviço e modelo de receita do catálogo e a
+ * validade. Sem validade, vale a padrão do tenant ao enviar. A chance não fica no orçamento (30/11/2026).
  */
 export function DadosComerciaisDoOrcamento(props: PropsDosDadosComerciais & { oculto?: boolean }) {
   const { dados, mudar, oculto = false } = props;
   if (oculto) return null;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <ServicoEModelo dados={dados} mudar={mudar} />
-      <div className="grid gap-1.5">
-        <Label htmlFor="orcamento-chance">Chance (%)</Label>
-        <Input id="orcamento-chance" inputMode="decimal" value={dados.chancePercent} onChange={(e) => mudar({ chancePercent: e.target.value })} />
-      </div>
+      <LinhaServicoEModelo dados={dados} mudar={mudar} />
       <div className="grid gap-1.5">
         <Label htmlFor="orcamento-validade">Validade</Label>
         <Input id="orcamento-validade" type="date" min={dataDaqui(0)} value={dados.validUntil} onChange={(e) => mudar({ validUntil: e.target.value })} />

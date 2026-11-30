@@ -348,11 +348,10 @@ export const budgetService = {
         margin_override_pending: input.marginOverridePending || false,
         is_template: options?.isTemplate ?? false,
         template_for_service_id: options?.templateForServiceId ?? null,
-        // US-0058: o orçamento nasce Rascunho, com o serviço, o modelo e a chance.
+        // US-0058: o orçamento nasce Rascunho, com o serviço e o modelo.
         ...(options?.isTemplate ? {} : { status: 'draft' }),
         service_id: input.serviceId ?? null,
         revenue_model_id: input.revenueModelId ?? null,
-        chance_percent: input.chancePercent ?? null,
       })
       .select()
       .single();
@@ -479,7 +478,6 @@ export const budgetService = {
     if (input.validUntil !== undefined) updateData.valid_until = input.validUntil || null;
     if (input.serviceId !== undefined) updateData.service_id = input.serviceId;
     if (input.revenueModelId !== undefined) updateData.revenue_model_id = input.revenueModelId;
-    if (input.chancePercent !== undefined) updateData.chance_percent = input.chancePercent;
     if (input.clientId !== undefined) updateData.client_id = input.clientId || null;
     if (input.leadName !== undefined) updateData.lead_name = input.leadName || null;
     if (input.leadContact !== undefined) updateData.lead_contact = input.leadContact || null;

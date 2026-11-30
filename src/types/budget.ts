@@ -117,10 +117,9 @@ export interface BudgetRoleInput {
 
 export interface CreateBudgetInput {
   title: string;
-  /** US-0058: serviço e modelo de receita do catálogo e a chance da receita ponderada. */
+  /** US-0058: serviço e modelo de receita do catálogo. */
   serviceId?: string | null;
   revenueModelId?: string | null;
-  chancePercent?: number | null;
   validUntil?: string;
   clientId?: string;
   leadName?: string;

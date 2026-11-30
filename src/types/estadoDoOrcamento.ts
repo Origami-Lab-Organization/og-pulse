@@ -31,12 +31,12 @@ export interface PropsDaJanelaDeValidade {
   onConfirmar: (validade: string) => void;
 }
 
-/** Serviço, modelo de receita, chance e validade do orçamento (US-0058). */
+/** Linha, serviço, modelo de receita e validade do orçamento (US-0058). */
 export interface DadosComerciaisDoOrcamento {
+  /** Só na tela: filtra os serviços; o orçamento guarda o serviço, e a linha vem dele. */
+  linhaId: string;
   serviceId: string;
   revenueModelId: string;
-  /** Texto do campo; vazio = sem chance informada. */
-  chancePercent: string;
   /** AAAA-MM-DD; vazio = vale a validade padrão ao enviar. */
   validUntil: string;
 }
