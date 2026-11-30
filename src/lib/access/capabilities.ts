@@ -10,6 +10,7 @@
  * falhar na compilação em vez de esconder a tela de todo mundo em silêncio.
  */
 export const CAPABILITY_KEYS = [
+  'aditivo:aprovar-fora-da-regra',
   'alocacao:editar',
   'alocacao:editar-mes-fechado',
   'alocacao:ler',
@@ -70,6 +71,7 @@ export const CAPABILITY_KEYS = [
   'portfolio:ler',
   'produto:ler',
   'projeto:editar',
+  'projeto:registrar-aditivo',
   'projeto:gerir-qualquer',
   'projeto:ler',
   'prospeccao:editar',

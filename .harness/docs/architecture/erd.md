@@ -151,6 +151,10 @@ sources:
 #  nova tabela budget_comissoes (FK budgets ON DELETE CASCADE, FK prospect_companies e employees;
 #  um beneficiário por linha, parceiro ou pessoa; percentual ou valor; RLS orcamento:ler/editar pelo
 #  orçamento; gatilho exige o mesmo tenant). Conferida contra src/types/custosDoOrcamento.ts.
+# 30/11/2026: 20261130160000 — US-0064: nova tabela project_aditivos (FK tenants, projects ON DELETE
+#  CASCADE, budgets ON DELETE SET NULL, employees para comercial, GP, quem registrou e quem decidiu);
+#  RLS de leitura por financeiro:ler, escrita só pelas funções registrar_aditivo/decidir_aditivo.
+#  Conferida contra src/types/aditivo.ts.
 # 27/11/2026: 20261127170000 e 20261127180000 — US-0057: prospect_insights_pedidos ganha tema e
 #  orientacao (o que buscar ao gerar de novo); prospect_company_insights ganha tema (um bloco por
 #  tema; 'todos' para as versões de antes). Um pedido aberto por empresa e tema.
@@ -505,6 +509,7 @@ erDiagram
     budgets ||--o{ budget_roles : ""
     budget_roles ||--o{ budget_role_months : ""
     budgets ||--o{ budget_comissoes : "comissões pagas (US-0063)"
+    projects ||--o{ project_aditivos : "aditivos do orçamento (US-0064)"
     budgets ||--o{ budget_versions : "snapshot jsonb"
     budgets ||--o{ budget_suppliers : ""
     projects ||--o{ project_installments : ""
