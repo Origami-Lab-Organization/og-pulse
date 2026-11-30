@@ -4,7 +4,7 @@ import { formularioDoModelo } from '@/lib/budget/modeloDoOrcamento';
 import type { DadosComerciaisDoOrcamento } from '@/types/estadoDoOrcamento';
 import type { BillingType } from '@/types/service';
 
-const VAZIO: DadosComerciaisDoOrcamento = { linhaId: '', serviceId: '', revenueModelId: '', validUntil: '' };
+const VAZIO: DadosComerciaisDoOrcamento = { linhaId: '', serviceId: '', revenueModelId: '', validUntil: '', parcelas: '1' };
 
 interface OrcamentoSalvo {
   id?: string;
@@ -12,6 +12,7 @@ interface OrcamentoSalvo {
   service_id?: string | null;
   revenue_model_id?: string | null;
   valid_until?: string | null;
+  parcelas?: number | null;
 }
 
 const doSalvo = (b: OrcamentoSalvo): DadosComerciaisDoOrcamento => ({
@@ -19,7 +20,14 @@ const doSalvo = (b: OrcamentoSalvo): DadosComerciaisDoOrcamento => ({
   serviceId: b.service_id ?? '',
   revenueModelId: b.revenue_model_id ?? '',
   validUntil: b.valid_until ?? '',
+  parcelas: String(b.parcelas ?? 1),
 });
+
+/** 1 a 120 parcelas; fora disso, nulo (o banco recusa). */
+function parcelasValidas(texto: string): number | null {
+  const n = Number(texto);
+  return Number.isInteger(n) && n >= 1 && n <= 120 ? n : null;
+}
 
 /**
  * Os dados comerciais do orçamento no formulário (US-0058): nascem do orçamento salvo, ao editar, e
@@ -41,6 +49,7 @@ export function useDadosComerciaisDoOrcamento(salvo: OrcamentoSalvo | null | und
     serviceId: dados.serviceId || null,
     revenueModelId: dados.revenueModelId || null,
     validUntil: dados.validUntil || undefined,
+    parcelas: parcelasValidas(dados.parcelas),
   });
   // Orçamento da Oportunidade só anda com o modelo de receita escolhido.
   return { dados, mudar, paraSalvar, eModelo, faltaModelo: !eModelo && !dados.revenueModelId };

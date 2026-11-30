@@ -44,6 +44,7 @@ import { BillingType, BILLING_TYPE_LABELS } from '@/types/service';
 import { DadosComerciaisDoOrcamento } from '@/components/budgets/DadosComerciaisDoOrcamento';
 import { useDadosComerciaisDoOrcamento, useFormularioPeloModelo } from '@/hooks/useDadosComerciaisDoOrcamento';
 import { podeEditarNoFormulario, podeTerOrcamento } from '@/lib/budget/estadoDoOrcamento';
+import { ParcelasDoOrcamento } from '@/components/budgets/ParcelasDoOrcamento';
 import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
@@ -1275,6 +1276,7 @@ export default function BudgetForm() {
                   <span className="text-xl font-semibold">Valor Final</span>
                   <span className="text-2xl font-bold text-primary">{formatCurrency(calculation.finalTotal)}</span>
                 </div>
+                <ParcelasDoOrcamento formulario={billingType} parcelas={comercial.dados.parcelas} total={calculation.finalTotal} mudar={comercial.mudar} />
                 <MarginGauge effectiveMarginPercent={calculation.effectiveMarginPercent} minMarginPercent={minNetMarginPercent} netMarginPercent={netMarginPercent} />
                 {marginAlert}
               </div>

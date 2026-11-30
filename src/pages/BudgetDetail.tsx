@@ -23,6 +23,7 @@ import {
 import { useBudget } from '@/hooks/useBudgets';
 import { BudgetStatusBadge } from '@/components/budgets/BudgetStatusBadge';
 import { AcoesDoOrcamento } from '@/components/budgets/AcoesDoOrcamento';
+import { ParcelasNoDetalhe } from '@/components/budgets/ParcelasDoOrcamento';
 import type { OrcamentoComEstado } from '@/types/estadoDoOrcamento';
 import { BudgetHoursChart } from '@/components/budgets/BudgetHoursChart';
 import { BudgetCostBreakdownChart } from '@/components/budgets/BudgetCostBreakdownChart';
@@ -265,6 +266,7 @@ export default function BudgetDetail() {
                 <span className="font-bold">Valor Final</span>
                 <span className="font-bold text-primary">{formatCurrency(calculation?.finalTotal || 0)}</span>
               </div>
+              <ParcelasNoDetalhe formulario={budget.billing_type} parcelas={(budget as { parcelas?: number | null }).parcelas ?? null} total={budget.final_total} />
             </div>
           </CardContent>
         </Card>

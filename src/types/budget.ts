@@ -120,6 +120,8 @@ export interface CreateBudgetInput {
   /** US-0058: serviço e modelo de receita do catálogo. */
   serviceId?: string | null;
   revenueModelId?: string | null;
+  /** US-0059: parcelas iguais do escopo fixo. */
+  parcelas?: number | null;
   validUntil?: string;
   clientId?: string;
   leadName?: string;

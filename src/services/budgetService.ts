@@ -352,6 +352,7 @@ export const budgetService = {
         ...(options?.isTemplate ? {} : { status: 'draft' }),
         service_id: input.serviceId ?? null,
         revenue_model_id: input.revenueModelId ?? null,
+        parcelas: input.parcelas ?? null,
       })
       .select()
       .single();
@@ -478,6 +479,7 @@ export const budgetService = {
     if (input.validUntil !== undefined) updateData.valid_until = input.validUntil || null;
     if (input.serviceId !== undefined) updateData.service_id = input.serviceId;
     if (input.revenueModelId !== undefined) updateData.revenue_model_id = input.revenueModelId;
+    if (input.parcelas !== undefined) updateData.parcelas = input.parcelas;
     if (input.clientId !== undefined) updateData.client_id = input.clientId || null;
     if (input.leadName !== undefined) updateData.lead_name = input.leadName || null;
     if (input.leadContact !== undefined) updateData.lead_contact = input.leadContact || null;

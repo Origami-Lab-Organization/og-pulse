@@ -39,9 +39,19 @@ export interface DadosComerciaisDoOrcamento {
   revenueModelId: string;
   /** AAAA-MM-DD; vazio = vale a validade padrão ao enviar. */
   validUntil: string;
+  /** Escopo fixo (US-0059): número de parcelas iguais, como texto do campo. */
+  parcelas: string;
 }
 
 export interface PropsDosDadosComerciais {
   dados: DadosComerciaisDoOrcamento;
   mudar: (parte: Partial<DadosComerciaisDoOrcamento>) => void;
+}
+
+export interface PropsDasParcelas {
+  /** O formulário do orçamento: as parcelas só existem no escopo fixo. */
+  formulario: string;
+  parcelas: string;
+  total: number;
+  mudar: (parte: { parcelas: string }) => void;
 }
