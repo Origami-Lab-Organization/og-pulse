@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEnviarOrcamento, useNovaVersao, useProrrogarOrcamento, useRegistrarResposta, useValidadePadrao } from '@/hooks/useEstadoDoOrcamento';
-import { ACAO_DO_ORCAMENTO, ACOES_DO_ESTADO, CAPACIDADE_DA_ACAO, type AcaoDoOrcamento } from '@/lib/budget/estadoDoOrcamento.constants';
-import { dataDaqui, estadoDoOrcamento } from '@/lib/budget/estadoDoOrcamento';
+import { ACAO_DO_ORCAMENTO, CAPACIDADE_DA_ACAO, type AcaoDoOrcamento } from '@/lib/budget/estadoDoOrcamento.constants';
+import { acoesDoOrcamento, dataDaqui } from '@/lib/budget/estadoDoOrcamento';
 import type { OrcamentoComEstado, PropsDasAcoesDoOrcamento } from '@/types/estadoDoOrcamento';
 import { BudgetStatusBadge } from './BudgetStatusBadge';
 import { JanelaDeValidade } from './JanelaDeValidade';
@@ -138,7 +138,7 @@ const BOTAO_DA_ACAO: Readonly<Record<AcaoDoOrcamento, (p: PropsDaAcao) => JSX.El
 export function AcoesDoOrcamento(props: PropsDasAcoesDoOrcamento) {
   const { orcamento } = props;
   const { can } = useAuth();
-  const acoes = orcamento.is_template ? [ACAO_DO_ORCAMENTO.EDITAR] : ACOES_DO_ESTADO[estadoDoOrcamento(orcamento.status)] ?? [];
+  const acoes = acoesDoOrcamento(orcamento);
   const permitidas = acoes.filter((a) => can(CAPACIDADE_DA_ACAO[a] as Parameters<typeof can>[0]));
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">

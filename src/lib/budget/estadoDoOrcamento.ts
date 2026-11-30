@@ -1,5 +1,6 @@
 import {
-  ESTADO_DO_ORCAMENTO, ESTADO_LEGADO, ETAPAS_COM_ORCAMENTO, type EstadoDoOrcamento,
+  ACAO_DO_ORCAMENTO, ACOES_DO_ESTADO, ESTADO_DO_ORCAMENTO, ESTADO_LEGADO, ETAPAS_COM_ORCAMENTO,
+  type AcaoDoOrcamento, type EstadoDoOrcamento,
 } from './estadoDoOrcamento.constants';
 
 /**
@@ -32,3 +33,13 @@ export function dataDaqui(dias: number, hoje: Date = new Date()): string {
 /** Só o Rascunho se edita no formulário; o modelo de serviço (template) sempre. */
 export const podeEditarNoFormulario = (orcamento: { status: string; is_template?: boolean | null }): boolean =>
   !!orcamento.is_template || estadoDoOrcamento(orcamento.status) === ESTADO_DO_ORCAMENTO.RASCUNHO;
+
+/**
+ * As ações do orçamento no estado dele. Até o de-para do merge, o "proposal" aparece como Enviado mas
+ * o banco não o prorroga: a ação some. O modelo de serviço (template) só edita.
+ */
+export function acoesDoOrcamento(orcamento: { status: string; is_template?: boolean | null }): readonly AcaoDoOrcamento[] {
+  if (orcamento.is_template) return [ACAO_DO_ORCAMENTO.EDITAR];
+  const acoes = ACOES_DO_ESTADO[estadoDoOrcamento(orcamento.status)] ?? [];
+  return orcamento.status in ESTADO_LEGADO ? acoes.filter((a) => a !== ACAO_DO_ORCAMENTO.PRORROGAR) : acoes;
+}
