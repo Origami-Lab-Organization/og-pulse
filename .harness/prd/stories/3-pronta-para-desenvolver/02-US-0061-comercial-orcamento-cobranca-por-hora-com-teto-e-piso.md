@@ -2,7 +2,7 @@
 
 - **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA COM RESSALVAS
+- **Prontidão:** PRONTA
 - **Épico:** Orçamento composto (épico 3), 3.2c
 - **Pedida por / em:** Victor Couto, refino de 24 e 25/11/2026; pendências respondidas em 30/11/2026
 - **Depende de:** US-0059 (componentes e composição de custos)
@@ -67,10 +67,10 @@ pequeno não é cobrado).
 6. Teto e piso por cargo (30/11/2026).
 7. A receita do orçamento é só a do piso, a garantida (30/11/2026).
 
-## Hipóteses para validar
+## Decisões antes do desenvolvimento (Victor Couto, 30/11/2026)
 
-- O comportamento ao bater o teto vale para o orçamento todo, não para cada cargo (derivado da
-  decisão 3, de 24/11/2026).
+- O que acontece ao bater o teto (bloquear, lançar sem faturar ou lançar cobrando com consentimento) é
+  uma escolha do orçamento todo, não de cada cargo.
 
 ## Contexto técnico
 

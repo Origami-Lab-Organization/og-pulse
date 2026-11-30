@@ -2,7 +2,7 @@
 
 - **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA COM RESSALVAS
+- **Prontidão:** PRONTA
 - **Épico:** Orçamento composto (épico 3), 3.2d
 - **Pedida por / em:** Victor Couto, refino de 25/11/2026; pendências respondidas em 30/11/2026
 - **Depende de:** US-0058, US-0059
@@ -34,7 +34,7 @@ Base; a página da empresa já mostra empresas que só existem no Pulse (US-0053
   - a Oportunidade e o orçamento são do parceiro (o pagador), e seguem a regra de todas: orçamento só
     a partir de Oportunidade qualificada (US-0058);
   - a empresa atendida escolhida no orçamento, entre as empresas do Pulse ou da Base;
-  - valor do pleito, percentual do parceiro e percentual da Origami; receita cheia e ponderada;
+  - valor do pleito, percentual do parceiro e percentual da Origami; só a receita cheia;
   - só receita: sem equipe, custos, markup nem aprovação de margem.
 - Não inclui: as parcelas liberadas e o acompanhamento (épico 6.4).
 
@@ -44,7 +44,7 @@ Base; a página da empresa já mostra empresas que só existem no Pulse (US-0053
 
 - **Dado** uma Oportunidade qualificada da PIN e o componente de comissão por indicação com o pleito de
   R$ 5 mi, 5% do parceiro e 20% da Origami;
-- **Então** o orçamento mostra a receita cheia de R$ 50 mil e a ponderada pela chance;
+- **Então** o orçamento mostra a receita de R$ 50 mil;
 - **E** mostra a Bry como empresa atendida e a PIN como quem paga;
 - **E** não pede equipe, custos nem aprovação de margem.
 
@@ -65,12 +65,10 @@ Base; a página da empresa já mostra empresas que só existem no Pulse (US-0053
 5. Parceiros ME ou EPP entram pelo cadastro com CNPJ, fora da Base (30/11/2026).
 6. A Oportunidade do parceiro passa pela qualificação, como as outras (30/11/2026).
 
-## Decisões pendentes
+## Decisões antes do desenvolvimento (Victor Couto, 30/11/2026)
 
-- **Receita ponderada na indicação** (30/11/2026): a chance só pondera a parte em percentual, com a
-  chance padrão do serviço. A comissão por indicação é um percentual do que o parceiro cobra, mas não é
-  a forma "percentual": ela tem receita ponderada (pela chance padrão do serviço) ou só a cheia? Muda o
-  cenário 1. Refinar antes de desenvolver.
+- A comissão por indicação mostra só a receita cheia, sem ponderar pela chance (a chance pondera só a
+  forma percentual).
 
 ## Contexto técnico
 

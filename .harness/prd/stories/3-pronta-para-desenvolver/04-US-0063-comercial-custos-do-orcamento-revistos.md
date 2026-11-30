@@ -2,7 +2,7 @@
 
 - **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA COM RESSALVAS
+- **Prontidão:** PRONTA
 - **Épico:** Orçamento composto (épico 3), 3.3
 - **Pedida por / em:** Victor Couto, refino de 24 e 25/11/2026; pendências respondidas em 30/11/2026
 - **Depende de:** US-0058, US-0059 (composição de custos e markup)
@@ -28,7 +28,9 @@ que a Origami recebe por indicar).
 - Inclui:
   - equipe (cargos e horas), materiais, fornecedores e assinaturas, como hoje;
   - viagem e "Outros", novos;
-  - comissão paga ao parceiro que indicou, com o nome dele (empresa do Pulse), em percentual ou valor;
+  - comissões pagas, uma por beneficiário: o parceiro que indicou (empresa do Pulse) e quem vendeu
+    (comercial, GP ou admin), cada uma em percentual ou valor; a soma até o máximo da configuração
+    (hoje 5% da receita), acima disso com a aprovação do admin;
   - impostos e despesas administrativas como percentuais da configuração financeira, como hoje, sem
     ajuste no orçamento.
 - Não inclui: lançar os custos reais no projeto; o "Outros" real o GP lança no projeto, nos custos do
@@ -43,12 +45,14 @@ que a Origami recebe por indicar).
   assinaturas;
 - **E** todos entram na composição de custos e no markup (US-0059).
 
-**Cenário 2: comissão paga ao parceiro**
+**Cenário 2: comissões pagas**
 
-- **Dado** um cliente indicado por um parceiro;
-- **Quando** o comercial informa o parceiro e a comissão, em percentual ou valor;
-- **Então** a margem considera a comissão;
-- **E** acima do máximo da configuração, o orçamento pede a aprovação do admin.
+- **Dado** um orçamento;
+- **Quando** o comercial informa as comissões, cada uma com o beneficiário (o parceiro que indicou ou
+  quem vendeu: comercial, GP ou admin) e o percentual ou o valor;
+- **Então** a margem considera a soma das comissões;
+- **E** com a soma acima do máximo da configuração (hoje 5% da receita), o orçamento pede a aprovação do
+  admin e não vai para Enviado enquanto ela estiver pendente.
 
 **Cenário 3: impostos e despesas administrativas**
 
@@ -66,11 +70,13 @@ que a Origami recebe por indicar).
 6. Comissão paga registrada para o parceiro, com o nome (30/11/2026).
 7. Impostos e despesas administrativas como hoje, da configuração financeira (30/11/2026).
 
-## Hipóteses para validar
+## Decisões antes do desenvolvimento (Victor Couto, 30/11/2026)
 
-- A comissão em valor respeita o mesmo máximo da configuração (hoje 5%), convertida em percentual da
-  receita; acima disso, aprovação do admin, como a margem (derivado da decisão de 30/11/2026 na
-  US-0059).
+- A comissão paga vai para quem indicou ou vendeu: o parceiro (empresa do Pulse) e quem vendeu o projeto
+  (comercial, GP ou admin). Um orçamento pode pagar a vários ao mesmo tempo.
+- A soma das comissões respeita o máximo da configuração (hoje 5% da receita), em percentual ou em valor
+  convertido; acima disso, o orçamento pede a aprovação do admin e não vai para Enviado enquanto ela
+  estiver pendente, como a margem.
 
 ## Contexto técnico
 

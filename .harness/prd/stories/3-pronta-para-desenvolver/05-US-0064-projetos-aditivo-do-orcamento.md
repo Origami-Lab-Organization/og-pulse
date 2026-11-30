@@ -41,6 +41,22 @@ cliente, e o comercial da conta precisa saber para expandir.
 - **E** o comercial da conta recebe o aviso no sino;
 - **E** o aditivo conta como venda de expansão para o comercial da conta e para o GP.
 
+**Cenário 1b: aditivo dentro do prazo**
+
+- **Dado** um projeto com parcelas recebidas e a receber;
+- **Quando** o GP registra um aditivo de valor sem mudar o prazo;
+- **Então** o valor se divide igualmente entre as parcelas ainda não recebidas;
+- **E** as já recebidas não mudam.
+
+**Cenário 1c: aditivo com mais prazo**
+
+- **Dado** um projeto;
+- **Quando** o GP registra um aditivo de escopo e prazo, com o número de parcelas novas;
+- **Então** as parcelas novas entram com o valor das combinadas no orçamento, ou com o valor que o GP
+  informar;
+- **E** as datas delas são mensais depois da última parcela, editáveis;
+- **E** o prazo do projeto vai até a última.
+
 **Cenário 2: aditivo fora da regra**
 
 - **Dado** um aditivo que deixa a margem líquida abaixo do mínimo da configuração;
@@ -59,6 +75,16 @@ cliente, e o comercial da conta precisa saber para expandir.
 
 4. Aditivo que reduz o valor conta como expansão negativa (30/11/2026).
 5. Aditivo fora da regra precisa também da aprovação do admin, como o orçamento (30/11/2026).
+
+## Decisões antes do desenvolvimento (Victor Couto, 30/11/2026)
+
+- O GP registra o aditivo no projeto ("Registrar aditivo" na Visão Geral), com valor, prazo ou horas e
+  o motivo; o projeto lista os aditivos; o orçamento aceito ganha uma versão com ele.
+- Aditivo de valor dentro do prazo: só aumenta o valor das parcelas; o valor se divide igualmente entre
+  as parcelas ainda não recebidas. Na redução de escopo, o mesmo, para menos.
+- Aditivo de escopo e prazo: acrescenta parcelas, do mesmo valor das combinadas no orçamento ou de outro
+  valor; as datas das novas são mensais depois da última parcela, já preenchidas e editáveis pelo GP; o
+  prazo do projeto vai até a última.
 
 ## Contexto técnico
 

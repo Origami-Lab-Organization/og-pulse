@@ -49,8 +49,8 @@ impostos). Projeto baseado em sucesso guarda o valor que geramos e o valor que r
 
 - **Dado** um serviço com o modelo "Escopo fixo + Percentual";
 - **Então** o orçamento mostra um componente de escopo fixo (US-0059) e um de percentual;
-- **E** não deixa incluir forma que o modelo não aceita;
-- **E** o total soma os dois.
+- **E** o fixo sai da composição de custos com o markup e o percentual vem por cima;
+- **E** a margem mostrada soma o fixo e o percentual ponderado.
 
 **Cenário 2: margem pela receita ponderada**
 
@@ -70,6 +70,12 @@ impostos). Projeto baseado em sucesso guarda o valor que geramos e o valor que r
 5. Sem mínimo nem teto: só o percentual (30/11/2026).
 6. A margem compara os custos com a receita ponderada; fora da regra, aprovação do admin
    (30/11/2026).
+
+## Decisões antes do desenvolvimento (Victor Couto, 30/11/2026)
+
+- No modelo "Escopo fixo + Percentual", o fixo sai da composição de custos com o markup, como no escopo
+  fixo puro, e cobre os custos; o percentual vem por cima. A margem mostrada soma o fixo e o percentual
+  ponderado pela chance padrão do serviço.
 
 ## Contexto técnico
 
