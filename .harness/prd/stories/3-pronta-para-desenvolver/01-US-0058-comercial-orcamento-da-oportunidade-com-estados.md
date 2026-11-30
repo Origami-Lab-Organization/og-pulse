@@ -1,10 +1,11 @@
 # US-0058 — Orçamento da Oportunidade qualificada, com serviço e estados
 
-- **Status:** Em refinamento
+- **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA COM RESSALVAS
+- **Prontidão:** PRONTA
 - **Épico:** Orçamento composto (épico 3 do roadmap em `prd/refino-fluxo-comercial-a-projeto.md`), 3.1
-- **Pedida por / em:** Victor Couto, refino de 24 e 25/11/2026; de-para e "Vencido" decididos em 29/11/2026
+- **Pedida por / em:** Victor Couto, refino de 24 e 25/11/2026; de-para e "Vencido" decididos em 29/11/2026;
+  pendências respondidas em 30/11/2026
 - **Depende de:** US-0046 (catálogo 2027 e modelos de receita)
 - **Relacionadas:** US-0059 a US-0064 (formas de receita, custos e aditivo); épico 4 (Ganho só com orçamento aceito)
 
@@ -30,6 +31,10 @@ aceito (épico 4).
   - estados Rascunho, Enviado, Aceito, Recusado e Vencido;
   - Vencido sozinho, na data de validade, para o Enviado sem resposta;
   - versões: vale a última versão aceita; só um orçamento aceito por Oportunidade;
+  - editar um orçamento Enviado cria uma versão nova, em Rascunho;
+  - registrar a resposta do cliente (Aceito ou Recusado) por capacidade própria, que nasce com o
+    comercial e o admin e se ajusta em Perfis;
+  - validade padrão de 15 dias depois do envio, configurável pelo admin;
   - chance da receita ponderada, vinda do serviço, ajustável pelo comercial e pelo admin;
   - de-para dos 34 atuais: Ativo vira Aceito, Proposta vira Enviado; os 7 sem Oportunidade ficam
     como estão, só para consulta.
@@ -53,7 +58,15 @@ aceito (épico 4).
 - **Dado** um orçamento novo;
 - **Então** ele nasce Rascunho;
 - **E** passa a Enviado quando o comercial o envia ao cliente, com a data de validade;
-- **E** passa a Aceito ou Recusado quando o comercial registra a resposta do cliente.
+- **E** passa a Aceito ou Recusado quando alguém com a capacidade de registrar a resposta (o comercial e
+  o admin, ajustável em Perfis) registra a resposta do cliente;
+- **E** sem validade informada, o Enviado vale por 15 dias, ou pelo prazo que o admin configurou.
+
+**Cenário 2b: editar o que já foi enviado**
+
+- **Dado** um orçamento Enviado;
+- **Quando** o comercial o edita;
+- **Então** nasce uma versão nova, em Rascunho, e a enviada fica guardada como estava.
 
 **Cenário 3: vencido**
 
@@ -89,12 +102,10 @@ aceito (épico 4).
 4. De-para: Ativo → Aceito, Proposta → Enviado; os sem Oportunidade ficam como estão (29/11/2026).
 5. Vencido sozinho na data de validade; reabrir é versão nova (29/11/2026).
 
-## Decisões pendentes
-
-- **Editar um orçamento Enviado:** volta a Rascunho como versão nova, ou fica bloqueado até a
-  resposta? Muda o cenário 2.
-- **Quem registra a resposta do cliente:** só o comercial da Oportunidade, ou também o admin e o GP?
-- **Validade padrão:** quantos dias depois do envio, se o comercial não informar?
+6. Editar um orçamento Enviado volta a Rascunho, como versão nova (30/11/2026).
+7. Registrar a resposta do cliente: comercial e admin, por capacidade própria ajustável em Perfis
+   (30/11/2026).
+8. Validade padrão de 15 dias, configurável no painel do admin (30/11/2026).
 
 ## Contexto técnico
 
@@ -109,7 +120,9 @@ aceito (épico 4).
   - PROVADO: modelos de receita em `service_revenue_models` (US-0046), chance padrão em
     `services.chance_padrao_percent`.
 - **Restrições:** capacidade `orcamento:editar` hoje é de admin e gerente (`is_admin_or_manager`);
-  rever quem cria orçamento na Oportunidade sem abrir valores a quem não deve ver; sem texto
+  rever quem cria orçamento na Oportunidade sem abrir valores a quem não deve ver; a capacidade nova
+  de registrar a resposta nasce com quem tem `prospeccao:editar` e com o Admin, com linha na matriz e
+  RLS (ADR-0027); a validade padrão é configuração do tenant, no painel do admin; sem texto
   explicativo na tela; complexidade até 7.
 - **Riscos para investigar:** telas e indicadores que leem `active` como "negócio fechado"
   (Análises, Portfólio); o job do Vencido (cron diário ou leitura na hora).
