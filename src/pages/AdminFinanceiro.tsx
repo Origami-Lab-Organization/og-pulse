@@ -12,13 +12,10 @@ export default function AdminFinanceiro() {
   return (
     <AppLayout
       title="Financeiro"
-      description="Os percentuais que a fórmula de markup do orçamento aplica sobre o custo para chegar ao preço de venda."
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Financeiro' }]}
     >
-      <div className="space-y-6">
-        <FinancialSettingsForm />
+      <FinancialSettingsForm>
         <PortfolioGoalsForm />
-      </div>
+      </FinancialSettingsForm>
     </AppLayout>
   );
 }

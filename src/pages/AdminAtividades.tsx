@@ -11,8 +11,6 @@ export default function AdminAtividades() {
   return (
     <AppLayout
       title="Atividades internas"
-      description="As categorias para lançar hora fora de projeto — administrativo, marketing, comercial. Cada uma aponta para um centro de custo."
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Atividades' }]}
     >
       <ActivityTypesSettings />
     </AppLayout>

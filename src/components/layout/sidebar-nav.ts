@@ -1,6 +1,7 @@
 import { CARTEIRA_OU_PROSPECCAO } from '@/lib/carteira.constants';
 import {
   BarChart3,
+  Bell,
   CircleHelp,
   Landmark,
   FolderKanban,
@@ -229,9 +230,9 @@ export const CONFIG_NAV_ITEMS: SidebarNavItem[] = [
     children: [
       { title: 'Feriados e folgas', url: '/configuracoes/feriados', requiresCapability: 'configuracao:editar' },
       { title: 'Atividades internas', url: '/configuracoes/atividades', requiresCapability: 'configuracao:editar' },
-      { title: 'Lembretes de timesheet', url: '/configuracoes/lembretes', requiresCapability: 'configuracao:editar' },
     ],
   },
+  { kind: 'link', title: 'Alertas', url: '/configuracoes/alertas', icon: Bell, requiresCapability: 'configuracao:editar' },
   { kind: 'link', title: 'Integrações', url: '/configuracoes/integracoes', icon: Plug, requiresCapability: 'integracoes:gerir' },
 ];
 

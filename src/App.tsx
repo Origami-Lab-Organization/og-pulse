@@ -37,7 +37,7 @@ import AdminEncargos from "./pages/AdminEncargos";
 import AdminFeriados from "./pages/AdminFeriados";
 import AdminCentrosCusto from "./pages/AdminCentrosCusto";
 import AdminAtividades from "./pages/AdminAtividades";
-import AdminLembretes from "./pages/AdminLembretes";
+import ConfiguracoesAlertas from "./pages/ConfiguracoesAlertas";
 import AdminIntegracoes from "./pages/AdminIntegracoes";
 import ConfiguracoesVisaoGeral from "./pages/ConfiguracoesVisaoGeral";
 import MinhaConta from "./pages/MinhaConta";
@@ -617,11 +617,12 @@ const App = () => (
                   </RoleProtectedRoute>
                 }
               />
+              <Route path="/configuracoes/lembretes" element={<Navigate to="/configuracoes/alertas" replace />} />
               <Route
-                path="/configuracoes/lembretes"
+                path="/configuracoes/alertas"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
-                    <AdminLembretes />
+                    <ConfiguracoesAlertas />
                   </RoleProtectedRoute>
                 }
               />

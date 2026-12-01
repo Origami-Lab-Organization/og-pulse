@@ -41,7 +41,7 @@ export const ITENS_DE_CONFIGURACAO: readonly ItemConfiguracao[] = [
   { id: 'centros', titulo: 'Centros de custo', url: '/configuracoes/centros-de-custo', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'feriados', titulo: 'Feriados e folgas', url: '/configuracoes/feriados', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'atividades', titulo: 'Atividades internas', url: '/configuracoes/atividades', obrigatorio: true, capacidade: 'configuracao:editar' },
-  { id: 'lembretes', titulo: 'Lembretes de timesheet', url: '/configuracoes/lembretes', obrigatorio: true, capacidade: 'configuracao:editar' },
+  { id: 'lembretes', titulo: 'Alertas', url: '/configuracoes/alertas', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'integracoes', titulo: 'Integrações', url: '/configuracoes/integracoes', obrigatorio: false, capacidade: 'integracoes:gerir' },
 ];
 

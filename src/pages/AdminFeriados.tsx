@@ -11,8 +11,6 @@ export default function AdminFeriados() {
   return (
     <AppLayout
       title="Feriados e folgas"
-      description="Os dias que não são contabilizados nos timesheets. Entram no cálculo de dias úteis e de capacidade do mês."
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Feriados/Folgas' }]}
     >
       <HolidaysSettingsForm />
     </AppLayout>

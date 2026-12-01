@@ -128,7 +128,7 @@ function CabecalhoDosDesativados(props: Pick<CabecalhoProps, 'lines' | 'onReativ
   const { lines, onReativarLinha } = props;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-lg font-semibold">Desativados</h2>
+      <h2 className="text-sm font-semibold">Desativados</h2>
       <div className="flex flex-wrap gap-2">
         {lines.filter((l) => !l.isActive).map((l) => (
           <Button key={l.id} variant="outline" size="sm" onClick={() => onReativarLinha(l)}>
@@ -147,15 +147,11 @@ function CabecalhoDaAba(props: CabecalhoProps) {
   if (!linha) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
+      <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
         <IconeDaLinha icone={linha.icone} className="h-5 w-5" />
         {linha.name}
       </h2>
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" onClick={onNovoServico}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          Novo serviço
-        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0">
@@ -254,7 +250,7 @@ function ListaDeServicos(props: Omit<LinhaDoServicoProps, 'service' | 'usos' | '
 }) {
   const { lista, busca, usos, nomeDoCentro, ...resto } = props;
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
+    <div className="overflow-hidden">
       {lista.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-muted-foreground">{busca ? 'Nenhum serviço encontrado' : 'Nenhum serviço'}</p>
       ) : (
@@ -411,13 +407,19 @@ const Services = () => {
     <AppLayout
       title="Serviços"
     >
-      <BotaoNovo rotulo="Linha" onClick={() => setLinhaEmEdicao(null)} />
+      <BotaoNovo rotulo="Novo serviço" onClick={() => abrirServico(null)} />
       {carregandoLinhas || carregandoServicos ? (
         <Carregando />
       ) : (
-        <div className="grid gap-5">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b">
-            <AbasDoCatalogo lines={lines} services={services} aba={aba} onAba={irPara} />
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b px-4">
+            <div className="flex flex-wrap items-end gap-1">
+              <AbasDoCatalogo lines={lines} services={services} aba={aba} onAba={irPara} />
+              <Button type="button" variant="ghost" size="sm" className="mb-1 text-primary hover:text-primary" onClick={() => setLinhaEmEdicao(null)}>
+                <Plus className="h-4 w-4" />
+                Linha
+              </Button>
+            </div>
             <div className="relative mb-1.5 w-full sm:w-64">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
@@ -431,14 +433,16 @@ const Services = () => {
             </div>
           </div>
 
-          <CabecalhoDaAba
-            aba={aba}
-            lines={lines}
-            onNovoServico={() => abrirServico(null)}
-            onEditarLinha={(l) => setLinhaEmEdicao(l)}
-            onDesativarLinha={(l) => setConfirmacao({ tipo: CONFIRMAR.DESATIVAR_LINHA, linha: l })}
-            onReativarLinha={(l) => alternarLinha.mutate({ id: l.id, isActive: true }, { onSuccess: () => irPara(l.id) })}
-          />
+          <div className="border-b px-4 py-2.5">
+            <CabecalhoDaAba
+              aba={aba}
+              lines={lines}
+              onNovoServico={() => abrirServico(null)}
+              onEditarLinha={(l) => setLinhaEmEdicao(l)}
+              onDesativarLinha={(l) => setConfirmacao({ tipo: CONFIRMAR.DESATIVAR_LINHA, linha: l })}
+              onReativarLinha={(l) => alternarLinha.mutate({ id: l.id, isActive: true }, { onSuccess: () => irPara(l.id) })}
+            />
+          </div>
 
           <ListaDeServicos
             lista={lista}

@@ -10,7 +10,7 @@ export const ALVO_DAS_ACOES_ID = 'pulse-acoes-da-pagina';
  * As telas de Configurações têm o formulário dentro de um componente e o título na barra do
  * `AppLayout`. Sem isto, "Salvar" ou fica no fim do formulário (cada tela num lugar) ou o estado
  * do formulário tem de subir até a página só para chegar à barra. Assim o formulário decide
- * QUANDO mostrar (só com alteração) e a barra decide ONDE.
+ * QUANDO ativar (com alteração) e a barra decide ONDE.
  */
 export function AcoesDaPagina({ children }: { children: ReactNode }) {
   // harness-ok: componente de composição; a única prop é o conteúdo.

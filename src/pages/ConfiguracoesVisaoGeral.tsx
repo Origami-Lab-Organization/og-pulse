@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,19 +33,19 @@ function Cartao(props: CartaoDoItemProps) {
     <Link
       to={estado.item.url}
       className={cn(
-        'flex flex-col gap-1 rounded-lg border bg-card text-sm transition-colors hover:border-input hover:bg-muted/40',
+        'flex items-center gap-2.5 rounded-lg border bg-card px-3.5 py-3 text-sm transition-colors hover:border-input hover:bg-muted/40',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        pronto ? 'px-3 py-2' : 'p-3',
       )}
     >
-      <span className="flex items-center gap-2">
-        <span className="flex-1 font-semibold">{estado.item.titulo}</span>
-        {pronto && estado.padrao && (
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Padrão</span>
-        )}
-        {pronto && !estado.padrao && <Check aria-hidden className="h-3.5 w-3.5 text-success" />}
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{estado.item.titulo}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground">{estado.resumo}</span>
       </span>
-      <span className="text-muted-foreground">{estado.resumo}</span>
+      {pronto && estado.padrao && (
+        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Padrão</span>
+      )}
+      {pronto && !estado.padrao && <CircleCheck aria-label="Pronto" className="h-4 w-4 text-success" />}
+      <ChevronRight aria-hidden className="h-4 w-4 text-muted-foreground" />
     </Link>
   );
 }
@@ -53,7 +53,7 @@ function Cartao(props: CartaoDoItemProps) {
 function Coluna(props: ColunaDoKanbanProps) {
   const { coluna } = props;
   return (
-    <section aria-label={coluna.titulo} className="flex min-h-[10rem] flex-col gap-2 rounded-xl bg-muted p-2.5">
+    <section aria-label={coluna.titulo} className="flex min-h-[10rem] flex-col gap-2 rounded-xl bg-muted p-3">
       <div className="flex items-center gap-2 px-1 pb-1">
         <span aria-hidden className={cn('h-2 w-2 rounded-full', COR_DA_COLUNA[coluna.etapa])} />
         <h2 className="flex-1 text-sm font-semibold">{coluna.titulo}</h2>
@@ -84,18 +84,20 @@ export default function ConfiguracoesVisaoGeral() {
       {isError && <p className="text-sm text-destructive">Não foi possível carregar as configurações.</p>}
       {estado && (
         <div className="space-y-4">
-          <Card className="flex flex-wrap items-center gap-5 px-5 py-3.5">
-            <p className="flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-semibold tabular-nums">
-                {estado.prontos} de {estado.obrigatorios}
-              </span>
-              <span className="text-muted-foreground">para a conta funcionar</span>
-            </p>
-            <Progress
-              className="min-w-[160px] flex-1"
-              value={estado.obrigatorios ? (estado.prontos / estado.obrigatorios) * 100 : 100}
-              aria-label="Configuração mínima"
-            />
+          <Card className="flex flex-wrap items-center gap-6 px-6 py-5">
+            <div className="min-w-[220px] flex-1">
+              <p className="flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-semibold tabular-nums">
+                  {estado.prontos} de {estado.obrigatorios}
+                </span>
+                <span className="text-muted-foreground">para a conta funcionar</span>
+              </p>
+              <Progress
+                className="mt-3 h-2 max-w-[520px]"
+                value={estado.obrigatorios ? (estado.prontos / estado.obrigatorios) * 100 : 100}
+                aria-label="Configuração mínima"
+              />
+            </div>
             {estado.contaPronta ? (
               <span className="inline-flex items-center gap-2 rounded-full bg-success-subtle px-3 py-1.5 text-sm font-medium text-success-emphasis">
                 <Check aria-hidden className="h-4 w-4" />
@@ -105,7 +107,7 @@ export default function ConfiguracoesVisaoGeral() {
               <Button asChild>
                 <Link to={estado.pendentes[0].item.url}>
                   Continuar · {estado.pendentes[0].item.titulo}
-                  <ArrowRight className="h-4 w-4" />
+                  <ChevronRight className="h-4 w-4" />
                 </Link>
               </Button>
             )}

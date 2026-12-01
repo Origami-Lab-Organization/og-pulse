@@ -6,8 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCostCenters, useCreateCostCenter, useSetCostCenterActive, useUpdateCostCenter } from '@/hooks/useCostCenters';
-import type { CostCenter, CostCenterFormData, CostCenterRowProps } from '@/types/costCenter';
+import { useCostCenters, useCreateCostCenter, useSetCostCenterActive, useUpdateCostCenter, useUsoDosCentros } from '@/hooks/useCostCenters';
+import type { CostCenter, CostCenterFormData, CostCenterRowProps, UsoDoCentro } from '@/types/costCenter';
 import type { ConteudoDosCentrosProps } from '@/types/configuracaoTelas';
 import { CostCenterFilter } from '@/types/costCenter';
 import { CostCenterFormDialog } from './CostCenterFormDialog';
@@ -23,14 +23,26 @@ import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
 
 const EDIT_CAPABILITY = 'configuracao:editar';
 
+function textoDoUso(uso: UsoDoCentro | undefined): string {
+  if (!uso) return '';
+  const partes = [
+    [uso.servicos, 'serviço', 'serviços'],
+    [uso.projetos, 'projeto', 'projetos'],
+    [uso.atividades, 'atividade', 'atividades'],
+  ] as const;
+  const usados = partes.filter(([n]) => n > 0).map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`);
+  return usados.length ? usados.join(' · ') : 'Sem uso';
+}
+
 function CostCenterRow(props: CostCenterRowProps) {
-  const { costCenter, canEdit, onEdit, onToggleActive } = props;
+  const { costCenter, uso, canEdit, onEdit, onToggleActive } = props;
   return (
     <TableRow>
       <TableCell className={costCenter.is_active ? 'font-medium' : 'font-medium text-muted-foreground'}>
         {costCenter.name}
       </TableCell>
       <TableCell className="text-muted-foreground">{costCenter.description}</TableCell>
+      <TableCell className="text-[13px] text-muted-foreground">{textoDoUso(uso)}</TableCell>
       <TableCell>
         <Switch
           checked={costCenter.is_active}
@@ -51,7 +63,7 @@ function CostCenterRow(props: CostCenterRowProps) {
 }
 
 function ConteudoDosCentros(props: ConteudoDosCentrosProps) {
-  const { isLoading, isError, onRetry, visible, canEdit, onEdit, onToggleActive } = props;
+  const { isLoading, isError, onRetry, visible, usos, canEdit, onEdit, onToggleActive } = props;
   if (isLoading) {
     return (
       <div className="space-y-2 p-4">
@@ -77,14 +89,15 @@ function ConteudoDosCentros(props: ConteudoDosCentrosProps) {
         <TableRow>
           <TableHead className="w-64">Centro</TableHead>
           <TableHead>Descrição</TableHead>
+          <TableHead className="w-56">Em uso</TableHead>
           <TableHead className="w-20">Ativo</TableHead>
           <TableHead className="w-16" aria-label="Ações" />
         </TableRow>
       </TableHeader>
       <TableBody>
-        {visible.length === 0 && <LinhaVazia colunas={4} texto="Nenhum centro de custo" />}
+        {visible.length === 0 && <LinhaVazia colunas={5} texto="Nenhum centro de custo" />}
         {visible.map((costCenter) => (
-          <CostCenterRow key={costCenter.id} costCenter={costCenter} canEdit={canEdit} onEdit={onEdit} onToggleActive={onToggleActive} />
+          <CostCenterRow key={costCenter.id} costCenter={costCenter} uso={usos[costCenter.id]} canEdit={canEdit} onEdit={onEdit} onToggleActive={onToggleActive} />
         ))}
       </TableBody>
     </Table>
@@ -108,6 +121,7 @@ export function CostCentersSettings() {
     [costCenters, filter],
   );
   const inactiveCount = costCenters.length - costCenters.filter((c) => c.is_active).length;
+  const { data: usos = {} } = useUsoDosCentros(costCenters.map((c) => c.id));
 
   const openCreate = () => {
     setSelected(null);
@@ -141,7 +155,7 @@ export function CostCentersSettings() {
           </div>
         </AcoesDaPagina>
       )}
-      {canEdit && <BotaoNovo rotulo="Centro de custo" onClick={openCreate} />}
+      {canEdit && <BotaoNovo rotulo="Novo centro de custo" onClick={openCreate} />}
 
       <CartaoDeConfiguracao
         titulo="Centros de custo"
@@ -153,6 +167,7 @@ export function CostCentersSettings() {
           isError={isError}
           onRetry={() => refetch()}
           visible={visible}
+          usos={usos}
           canEdit={canEdit}
           onEdit={openEdit}
           onToggleActive={toggleActive}

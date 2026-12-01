@@ -115,12 +115,7 @@ function SyncStatus({ connection }: { connection: ContaAzulConnection }) {
         <span className="tabular-nums">{connection.receivable_count}</span> contas a receber ·{' '}
         <span className="tabular-nums">{connection.payable_count}</span> contas a pagar
       </p>
-      <p className="text-muted-foreground">
-        {connection.last_sync_at
-          ? `Última sincronização: ${formatDateTime(connection.last_sync_at)}.`
-          : 'Ainda não sincronizado.'}{' '}
-        {backfill}
-      </p>
+      {backfill && <p className="text-muted-foreground">{backfill}</p>}
     </div>
   );
 }
@@ -144,26 +139,31 @@ function NotConnected() {
   );
 }
 
+function LinhaDoDado({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-[48px] items-center justify-between gap-4 border-t py-2 text-sm first:border-t-0">
+      <dt className="text-muted-foreground">{rotulo}</dt>
+      <dd className="min-w-0 truncate text-right font-medium text-foreground">{children}</dd>
+    </div>
+  );
+}
+
 function CompanyDetails({ connection }: { connection: ContaAzulConnection }) {
   const name = connection.ca_trade_name || connection.ca_legal_name || 'Empresa sem nome no Conta Azul';
   return (
-    <dl className="grid gap-3 text-sm sm:grid-cols-3">
-      <div className="min-w-0">
-        <dt className="text-muted-foreground">Empresa no Conta Azul</dt>
-        <dd className="truncate font-medium text-foreground" title={connection.ca_legal_name ?? undefined}>
-          {name}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-muted-foreground">CNPJ</dt>
-        <dd className="font-medium tabular-nums text-foreground">
-          {connection.ca_document ? formatCNPJ(connection.ca_document) : '-'}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-muted-foreground">Conectado em</dt>
-        <dd className="font-medium text-foreground">{formatDate(connection.connected_at)}</dd>
-      </div>
+    <dl className="-mt-2">
+      <LinhaDoDado rotulo="Empresa no Conta Azul">
+        <span title={connection.ca_legal_name ?? undefined}>{name}</span>
+      </LinhaDoDado>
+      <LinhaDoDado rotulo="CNPJ">
+        <span className="font-mono">{connection.ca_document ? formatCNPJ(connection.ca_document) : '-'}</span>
+      </LinhaDoDado>
+      <LinhaDoDado rotulo="Conectado em">
+        <span className="font-mono">{formatDate(connection.connected_at)}</span>
+      </LinhaDoDado>
+      <LinhaDoDado rotulo="Última sincronização">
+        <span className="font-mono">{connection.last_sync_at ? formatDateTime(connection.last_sync_at) : 'Ainda não'}</span>
+      </LinhaDoDado>
     </dl>
   );
 }
@@ -184,7 +184,7 @@ function Connected({ connection }: { connection: ContaAzulConnection }) {
       <CompanyDetails connection={connection} />
       {!needsReconnect && <SyncError connection={connection} />}
       {!needsReconnect && <SyncStatus connection={connection} />}
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-6 flex flex-wrap gap-2 border-t px-6 pt-4">
         {needsReconnect ? <ConnectButton label="Conectar de novo" /> : <SyncButton connection={connection} />}
         <DisconnectButton />
       </div>
@@ -227,7 +227,7 @@ export function ContaAzulCard() {
         <CardTitle className="text-sm font-semibold">Conta Azul</CardTitle>
         <HeaderBadge />
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-4">
         <CardBody />
       </CardContent>
     </Card>

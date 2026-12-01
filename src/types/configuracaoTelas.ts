@@ -14,6 +14,7 @@ export interface ConteudoDosCentrosProps {
   isError: boolean;
   onRetry: () => void;
   visible: CostCenter[];
+  usos: Record<string, import('@/types/costCenter').UsoDoCentro>;
   canEdit: boolean;
   onEdit: (costCenter: CostCenter) => void;
   onToggleActive: (costCenter: CostCenter) => void;
@@ -95,4 +96,21 @@ export interface CampoPercentualDoFormProps {
   rotulo: string;
   /** Impostos vêm de Financeiro › Impostos (US-0072): aqui só se lê. */
   somenteLeitura?: boolean;
+}
+
+export interface ParteDoPreco {
+  rotulo: string;
+  /** Em % do preço de venda. */
+  valor: number;
+  cor: string;
+}
+
+export interface ComposicaoDoPrecoProps {
+  partes: ParteDoPreco[];
+  fator: string;
+}
+
+export interface FinancialSettingsFormProps {
+  /** Cartões que ficam na coluna da direita, abaixo da meta de projeto (metas do portfólio). */
+  children?: import('react').ReactNode;
 }

@@ -57,7 +57,7 @@ export function MatrizDePerfis(props: MatrizDePerfisProps) {
           {groups.map((group) => (
             <Fragment key={group.domain}>
               <TableRow className="bg-muted hover:bg-muted">
-                <TableCell colSpan={colunas + 1} className="sticky left-0 py-1.5 text-xs font-semibold text-muted-foreground">
+                <TableCell colSpan={colunas + 1} className="sticky left-0 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {DOMAIN_LABELS[group.domain] ?? group.domain}
                 </TableCell>
               </TableRow>

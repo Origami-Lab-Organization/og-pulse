@@ -11,13 +11,21 @@ import { formatDate } from '@/lib/formatters';
 
 function Pasta({ caminho, ligadaEm }: { caminho: string | null; ligadaEm: string | null }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <FolderOpen className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <div className="grid min-w-0 leading-tight">
-        <span className="truncate text-sm font-medium">{caminho ?? 'Nenhuma pasta escolhida'}</span>
-        {ligadaEm && <span className="text-xs text-muted-foreground">desde {formatDate(ligadaEm)}</span>}
+    <dl className="-mt-2 text-sm">
+      <div className="flex min-h-[48px] items-center justify-between gap-4 py-2">
+        <dt className="text-muted-foreground">Pasta</dt>
+        <dd className="flex min-w-0 items-center gap-2 font-mono text-[13px]">
+          <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="truncate">{caminho ?? 'Nenhuma pasta escolhida'}</span>
+        </dd>
       </div>
-    </div>
+      {ligadaEm && (
+        <div className="flex min-h-[48px] items-center justify-between gap-4 border-t py-2">
+          <dt className="text-muted-foreground">Desde</dt>
+          <dd className="font-mono text-[13px]">{formatDate(ligadaEm)}</dd>
+        </div>
+      )}
+    </dl>
   );
 }
 
@@ -39,13 +47,13 @@ export function OneDriveDoComercialCard() {
     </Button>
   );
   return (
-    <Card>
+    <Card className="flex flex-col">
       <CardHeader className="border-b px-4 py-3">
         <CardTitle className="text-sm font-semibold">OneDrive do Comercial</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3">
+      <CardContent className="flex flex-1 flex-col pt-4">
         {isLoading ? <Skeleton className="h-9 w-64" /> : <Pasta caminho={pasta?.caminho ?? null} ligadaEm={pasta?.ligada_em ?? null} />}
-        {acao}
+        <div className="-mx-6 mt-auto border-t px-6 pt-4">{acao}</div>
       </CardContent>
       <OneDriveRootPicker
         open={escolhendo}

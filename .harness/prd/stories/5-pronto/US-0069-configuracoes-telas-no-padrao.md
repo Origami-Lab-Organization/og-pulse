@@ -146,3 +146,26 @@ antigas. Build, tipos, lint dos arquivos tocados, `check:tour` e `check-app-rout
 
 Fica de fora, conscientemente: renomear um papel inteiro na Tabela de preços (o diálogo de edição era por
 linha papel × senioridade; renomear por ele separava o papel). Se fizer falta, vira ajuste.
+
+### Releitura (01/12/2026, Victor)
+
+Aprovada no protótipo https://claude.ai/artifact/4cw4xaX4ZBoQsFN2tHtfYE (15 telas), branch
+`feat/configuracoes-releitura`, sobre a parte 3b da US-0066. Sem migration.
+
+- **Barra do topo:** "+ Novo …" verde com o rótulo inteiro em todas as telas; Salvar sempre visível e
+  ativo só com alteração (Descartar e vigência aparecem junto); as páginas perderam descrição e trilha.
+- **Visão geral:** número com a barra de progresso; cartões com resumo, "Padrão" ou check, e seta.
+- **Empresa:** Salvar desativado com obrigatório vazio (todos menos complemento); a tela abria em branco
+  (corrigido também no PR #136).
+- **Financeiro:** "Política de preço" com a composição do preço (custo, despesas, comissão, impostos e
+  margem numa barra), impostos só leitura vindos de Impostos; meta de projeto e metas do portfólio com
+  ano em lista.
+- **Centros de custo:** coluna "Em uso" (serviços, projetos, atividades). **Encargos:** vírgula.
+  **Feriados:** selo "era dd/mm" no nacional movido. **Preços:** "—" na célula vazia, "+" ao passar.
+- **Perfis, Exceções, Atividades, Integrações, Serviços:** faixas, selos, linhas e cartão no padrão do
+  protótipo.
+- **Alertas (nova, `/configuracoes/alertas`):** lembretes de timesheet e o mapa dos outros avisos, sempre
+  ligados; Lembretes saiu do menu Rotina e `/configuracoes/lembretes` redireciona. Configurar os outros
+  avisos é a US-0073.
+
+O teste `configuracoes.barra` ainda espera o Salvar escondido sem alteração (testes desligados nesta fase).

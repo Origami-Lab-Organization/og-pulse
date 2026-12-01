@@ -13,7 +13,7 @@ import type { CampoPercentualProps, LinhaDeEncargo } from '@/types/configuracaoT
 /**
  * Encargos e folha (US-0069): uma tabela só — cada encargo numa linha, com o percentual da CLT e
  * do pró-labore e se incide no 13º e nas férias. Grava o mesmo perfil de antes
- * (`payroll_profiles`); Salvar aparece na barra só com alteração.
+ * (`payroll_profiles`); Salvar fica na barra e só ativa com alteração.
  */
 
 const ENCARGOS: LinhaDeEncargo[] = [
@@ -23,6 +23,11 @@ const ENCARGOS: LinhaDeEncargo[] = [
   { rotulo: 'FGTS', clt: 'fgtsRateClt', prolabore: 'fgtsProlaboreRate', no13: 'applyFgtsOn13th', nasFerias: 'applyFgtsOnVacation' },
   { rotulo: 'Outros', clt: 'outrosRate', no13: 'applyOutrosOn13th', nasFerias: 'applyOutrosOnVacation' },
 ];
+
+/** "8,0" ou "8.0" → 8. A tela mostra com vírgula (releitura); o banco guarda fração. */
+function numeroDoCampo(valor: string): number {
+  return parseFloat(valor.replace(',', '.'));
+}
 
 function CampoPercentual(props: CampoPercentualProps) {
   const { id, rotulo, valor, onChange } = props;
@@ -73,14 +78,14 @@ export function PayrollProfileSettingsForm() {
   useEffect(() => {
     if (profile) {
       const doBanco = {
-        fgtsRateClt: (profile.fgtsRateClt * 100).toFixed(1),
-        fgtsRateApprentice: (profile.fgtsRateApprentice * 100).toFixed(1),
-        inssPatronalRate: (profile.inssPatronalRate * 100).toFixed(1),
-        ratRate: (profile.ratRate * 100).toFixed(1),
-        terceirosRate: (profile.terceirosRate * 100).toFixed(1),
-        outrosRate: (profile.outrosRate * 100).toFixed(1),
-        inssPatronalProlaboreRate: (profile.inssPatronalProlaboreRate * 100).toFixed(1),
-        fgtsProlaboreRate: (profile.fgtsProlaboreRate * 100).toFixed(1),
+        fgtsRateClt: (profile.fgtsRateClt * 100).toFixed(1).replace('.', ','),
+        fgtsRateApprentice: (profile.fgtsRateApprentice * 100).toFixed(1).replace('.', ','),
+        inssPatronalRate: (profile.inssPatronalRate * 100).toFixed(1).replace('.', ','),
+        ratRate: (profile.ratRate * 100).toFixed(1).replace('.', ','),
+        terceirosRate: (profile.terceirosRate * 100).toFixed(1).replace('.', ','),
+        outrosRate: (profile.outrosRate * 100).toFixed(1).replace('.', ','),
+        inssPatronalProlaboreRate: (profile.inssPatronalProlaboreRate * 100).toFixed(1).replace('.', ','),
+        fgtsProlaboreRate: (profile.fgtsProlaboreRate * 100).toFixed(1).replace('.', ','),
         applyFgtsOn13th: profile.applyFgtsOn13th,
         applyInssOn13th: profile.applyInssOn13th,
         applyRatOn13th: profile.applyRatOn13th,
@@ -99,13 +104,16 @@ export function PayrollProfileSettingsForm() {
 
   const sujo = JSON.stringify(formData) !== JSON.stringify(salvo);
   const somar = (campos: string[]) =>
-    campos.reduce((total, campo) => total + (parseFloat(formData[campo as keyof typeof formData] as string) || 0), 0).toFixed(1);
+    campos
+      .reduce((total, campo) => total + (numeroDoCampo(formData[campo as keyof typeof formData] as string) || 0), 0)
+      .toFixed(1)
+      .replace('.', ',');
   const totalClt = somar(['inssPatronalRate', 'ratRate', 'terceirosRate', 'fgtsRateClt', 'outrosRate']);
   const totalProlabore = somar(['inssPatronalProlaboreRate', 'fgtsProlaboreRate']);
 
   const handleRateChange = (field: string, value: string) => {
     // Only allow numbers with up to 2 decimal places
-    if (value === '' || /^\d*\.?\d{0,2}$/.test(value)) {
+    if (value === '' || /^\d*[.,]?\d{0,2}$/.test(value)) {
       setFormData({ ...formData, [field]: value });
     }
   };
@@ -121,14 +129,14 @@ export function PayrollProfileSettingsForm() {
 
   const salvar = async () => {
     await upsertProfile.mutateAsync({
-      fgtsRateClt: parseFloat(formData.fgtsRateClt) / 100 || 0,
-      fgtsRateApprentice: parseFloat(formData.fgtsRateApprentice) / 100 || 0,
-      inssPatronalRate: parseFloat(formData.inssPatronalRate) / 100 || 0,
-      ratRate: parseFloat(formData.ratRate) / 100 || 0,
-      terceirosRate: parseFloat(formData.terceirosRate) / 100 || 0,
-      outrosRate: parseFloat(formData.outrosRate) / 100 || 0,
-      inssPatronalProlaboreRate: parseFloat(formData.inssPatronalProlaboreRate) / 100 || 0,
-      fgtsProlaboreRate: parseFloat(formData.fgtsProlaboreRate) / 100 || 0,
+      fgtsRateClt: numeroDoCampo(formData.fgtsRateClt) / 100 || 0,
+      fgtsRateApprentice: numeroDoCampo(formData.fgtsRateApprentice) / 100 || 0,
+      inssPatronalRate: numeroDoCampo(formData.inssPatronalRate) / 100 || 0,
+      ratRate: numeroDoCampo(formData.ratRate) / 100 || 0,
+      terceirosRate: numeroDoCampo(formData.terceirosRate) / 100 || 0,
+      outrosRate: numeroDoCampo(formData.outrosRate) / 100 || 0,
+      inssPatronalProlaboreRate: numeroDoCampo(formData.inssPatronalProlaboreRate) / 100 || 0,
+      fgtsProlaboreRate: numeroDoCampo(formData.fgtsProlaboreRate) / 100 || 0,
       applyFgtsOn13th: formData.applyFgtsOn13th,
       applyInssOn13th: formData.applyInssOn13th,
       applyRatOn13th: formData.applyRatOn13th,

@@ -73,7 +73,7 @@ export function ActivityTypesSettings() {
 
   return (
     <>
-      <BotaoNovo rotulo="Atividade" onClick={handleCreate} />
+      <BotaoNovo rotulo="Nova atividade" onClick={handleCreate} />
       <CartaoDeConfiguracao
         titulo="Atividades internas"
         extra={<span className="font-mono text-xs text-muted-foreground">{activityTypes.length}</span>}
@@ -107,7 +107,9 @@ export function ActivityTypesSettings() {
                     {at.cost_center_name ?? 'Sem centro de custo'}
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{at.applies_to_all ? 'Todos' : `${at.employee_count} pessoas`}</Badge>
+                    <Badge variant={at.applies_to_all ? 'secondary' : 'outline'} className="font-medium">
+                      {at.applies_to_all ? 'Todos' : `${at.employee_count} ${at.employee_count === 1 ? 'pessoa' : 'pessoas'}`}
+                    </Badge>
                   </TableCell>
                   <TableCell>
                     <Switch

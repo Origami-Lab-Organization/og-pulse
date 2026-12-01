@@ -156,7 +156,7 @@ export function AccessProfilesSettings() {
 
   return (
     <TooltipProvider>
-      <BotaoNovo rotulo="Perfil" onClick={() => setCreateOpen(true)} disabled={isLoading || isError} />
+      <BotaoNovo rotulo="Novo perfil" onClick={() => setCreateOpen(true)} disabled={isLoading || isError} />
       <BarraDeSalvar
         sujo={Object.keys(alteracoes).length > 0}
         salvando={salvandoMatriz}

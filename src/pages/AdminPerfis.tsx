@@ -11,8 +11,6 @@ export default function AdminPerfis() {
   return (
     <AppLayout
       title="Perfis de acesso"
-      description="Cada pessoa tem um perfil. Abra um para ver e editar o que ele permite. Para quem acumula funções, crie um perfil com as duas atribuições em vez de dar exceções individuais."
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Perfis de Acesso' }]}
     >
       <AccessProfilesSettings />
     </AppLayout>

@@ -1,6 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import type { CostCenter, CostCenterFormData } from '@/types/costCenter';
+import type { CostCenter, CostCenterFormData, UsoDoCentro } from '@/types/costCenter';
 
 const TABLE = 'cost_centers';
 /** Código Postgres de violação de unicidade (índice `cost_centers_tenant_name_key`). */
@@ -22,7 +22,25 @@ function toRow(form: CostCenterFormData): { name: string; description: string | 
  * Acesso a `cost_centers`. A RLS decide: leitura para todo membro do tenant, escrita por
  * `configuracao:editar`. Não há exclusão: centro sai de uso por `is_active` (PUL-217).
  */
+async function idsDeCentro(tabela: 'services' | 'projects' | 'activity_types'): Promise<string[]> {
+  const { data, error } = await supabase.from(tabela).select('cost_center_id').not('cost_center_id', 'is', null);
+  if (error) throw error;
+  return ((data ?? []) as { cost_center_id: string }[]).map((l) => l.cost_center_id);
+}
+
+function contar(ids: string[], centro: string): number {
+  return ids.filter((id) => id === centro).length;
+}
+
 export const costCenterService = {
+  /** Serviços, projetos e atividades internas por centro (a RLS limita à conta). */
+  async usos(centros: string[]): Promise<Record<string, UsoDoCentro>> {
+    const [servicos, projetos, atividades] = await Promise.all([idsDeCentro('services'), idsDeCentro('projects'), idsDeCentro('activity_types')]);
+    return Object.fromEntries(
+      centros.map((c) => [c, { servicos: contar(servicos, c), projetos: contar(projetos, c), atividades: contar(atividades, c) }]),
+    );
+  },
+
   async getAll(): Promise<CostCenter[]> {
     // Ativos primeiro, depois por nome: o que está em uso aparece antes do que saiu de uso.
     const { data, error } = await supabase

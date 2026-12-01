@@ -3,9 +3,11 @@ import type { ReactNode } from 'react';
 /** Contratos dos blocos comuns das telas de Configurações (US-0069). */
 
 export interface BarraDeSalvarProps {
-  /** Só aparece com alteração não salva. */
+  /** Há alteração não salva: ativa o Salvar e mostra Descartar. O Salvar fica sempre visível. */
   sujo: boolean;
   salvando?: boolean;
+  /** Alteração que ainda não pode ser salva (ex.: obrigatório vazio): Salvar fica desativado. */
+  bloqueado?: boolean;
   onSalvar: () => void;
   onDescartar: () => void;
   /** Campo de vigência ao lado do salvar (ADR-0036), quando a tela grava versão. */
