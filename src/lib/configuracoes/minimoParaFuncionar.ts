@@ -28,6 +28,8 @@ import {
 
 /** Na ordem em que aparecem na Visão geral, que é a ordem do menu. */
 export const ITENS_DE_CONFIGURACAO: readonly ItemConfiguracao[] = [
+  { id: 'cadastro', titulo: 'Seu cadastro no time', url: '/configuracoes/minha-conta', obrigatorio: true, capacidade: 'configuracao:editar' },
+  { id: 'empresa', titulo: 'Empresa', url: '/configuracoes/empresa', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'perfis', titulo: 'Perfis de acesso', url: '/configuracoes/perfis', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'excecoes', titulo: 'Exceções', url: '/configuracoes/excecoes', obrigatorio: false, capacidade: 'configuracao:editar' },
   { id: 'servicos', titulo: 'Serviços', url: '/configuracoes/servicos', obrigatorio: true, capacidade: 'catalogo:editar' },
@@ -63,7 +65,24 @@ function resumoPrecos(c: ContagensDeConfiguracao): string {
   return 'Nenhum papel com valor/hora';
 }
 
+function resumoEmpresa(c: ContagensDeConfiguracao): string {
+  if (!c.empresaFaltando) return 'Dados e endereço completos';
+  if (c.empresaFaltando === c.empresaObrigatorios) return 'CNPJ e endereço';
+  return plural(c.empresaFaltando, 'campo a preencher', 'campos a preencher');
+}
+
+function resumoCadastro(c: ContagensDeConfiguracao): string {
+  if (c.cadastroCompleto) return 'Cargo, vínculo e valor mensal';
+  return c.cadastroComecado ? 'Falta cargo ou valor mensal' : 'Vínculo e valor mensal';
+}
+
 const AVALIACOES: Record<ItemConfiguracaoId, Avaliacao> = {
+  cadastro: (c) => ({ pronto: c.cadastroCompleto, comecado: c.cadastroComecado, resumo: resumoCadastro(c) }),
+  empresa: (c) => ({
+    pronto: c.empresaFaltando === 0,
+    comecado: c.empresaFaltando < c.empresaObrigatorios,
+    resumo: resumoEmpresa(c),
+  }),
   perfis: (c) => ({ pronto: c.perfis > 0, resumo: plural(c.perfis, 'perfil', 'perfis') }),
   excecoes: (c) => ({ pronto: c.excecoes > 0, resumo: c.excecoes ? plural(c.excecoes, 'exceção', 'exceções') : 'Nenhuma' }),
   servicos: (c) => ({ pronto: c.servicosCompletos > 0, comecado: c.servicosCadastrados > 0, resumo: resumoServicos(c) }),

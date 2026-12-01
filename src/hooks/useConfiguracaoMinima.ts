@@ -27,15 +27,15 @@ interface UseConfiguracaoMinima {
 }
 
 export function useConfiguracaoMinima(): UseConfiguracaoMinima {
-  const { employee, can } = useAuth();
+  const { employee, user, can } = useAuth();
   const tenantId = employee?.tenant_id;
   const podeConfigurar = can('configuracao:editar');
   const ano = new Date().getFullYear();
 
   const query = useQuery({
-    queryKey: [CONFIGURACAO_MINIMA_KEY, tenantId, ano],
-    enabled: !!tenantId && podeConfigurar,
-    queryFn: () => fetchContagensDeConfiguracao(tenantId as string, ano),
+    queryKey: [CONFIGURACAO_MINIMA_KEY, tenantId, ano, user?.id],
+    enabled: !!tenantId && !!user?.id && podeConfigurar,
+    queryFn: () => fetchContagensDeConfiguracao(tenantId as string, ano, user!.id),
     staleTime: 60_000,
   });
 

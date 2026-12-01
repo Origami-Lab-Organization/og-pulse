@@ -39,7 +39,7 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
   - **empresa**: CNPJ, razão social, nome fantasia e endereço completo (CEP, logradouro, número,
     complemento, bairro, cidade, UF) obrigatórios; buscar pelo CNPJ preenche; logo opcional; fuso
     opcional com Brasília (GMT−3) como padrão;
-  - **o admin no time**: cargo, senioridade, vínculo (pró-labore, CLT ou PJ) e valor mensal do próprio
+  - **o admin no time**: cargo, vínculo (pró-labore, CLT ou PJ) e valor mensal do próprio
     admin, para a empresa de uma pessoa só funcionar sem convidar ninguém; preenchidos na própria
     ficha dele em Pessoas, que Minha conta abre por "Completar meu cadastro" (sem formulário novo de
     remuneração);
@@ -91,7 +91,7 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
 
 - **Dado** uma conta só com o admin;
 - **Quando** ele abre "Completar meu cadastro" em Minha conta e preenche, na ficha dele em Pessoas,
-  cargo, senioridade, vínculo e valor mensal;
+  cargo, vínculo e valor mensal;
 - **Então** o item passa a Pronto e o custo da hora dele entra nos cálculos como o de qualquer pessoa.
 
 **Cenário 5: regime escolhido pelo admin**
@@ -151,6 +151,12 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
   2. **empresa e dono:** dados da empresa pelo CNPJ, fuso; o admin no time (cenários 3 e 4);
   3. **padrões da conta nova:** regime e impostos sugeridos, feriados nacionais automáticos,
      atividades e lembretes padrão, centro em uso (cenários 5 a 8).
+
+- **Parte 2 (refino de 01/12/2026, Victor):**
+  - **sem senioridade da pessoa:** no Pulse a senioridade é do papel no projeto, não da pessoa; o cadastro
+    do admin fica pronto com cargo, vínculo e valor mensal, que a ficha em Pessoas já tem;
+  - **logo** é guardado e aparece só na tela Empresa por enquanto (uso futuro em propostas e relatórios);
+  - **"Seu cadastro no time"** no kanban olha o cadastro de quem está na tela.
 
 ## Decisões pendentes
 
@@ -216,3 +222,26 @@ super-admin e o destino que não é administrador ativo; a transferência troca 
 continua com o perfil Admin; exceção vencida ontem não vale, a que vence hoje vale, e o cron apaga a vencida.
 O primeiro teste achou a trava inerte (`pode_mudar_super_admin` devolvia nulo sem a marca); corrigida na
 mesma migration, antes do merge. Migration aplicada em produção com OK do Victor, depois da 20261201120000.
+
+### Parte 2 — empresa e dono (cenários 3 e 4)
+
+Branch `feat/us-0066-empresa`, sobre a parte 1. Migration `20261201140000_dados_da_empresa` (aplicada em
+produção em 01/12/2026, com OK do Victor).
+
+- **Empresa** (`/configuracoes/empresa`, `configuracao:editar`), no layout aprovado em 01/12/2026: prévia à
+  esquerda (logo, nome, CNPJ, endereço com o obrigatório vazio marcado, fuso e "Campos obrigatórios N de 9")
+  e formulário à direita (CNPJ com "Buscar" na Receita, razão social, nome fantasia, Endereço e fuso).
+  Buscar preenche e marca "Dados da Receita"; o admin revisa e salva. Salvar também troca o nome da conta
+  (`tenants.name`) pelo fantasia, ou pela razão social.
+- **Colunas novas em `tenants`**; fuso restrito aos quatro do Brasil, Brasília por padrão; UF com duas letras.
+- **Logo:** bucket público `tenant-logos` (PNG, JPG, WebP até 2 MB; sem SVG), escrita só por quem tem
+  `configuracao:editar`, na pasta da própria conta. Troca-se clicando no quadrado do logo na prévia (no hover
+  aparece o lápis), que abre o modal com prévia, "Escolher imagem" e "Remover logo"; grava no "Salvar" do
+  modal, fora do "Salvar" da tela.
+- **Minha conta** refeita (01/12/2026): pessoa no topo e duas colunas iguais, "Dados da conta" (e-mail,
+  perfil, jornada, último acesso e, para quem configura a conta, "Cadastro no time": "Completo" ou o que
+  falta entre cargo, vínculo e valor mensal, lido da ficha sem trazer o valor) e "Ações" (abrir minha ficha,
+  alterar senha, transferir super-admin, refazer o tour, primeiros passos). O tema saiu da tela: fica no
+  menu do nome ("Modo Escuro").
+- **Kanban:** dois itens obrigatórios novos, "Seu cadastro no time" (de quem está na tela) e "Empresa"
+  (todos os campos obrigatórios salvos). A conta passa a ter 11 obrigatórios (eram 9).

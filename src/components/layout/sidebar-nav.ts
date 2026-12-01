@@ -13,6 +13,7 @@ import {
   Tag,
   Timer,
   UserRound,
+  Building2,
   Users,
   Wallet,
   type LucideIcon,
@@ -177,6 +178,7 @@ export const NAV_ITEMS: SidebarNavItem[] = [
 export const CONFIG_NAV_ITEMS: SidebarNavItem[] = [
   { kind: 'link', title: 'Visão geral', url: '/configuracoes', icon: LayoutGrid, requiresCapability: 'configuracao:editar' },
   { kind: 'link', title: 'Minha conta', url: '/configuracoes/minha-conta', icon: UserRound },
+  { kind: 'link', title: 'Empresa', url: '/configuracoes/empresa', icon: Building2, requiresCapability: 'configuracao:editar' },
   {
     kind: 'group',
     title: 'Pessoas e acesso',
