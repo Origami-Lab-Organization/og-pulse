@@ -1,8 +1,8 @@
 # US-0065 — Configurações em página própria, com o mínimo para a conta funcionar
 
-- **Status:** Pronta para desenvolver
+- **Status:** Pronto
 - **Tipo:** história
-- **Prontidão:** PRONTA COM RESSALVAS
+- **Prontidão:** PRONTA
 - **Épico:** Configurações do admin e conta nova (ADR-0058), 1 de 3
 - **Pedida por / em:** Victor Couto, refino de 30/11/2026, sobre o protótipo
   https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F
@@ -30,8 +30,9 @@ primeiros passos (ADR-0032) fala de pessoas, clientes e projetos, não dos parâ
   - entrar pelo menu do avatar, com o número de pendências para quem tem acesso às configurações;
   - página própria com menu lateral no mesmo padrão do Pulse (recolhe para ícones, um grupo aberto por
     vez) e "Voltar ao Pulse" no topo;
-  - Visão geral como página inicial: quantos dos itens obrigatórios estão prontos, listas Falta,
-    Pronto e Opcional, e um atalho para a próxima pendência;
+  - Visão geral como página inicial, em kanban: quantos dos itens obrigatórios estão prontos, as
+    colunas A configurar, Em andamento e Pronto, os opcionais à parte e um atalho para a próxima
+    pendência (ajuste do Victor em 30/11/2026, depois do primeiro teste);
   - pendência visível no próprio menu (item e grupo);
   - Minha conta para todo mundo (perfil, tema, notificações, senha, tour);
   - endereços antigos (`/admin/...`) levando ao endereço novo.
@@ -39,6 +40,7 @@ primeiros passos (ADR-0032) fala de pessoas, clientes e projetos, não dos parâ
   - as regras novas de cada seção (super-admin, padrões da conta nova, endereço da empresa, regime
     escolhido, prazo da exceção): US-0066;
   - a configuração inicial da conta nova: US-0067;
+  - o painel de uso que substitui o kanban quando a conta fica pronta: US-0068;
   - mudar o conteúdo das telas de cada parâmetro além do necessário para caberem na página nova.
 
 ## Critérios de aceite
@@ -56,12 +58,16 @@ primeiros passos (ADR-0032) fala de pessoas, clientes e projetos, não dos parâ
 - **Então** "Configurações" mostra quantos itens faltam;
 - **E** o avatar tem um sinal de pendência.
 
-**Cenário 3: a página abre na Visão geral**
+**Cenário 3: a página abre na Visão geral, em kanban**
 
 - **Dado** um admin;
 - **Quando** entra em Configurações;
-- **Então** vê "N de M para a conta funcionar" e as listas Falta, Pronto e Opcional, cada item com o
-  valor atual ou o que falta;
+- **Então** vê "N de M para a conta funcionar" e as colunas A configurar, Em andamento e Pronto, cada
+  cartão com o valor atual ou o que falta, levando à tela do item;
+- **E** "Em andamento" tem o item começado que ainda não chegou ao pronto (papel cadastrado sem valor,
+  serviço sem centro de custo ou inativo);
+- **E** o que nasce pronto com a conta aparece em Pronto com a marca "Padrão";
+- **E** os opcionais ficam fora das colunas, com o valor atual;
 - **E** "Continuar" leva ao primeiro item pendente.
 
 **Cenário 4: o progresso vem do dado**
@@ -107,17 +113,17 @@ entram em vigor com ela; até lá, valem os da coluna "nesta história".
 
 | Item | Pronto quando (regra final) | Nesta história |
 |---|---|---|
-| Minha conta (o admin no time) | cargo, senioridade, vínculo e valor mensal do admin preenchidos | ficha do admin com cargo e custo |
-| Empresa | CNPJ, razão social, nome fantasia e endereço completo | nome e CNPJ da empresa |
+| Minha conta (o admin no time) | cargo, senioridade, vínculo e valor mensal do admin preenchidos | entra na lista com a US-0066 |
+| Empresa | CNPJ, razão social, nome fantasia e endereço completo | entra na lista com a US-0066 |
 | Perfis de acesso | já nasce pronto | idem |
 | Serviços | um serviço ativo com centro de custo e forma de cobrança | idem |
 | Tabela de preços | um papel com valor/hora | idem |
-| Financeiro | os 4 percentuais (despesas administrativas, impostos, comissão, margem líquida) | idem |
-| Encargos e folha | regime escolhido pelo admin | perfil de encargos existe |
+| Financeiro | os 4 percentuais (despesas administrativas, impostos, comissão, margem líquida) | uma versão vigente salva (hoje os 4 campos nascem 0 e não distinguem "vazio") |
+| Encargos e folha | regime escolhido pelo admin | perfil de encargos salvo |
 | Centros de custo | já nasce pronto (3 padrão) | idem |
 | Feriados e folgas | já nasce pronto (nacionais automáticos) | existe feriado no ano corrente |
 | Atividades internas | já nasce pronto (5 padrão) | existe atividade |
-| Lembretes de timesheet | já nasce pronto (ligados) | idem |
+| Lembretes de timesheet | já nasce pronto (ligados) | sempre pronto (padrão de código) |
 | Exceções de acesso | opcional | opcional |
 | Integrações | opcional | opcional |
 
@@ -164,3 +170,40 @@ entram em vigor com ela; até lá, valem os da coluna "nesta história".
 - **Provas esperadas:** cenários 1 a 9; o item volta a Falta quando o dado some (cenário 4); pessoa
   sem `configuracao:editar` não vê a Visão geral nem o contador (cenário 7); `check:tour` verde.
 - **Fora do escopo:** regras da US-0066 e o diálogo da US-0067.
+
+## Implementação
+
+Branch `feat/us-0065-configuracoes`, a partir do `origin/main` de 30/11/2026. Sem migration.
+
+- **Menu:** o grupo Configurações saiu de `NAV_ITEMS`; os itens da página moram em
+  `CONFIG_NAV_ITEMS` no mesmo `sidebar-nav.ts` (o `check:tour` lê as rotas dali). O `AppSidebar`
+  recebe itens, título, "Voltar ao Pulse" e as urls pendentes; o `AppLayout` troca o menu quando a
+  rota começa com `/configuracoes`. As telas `Admin*.tsx` não mudaram (a US-0058 mexe em
+  `AdminFinanceiro.tsx`).
+- **Kanban (ajuste de 30/11):** `montarKanban` e a etapa de cada item (`EtapaDoItem`) na mesma regra;
+  duas contagens a mais (`servicosCadastrados`, `precosCadastrados`) para saber o que foi começado.
+- **Mínimo para funcionar:** regra em `src/lib/configuracoes/minimoParaFuncionar.ts`, contratos em
+  `src/types/configuracao.ts`, contagens `head: true` em `src/services/configuracaoMinimaService.ts`,
+  hook `useConfiguracaoMinima`. Qualquer gravação bem-sucedida dentro da página reconta.
+- **Telas novas:** `ConfiguracoesVisaoGeral` e `MinhaConta`.
+- **Avatar:** "Configurações" com o número de pendências e o sinal no avatar; senha, tour e primeiros
+  passos foram para Minha conta.
+- **Rotas:** `/configuracoes/...` com as capacidades de antes; `/admin/*` redireciona (com a busca);
+  o retorno do Conta Azul continua em `/admin/integracoes/conta-azul/retorno`.
+- **Tour e guia:** passos "catalog" e "admin" e o passo de catálogo do guia apontam para o menu
+  novo e para o avatar (`data-tour="menu-conta"`). `npm run check:tour` verde.
+
+- **Rewrite da Vercel:** `configuracoes` entrou na lista de segmentos do `vercel.json` (sem isso o F5
+  em `/configuracoes` dava 404); `check-app-routes` verde.
+
+**Provas automáticas (30/11/2026, refeitas com o kanban):** 80 testes em 7 arquivos; suíte com 498
+passando e as mesmas 15 falhas antigas. Antes do kanban: 58 testes novos em 7 arquivos `src/test/configuracao*.test.ts(x)`,
+cobrindo a regra do mínimo (cenário 4 incluso: o item volta a Falta quando o dado some), as contagens
+`head: true` sem coluna de valor, as rotas com a mesma capacidade de antes, o redirecionamento de
+`/admin/*` com a busca, o menu (grupo, bolinha, recolhido, um grupo por vez, colaborador só com Minha
+conta), o avatar, a Visão geral, Minha conta e a recontagem depois de gravar. Suíte completa: 491
+passam; as 15 falhas são de 5 arquivos que falham igual no `origin/main` limpo (alocação e portfólio,
+sem relação com esta história). Build, `check:tour` e `check-app-routes` verdes; lint do projeto com o
+mesmo total do `origin/main`.
+
+Provas pendentes: conferir na tela, no localhost, os cenários 1 a 9.

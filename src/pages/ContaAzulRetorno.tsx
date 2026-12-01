@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useFinishContaAzulConnection } from '@/hooks/useContaAzulConnection';
 import { mensagemParaUsuario } from '@/lib/errors/userMessage';
 
-const INTEGRATIONS_PATH = '/admin/integracoes';
+const INTEGRATIONS_PATH = '/configuracoes/integracoes';
 
 /**
  * Volta do Conta Azul depois da autorização (URL de retorno cadastrada no app do Pulse).

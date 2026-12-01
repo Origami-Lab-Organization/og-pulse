@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
-import { NAV_ITEMS, isNavItemVisible, visibleChildren, type GroupItem, type NavChild } from './sidebar-nav';
+import { NAV_ITEMS, isNavItemVisible, visibleChildren, type GroupItem, type NavChild, type SidebarNavItem } from './sidebar-nav';
 import logo from '@/assets/logo.png';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
@@ -47,7 +47,30 @@ function isGroupActive(item: GroupItem, pathname: string) {
   return item.children.some((c) => isChildActive(c.url, pathname));
 }
 
-export function AppSidebar() {
+/** Bolinha de pendência (US-0065). No menu recolhido, vai para o canto do ícone. */
+function PendingDot() {
+  return (
+    <span
+      aria-label="Pendente"
+      className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-warning group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-1.5 group-data-[collapsible=icon]:top-1.5"
+    />
+  );
+}
+
+interface AppSidebarProps {
+  /** Itens do menu. O do Pulse por padrão; a página de Configurações passa os dela. */
+  items?: SidebarNavItem[];
+  /** Nome no topo do menu. */
+  titulo?: string;
+  /** Primeiro item, para sair da página (Configurações: "Voltar ao Pulse"). */
+  voltar?: { titulo: string; url: string };
+  /** Urls com pendência, marcadas com a bolinha (US-0065). */
+  pendentes?: ReadonlySet<string>;
+  /** Texto curto à direita de um link, por url (ex.: "9/11" na Visão geral). */
+  contadores?: Readonly<Record<string, string>>;
+}
+
+export function AppSidebar({ items = NAV_ITEMS, titulo = 'Pulse', voltar, pendentes, contadores }: AppSidebarProps = {}) {
   const { state, setOpen } = useSidebar();
   const collapsed = state === 'collapsed';
   const location = useLocation();
@@ -58,13 +81,14 @@ export function AppSidebar() {
   // Nenhuma checagem de papel sobrou nesta camada.
   const homeRoute = '/dashboard';
   const visibility = { can, isDev: import.meta.env.DEV };
-  const visibleItems = NAV_ITEMS.filter((item) => isNavItemVisible(item, visibility));
+  const visibleItems = items.filter((item) => isNavItemVisible(item, visibility));
+  const allUrls = items.flatMap((item) => (item.kind === 'group' ? item.children.map((c) => c.url) : [item.url]));
 
   // Um grupo aberto por vez (27/10/2026, pedido do Italo: "se um grupo abre, outro deve
   // fechar"). Começa no grupo da rota atual; fora de qualquer grupo, no que abre por padrão
   // (Meu Espaço).
   const [openGroups, setOpenGroups] = useState<string[]>(() => {
-    const grupos = NAV_ITEMS.filter((item): item is GroupItem => item.kind === 'group');
+    const grupos = items.filter((item): item is GroupItem => item.kind === 'group');
     const inicial =
       grupos.find((item) => isGroupActive(item, location.pathname)) ?? grupos.find((item) => item.defaultOpen);
     return inicial ? [inicial.title] : [];
@@ -73,11 +97,11 @@ export function AppSidebar() {
   // Navegar direto para uma URL dentro de um grupo (voltar do navegador, link) abre esse grupo
   // e fecha os outros.
   useEffect(() => {
-    const ativo = NAV_ITEMS.filter((item): item is GroupItem => item.kind === 'group').find((item) =>
+    const ativo = items.filter((item): item is GroupItem => item.kind === 'group').find((item) =>
       isGroupActive(item, location.pathname),
     );
     if (ativo) setOpenGroups([ativo.title]);
-  }, [location.pathname]);
+  }, [location.pathname, items]);
 
   const toggleGroup = (title: string, open: boolean) => {
     setOpenGroups((prev) => (open ? [title] : prev.filter((g) => g !== title)));
@@ -98,7 +122,7 @@ export function AppSidebar() {
               'transition-[max-width,opacity] duration-300 ease-in-out',
               collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100'
             )}>
-              Pulse
+              {titulo}
             </span>
           </button>
         </div>
@@ -115,15 +139,38 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
+              {voltar && (
+                <>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip={voltar.titulo}>
+                      <NavLink to={voltar.url} className="flex items-center gap-3">
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>{voltar.titulo}</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <div className="mx-2 my-1.5 h-px bg-sidebar-border" role="separator" />
+                </>
+              )}
               {visibleItems.map((item) => {
                 if (item.kind === 'link') {
-                  const active = isChildActive(item.url, location.pathname);
+                  // Um link que é prefixo de outro (Visão geral em `/configuracoes`) só acende
+                  // quando nenhum caminho mais específico do menu casa com a rota.
+                  const active =
+                    isChildActive(item.url, location.pathname) &&
+                    !allUrls.some((u) => u.length > item.url.length && u.startsWith(item.url) && isChildActive(u, location.pathname));
                   return (
                     <SidebarMenuItem key={item.url}>
                       <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
                         <NavLink to={item.url} className="flex items-center gap-3" data-tour={`nav-${item.url}`}>
                           <item.icon className="h-4 w-4" />
                           <span>{item.title}</span>
+                          {contadores?.[item.url] && (
+                            <span className="ml-auto font-mono text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+                              {contadores[item.url]}
+                            </span>
+                          )}
+                          {pendentes?.has(item.url) && <PendingDot />}
                         </NavLink>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -131,6 +178,8 @@ export function AppSidebar() {
                 }
 
                 const groupActive = isGroupActive(item, location.pathname);
+                const groupPending = !!pendentes && visibleChildren(item, visibility).some((c) => pendentes.has(c.url));
+                const groupOpen = openGroups.includes(item.title);
 
                 if (collapsed) {
                   // Collapsed + group: expand sidebar and open this group (no navigation)
@@ -147,6 +196,7 @@ export function AppSidebar() {
                       >
                         <item.icon className="h-4 w-4" />
                         <span>{item.title}</span>
+                        {groupPending && <PendingDot />}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   );
@@ -155,7 +205,7 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={item.title}>
                     <Collapsible
-                      open={openGroups.includes(item.title)}
+                      open={groupOpen}
                       onOpenChange={(open) => toggleGroup(item.title, open)}
                       className="group/collapsible"
                     >
@@ -167,6 +217,7 @@ export function AppSidebar() {
                         >
                           <item.icon className="h-4 w-4" />
                           <span>{item.title}</span>
+                          {groupPending && !groupOpen && <PendingDot />}
                           <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
@@ -178,7 +229,10 @@ export function AppSidebar() {
                                 asChild
                                 isActive={child.url === activeChildUrl(item.children, location.pathname)}
                               >
-                                <NavLink to={child.url} data-tour={`nav-${child.url}`}>{child.title}</NavLink>
+                                <NavLink to={child.url} data-tour={`nav-${child.url}`} className="flex items-center gap-2">
+                                  <span className="truncate">{child.title}</span>
+                                  {pendentes?.has(child.url) && <PendingDot />}
+                                </NavLink>
                               </SidebarMenuSubButton>
                             </SidebarMenuSubItem>
                           ))}

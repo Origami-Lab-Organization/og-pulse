@@ -1,8 +1,8 @@
-import { Footprints, Gauge, LogOut, KeyRound, Moon, Sun, Shield, Sparkles } from 'lucide-react';
+import { Gauge, LogOut, Moon, Settings2, Sun } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/contexts/AuthContext';
-import { useOnboardingModal } from '@/components/onboarding/OnboardingProvider';
+import { useConfiguracaoMinima } from '@/hooks/useConfiguracaoMinima';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -29,7 +29,8 @@ export function UserMenu() {
   const { employee, signOut, can } = useAuth();
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
-  const { openOnboarding } = useOnboardingModal();
+  const { estado } = useConfiguracaoMinima();
+  const pendencias = estado?.pendentes.length ?? 0;
   const photoUrl = useOwnPhotoUrl(employee?.id);
 
   if (!employee) return null;
@@ -51,7 +52,13 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {/* Mesmo tamanho dos botões vizinhos na barra do topo (sino, notas). */}
-        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Menu da conta">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative rounded-full"
+          data-tour="menu-conta"
+          aria-label={pendencias ? `Menu da conta, ${pendencias} pendências nas configurações` : 'Menu da conta'}
+        >
           <Avatar className="h-8 w-8">
             {/* Foto do cadastro; sem foto (ou se falhar ao carregar), ficam as iniciais. */}
             <AvatarImage src={photoUrl} alt="" className="object-cover" />
@@ -59,6 +66,9 @@ export function UserMenu() {
               {initials}
             </AvatarFallback>
           </Avatar>
+          {pendencias > 0 && (
+            <span aria-hidden className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-warning" />
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
@@ -78,7 +88,18 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem 
+        {/* Configurações sai do menu lateral e entra aqui (US-0065, ADR-0058). Todo mundo
+            entra; quem não configura a empresa vê só Minha conta lá dentro. */}
+        <DropdownMenuItem onClick={() => navigate(can('configuracao:editar') ? '/configuracoes' : '/configuracoes/minha-conta')}>
+          <Settings2 className="mr-2 h-4 w-4" />
+          <span>Configurações</span>
+          {pendencias > 0 && (
+            <span className="ml-auto rounded-full bg-warning-subtle px-2 py-0.5 font-mono text-xs text-warning-emphasis">
+              {pendencias}
+            </span>
+          )}
+        </DropdownMenuItem>
+        <DropdownMenuItem
           onClick={(e) => {
             e.preventDefault();
             toggleTheme();
@@ -97,31 +118,6 @@ export function UserMenu() {
             <Switch checked={isDark} onCheckedChange={toggleTheme} />
           </div>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigate('/change-password')}>
-          <KeyRound className="mr-2 h-4 w-4" />
-          <span>Alterar Senha</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => openOnboarding()}>
-          <Sparkles className="mr-2 h-4 w-4" />
-          <span>Refazer onboarding</span>
-        </DropdownMenuItem>
-        {/* Navega em vez de reativar direto: a trilha vive na Ajuda, e reativar do menu sem
-            mostrar o que falta deixaria a pessoa sem saber o que voltou (PUL-250). */}
-        {can('configuracao:editar') && (
-          <DropdownMenuItem onClick={() => navigate('/ajuda')}>
-            <Footprints className="mr-2 h-4 w-4" />
-            <span>Primeiros passos</span>
-          </DropdownMenuItem>
-        )}
-        {employee.isAdmin && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate('/admin/perfis')}>
-              <Shield className="mr-2 h-4 w-4" />
-              <span>Configurações</span>
-            </DropdownMenuItem>
-          </>
-        )}
         {/* Só quem opera o produto: a capacidade existe apenas no tenant da Origami. */}
         {can('plataforma:ler-uso') && (
           <DropdownMenuItem onClick={() => navigate('/uso')}>

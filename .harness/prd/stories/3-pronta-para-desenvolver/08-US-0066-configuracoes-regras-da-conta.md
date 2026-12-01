@@ -29,6 +29,13 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
     exatamente um; só ele transfere o papel a outro administrador, e passa a administrador comum;
   - **perfis padrão** (Administrador, Gestor de projetos, Comercial, Colaborador) editáveis, e o admin
     cria outros;
+  - **"RH" passa a se chamar "DP"** (departamento pessoal), no padrão da conta nova
+    (`default_tenant_roles`) e nas contas que já existem; o perfil **"TESTE"** da conta da Origami
+    sai (0 pessoas). Pedido do Victor em 30/11/2026. **Feito** na migration 20261201100000, já
+    aplicada em produção (PR #133): Origami Lab e Pulse Demo com "DP"; a 8020 Consultoria (teste
+    vencido) fica com "RH" até ser reativada, porque a guarda do último admin recusa mudança de
+    perfil em conta bloqueada pelo plano. Falta publicar a Edge Function `create-employee-user`
+    (a CLI deu 403 no deploy);
   - **empresa**: CNPJ, razão social, nome fantasia e endereço completo (CEP, logradouro, número,
     complemento, bairro, cidade, UF) obrigatórios; buscar pelo CNPJ preenche; logo opcional; fuso
     opcional com Brasília (GMT−3) como padrão;
@@ -121,15 +128,14 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
 
 ## Contas atuais
 
-- **Decisão pendente:** quem vira super-admin nas contas que já existem (inclusive a da Origami). Sem
-  registro de quem criou a conta, a migração precisa de uma regra (o admin mais antigo, ou um nome
-  informado por conta).
+- **Decidido (Victor, 30/11/2026):** na conta da Origami, o super-admin é o Victor Couto, que criou a
+  conta. Para outras contas que já existam, a migração recebe o nome por conta; sem nome informado,
+  a conta fica sem super-admin até o suporte definir.
 - Contas atuais não perdem nada: feriados e atividades que já existem ficam; os novos padrões valem
   para contas novas, e os feriados automáticos passam a valer para todas.
 
 ## Decisões pendentes
 
-- Super-admin das contas atuais (acima).
 - Sugestão de impostos por regime: valores de partida a confirmar com o financeiro (o protótipo usa
   6% no Simples, 11,33% no Presumido e 14,25% no Real).
 

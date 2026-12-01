@@ -18,7 +18,7 @@ import { useContaAzulConnection } from '@/hooks/useContaAzulConnection';
 import { ContaAzulConnectionStatus } from '@/types/contaAzul';
 import type { ContaAzulConnection } from '@/types/contaAzul';
 
-const INTEGRATIONS_PATH = '/admin/integracoes';
+const INTEGRATIONS_PATH = '/configuracoes/integracoes';
 
 function NotConnected() {
   return (

@@ -39,6 +39,9 @@ import AdminCentrosCusto from "./pages/AdminCentrosCusto";
 import AdminAtividades from "./pages/AdminAtividades";
 import AdminLembretes from "./pages/AdminLembretes";
 import AdminIntegracoes from "./pages/AdminIntegracoes";
+import ConfiguracoesVisaoGeral from "./pages/ConfiguracoesVisaoGeral";
+import MinhaConta from "./pages/MinhaConta";
+import { RedirecionaAdminParaConfiguracoes } from "./components/layout/RedirecionaAdminParaConfiguracoes";
 import ContaAzulRetorno from "./pages/ContaAzulRetorno";
 import FinanceiroConciliacao from "./pages/FinanceiroConciliacao";
 import AnaliseHorasPorProjeto from "./pages/AnaliseHorasPorProjeto";
@@ -111,7 +114,7 @@ function RedirectAlocacaoPessoa() {
 // continua respondendo porque link salvo e favorito não sabem que o menu mudou.
 function RedirectLinhaServico() {
   const { lineId } = useParams();
-  return <Navigate to={`/admin/servicos?linha=${encodeURIComponent(lineId ?? '')}`} replace />;
+  return <Navigate to={`/configuracoes/servicos?linha=${encodeURIComponent(lineId ?? '')}`} replace />;
 }
 
 /**
@@ -464,7 +467,7 @@ const App = () => (
                   </RoleProtectedRoute>
                 }
               />
-              <Route path="/comercial/servicos" element={<Navigate to="/admin/servicos" replace />} />
+              <Route path="/comercial/servicos" element={<Navigate to="/configuracoes/servicos" replace />} />
               <Route path="/comercial/servicos/:lineId" element={<RedirectLinhaServico />} />
               {/* Backward compat redirects */}
               <Route path="/crm" element={<Navigate to="/comercial/prospeccao" replace />} />
@@ -504,11 +507,19 @@ const App = () => (
                   </RoleProtectedRoute>
                 } 
               />
-              {/* Configurações — uma tela por parâmetro da empresa. Eram nove abas de
-                  /admin, sem URL própria: não dava para favoritar nem mandar o link. */}
-              <Route path="/admin" element={<Navigate to="/admin/perfis" replace />} />
+              {/* Configurações em página própria (US-0065, ADR-0058): saíram do menu lateral e
+                  entram pelo avatar. Cada tela exige a mesma capacidade que exigia em /admin. */}
               <Route
-                path="/admin/perfis"
+                path="/configuracoes"
+                element={
+                  <RoleProtectedRoute requireCapability="configuracao:editar">
+                    <ConfiguracoesVisaoGeral />
+                  </RoleProtectedRoute>
+                }
+              />
+              <Route path="/configuracoes/minha-conta" element={<ProtectedRoute><MinhaConta /></ProtectedRoute>} />
+              <Route
+                path="/configuracoes/perfis"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
                     <AdminPerfis />
@@ -516,7 +527,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/excecoes"
+                path="/configuracoes/excecoes"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
                     <AdminExcecoes />
@@ -524,7 +535,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/servicos"
+                path="/configuracoes/servicos"
                 element={
                   <RoleProtectedRoute requireCapability="catalogo:editar">
                     <Services />
@@ -532,7 +543,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/servicos/:lineId"
+                path="/configuracoes/servicos/:lineId"
                 element={
                   <RoleProtectedRoute requireCapability="catalogo:editar">
                     <ServiceLineDetail />
@@ -540,7 +551,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/precos"
+                path="/configuracoes/precos"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
                     <AdminPrecos />
@@ -548,7 +559,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/financeiro"
+                path="/configuracoes/financeiro"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
                     <AdminFinanceiro />
@@ -556,7 +567,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/encargos"
+                path="/configuracoes/encargos"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
                     <AdminEncargos />
@@ -564,7 +575,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/feriados"
+                path="/configuracoes/feriados"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
                     <AdminFeriados />
@@ -572,7 +583,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/centros-de-custo"
+                path="/configuracoes/centros-de-custo"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
                     <AdminCentrosCusto />
@@ -580,7 +591,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/atividades"
+                path="/configuracoes/atividades"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
                     <AdminAtividades />
@@ -588,7 +599,7 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/lembretes"
+                path="/configuracoes/lembretes"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
                     <AdminLembretes />
@@ -596,13 +607,15 @@ const App = () => (
                 }
               />
               <Route
-                path="/admin/integracoes"
+                path="/configuracoes/integracoes"
                 element={
                   <RoleProtectedRoute requireCapability="integracoes:gerir">
                     <AdminIntegracoes />
                   </RoleProtectedRoute>
                 }
               />
+              {/* Links salvos e favoritos do endereço antigo levam ao novo. */}
+              <Route path="/admin/*" element={<RedirecionaAdminParaConfiguracoes />} />
               <Route path="/financeiro" element={<Navigate to="/financeiro/conciliacao" replace />} />
               <Route
                 path="/financeiro/conciliacao"

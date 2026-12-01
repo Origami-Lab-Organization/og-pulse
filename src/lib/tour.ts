@@ -80,9 +80,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'catalog',
     title: 'Clientes e o que você vende',
-    body: 'Os clientes ficam em Empresas, na aba Clientes; o catálogo de serviços fica em Configurações. O serviço é o que liga o projeto ao centro de custo.',
-    selectors: ['[data-tour="nav-/comercial/empresas"]', '[data-tour="nav-/admin/servicos"]'],
-    fallback: 'Empresas, no menu lateral, tem a aba Clientes; o catálogo de serviços fica em Configurações.',
+    body: 'Os clientes ficam em Empresas, na aba Clientes; o catálogo de serviços fica em Configurações, no seu avatar. O serviço é o que liga o projeto ao centro de custo.',
+    selectors: ['[data-tour="nav-/comercial/empresas"]', '[data-tour="nav-/configuracoes/servicos"]'],
+    fallback: 'Empresas, no menu lateral, tem a aba Clientes; o catálogo de serviços fica em Configurações, no seu avatar.',
     requiresCapability: ['cliente:ler', 'catalogo:editar'],
   },
   {
@@ -97,8 +97,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: 'admin',
     title: 'A casa por dentro',
     body: 'Perfis de acesso, catálogo de serviços, encargos, feriados e centros de custo. Sua empresa já nasceu com o essencial preenchido, e você ajusta o que for seu.',
-    selectors: ['[data-tour="nav-group-/admin"]'],
-    fallback: 'Configurações, no menu lateral, reúne os parâmetros da empresa.',
+    // Configurações saiu do menu lateral e entra pelo avatar (US-0065).
+    selectors: ['[data-tour="menu-conta"]'],
+    fallback: 'Configurações, no seu avatar no canto de cima, reúne os parâmetros da empresa.',
     requiresCapability: 'configuracao:editar',
   },
   {

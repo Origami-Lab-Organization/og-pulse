@@ -54,8 +54,10 @@ Como no guia da ADR-0032, **nenhum progresso é gravado**: cada item é avaliado
 item volta a pendente se o dado sumir. A leitura do progresso traz só "existe ou não existe", nunca
 valores financeiros, e respeita a RLS do tenant.
 
-A Visão geral é a página inicial das Configurações e mostra Falta, Pronto e Opcional. Quando tudo
-está pronto, ela vira um resumo e o sinal de pendência sai do avatar.
+A Visão geral é a página inicial das Configurações, em kanban: A configurar, Em andamento (começado,
+sem chegar ao pronto) e Pronto, com os opcionais à parte. Quando tudo está pronto, o sinal de
+pendência sai do avatar e a Visão geral passa a ser o painel de uso do admin (US-0068), com o kanban a
+um clique.
 
 ### 3. O que dá para deduzir nasce pronto; o resto o admin decide
 

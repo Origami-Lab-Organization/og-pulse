@@ -33,7 +33,7 @@ export function CostCenterSelect(props: CostCenterSelectProps) {
         <span>
           Nenhum centro de custo cadastrado. Cadastre em{' '}
           <Link
-            to="/admin/centros-de-custo"
+            to="/configuracoes/centros-de-custo"
             className="font-medium text-primary underline-offset-4 hover:underline"
           >
             Configurações, em Centros de custo

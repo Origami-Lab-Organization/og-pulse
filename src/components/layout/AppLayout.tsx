@@ -1,6 +1,8 @@
 import { ReactNode, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { AppSidebar } from './AppSidebar';
+import { ConfiguracoesSidebar } from './ConfiguracoesSidebar';
 import { AppFooter } from './AppFooter';
 import { GuidedTour } from '@/components/onboarding/GuidedTour';
 import { OwnerGuide } from '@/components/onboarding/OwnerGuide';
@@ -112,15 +114,20 @@ function usePageHeader(props: AppLayoutProps) {
 
 export function AppLayout(props: AppLayoutProps) {
   const { children, fillViewport = false } = props;
-  const { page, contentActions } = usePageHeader(props);
+  // Nas Configurações, a tela não leva frase de descrição na barra (US-0069): a UI tem de
+  // bastar. As páginas antigas continuam passando `description`, e aqui ela é descartada.
+  const emConfiguracoes = useLocation().pathname.startsWith('/configuracoes');
+  const { page, contentActions } = usePageHeader(emConfiguracoes ? { ...props, description: undefined } : props);
   // O provider mora aqui para a página não precisar refazer a fiação: qualquer tela pode
   // chamar `useMaskedCurrency()` e reagir ao olho, tenha ou não o botão no cabeçalho.
   const [hideValues] = useHideValuesPreference();
   useDocumentoSemRolagem(fillViewport);
+  // Em `/configuracoes` o menu ao lado é o das Configurações (US-0065, ADR-0058). Assim
+  // nenhuma página precisa saber em que moldura está.
 
   return (
     <SidebarProvider defaultOpen={getSidebarDefaultOpen()}>
-      <AppSidebar />
+      {emConfiguracoes ? <ConfiguracoesSidebar /> : <AppSidebar />}
       {/* `min-w-0`: sem ele o container cresce até a largura mínima do conteúdo (as 8 colunas do
           kanban, 1800px) e a página inteira fica mais larga que a janela — o cabeçalho sai da
           tela e o documento rola solto. Medido no Chromium em 02/10/2026. */}

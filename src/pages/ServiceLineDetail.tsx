@@ -6,7 +6,7 @@ import { Navigate, useParams } from 'react-router-dom';
  */
 const ServiceLineDetail = () => {
   const { lineId = '' } = useParams<{ lineId: string }>();
-  return <Navigate to={`/admin/servicos?linha=${encodeURIComponent(lineId)}`} replace />;
+  return <Navigate to={`/configuracoes/servicos?linha=${encodeURIComponent(lineId)}`} replace />;
 };
 
 export default ServiceLineDetail;
