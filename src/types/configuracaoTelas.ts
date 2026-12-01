@@ -71,6 +71,13 @@ export interface MatrizDePerfisProps {
   onAbrirPerfil: (roleId: string) => void;
   /** Com alteração pendente, abrir a gaveta do perfil fica bloqueado (duas edições do mesmo perfil). */
   bloquearGaveta: boolean;
+  /** Super-admin da conta (US-0066): coluna travada, com tudo marcado. Nulo quando a conta não tem. */
+  superAdmin: SuperAdminNaMatriz | null;
+}
+
+export interface SuperAdminNaMatriz {
+  /** "você" quando é quem está na tela; senão o nome da pessoa. */
+  rotulo: string;
 }
 
 export type CampoPercentualFinanceiro =

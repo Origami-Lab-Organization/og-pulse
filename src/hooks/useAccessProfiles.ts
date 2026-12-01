@@ -16,6 +16,7 @@ import {
   type CapabilityGroup,
   type CapabilityDB,
   type OverrideGroup,
+  type NovaExcecao,
   type OverrideWithPerson,
 } from '@/types/accessProfile';
 
@@ -305,7 +306,7 @@ export function useSaveOverride() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: (input: { userId: string; capability: string; enabled: boolean; reason: string }) =>
+    mutationFn: (input: NovaExcecao) =>
       accessProfileService.setOverride({
         ...input,
         tenantId: employee!.tenant_id,

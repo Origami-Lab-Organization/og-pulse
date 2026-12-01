@@ -29,6 +29,7 @@ import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/Car
 import type { ConteudoDasExcecoesProps } from '@/types/configuracaoTelas';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSuperAdmin } from '@/hooks/useSuperAdmin';
 import {
   useCapabilities,
   useCapabilityGroups,
@@ -45,6 +46,13 @@ import { CapabilityOverrideDialog } from './CapabilityOverrideDialog';
 
 function formatWhen(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+/** `valid_until` é data sem hora: formata sem passar por fuso, para não virar o dia anterior. */
+function formatarPrazo(data: string | null): string {
+  if (!data) return '—';
+  const [ano, mes, dia] = data.split('-');
+  return `${dia}/${mes}/${ano}`;
 }
 
 function ConteudoDasExcecoes(props: ConteudoDasExcecoesProps) {
@@ -77,12 +85,13 @@ function ConteudoDasExcecoes(props: ConteudoDasExcecoesProps) {
           <TableHead>Capacidade</TableHead>
           <TableHead className="w-40">Efeito</TableHead>
           <TableHead>Motivo</TableHead>
+          <TableHead className="w-28">Até</TableHead>
           <TableHead className="w-40">Desde</TableHead>
           <TableHead className="w-16" aria-label="Ações" />
         </TableRow>
       </TableHeader>
       <TableBody>
-        {linhas.length === 0 && <LinhaVazia colunas={6} texto="Nenhuma exceção" />}
+        {linhas.length === 0 && <LinhaVazia colunas={7} texto="Nenhuma exceção" />}
         {linhas.map(({ grupo, o }) => (
           <TableRow key={`${o.user_id}-${o.capability}`}>
             <TableCell>
@@ -100,6 +109,9 @@ function ConteudoDasExcecoes(props: ConteudoDasExcecoesProps) {
               </div>
             </TableCell>
             <TableCell className={o.reason?.trim() ? '' : 'text-muted-foreground'}>{o.reason?.trim() || '—'}</TableCell>
+            <TableCell className={o.valid_until ? 'tabular-nums' : 'text-muted-foreground'}>
+              {formatarPrazo(o.valid_until)}
+            </TableCell>
             <TableCell className="text-sm">
               <p className="tabular-nums">{formatWhen(o.updated_at)}</p>
               {o.updated_by && <p className="text-xs text-muted-foreground">{actorNames.get(o.updated_by) ?? '—'}</p>}
@@ -118,6 +130,7 @@ function ConteudoDasExcecoes(props: ConteudoDasExcecoesProps) {
 
 export function CapabilityOverridesSettings() {
   const { user } = useAuth();
+  const { superAdminId } = useSuperAdmin();
   const capabilitiesQuery = useCapabilities();
   const rolesQuery = useTenantRoles();
   const cellsQuery = useRoleCapabilities();
@@ -214,6 +227,7 @@ export function CapabilityOverridesSettings() {
         capabilityGroups={capabilityGroups}
         roleGrants={roleGrants}
         currentUserId={user?.id ?? null}
+        superAdminId={superAdminId}
         saving={saveOverride.isPending}
         onSave={(input) =>
           saveOverride.mutate(input, {
