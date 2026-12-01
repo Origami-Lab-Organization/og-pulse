@@ -1,47 +1,33 @@
-import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useMemo } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Separator } from '@/components/ui/separator';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { Loader2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import {
   useTimesheetReminderSettings,
   useUpdateTimesheetReminderSettings,
   UpdateTimesheetReminderSettingsInput,
 } from '@/hooks/useTimesheetReminderSettings';
+import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
+import { LinhaDeAjuste } from '@/components/configuracoes/LinhaDeAjuste';
+import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
+import { brasiliaParaUtc, utcParaBrasilia } from '@/lib/configuracoes/horarioDeBrasilia';
 
-const DAYS_OF_WEEK = [
-  { value: '1', label: 'Segunda-feira' },
-  { value: '2', label: 'Terça-feira' },
-  { value: '3', label: 'Quarta-feira' },
-  { value: '4', label: 'Quinta-feira' },
-  { value: '5', label: 'Sexta-feira' },
+/**
+ * Lembretes de timesheet (US-0069). O banco guarda o horário em UTC; a tela mostra e recebe o
+ * horário de Brasília, e converte ao salvar. Salvar aparece na barra só com alteração.
+ */
+
+const DIAS = [
+  { valor: '1', rotulo: 'Seg' },
+  { valor: '2', rotulo: 'Ter' },
+  { valor: '3', rotulo: 'Qua' },
+  { valor: '4', rotulo: 'Qui' },
+  { valor: '5', rotulo: 'Sex' },
 ];
 
 const schema = z.object({
@@ -54,202 +40,137 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+const PADRAO: FormValues = {
+  employee_reminder_enabled: true,
+  employee_reminder_day: 5,
+  employee_reminder_time: utcParaBrasilia('08:00'),
+  manager_alert_enabled: true,
+  manager_alert_time: utcParaBrasilia('15:00'),
+};
+
 export function TimesheetReminderSettings() {
   const { data: settings, isLoading } = useTimesheetReminderSettings();
   const updateMutation = useUpdateTimesheetReminderSettings();
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      employee_reminder_enabled: true,
-      employee_reminder_day: 5,
-      employee_reminder_time: '08:00',
-      manager_alert_enabled: true,
-      manager_alert_time: '15:00',
-    },
+  const salvos = useMemo<FormValues>(
+    () =>
+      settings
+        ? {
+            employee_reminder_enabled: settings.employee_reminder_enabled,
+            employee_reminder_day: settings.employee_reminder_day,
+            employee_reminder_time: utcParaBrasilia(settings.employee_reminder_time.slice(0, 5)),
+            manager_alert_enabled: settings.manager_alert_enabled,
+            manager_alert_time: utcParaBrasilia(settings.manager_alert_time.slice(0, 5)),
+          }
+        : PADRAO,
+    [settings],
+  );
+
+  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: PADRAO });
+  useEffect(() => form.reset(salvos), [salvos, form]);
+  const lembreteLigado = useWatch({ control: form.control, name: 'employee_reminder_enabled' });
+  const alertaLigado = useWatch({ control: form.control, name: 'manager_alert_enabled' });
+
+  const salvar = form.handleSubmit((values) => {
+    const emUtc: UpdateTimesheetReminderSettingsInput = {
+      ...values,
+      employee_reminder_time: brasiliaParaUtc(values.employee_reminder_time),
+      manager_alert_time: brasiliaParaUtc(values.manager_alert_time),
+    } as UpdateTimesheetReminderSettingsInput;
+    updateMutation.mutate(emUtc, { onSuccess: () => form.reset(values) });
   });
-
-  useEffect(() => {
-    if (settings) {
-      form.reset({
-        employee_reminder_enabled: settings.employee_reminder_enabled,
-        employee_reminder_day: settings.employee_reminder_day,
-        employee_reminder_time: settings.employee_reminder_time.slice(0, 5),
-        manager_alert_enabled: settings.manager_alert_enabled,
-        manager_alert_time: settings.manager_alert_time.slice(0, 5),
-      });
-    }
-  }, [settings, form]);
-
-  const onSubmit = (values: FormValues) => {
-    updateMutation.mutate(values as UpdateTimesheetReminderSettingsInput);
-  };
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      <div className="grid max-w-5xl gap-4 lg:grid-cols-2">
+        <Skeleton className="h-48 rounded-lg" />
+        <Skeleton className="h-48 rounded-lg" />
       </div>
     );
   }
 
   return (
-    <Card>
-      {/* Nome e explicação da tela vivem no cabeçalho da página, como no resto do sistema. */}
-      <CardContent className="pt-6">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-
-            {/* Funcionários */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-foreground">Lembrete para Funcionários</h3>
-
-              <FormField
-                control={form.control}
-                name="employee_reminder_enabled"
-                render={({ field }) => (
-                  <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                    <div>
-                      <FormLabel className="text-sm font-medium">Ativar lembrete</FormLabel>
-                      <FormDescription className="text-xs">
-                        Notifica funcionários com horas não enviadas no dia configurado.
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="employee_reminder_day"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Dia do lembrete</FormLabel>
-                      <Select
-                        value={String(field.value)}
-                        onValueChange={(v) => field.onChange(Number(v))}
-                        disabled={!form.watch('employee_reminder_enabled')}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o dia" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {DAYS_OF_WEEK.map((d) => (
-                            <SelectItem key={d.value} value={d.value}>
-                              {d.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FormItem>
-                  )}
+    <Form {...form}>
+      <BarraDeSalvar
+        sujo={form.formState.isDirty}
+        salvando={updateMutation.isPending}
+        onSalvar={salvar}
+        onDescartar={() => form.reset(salvos)}
+      />
+      <form onSubmit={salvar} className="grid max-w-5xl items-start gap-4 lg:grid-cols-2">
+        <CartaoDeConfiguracao
+          titulo="Lembrete para o time"
+          semRecuo
+          extra={
+            <FormField
+              control={form.control}
+              name="employee_reminder_enabled"
+              render={({ field }) => (
+                <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Lembrete para o time ligado" />
+              )}
+            />
+          }
+        >
+          <LinhaDeAjuste rotulo="Dia" desligado={!lembreteLigado}>
+            <FormField
+              control={form.control}
+              name="employee_reminder_day"
+              render={({ field }) => (
+                <ControleSegmentado
+                  valor={String(field.value)}
+                  opcoes={DIAS}
+                  onChange={(v) => field.onChange(Number(v))}
+                  rotuloAcessivel="Dia do lembrete"
+                  disabled={!lembreteLigado}
                 />
+              )}
+            />
+          </LinhaDeAjuste>
+          <FormField
+            control={form.control}
+            name="employee_reminder_time"
+            render={({ field }) => (
+              <FormItem className="space-y-0">
+                <LinhaDeAjuste rotulo="Horário de Brasília" desligado={!lembreteLigado}>
+                  <FormLabel className="sr-only">Horário do lembrete</FormLabel>
+                  <FormControl>
+                    <Input type="time" className="w-28 font-mono" {...field} disabled={!lembreteLigado} />
+                  </FormControl>
+                </LinhaDeAjuste>
+              </FormItem>
+            )}
+          />
+        </CartaoDeConfiguracao>
 
-                <FormField
-                  control={form.control}
-                  name="employee_reminder_time"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Horário do lembrete (UTC)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="time"
-                          {...field}
-                          disabled={!form.watch('employee_reminder_enabled')}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Gerentes */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-foreground">Alerta para Gerentes</h3>
-
-              <FormField
-                control={form.control}
-                name="manager_alert_enabled"
-                render={({ field }) => (
-                  <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                    <div>
-                      <FormLabel className="text-sm font-medium">Ativar alerta</FormLabel>
-                      <FormDescription className="text-xs">
-                        Notifica gerentes de projetos com membros que ainda não enviaram horas.
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="manager_alert_time"
-                render={({ field }) => (
-                  <FormItem className="w-1/2">
-                    <FormLabel>Horário do alerta (UTC)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="time"
-                        {...field}
-                        disabled={!form.watch('manager_alert_enabled')}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <Separator />
-
-            {/* Canais */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-foreground">Canais de Notificação</h3>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Checkbox checked disabled />
-                  <span className="text-sm">Caixa de entrada</span>
-                </div>
-                <TooltipProvider>
-                  {['E-mail', 'WhatsApp', 'SMS'].map((channel) => (
-                    <Tooltip key={channel}>
-                      <TooltipTrigger asChild>
-                        <div className="flex items-center gap-2 cursor-not-allowed w-fit">
-                          <Checkbox disabled />
-                          <span className="text-sm text-muted-foreground">{channel}</span>
-                          <span className="text-[10px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded">Em breve</span>
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Este canal estará disponível em breve.</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  ))}
-                </TooltipProvider>
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Salvar configurações
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+        <CartaoDeConfiguracao
+          titulo="Alerta para gestores"
+          semRecuo
+          extra={
+            <FormField
+              control={form.control}
+              name="manager_alert_enabled"
+              render={({ field }) => (
+                <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Alerta para gestores ligado" />
+              )}
+            />
+          }
+        >
+          <FormField
+            control={form.control}
+            name="manager_alert_time"
+            render={({ field }) => (
+              <FormItem className="space-y-0">
+                <LinhaDeAjuste rotulo="Horário de Brasília" desligado={!alertaLigado}>
+                  <FormLabel className="sr-only">Horário do alerta</FormLabel>
+                  <FormControl>
+                    <Input type="time" className="w-28 font-mono" {...field} disabled={!alertaLigado} />
+                  </FormControl>
+                </LinhaDeAjuste>
+              </FormItem>
+            )}
+          />
+        </CartaoDeConfiguracao>
+      </form>
+    </Form>
   );
 }

@@ -9,7 +9,7 @@
  * vigiar: a mesma exceção repetida em várias pessoas significa que falta um perfil.
  */
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Loader2, Plus, RefreshCw, ShieldAlert, ShieldOff, UserCog } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   AlertDialog,
@@ -23,7 +23,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
+import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
+import type { ConteudoDasExcecoesProps } from '@/types/configuracaoTelas';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -37,15 +40,80 @@ import {
   useSaveOverride,
   useTenantRoles,
 } from '@/hooks/useAccessProfiles';
-import {
-  DOMAIN_LABELS,
-  OVERRIDE_CROWD_THRESHOLD,
-  type OverrideWithPerson,
-} from '@/types/accessProfile';
+import { OVERRIDE_CROWD_THRESHOLD, type OverrideWithPerson } from '@/types/accessProfile';
 import { CapabilityOverrideDialog } from './CapabilityOverrideDialog';
 
 function formatWhen(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function ConteudoDasExcecoes(props: ConteudoDasExcecoesProps) {
+  const { isLoading, isError, onRetry, linhas, actorNames, onRemover } = props;
+  if (isLoading) {
+    return (
+      <div className="space-y-2 p-4">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <div role="alert" className="flex items-center justify-between gap-3 p-4 text-sm text-destructive">
+        <p>Não foi possível carregar as exceções.</p>
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          <RefreshCw className="h-4 w-4" />
+          Tentar de novo
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Pessoa</TableHead>
+          <TableHead>Capacidade</TableHead>
+          <TableHead className="w-40">Efeito</TableHead>
+          <TableHead>Motivo</TableHead>
+          <TableHead className="w-40">Desde</TableHead>
+          <TableHead className="w-16" aria-label="Ações" />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {linhas.length === 0 && <LinhaVazia colunas={6} texto="Nenhuma exceção" />}
+        {linhas.map(({ grupo, o }) => (
+          <TableRow key={`${o.user_id}-${o.capability}`}>
+            <TableCell>
+              <p className="font-medium">{o.nome}</p>
+              <p className="text-xs text-muted-foreground">{o.roleName ?? 'Sem perfil'}</p>
+            </TableCell>
+            <TableCell>
+              <p>{grupo.label}</p>
+              {grupo.is_sensitive && <p className="text-xs text-destructive">Dado sensível</p>}
+            </TableCell>
+            <TableCell>
+              <div className="flex flex-wrap gap-1">
+                <Badge variant={o.enabled ? 'default' : 'outline'}>{o.enabled ? 'Concede' : 'Retira'}</Badge>
+                {o.enabled === o.grantedByRole && <Badge variant="secondary">Redundante</Badge>}
+              </div>
+            </TableCell>
+            <TableCell className={o.reason?.trim() ? '' : 'text-muted-foreground'}>{o.reason?.trim() || '—'}</TableCell>
+            <TableCell className="text-sm">
+              <p className="tabular-nums">{formatWhen(o.updated_at)}</p>
+              {o.updated_by && <p className="text-xs text-muted-foreground">{actorNames.get(o.updated_by) ?? '—'}</p>}
+            </TableCell>
+            <TableCell className="text-right">
+              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Remover exceção de ${o.nome}`} onClick={() => onRemover(o)}>
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
 }
 
 export function CapabilityOverridesSettings() {
@@ -100,152 +168,43 @@ export function CapabilityOverridesSettings() {
 
   const crowded = groups.filter((g) => g.overrides.length >= OVERRIDE_CROWD_THRESHOLD);
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-40 w-full" />
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <Card>
-        <CardHeader className="space-y-1.5">
-          <CardTitle>Exceções de acesso</CardTitle>
-          <CardDescription>Não foi possível carregar as exceções deste tenant.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button
-            variant="outline"
-            onClick={() => {
-              capabilitiesQuery.refetch();
-              rolesQuery.refetch();
-              cellsQuery.refetch();
-              peopleQuery.refetch();
-              overridesQuery.refetch();
-            }}
-          >
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Tentar de novo
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
+  const linhas = groups.flatMap((g) => g.overrides.map((o) => ({ grupo: g, o })));
+  const recarregar = () => {
+    capabilitiesQuery.refetch();
+    rolesQuery.refetch();
+    cellsQuery.refetch();
+    peopleQuery.refetch();
+    overridesQuery.refetch();
+  };
 
   return (
     <div className="space-y-4">
-      {/* Nome e explicação da tela vivem no cabeçalho da página, como no resto do sistema. */}
-      <div className="flex justify-end">
-        <Button onClick={() => setDialogOpen(true)} className="shrink-0">
-          <Plus className="mr-2 h-4 w-4" />
-          Nova exceção
-        </Button>
-      </div>
+      <BotaoNovo rotulo="Exceção" onClick={() => setDialogOpen(true)} disabled={isLoading || isError} />
 
-      {crowded.length > 0 ? (
+      {crowded.length > 0 && (
         <Alert>
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Provavelmente falta um perfil</AlertTitle>
           <AlertDescription>
-            {crowded.map((g) => `${g.label} (${g.overrides.length} pessoas)`).join(', ')} — exceção
-            repetida em muita gente é um perfil que ainda não existe. Considere criar o perfil e mover
-            essas pessoas.
+            {crowded.map((g) => `${g.label} (${g.overrides.length} pessoas)`).join(', ')}
           </AlertDescription>
         </Alert>
-      ) : null}
-
-      {groups.length === 0 ? (
-        <Card>
-          <CardHeader className="space-y-1.5">
-            <CardTitle className="flex items-center gap-2">
-              <UserCog className="h-4 w-4 text-muted-foreground" />
-              Nenhuma exceção neste tenant
-            </CardTitle>
-            <CardDescription>
-              Todo mundo segue o perfil que tem — que é o estado saudável. Crie exceção só quando uma
-              pessoa precisa de algo que o perfil dela não dá, e criar um perfil novo para ela seria
-              perfil de uma pessoa só.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      ) : (
-        groups.map((group) => (
-          <Card key={group.capability}>
-            <CardHeader className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="text-base">{group.label}</CardTitle>
-                {group.is_sensitive ? (
-                  <Badge variant="destructive" className="gap-1">
-                    <ShieldAlert className="h-3 w-3" />
-                    Dado sensível
-                  </Badge>
-                ) : null}
-                <Badge variant="secondary">
-                  {group.overrides.length} {group.overrides.length === 1 ? 'pessoa' : 'pessoas'}
-                </Badge>
-              </div>
-              <CardDescription>
-                {DOMAIN_LABELS[group.domain] ?? group.domain} · {group.capability}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {group.overrides.map((o) => (
-                <div
-                  key={`${o.user_id}-${o.capability}`}
-                  className="flex flex-col gap-2 rounded-md border border-border p-3 sm:flex-row sm:items-start sm:justify-between"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{o.nome}</span>
-                      <Badge variant={o.enabled ? 'default' : 'outline'} className="gap-1">
-                        {o.enabled ? (
-                          <ShieldAlert className="h-3 w-3" />
-                        ) : (
-                          <ShieldOff className="h-3 w-3" />
-                        )}
-                        {o.enabled ? 'Concede' : 'Revoga'}
-                      </Badge>
-                      {o.enabled && o.grantedByRole ? (
-                        <Badge variant="secondary">Redundante: o perfil já concede</Badge>
-                      ) : null}
-                      {!o.enabled && !o.grantedByRole ? (
-                        <Badge variant="secondary">Redundante: o perfil não concede</Badge>
-                      ) : null}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {o.cargo ? `${o.cargo} · ` : ''}Perfil: {o.roleName ?? 'sem perfil'}
-                    </p>
-                    <p className="text-sm">
-                      {o.reason?.trim() ? (
-                        o.reason
-                      ) : (
-                        <span className="text-muted-foreground">
-                          Sem motivo registrado — foi criada fora desta tela.
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatWhen(o.updated_at)}
-                      {o.updated_by ? ` · por ${actorNames.get(o.updated_by) ?? 'conta desconhecida'}` : ''}
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0"
-                    onClick={() => setPendingRemoval(o)}
-                  >
-                    Remover
-                  </Button>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        ))
       )}
+
+      <CartaoDeConfiguracao
+        titulo="Exceções de acesso"
+        extra={<span className="font-mono text-xs text-muted-foreground">{linhas.length}</span>}
+        semRecuo
+      >
+        <ConteudoDasExcecoes
+          isLoading={isLoading}
+          isError={isError}
+          onRetry={recarregar}
+          linhas={linhas}
+          actorNames={actorNames}
+          onRemover={setPendingRemoval}
+        />
+      </CartaoDeConfiguracao>
 
       <CapabilityOverrideDialog
         open={dialogOpen}

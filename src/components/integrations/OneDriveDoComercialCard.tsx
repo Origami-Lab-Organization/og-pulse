@@ -40,8 +40,8 @@ export function OneDriveDoComercialCard() {
   );
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">OneDrive do Comercial</CardTitle>
+      <CardHeader className="border-b px-4 py-3">
+        <CardTitle className="text-sm font-semibold">OneDrive do Comercial</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center justify-between gap-3">
         {isLoading ? <Skeleton className="h-9 w-64" /> : <Pasta caminho={pasta?.caminho ?? null} ligadaEm={pasta?.ligada_em ?? null} />}

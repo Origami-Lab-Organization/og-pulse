@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   isSyncing,
@@ -139,10 +139,6 @@ function SyncError({ connection }: { connection: ContaAzulConnection }) {
 function NotConnected() {
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="text-sm text-muted-foreground">
-        Você vai entrar com o usuário do Conta Azul da empresa e autorizar o Pulse. O Conta Azul pede permissão de
-        administrador, mas o Pulse só lê: nada é lançado nem alterado lá.
-      </p>
       <ConnectButton label="Conectar ao Conta Azul" />
     </div>
   );
@@ -227,13 +223,8 @@ function HeaderBadge() {
 export function ContaAzulCard() {
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-        <div className="space-y-1">
-          <CardTitle className="text-base">Conta Azul</CardTitle>
-          <CardDescription>
-            Traz as contas a receber e a pagar para conciliar com o que o Pulse registra.
-          </CardDescription>
-        </div>
+      <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0 border-b px-4 py-3">
+        <CardTitle className="text-sm font-semibold">Conta Azul</CardTitle>
         <HeaderBadge />
       </CardHeader>
       <CardContent>

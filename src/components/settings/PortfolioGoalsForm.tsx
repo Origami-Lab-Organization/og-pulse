@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Target } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CurrencyInput } from '@/components/ui/currency-input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePortfolioGoals, useSavePortfolioGoals } from '@/hooks/usePortfolioGoals';
+import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
+import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
 
 const currentYear = new Date().getFullYear();
-const YEARS = [currentYear + 1, currentYear, currentYear - 1];
+const YEARS = [currentYear - 1, currentYear, currentYear + 1];
 
 /**
  * Metas do portfólio por ano (US-0036): receita do ano e margem bruta. Provisório até as metas
- * virem da Estratégia. A meta de margem de cada projeto continua nas configurações acima.
+ * virem da Estratégia. A meta de margem de cada projeto continua no cartão "Meta de projeto".
+ *
+ * US-0069: ano no controle segmentado, e "Salvar metas de {ano}" na barra só com alteração.
  */
 export function PortfolioGoalsForm() {
   const [year, setYear] = useState(currentYear);
@@ -23,14 +24,18 @@ export function PortfolioGoalsForm() {
   const [margin, setMargin] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setRevenue(goals?.revenueTarget ?? 0);
-    setMargin(goals ? String(goals.grossMarginTargetPercent).replace('.', ',') : '');
-    setError(null);
-  }, [goals, year]);
+  const salvoReceita = goals?.revenueTarget ?? 0;
+  const salvoMargem = goals ? String(goals.grossMarginTargetPercent).replace('.', ',') : '';
 
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
+  useEffect(() => {
+    setRevenue(salvoReceita);
+    setMargin(salvoMargem);
+    setError(null);
+  }, [salvoReceita, salvoMargem, year]);
+
+  const sujo = revenue !== salvoReceita || margin !== salvoMargem;
+
+  const salvar = () => {
     const marginValue = Number(margin.replace(',', '.'));
     if (!(revenue > 0)) return setError('Informe a meta de receita do ano.');
     if (!(marginValue > 0 && marginValue < 100)) return setError('A meta de margem fica entre 0 e 100%.');
@@ -39,57 +44,58 @@ export function PortfolioGoalsForm() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Target className="h-5 w-5" />
-          Metas do portfólio
-        </CardTitle>
-        <CardDescription>
-          O portfólio compara a receita esperada no ano e a margem bruta dos projetos ativos com estas metas.
-          Provisório: depois elas virão da Estratégia.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="grid max-w-xl gap-4">
+    <div className="max-w-5xl">
+      <BarraDeSalvar
+        sujo={sujo}
+        salvando={save.isPending}
+        onSalvar={salvar}
+        onDescartar={() => {
+          setRevenue(salvoReceita);
+          setMargin(salvoMargem);
+          setError(null);
+        }}
+        rotuloSalvar={`Salvar metas de ${year}`}
+      />
+      <CartaoDeConfiguracao
+        titulo="Metas do portfólio"
+        extra={
+          <ControleSegmentado
+            valor={String(year)}
+            opcoes={YEARS.map((y) => ({ valor: String(y), rotulo: String(y) }))}
+            onChange={(v) => setYear(Number(v))}
+            rotuloAcessivel="Ano das metas"
+            disabled={sujo}
+          />
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            salvar();
+          }}
+          className="grid gap-4 sm:grid-cols-2"
+        >
           <div className="grid gap-1.5">
-            <Label htmlFor="goals-year">Ano</Label>
-            <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger id="goals-year" className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {YEARS.map((y) => (
-                  <SelectItem key={y} value={String(y)}>
-                    {y}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="goals-revenue">Meta de receita do ano</Label>
+            <Label htmlFor="goals-revenue" className="text-xs text-muted-foreground">Receita de {year}</Label>
             <CurrencyInput id="goals-revenue" value={revenue} onValueChange={setRevenue} disabled={isLoading} />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="goals-margin">Meta de margem bruta do portfólio (%)</Label>
-            <Input
-              id="goals-margin"
-              inputMode="decimal"
-              value={margin}
-              onChange={(e) => setMargin(e.target.value)}
-              disabled={isLoading}
-              className="w-[140px]"
-            />
+            <Label htmlFor="goals-margin" className="text-xs text-muted-foreground">Margem bruta do portfólio</Label>
+            <div className="relative">
+              <Input
+                id="goals-margin"
+                inputMode="decimal"
+                value={margin}
+                onChange={(e) => setMargin(e.target.value)}
+                disabled={isLoading}
+                className="pr-7 text-right font-mono tabular-nums"
+              />
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+            </div>
           </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <div>
-            <Button type="submit" disabled={save.isPending || isLoading}>
-              {save.isPending ? 'Salvando...' : `Salvar metas de ${year}`}
-            </Button>
-          </div>
+          {error && <p className="text-sm text-destructive sm:col-span-2">{error}</p>}
         </form>
-      </CardContent>
-    </Card>
+      </CartaoDeConfiguracao>
+    </div>
   );
 }

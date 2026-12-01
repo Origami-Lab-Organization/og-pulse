@@ -1,19 +1,16 @@
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
+import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
+import type { CampoPercentualDoFormProps, CampoPercentualFinanceiro } from '@/types/configuracaoTelas';
 import {
   useFinancialSettings,
   useFinancialSettingsHistory,
@@ -21,7 +18,7 @@ import {
 } from '@/hooks/useFinancialSettings';
 import { FinancialSettingsHistory } from '@/components/settings/FinancialSettingsHistory';
 import { todayLocalDateString } from '@/lib/formatters';
-import { Loader2, Save, Percent, Building2, Receipt, Users, TrendingUp, Target, CalendarClock } from 'lucide-react';
+import { History } from 'lucide-react';
 
 const formSchema = z.object({
   admin_expenses_percent: z.coerce
@@ -52,6 +49,18 @@ const formSchema = z.object({
 });
 
 type FormData = z.infer<typeof formSchema>;
+
+/**
+ * Financeiro (US-0069): percentuais do orçamento e a meta de projeto, com um "Salvar nova
+ * versão" só, na barra, junto da data de vigência (ADR-0036), e só com alteração. O histórico de
+ * versões abre a um clique, na lateral.
+ */
+const PERCENTUAIS: { nome: CampoPercentualFinanceiro; rotulo: string }[] = [
+  { nome: 'admin_expenses_percent', rotulo: 'Despesas administrativas' },
+  { nome: 'taxes_percent', rotulo: 'Impostos' },
+  { nome: 'commission_percent', rotulo: 'Comissão máxima' },
+  { nome: 'net_margin_percent', rotulo: 'Margem líquida' },
+];
 
 export function FinancialSettingsForm() {
   // O formulário abre com o que vale HOJE — é a configuração que a pessoa quer mudar.
@@ -97,262 +106,103 @@ export function FinancialSettingsForm() {
     });
   };
 
+  const valores = useWatch({ control: form.control });
+  const soma = PERCENTUAIS.reduce((total, c) => total + (Number(valores[c.nome]) || 0), 0);
+  const fator = soma < 100 ? (1 / (1 - soma / 100)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+  const salvar = form.handleSubmit(onSubmit);
+
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="grid max-w-5xl gap-4 lg:grid-cols-2">
+        <Skeleton className="h-56 rounded-lg" />
+        <Skeleton className="h-56 rounded-lg" />
       </div>
     );
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarClock className="h-5 w-5" />
-              Vigência desta alteração
-            </CardTitle>
-            <CardDescription>
-              Salvar não corrige o passado: cria uma versão que passa a valer no dia informado.
-              Projeto e análise de antes continuam sendo lidos pela versão que valia lá.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              <FormField
-                control={form.control}
-                name="effective_from"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <CalendarClock className="h-4 w-4 text-muted-foreground" />
-                      Vale a partir de
-                    </FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Salvar duas vezes com a mesma data corrige a versão do dia.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Percent className="h-5 w-5" />
-              Percentuais para Orçamentos
-            </CardTitle>
-            <CardDescription>
-              Configure os percentuais padrão usados na fórmula de markup dos orçamentos.
-              O preço de venda é calculado como: Custo Total / (1 - soma dos percentuais)
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              <FormField
-                control={form.control}
-                name="admin_expenses_percent"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Building2 className="h-4 w-4 text-muted-foreground" />
-                      Despesas Administrativas
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          placeholder="0.00"
-                          className="pr-8"
-                          {...field}
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                          %
-                        </span>
-                      </div>
-                    </FormControl>
-                    <FormDescription>
-                      Percentual de despesas administrativas
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="taxes_percent"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Receipt className="h-4 w-4 text-muted-foreground" />
-                      Impostos
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          placeholder="0.00"
-                          className="pr-8"
-                          {...field}
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                          %
-                        </span>
-                      </div>
-                    </FormControl>
-                    <FormDescription>
-                      Percentual de impostos
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="commission_percent"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Users className="h-4 w-4 text-muted-foreground" />
-                      Comissão Máxima
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          placeholder="0.00"
-                          className="pr-8"
-                          {...field}
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                          %
-                        </span>
-                      </div>
-                    </FormControl>
-                    <FormDescription>
-                      Percentual máximo de comissão de vendas
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="net_margin_percent"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                      Margem Líquida
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          placeholder="0.00"
-                          className="pr-8"
-                          {...field}
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                          %
-                        </span>
-                      </div>
-                    </FormControl>
-                    <FormDescription>
-                      Percentual de margem líquida desejada
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="h-5 w-5" />
-              Metas de Projeto
-            </CardTitle>
-            <CardDescription>
-              Configure as metas financeiras para acompanhamento de projetos
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              <FormField
-                control={form.control}
-                name="gross_margin_target_percent"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                      Meta de Margem Bruta
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          placeholder="32.00"
-                          className="pr-8"
-                          {...field}
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                          %
-                        </span>
-                      </div>
-                    </FormControl>
-                    <FormDescription>
-                      Meta de margem bruta sobre a receita
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="flex justify-end">
-          <Button type="submit" disabled={saveMutation.isPending}>
-            {saveMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
+      <BarraDeSalvar
+        sujo={form.formState.isDirty}
+        salvando={saveMutation.isPending}
+        onSalvar={() => void salvar()}
+        onDescartar={() => form.reset()}
+        rotuloSalvar="Salvar nova versão"
+        vigencia={
+          <FormField
+            control={form.control}
+            name="effective_from"
+            render={({ field }) => (
+              <FormItem className="flex items-center gap-2 space-y-0">
+                <FormLabel className="whitespace-nowrap text-sm font-normal text-muted-foreground">Vale a partir de</FormLabel>
+                <FormControl>
+                  <Input type="date" className="h-8 w-40 font-mono" {...field} />
+                </FormControl>
+              </FormItem>
             )}
-            Salvar Configurações
-          </Button>
-        </div>
-
-        <FinancialSettingsHistory versoes={historico} />
+          />
+        }
+      />
+      {historico.length > 0 && (
+        <AcoesDaPagina>
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="sm">
+                <History className="h-4 w-4" />
+                Versões ({historico.length})
+              </Button>
+            </SheetTrigger>
+            <SheetContent className="w-full sm:max-w-3xl">
+              <SheetHeader>
+                <SheetTitle>Versões do financeiro</SheetTitle>
+              </SheetHeader>
+              <div className="mt-4">
+                <FinancialSettingsHistory versoes={historico} />
+              </div>
+            </SheetContent>
+          </Sheet>
+        </AcoesDaPagina>
+      )}
+      <form onSubmit={salvar} className="grid max-w-5xl items-start gap-4 lg:grid-cols-2">
+        <CartaoDeConfiguracao titulo="Percentuais para orçamentos" semRecuo>
+          <div className="grid grid-cols-2 gap-4 p-4">
+            {PERCENTUAIS.map((c) => (
+              <CampoPercentualDoForm key={c.nome} control={form.control} nome={c.nome} rotulo={c.rotulo} />
+            ))}
+          </div>
+          <div className="flex items-center justify-between border-t bg-muted/60 px-4 py-3 text-sm">
+            <span className="text-muted-foreground">Preço de venda</span>
+            <span className="font-mono font-semibold tabular-nums">custo × {fator}</span>
+          </div>
+        </CartaoDeConfiguracao>
+        <CartaoDeConfiguracao titulo="Meta de projeto">
+          <div className="grid grid-cols-2 gap-4">
+            <CampoPercentualDoForm control={form.control} nome="gross_margin_target_percent" rotulo="Margem bruta" />
+          </div>
+        </CartaoDeConfiguracao>
       </form>
     </Form>
+  );
+}
+
+function CampoPercentualDoForm(props: CampoPercentualDoFormProps) {
+  const { control, nome, rotulo } = props;
+  return (
+    <FormField
+      control={control}
+      name={nome}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel className="text-xs text-muted-foreground">{rotulo}</FormLabel>
+          <FormControl>
+            <div className="relative">
+              <Input type="number" step="0.01" min="0" max="100" className="pr-7 text-right font-mono tabular-nums" {...field} />
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+            </div>
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }
