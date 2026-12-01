@@ -1,6 +1,6 @@
 # US-0066 — Regras da conta: super-admin, dados da empresa e padrões da conta nova
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto (PRs #135, #136, #137 e parte 3b)
 - **Tipo:** história
 - **Prontidão:** PRONTA (refino de 01/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058), 2 de 3

@@ -407,7 +407,7 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 | ID | História | Persona | Status | Prontidão |
 |---|---|---|---|---|
 | [US-0065](stories/5-pronto/US-0065-configuracoes-pagina-propria-e-minimo-para-funcionar.md) | Configurações em página própria, com o mínimo para a conta funcionar | Admin | Pronto | Pronta |
-| [US-0066](stories/4-em-desenvolvimento/02-US-0066-configuracoes-regras-da-conta.md) | Regras da conta: super-admin, dados da empresa e padrões da conta nova | Dono da conta | Em desenvolvimento | Pronta |
+| [US-0066](stories/5-pronto/US-0066-configuracoes-regras-da-conta.md) | Regras da conta: super-admin, dados da empresa e padrões da conta nova | Dono da conta | Pronto | Pronta |
 | [US-0067](stories/3-pronta-para-desenvolver/01-US-0067-configuracoes-configuracao-inicial-da-conta-nova.md) | Configuração inicial da conta nova, num diálogo sobre o Pulse | Dono da conta | Pronta para desenvolver | Pronta com ressalvas |
 | [US-0068](stories/2-em-refinamento/10-US-0068-configuracoes-painel-do-admin.md) | Painel do admin quando a conta fica pronta | Admin | Em refinamento | Não pronta |
 | [US-0069](stories/5-pronto/US-0069-configuracoes-telas-no-padrao.md) | Telas de configuração no mesmo padrão, como no protótipo | Admin | Pronto | Pronta |
