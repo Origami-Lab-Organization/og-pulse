@@ -10,6 +10,8 @@ export interface Holiday {
   specific_date: string | null;
   reference_year: number | null;
   is_active: boolean;
+  /** Chave do feriado nacional criado pelo Pulse (US-0066): muda a data no ano ou desliga; não se apaga. */
+  feriado_nacional?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -33,3 +35,19 @@ export const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
 ];
+
+export interface LinhaDoFeriadoProps {
+  feriado: Holiday;
+  onEditar: (feriado: Holiday) => void;
+  onRemover: (feriado: Holiday) => void;
+}
+
+export interface AcoesDoNacionalProps {
+  feriado: Holiday;
+  onMudarData: (feriado: Holiday) => void;
+}
+
+export interface MudarDataDoFeriadoDialogProps {
+  feriado: Holiday | null;
+  onOpenChange: (open: boolean) => void;
+}

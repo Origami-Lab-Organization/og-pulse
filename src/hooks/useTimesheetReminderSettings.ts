@@ -10,6 +10,8 @@ export interface TimesheetReminderSettingsDB {
   employee_reminder_day: number;
   employee_reminder_time: string;
   manager_alert_enabled: boolean;
+  /** 1 = segunda … 7 = domingo (US-0066). */
+  manager_alert_day: number;
   manager_alert_time: string;
   notification_channels: string[];
 }
@@ -19,6 +21,7 @@ export interface UpdateTimesheetReminderSettingsInput {
   employee_reminder_day: number;
   employee_reminder_time: string;
   manager_alert_enabled: boolean;
+  manager_alert_day: number;
   manager_alert_time: string;
 }
 
@@ -36,7 +39,7 @@ export const useTimesheetReminderSettings = () => {
         .eq('tenant_id', tenantId)
         .maybeSingle();
       if (error) throw error;
-      return data;
+      return data as unknown as TimesheetReminderSettingsDB | null;
     },
     enabled: !!tenantId,
   });
@@ -53,7 +56,7 @@ export const useUpdateTimesheetReminderSettings = () => {
       if (!tenantId) throw new Error('Tenant não identificado');
       const { error } = await supabase
         .from('timesheet_reminder_settings')
-        .upsert({ tenant_id: tenantId, ...input }, { onConflict: 'tenant_id' });
+        .upsert({ tenant_id: tenantId, ...input } as never, { onConflict: 'tenant_id' });
       if (error) throw error;
     },
     onSuccess: () => {

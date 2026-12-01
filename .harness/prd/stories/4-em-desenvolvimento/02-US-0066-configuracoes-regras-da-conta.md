@@ -110,7 +110,7 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
 - **Quando** começa um ano novo (ou antes, para o ano seguinte aparecer no calendário);
 - **Então** os feriados nacionais desse ano, incluindo Carnaval, Sexta-feira Santa e Corpus Christi,
   já estão lá sem ação do admin;
-- **E** o admin não remove nem edita os automáticos;
+- **E** o admin pode mudar a data de um nacional dentro do ano, ou desligá-lo, mas não apagá-lo;
 - **E** cadastra os da cidade e as folgas, que pode editar e remover.
 
 **Cenário 7: padrões da conta nova**
@@ -187,8 +187,9 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
   - **jornada como regra do timesheet** (preencher pela jornada, alertar envio abaixo ou acima do
     esperado) fica para validar na US-0071;
   - **feriados nacionais** incluem a Consciência Negra (20/11, Lei 14.759/2023), que já está na
-    Origami. **Em discussão:** a trava. O Victor lembrou que a empresa pode trocar o dia do feriado
-    por combinado com a equipe; travar impediria isso (ver Decisões pendentes);
+    Origami. **Decidido (Victor, 01/12/2026):** o Pulse cria os nacionais de cada ano; o admin muda a
+    data dentro do ano (o combinado com a equipe) ou desliga, mas não apaga; o Pulse nunca recria no
+    dia original;
   - **só Simples Nacional por enquanto** (Victor, 01/12/2026): Lucro Presumido e Lucro Real entram em
     2027, quando o Pulse for ao mercado. A tabela de percentuais por regime acima fica guardada para lá;
   - **área "Tributação"** no menu de Configurações, fora de Finanças, com "Impostos" e "Encargos da
@@ -205,9 +206,7 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
 
 ## Decisões pendentes
 
-- **Feriado nacional automático pode mudar de data ou ser desligado?** Proposta: o Pulse cria os
-  nacionais sozinho e lembra qual nacional é cada linha; o admin pode mover a data (o combinado com a
-  equipe) ou desligar, mas não apagar; o Pulse não recria no dia original. Aguarda o Victor.
+- Nenhuma.
 
 ## Contexto técnico
 
@@ -243,6 +242,27 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
 - **Fora do escopo:** diálogo da US-0067; feriados estaduais.
 
 ## Implementação
+
+### Parte 3b — rotina da conta (cenários 6, 7 e 7b)
+
+Branch `feat/us-0066-rotina`, sobre a parte 3a. Migration `20261201170000_padroes_da_rotina`.
+
+- **Feriados nacionais:** um registro por feriado por ano, com a chave do nacional
+  (`company_holidays.feriado_nacional`). Garantidos para o ano corrente e o seguinte na conta nova
+  (`seed_tenant_defaults`) e todo mês pelo cron. Os fixos nacionais das contas atuais viraram registros
+  por ano de 2024 ao seguinte; os avulsos na data de um nacional passaram a ser o nacional. Trigger: a
+  conta muda só a data (dentro do ano) e o ligado; não apaga, não renomeia, não cria nacional.
+- **Tela:** selo "Nacional" (ou "Desligado"), botão de mudar a data e chave de ligar; os demais
+  continuam com editar e remover.
+- **Conta nova:** atividades Administrativo, Atestado médico, Férias, Comercial e Marketing; lembretes
+  ligados (sexta 16h, alerta segunda 9h).
+- **Lembretes:** cron a cada 15 minutos, no fuso da empresa; a pessoa é lembrada a partir de sexta 16h,
+  a cada dia útil às 9h e às 16h, até as horas enviadas (travadas) somarem o esperado (jornada × dias
+  úteis, sem feriados e férias aprovadas); o gestor do projeto recebe na segunda 9h quem não enviou a
+  semana anterior. Começa na semana de 30/11/2026. A tela de lembretes ganhou o dia do alerta e mostra o
+  horário da empresa (antes era UTC e não disparava).
+- **Na Origami ficam dois avulsos para conferir:** "Tiradentes" em 20/04 (recorrente; o nacional é 21/04)
+  e "Carnaval (Segunda)" gravado em 17/02/2026, que é a terça.
 
 ### Parte 3a — regime tributário (cenário 5)
 
