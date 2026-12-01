@@ -408,13 +408,13 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 |---|---|---|---|---|
 | [US-0065](stories/5-pronto/US-0065-configuracoes-pagina-propria-e-minimo-para-funcionar.md) | Configurações em página própria, com o mínimo para a conta funcionar | Admin | Pronto | Pronta |
 | [US-0066](stories/5-pronto/US-0066-configuracoes-regras-da-conta.md) | Regras da conta: super-admin, dados da empresa e padrões da conta nova | Dono da conta | Pronto | Pronta |
-| [US-0067](stories/3-pronta-para-desenvolver/01-US-0067-configuracoes-configuracao-inicial-da-conta-nova.md) | Configuração inicial da conta nova, num diálogo sobre o Pulse | Dono da conta | Pronta para desenvolver | Pronta com ressalvas |
-| [US-0068](stories/2-em-refinamento/10-US-0068-configuracoes-painel-do-admin.md) | Painel do admin quando a conta fica pronta | Admin | Em refinamento | Não pronta |
+| [US-0067](stories/3-pronta-para-desenvolver/04-US-0067-configuracoes-configuracao-inicial-da-conta-nova.md) | Configuração inicial da conta nova, num diálogo sobre o Pulse | Dono da conta | Pronta para desenvolver | Pronta |
+| [US-0068](stories/3-pronta-para-desenvolver/05-US-0068-configuracoes-painel-do-admin.md) | Painel do admin quando a conta fica pronta | Admin | Pronta para desenvolver | Pronta |
 | [US-0069](stories/5-pronto/US-0069-configuracoes-telas-no-padrao.md) | Telas de configuração no mesmo padrão, como no protótipo | Admin | Pronto | Pronta |
-| [US-0070](stories/2-em-refinamento/11-US-0070-configuracoes-encargos-com-vigencia.md) | Encargos com vigência | Admin | Em refinamento | Não pronta |
-| [US-0071](stories/2-em-refinamento/12-US-0071-timesheet-jornada-como-regra.md) | Jornada como regra do timesheet e alerta de envio fora do esperado | Gestor | Em refinamento | Não pronta |
+| [US-0070](stories/3-pronta-para-desenvolver/03-US-0070-configuracoes-encargos-com-vigencia.md) | Encargos com vigência | Admin | Pronta para desenvolver | Pronta |
+| [US-0071](stories/3-pronta-para-desenvolver/02-US-0071-timesheet-jornada-como-regra.md) | Jornada como regra do timesheet e alerta de envio fora do esperado | Gestor | Pronta para desenvolver | Pronta |
 | [US-0072](stories/5-pronto/US-0072-tributacao-aliquota-do-simples-por-mes.md) | Alíquota do Simples por mês | Admin | Pronto | Pronta |
-| [US-0073](stories/2-em-refinamento/14-US-0073-configuracoes-alertas-configuraveis.md) | Alertas configuráveis | Admin | Em refinamento | Não pronta |
+| [US-0073](stories/3-pronta-para-desenvolver/01-US-0073-configuracoes-alertas-configuraveis.md) | Alertas configuráveis | Admin | Pronta para desenvolver | Pronta |
 
 **Decisões do Victor (30/11/2026)**
 - Configurações sai do menu lateral; entra pelo avatar; página própria com menu igual ao do Pulse.
@@ -430,4 +430,5 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 **Decisões pendentes do épico**
 - Super-admin da Origami: Victor Couto (decidido em 30/11/2026). Outras contas: nome informado por conta (US-0066).
 - Impostos por regime: Simples 6%, Presumido 11,33%, Real 14,25% (decidido em 01/12/2026, US-0066).
-- Ordem entre o tour da ADR-0032 e o diálogo da configuração inicial (US-0067).
+- Ordem entre o tour e o diálogo da configuração inicial: diálogo primeiro (decidido em 01/12/2026, US-0067).
+- Ordem de desenvolvimento do fechamento do épico: US-0073 → US-0071 → US-0070 → US-0067 → US-0068 (01/12/2026).
