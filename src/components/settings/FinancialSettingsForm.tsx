@@ -113,7 +113,7 @@ export function FinancialSettingsForm() {
 
   if (isLoading) {
     return (
-      <div className="grid max-w-5xl gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Skeleton className="h-56 rounded-lg" />
         <Skeleton className="h-56 rounded-lg" />
       </div>
@@ -163,7 +163,7 @@ export function FinancialSettingsForm() {
           </Sheet>
         </AcoesDaPagina>
       )}
-      <form onSubmit={salvar} className="grid max-w-5xl items-start gap-4 lg:grid-cols-2">
+      <form onSubmit={salvar} className="grid items-start gap-4 lg:grid-cols-2">
         <CartaoDeConfiguracao titulo="Percentuais para orçamentos" semRecuo>
           <div className="grid grid-cols-2 gap-4 p-4">
             {PERCENTUAIS.map((c) => (

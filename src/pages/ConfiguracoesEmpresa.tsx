@@ -55,7 +55,7 @@ function CampoDeTexto(props: CampoDeTextoDaEmpresaProps) {
 
 function CarregandoEmpresa() {
   return (
-    <div className="flex max-w-6xl flex-wrap items-start gap-6">
+    <div className="flex flex-wrap items-start gap-6">
       <Skeleton className="h-80 w-full lg:w-[340px]" />
       <Skeleton className="h-[520px] min-w-0 flex-1" />
     </div>
@@ -101,7 +101,7 @@ export default function ConfiguracoesEmpresa() {
       {isLoading ? (
         <CarregandoEmpresa />
       ) : (
-        <div className="flex max-w-6xl flex-col items-stretch gap-6 lg:flex-row">
+        <div className="flex flex-col items-stretch gap-6 lg:flex-row">
           <aside aria-label="Prévia" className="w-full lg:flex lg:w-[340px] lg:shrink-0 lg:flex-col">
             <PreviaDaEmpresa dados={dados} onEditarLogo={() => setEditandoLogo(true)} />
           </aside>

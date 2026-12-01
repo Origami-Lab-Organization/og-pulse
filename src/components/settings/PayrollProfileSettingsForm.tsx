@@ -141,11 +141,11 @@ export function PayrollProfileSettingsForm() {
   };
 
   if (isLoading) {
-    return <Skeleton className="h-80 w-full max-w-5xl rounded-lg" />;
+    return <Skeleton className="h-80 w-full rounded-lg" />;
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-5xl">
+    <form onSubmit={handleSubmit}>
       <BarraDeSalvar
         sujo={sujo}
         salvando={upsertProfile.isPending}

@@ -109,7 +109,7 @@ export default function MinhaConta() {
 
   return (
     <AppLayout title="Minha conta">
-      <div className="grid max-w-5xl gap-4">
+      <div className="grid gap-4">
         <CartaoDaPessoa nome={employee.nome} cargo={employee.cargo} foto={foto} superAdmin={souSuperAdmin} />
 
         <div className="grid items-stretch gap-4 lg:grid-cols-2">
