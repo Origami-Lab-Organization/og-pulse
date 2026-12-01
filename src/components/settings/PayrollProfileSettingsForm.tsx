@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { usePayrollProfile, useUpsertPayrollProfile } from '@/hooks/usePayrollProfile';
+import { useRegimeTributario } from '@/hooks/useRegimeTributario';
+import { rotuloDoRegime } from '@/lib/configuracoes/regimeTributario';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -42,6 +44,7 @@ function CampoPercentual(props: CampoPercentualProps) {
 export function PayrollProfileSettingsForm() {
   const { data: profile, isLoading } = usePayrollProfile();
   const upsertProfile = useUpsertPayrollProfile();
+  const { data: regime } = useRegimeTributario();
 
   // Form state with percentages (0-100 display)
   const [formData, setFormData] = useState({
@@ -152,7 +155,15 @@ export function PayrollProfileSettingsForm() {
         onSalvar={() => salvar().catch(() => undefined)}
         onDescartar={() => setFormData(salvo)}
       />
-      <CartaoDeConfiguracao titulo="Encargos sobre a folha" semRecuo>
+      <CartaoDeConfiguracao
+        titulo="Encargos sobre a folha"
+        extra={
+          rotuloDoRegime(regime ?? null) && (
+            <span className="rounded-full bg-success-subtle px-2.5 py-0.5 text-xs font-semibold text-success-emphasis">{rotuloDoRegime(regime ?? null)}</span>
+          )
+        }
+        semRecuo
+      >
         <Table>
           <TableHeader>
             <TableRow>

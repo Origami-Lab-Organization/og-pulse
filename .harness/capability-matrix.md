@@ -58,8 +58,8 @@ decisao pendente **P2**.
 
 | Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
-| `financeiro:ler` — custo, comissao, parcela, fornecedor | sim | sim | — | — | `is_admin_or_manager` (ADR-0022) |
-| `financeiro:editar` | sim | PM | — | — | `can_manage_project` (ADR-0002) |
+| `financeiro:ler` — custo, comissao, parcela, fornecedor; Financeiro › Impostos (`/financeiro/impostos`, `das_do_mes` e bucket privado `das-guias`, US-0072) | sim | sim | — | — | `is_admin_or_manager` (ADR-0022) |
+| `financeiro:editar` — também lança o DAS do mês e muda a alíquota dos orçamentos pela RPC definer `definir_aliquota_dos_orcamentos` (nova versão do Financeiro só com o imposto; US-0072, 20261201160000) | sim | PM | — | — | `can_manage_project` (ADR-0002) |
 | `margem:ler` | sim | sim | — | — | derivado de `financeiro:ler` |
 | `margem:ler-detalhe-mao-de-obra` | sim | PM `!` | — | — | UI: `canSeeLaborBreakdown`; RLS permite a qualquer gerente — **D8** |
 | `horas-projeto:ler` | sim | sim | — | alocado | `can_read_project_hours` |
@@ -210,7 +210,7 @@ Admin + Gerente. Faltava vocabulario, nao mecanismo.
 
 | Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
-| `configuracao:editar` — encargos e perfil de folha, tabela de precos por cargo, config. financeira, metas do portfolio (`portfolio_goals`, US-0036), feriados, beneficios e ferramentas do catalogo, modelos de receita, dados da empresa (tela `/configuracoes/empresa` e logo no bucket `tenant-logos`, escrita só na pasta da própria conta — US-0066, 20261201140000), **centros de custo** (PUL-217) | sim | — | — | — | `has_role('admin')` em `payroll_profiles`, `role_rates`, `financial_settings`, `company_holidays`, `benefits`, `tools`, `service_revenue_models`, `tenants` UPDATE; `has_capability` direto em `cost_centers` INSERT/UPDATE (leitura tenant-wide por `user_belongs_to_tenant`; sem DELETE) |
+| `configuracao:editar` — encargos e perfil de folha, tabela de precos por cargo, config. financeira, metas do portfolio (`portfolio_goals`, US-0036), feriados, beneficios e ferramentas do catalogo, modelos de receita, dados da empresa (tela `/configuracoes/empresa` e logo no bucket `tenant-logos`, escrita só na pasta da própria conta — US-0066, 20261201140000), regime tributário pela RPC definer `escolher_regime_tributario` (confere `configuracao:editar` e preenche os encargos do regime — US-0066, 20261201150000), **centros de custo** (PUL-217) | sim | — | — | — | `has_role('admin')` em `payroll_profiles`, `role_rates`, `financial_settings`, `company_holidays`, `benefits`, `tools`, `service_revenue_models`, `tenants` UPDATE; `has_capability` direto em `cost_centers` INSERT/UPDATE (leitura tenant-wide por `user_belongs_to_tenant`; sem DELETE) |
 
 Nao entra aqui, de proposito: **governanca do proprio mecanismo** (`tenant_roles`,
 `role_capabilities`, `user_tenant_roles`, `user_capability_overrides`, `user_roles`)

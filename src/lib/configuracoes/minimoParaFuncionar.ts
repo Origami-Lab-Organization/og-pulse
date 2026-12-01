@@ -1,3 +1,4 @@
+import { rotuloDoRegime } from '@/lib/configuracoes/regimeTributario';
 import type { CapabilityRequirement } from '@/lib/access/capabilities';
 import {
   EtapaDoItem,
@@ -35,7 +36,8 @@ export const ITENS_DE_CONFIGURACAO: readonly ItemConfiguracao[] = [
   { id: 'servicos', titulo: 'Serviços', url: '/configuracoes/servicos', obrigatorio: true, capacidade: 'catalogo:editar' },
   { id: 'precos', titulo: 'Tabela de preços', url: '/configuracoes/precos', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'financeiro', titulo: 'Financeiro', url: '/configuracoes/financeiro', obrigatorio: true, capacidade: 'configuracao:editar' },
-  { id: 'encargos', titulo: 'Encargos e folha', url: '/configuracoes/encargos', obrigatorio: true, capacidade: 'configuracao:editar' },
+  { id: 'impostos', titulo: 'Impostos', url: '/configuracoes/impostos', obrigatorio: true, capacidade: 'configuracao:editar' },
+  { id: 'encargos', titulo: 'Encargos da folha', url: '/configuracoes/encargos', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'centros', titulo: 'Centros de custo', url: '/configuracoes/centros-de-custo', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'feriados', titulo: 'Feriados e folgas', url: '/configuracoes/feriados', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'atividades', titulo: 'Atividades internas', url: '/configuracoes/atividades', obrigatorio: true, capacidade: 'configuracao:editar' },
@@ -91,7 +93,8 @@ const AVALIACOES: Record<ItemConfiguracaoId, Avaliacao> = {
     pronto: c.financeiroVigente > 0,
     resumo: c.financeiroVigente ? 'Percentuais vigentes' : 'Percentuais de orçamento não salvos',
   }),
-  encargos: (c) => ({ pronto: c.encargos > 0, resumo: c.encargos ? 'Perfil de encargos salvo' : 'Sem perfil de encargos' }),
+  impostos: (c) => ({ pronto: c.impostosInformados, resumo: c.impostosInformados ? 'Alíquota informada' : 'Informe a alíquota do mês' }),
+  encargos: (c) => ({ pronto: !!c.regimeTributario, resumo: rotuloDoRegime(c.regimeTributario) ?? 'Escolha o regime tributário' }),
   centros: (c) => ({
     pronto: c.centrosAtivos > 0,
     resumo: c.centrosAtivos ? plural(c.centrosAtivos, 'centro ativo', 'centros ativos') : 'Nenhum centro ativo',

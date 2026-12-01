@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { ContagensDeConfiguracao } from '@/types/configuracao';
 import { CAMPOS_OBRIGATORIOS_DA_EMPRESA, camposQueFaltam } from '@/lib/configuracoes/empresa';
+import { regimeTributarioService } from '@/services/regimeTributarioService';
+import { impostosService } from '@/services/impostosService';
 import { empresaService } from '@/services/empresaService';
 
 /**
@@ -53,7 +55,7 @@ export async function fetchContagensDeConfiguracao(
   const cadastroP = empresaService.buscarMeuCadastro(tenantId, userId);
   const perfisP = contar('tenant_roles', tenantId, 'os perfis');
   const excecoesP = contar('user_capability_overrides', tenantId, 'as exceções');
-  const encargosP = contar('payroll_profiles', tenantId, 'os encargos');
+  const regimeP = regimeTributarioService.buscar(tenantId);
   const servicosP = db
     .from('services')
     .select('id', { count: 'exact', head: true })
@@ -75,12 +77,16 @@ export async function fetchContagensDeConfiguracao(
     .eq('status', 'active')
     .gt('hourly_rate', 0)
     .then(countOf('a tabela de preços'));
+  // Versão com margem líquida: a alíquota de impostos sozinha (US-0072) também cria versão, com o
+  // resto zerado, e não conta como Financeiro configurado.
   const financeiroP = db
     .from('financial_settings')
     .select('id', { count: 'exact', head: true })
     .eq('tenant_id', tenantId)
     .lte('effective_from', hojeIso())
+    .gt('net_margin_percent', 0)
     .then(countOf('o financeiro'));
+  const impostosP = impostosService.aliquotaVigente(tenantId, hojeIso()).then((v) => (v?.aliquota ?? 0) > 0);
   const centrosP = db
     .from('cost_centers')
     .select('id', { count: 'exact', head: true })
@@ -116,7 +122,8 @@ export async function fetchContagensDeConfiguracao(
     precosComValor: await precosP,
     precosCadastrados: await precosTodosP,
     financeiroVigente: await financeiroP,
-    encargos: await encargosP,
+    regimeTributario: await regimeP,
+    impostosInformados: await impostosP,
     centrosAtivos: await centrosP,
     feriadosDoAno: await feriadosP,
     atividadesAtivas: await atividadesP,

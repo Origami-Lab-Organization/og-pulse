@@ -1,3 +1,4 @@
+import type { RegimeTributario } from '@/types/regimeTributario';
 import type { CapabilityRequirement } from '@/lib/access/capabilities';
 
 /** Contratos do mínimo para a conta funcionar (US-0065). Regras em `src/lib/configuracoes/minimoParaFuncionar.ts`. */
@@ -11,6 +12,7 @@ export type ItemConfiguracaoId =
   | 'precos'
   | 'financeiro'
   | 'encargos'
+  | 'impostos'
   | 'centros'
   | 'feriados'
   | 'atividades'
@@ -39,7 +41,10 @@ export interface ContagensDeConfiguracao {
   precosCadastrados: number;
   /** Versões do Financeiro já vigentes. */
   financeiroVigente: number;
-  encargos: number;
+  /** Regime escolhido em Encargos; nulo deixa o item pendente (US-0066). */
+  regimeTributario: RegimeTributario | null;
+  /** Alíquota de impostos dos orçamentos informada (acima de zero) na versão vigente (US-0072). Só sim/não. */
+  impostosInformados: boolean;
   centrosAtivos: number;
   /** Feriados ativos que valem no ano corrente (fixos ou do ano). */
   feriadosDoAno: number;

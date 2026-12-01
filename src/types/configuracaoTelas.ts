@@ -93,4 +93,6 @@ export interface CampoPercentualDoFormProps {
   control: import('react-hook-form').Control<any>;
   nome: CampoPercentualFinanceiro;
   rotulo: string;
+  /** Impostos vêm de Financeiro › Impostos (US-0072): aqui só se lê. */
+  somenteLeitura?: boolean;
 }

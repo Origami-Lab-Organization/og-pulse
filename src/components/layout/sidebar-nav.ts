@@ -2,6 +2,7 @@ import { CARTEIRA_OU_PROSPECCAO } from '@/lib/carteira.constants';
 import {
   BarChart3,
   CircleHelp,
+  Landmark,
   FolderKanban,
   FolderOpen,
   Kanban,
@@ -133,6 +134,7 @@ export const NAV_ITEMS: SidebarNavItem[] = [
     icon: Wallet,
     children: [
       { title: 'Conciliação', url: '/financeiro/conciliacao', requiresCapability: ['conciliacao:receber', 'conciliacao:pagar'] },
+      { title: 'Impostos', url: '/financeiro/impostos', requiresCapability: 'financeiro:ler' },
     ],
   },
   {
@@ -206,8 +208,17 @@ export const CONFIG_NAV_ITEMS: SidebarNavItem[] = [
     icon: Wallet,
     children: [
       { title: 'Financeiro', url: '/configuracoes/financeiro', requiresCapability: 'configuracao:editar' },
-      { title: 'Encargos e folha', url: '/configuracoes/encargos', requiresCapability: 'configuracao:editar' },
       { title: 'Centros de custo', url: '/configuracoes/centros-de-custo', requiresCapability: 'configuracao:editar' },
+    ],
+  },
+  {
+    kind: 'group',
+    title: 'Tributação',
+    url: '/configuracoes/tributacao',
+    icon: Landmark,
+    children: [
+      { title: 'Impostos', url: '/configuracoes/impostos', requiresCapability: 'configuracao:editar' },
+      { title: 'Encargos da folha', url: '/configuracoes/encargos', requiresCapability: 'configuracao:editar' },
     ],
   },
   {

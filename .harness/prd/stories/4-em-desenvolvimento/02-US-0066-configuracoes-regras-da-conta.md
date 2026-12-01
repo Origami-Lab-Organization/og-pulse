@@ -44,15 +44,17 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
     ficha dele em Pessoas, que Minha conta abre por "Completar meu cadastro" (sem formulário novo de
     remuneração);
   - **encargos**: o regime tributário é escolhido pelo admin; até lá o item fica pendente; escolher
-    preenche os percentuais do regime, que o admin ajusta com vigência (ADR-0036);
+    preenche os percentuais do regime, que o admin ajusta como hoje (a vigência dos encargos é a
+    US-0070);
   - **financeiro**: os 4 percentuais de orçamento são obrigatórios; o de impostos vem sugerido pelo
     regime escolhido; metas são opcionais;
   - **feriados**: nacionais entram sozinhos todo ano, incluindo os móveis; os da cidade e as folgas o
     admin cadastra;
   - **atividades internas** nascem ativas: Administrativo, Atestado médico, Férias, Comercial e
     Marketing; o admin edita, exclui e cria outras;
-  - **lembretes de timesheet** nascem ligados: sexta às 16h e alerta na segunda às 9h, no fuso da
-    empresa;
+  - **lembretes de timesheet** nascem ligados e passam a disparar de verdade: a partir de sexta às 16h,
+    a pessoa recebe a notificação no sistema todo dia útil às 9h e às 16h, no fuso da empresa, até
+    enviar as horas da semana; o alerta ao gestor sai na segunda às 9h;
   - **centros de custo**: os 3 padrão contam como prontos; centro com serviço ou projeto só pode ser
     desativado, nunca excluído;
   - **serviços**: pronto com um serviço ativo, com centro de custo e forma de cobrança;
@@ -118,6 +120,14 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
   todas ativas;
 - **E** os lembretes estão ligados, sexta às 16h e alerta na segunda às 9h.
 
+**Cenário 7b: lembrete até enviar a semana**
+
+- **Dado** uma pessoa que, na sexta às 16h (fuso da empresa), ainda não enviou as horas da semana;
+- **Então** ela recebe a notificação no sistema, e de novo a cada dia útil às 9h e às 16h;
+- **Quando** ela envia a semana com as horas esperadas;
+- **Então** os lembretes daquela semana param;
+- **E** na segunda às 9h o gestor recebe o alerta de quem não enviou.
+
 **Cenário 8: centro de custo em uso**
 
 - **Dado** um centro de custo com serviço ou projeto;
@@ -158,9 +168,46 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
   - **logo** é guardado e aparece só na tela Empresa por enquanto (uso futuro em propostas e relatórios);
   - **"Seu cadastro no time"** no kanban olha o cadastro de quem está na tela.
 
+- **Parte 3 (refino de 01/12/2026, Victor):**
+  - **percentuais por regime** (o admin ajusta depois):
+
+    | Regime | INSS patronal | RAT | Terceiros | FGTS | INSS do pró-labore |
+    |---|---|---|---|---|---|
+    | Simples Nacional (Anexo III) | 0% | 0% | 0% | 8% | 0% |
+    | Lucro Presumido | 20% | 2% | 5,8% | 8% | 20% |
+    | Lucro Real | 20% | 2% | 5,8% | 8% | 20% |
+
+  - **contas atuais:** Origami Lab e Pulse Demo gravadas como Simples Nacional, sem mudar os percentuais
+    que já usam; a 8020 fica sem regime (pendente);
+  - **encargos sem vigência nesta história:** hoje a folha de todos os meses, inclusive os passados, é
+    calculada com os encargos atuais; a vigência vai para a US-0070, com refino próprio. A parte 3 não
+    piora nada: na conta nova o regime é escolhido antes de existir histórico;
+  - **semana enviada** = as horas da pessoa na semana enviadas (travadas, sem edição) e somando o
+    esperado: jornada × dias úteis, sem feriados, férias e ausências. Até isso, o lembrete continua;
+  - **jornada como regra do timesheet** (preencher pela jornada, alertar envio abaixo ou acima do
+    esperado) fica para validar na US-0071;
+  - **feriados nacionais** incluem a Consciência Negra (20/11, Lei 14.759/2023), que já está na
+    Origami. **Em discussão:** a trava. O Victor lembrou que a empresa pode trocar o dia do feriado
+    por combinado com a equipe; travar impediria isso (ver Decisões pendentes);
+  - **só Simples Nacional por enquanto** (Victor, 01/12/2026): Lucro Presumido e Lucro Real entram em
+    2027, quando o Pulse for ao mercado. A tabela de percentuais por regime acima fica guardada para lá;
+  - **área "Tributação"** no menu de Configurações, fora de Finanças, com "Impostos" e "Encargos da
+    folha". Impostos é uma lista de tributos com nome e alíquota, com versão por vigência: a reforma
+    tributária muda nomes e alíquotas a partir de 2027, e parte se define durante 2027, então nenhum
+    tributo é fixo no código. No Simples, a lista começa com o DAS. O total vai para os orçamentos e o
+    Financeiro passa a mostrá-lo em leitura. ISS, quando houver regime fora do Simples, é linha
+    própria sugerida em 5%. Desenho em aprovação no canvas
+    (https://claude.ai/artifact/V9TDCjgLs9p43tGwzhspxp, linha "Tributação");
+  - **uma coisa de cada vez** (Victor, 01/12/2026): a parte 3 entra por assunto. Primeiro o regime
+    (cenário 5); depois feriados, atividades padrão e lembretes, cada um testado antes do próximo;
+  - **cenário 8 já atende:** centro de custo não tem exclusão em lugar nenhum (sem política de DELETE
+    nem botão); sair de uso é desativar. Nada a mudar.
+
 ## Decisões pendentes
 
-- Nenhuma.
+- **Feriado nacional automático pode mudar de data ou ser desligado?** Proposta: o Pulse cria os
+  nacionais sozinho e lembra qual nacional é cada linha; o admin pode mover a data (o combinado com a
+  equipe) ou desligar, mas não apagar; o Pulse não recria no dia original. Aguarda o Victor.
 
 ## Contexto técnico
 
@@ -196,6 +243,21 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
 - **Fora do escopo:** diálogo da US-0067; feriados estaduais.
 
 ## Implementação
+
+### Parte 3a — regime tributário (cenário 5)
+
+Branch `feat/us-0066-padroes`, sobre a parte 2. Migration `20261201150000_regime_tributario` (aplicada em
+produção em 01/12/2026, com OK do Victor), e `20261201160000_impostos_do_mes` da US-0072 põe o Simples
+como padrão.
+
+- **Só Simples Nacional** até 2027: `tenants.regime_tributario` nasce `simples` e todas as contas estão
+  nele. A RPC `escolher_regime_tributario` (percentuais por regime) fica no banco para 2027; a tela não a usa.
+- **Configurações › Tributação:** grupo novo no menu, fora de Finanças, com "Impostos" (US-0072) e
+  "Encargos da folha" (a tabela de encargos, com o selo do regime). A vigência dos encargos é a US-0070.
+- **Visão geral:** "Encargos da folha" fica pronto com o regime e mostra o nome dele; "Impostos" é item
+  obrigatório novo (US-0072).
+- **Feriados, atividades padrão e lembretes** (cenários 6 a 8): ainda não; o rascunho ficou fora do
+  branch, e os feriados esperam a decisão pendente acima.
 
 ### Parte 1 — acesso (cenários 1, 2 e 9)
 
