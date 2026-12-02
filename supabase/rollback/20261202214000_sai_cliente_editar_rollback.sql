@@ -7,11 +7,13 @@ INSERT INTO public.capabilities (key, domain, label, is_sensitive, description)
 VALUES ('cliente:editar', 'comercial', 'Editar clientes', false, 'Criar e alterar clientes e contatos.')
 ON CONFLICT (key) DO NOTHING;
 
+ALTER TABLE public.role_capabilities DISABLE TRIGGER trg_role_capabilities_keeps_admin;
 INSERT INTO public.role_capabilities (role_id, capability, enabled)
 SELECT rc.role_id, 'cliente:editar', true
   FROM public.role_capabilities rc
  WHERE rc.capability = 'prospeccao:editar' AND rc.enabled
 ON CONFLICT (role_id, capability) DO NOTHING;
+ALTER TABLE public.role_capabilities ENABLE TRIGGER trg_role_capabilities_keeps_admin;
 
 DROP POLICY IF EXISTS "Admins and managers can insert clients" ON public.clients;
 CREATE POLICY "Admins and managers can insert clients" ON public.clients

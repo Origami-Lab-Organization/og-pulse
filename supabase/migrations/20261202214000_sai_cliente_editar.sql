@@ -84,7 +84,14 @@ CREATE POLICY "Admins and managers can delete project stakeholders" ON public.pr
 
 -- A capacidade sai de perfis, exceções, modelos e do catálogo ----------------------------------
 
+-- O gatilho que impede a conta de ficar sem quem gere perfis recusaria no COMMIT em conta bloqueada
+-- pelo plano (lá has_capability é falso para todos). Tirar cliente:editar não mexe em
+-- pessoa:editar-papel; desliga só durante as exclusões, como 20261130160000.
+ALTER TABLE public.user_capability_overrides DISABLE TRIGGER trg_user_capability_overrides_keeps_admin;
+ALTER TABLE public.role_capabilities DISABLE TRIGGER trg_role_capabilities_keeps_admin;
 DELETE FROM public.user_capability_overrides WHERE capability = 'cliente:editar';
 DELETE FROM public.role_capabilities WHERE capability = 'cliente:editar';
+ALTER TABLE public.role_capabilities ENABLE TRIGGER trg_role_capabilities_keeps_admin;
+ALTER TABLE public.user_capability_overrides ENABLE TRIGGER trg_user_capability_overrides_keeps_admin;
 DELETE FROM public.default_role_capabilities WHERE capability = 'cliente:editar';
 DELETE FROM public.capabilities WHERE key = 'cliente:editar';
