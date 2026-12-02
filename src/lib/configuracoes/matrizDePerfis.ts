@@ -49,8 +49,9 @@ type ExcecaoDoSuperAdmin = Pick<UserCapabilityOverrideDB, 'capability' | 'enable
 
 /**
  * Capacidades que o super-admin tem pela regra comum de `has_capability` (exceção dentro do prazo
- * primeiro, depois o perfil). Vale para as que o atalho dele não dá (20261202215000): na Origami, por
- * exemplo, `plataforma:ler-uso` vem do perfil Admin e `prospeccao:gerar-insights` de uma exceção.
+ * primeiro, depois o perfil). Vale para as que o atalho dele não dá (20261202215000). Na prática é o
+ * perfil: a tela de Exceções não oferece o super-admin; as exceções dele que existem (na Origami,
+ * `prospeccao:gerar-insights`, de 20261127160000) foram gravadas por migration e continuam valendo.
  */
 export function capacidadesDoSuperAdmin(
   doPerfil: ReadonlySet<string>,

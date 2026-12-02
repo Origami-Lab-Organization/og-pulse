@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
 import { Toaster } from '@/components/ui/toaster';
-import { banco, EU, MENSAGEM_RLS, reiniciarBanco } from './fakes/bancoDosPerfis';
+import { banco, EU, MENSAGEM_RLS, reiniciarBanco, TENANT } from './fakes/bancoDosPerfis';
 
 /**
  * US-0075 — integração da página /configuracoes/perfis.
@@ -245,6 +245,24 @@ describe('/configuracoes/perfis — aba Pessoas', () => {
 });
 
 describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
+  it('coluna do super-admin: capacidade da plataforma pelo perfil dele marca; exceção de outra pessoa não', async () => {
+    banco.estado.capabilities.push(
+      { key: 'plataforma:ler-uso', domain: 'plataforma', label: 'Ler uso da plataforma', description: null, is_sensitive: false },
+      { key: 'prospeccao:gerar-insights', domain: 'prospeccao', label: 'Gerar insights de IA', description: null, is_sensitive: false },
+    );
+    banco.estado.role_capabilities.push({ role_id: 'admin', capability: 'plataforma:ler-uso', enabled: true, tenant_roles: { tenant_id: TENANT } });
+    banco.estado.user_capability_overrides.push({
+      user_id: 'auth-bruno', tenant_id: TENANT, capability: 'prospeccao:gerar-insights', enabled: true, reason: 'IA', valid_until: null, updated_at: '', updated_by: EU,
+    });
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    const coluna = (rotulo: string) => screen.findByRole('checkbox', { name: `${rotulo} · Super-admin` });
+    expect(await coluna('Ler uso da plataforma')).toBeChecked();
+    expect(await coluna('Gerar insights de IA')).not.toBeChecked();
+    expect(await coluna('Gerir perfis')).toBeChecked();
+  });
+
   it('"N pessoas" de um perfil abre Pessoas já filtrada; o voltar volta a Capacidades', async () => {
     abrir();
     await carregado();
