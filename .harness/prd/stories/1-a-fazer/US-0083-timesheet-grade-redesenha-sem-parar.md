@@ -31,7 +31,7 @@ Cada linha da grade semanal entra num laço de renderização que nunca para:
   não passa `suggestions`.
 
 Agravante possível, não fonte: `src/lib/analytics.ts:56-57` liga o Session Replay do Amplitude em
-100% das sessões (`sampleRate: 1`) e o autocapture completo.
+100% das sessões (`sampleRate: 1`, decisão da ADR-0030) e o autocapture completo.
 
 ## Critérios de aceite
 
@@ -55,8 +55,10 @@ Então tudo continua gravando como hoje (autosave, sugestões, totais do dia)
 - No efeito de `useCellAutosave`, só gravar `hours`/`suggestedDates` quando o conteúdo mudou.
 - `weekDays` memorizado pela string `startDate` (`WeeklyTimesheetGrid.tsx:145-147`,
   `EmployeeTimesheetPage.tsx:92-95`), não por um `Date` novo a cada render.
-- Avaliar baixar o `sampleRate` do Session Replay (0,1 a 0,2) e conferir a captura de console no
-  painel do Amplitude.
+- O `sampleRate: 1` do Session Replay (`analytics.ts:56`) é decisão da ADR-0030 (item 2), com revisão
+  prevista quando entrar o primeiro cliente externo: fica fora do escopo desta US. Se a medição
+  apontar o replay como custo relevante, abrir revisão da ADR-0030, que também atualiza
+  `docs/architecture/integrations.md` e `overview.md`.
 
 ## Como confirmar no navegador
 
