@@ -105,6 +105,7 @@ function AvisoDeDiferenca(props: AvisoDeDiferencaProps) {
 export function SubmitAllProjectsDialog(props: SubmitAllProjectsDialogProps) {
   const { open, onOpenChange, pendingCount, activityCount = 0, weekStart, weekEnd, totalHours, esperadoHoras, onConfirm, isSubmitting } =
     props;
+  const totalParaComparar = props.totalParaComparar ?? totalHours;
   const periodo = `${format(weekStart, 'dd', { locale: ptBR })} a ${format(weekEnd, 'dd/MM', { locale: ptBR })}`;
 
   return (
@@ -121,7 +122,7 @@ export function SubmitAllProjectsDialog(props: SubmitAllProjectsDialogProps) {
           {activityCount > 0 && <LinhaDoResumo rotulo="Atividades internas" valor={String(activityCount)} />}
           <LinhaDoResumo rotulo="Total" valor={horasEmTexto(totalHours)} forte />
         </div>
-        <AvisoDeDiferenca total={totalHours} esperado={esperadoHoras} />
+        <AvisoDeDiferenca total={totalParaComparar} esperado={esperadoHoras} />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isSubmitting}>Cancelar</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm} disabled={isSubmitting} className="gap-2">

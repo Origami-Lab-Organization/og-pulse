@@ -38,6 +38,10 @@ partir de 2027: nada fixo no código.
 - **A alíquota efetiva também pode ser informada direto** (Victor, ao aprovar o protótipo): no
   lançamento do DAS ela sai do valor ÷ receita bruta, ou a pessoa digita.
 - **Quem lança:** `financeiro:editar` (o admin tem); lê quem tem `financeiro:ler`. Sem capacidade nova.
+  Revisto em 02/12/2026 (revisão do #137, Victor): `financeiro:editar` também é do Gerente, para os
+  projetos dele, e deixava o Gerente mudar o imposto da conta inteira. Lançar o DAS e mudar a alíquota
+  passa a ser de `impostos:editar` (20261202217000): o Admin tem; o perfil Administrativo, quando
+  existir, também (US-0082).
 - **Receita bruta:** a guia do DAS não traz; a pessoa digita, ou envia o extrato do PGDAS-D, que o Pulse
   também lê.
 
