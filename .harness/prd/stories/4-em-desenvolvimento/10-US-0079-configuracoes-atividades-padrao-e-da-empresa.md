@@ -32,9 +32,9 @@ de custo e quem lança horas. As demais são **da empresa**, como antes.
 ### Escopo
 
 - Inclui:
-  - tela Configurações › Atividades internas em dois cartões: **Padrão do Pulse** (as 5, com a chave
-    de ligar e o editar só do centro de custo e de quem lança) e **Da empresa** (criar, editar,
-    excluir);
+  - tela Configurações › Atividades internas em duas abas, como Perfis de acesso: **Padrão do
+    Pulse** (as 5, com a chave de ligar e o editar só do centro de custo e de quem lança) e **Da
+    empresa** (criar, editar, excluir);
   - no banco, a chave da padrão em `activity_types.atividade_padrao`, a guarda que recusa renomear,
     excluir, criar ou desmarcar uma padrão (também pela API) e a recusa de uma da empresa com o nome
     de uma padrão;
@@ -53,9 +53,11 @@ de custo e quem lança horas. As demais são **da empresa**, como antes.
 
 - **Dado** que a conta tem as 5 padrão e atividades criadas pela empresa;
 - **Quando** o admin abre Configurações › Atividades internas;
-- **Então** vê o cartão **Padrão do Pulse** em cima, com Administrativo, Comercial, Marketing,
-  Atestado médico e Férias nessa ordem;
-- **E** o cartão **Da empresa** embaixo, com as demais e o **+ Nova atividade** no cabeçalho.
+- **Então** vê as abas **Padrão do Pulse | Da empresa** em linha própria, com Padrão do Pulse aberta:
+  Administrativo, Comercial, Marketing, Atestado médico e Férias nessa ordem;
+- **E** a aba **Da empresa** tem as demais; a aba fica na URL (`?aba=empresa`) e o voltar do
+  navegador respeita;
+- **E** o **+ Nova atividade** fica à direita da linha das abas, visível nas duas.
 
 **Cenário 2: padrão sem renomear nem excluir**
 
@@ -68,7 +70,7 @@ de custo e quem lança horas. As demais são **da empresa**, como antes.
 
 - **Dado** uma atividade padrão ligada;
 - **Quando** o admin desliga a chave;
-- **Então** ela fica desligada e continua no cartão, para religar;
+- **Então** ela fica desligada e continua na aba Padrão do Pulse, para religar;
 - **E** só o ligado é gravado.
 
 **Cenário 4: centro de custo e quem lança numa padrão**
@@ -79,9 +81,10 @@ de custo e quem lança horas. As demais são **da empresa**, como antes.
 
 **Cenário 5: atividades da empresa**
 
-- **Dado** o cartão Da empresa;
+- **Dado** a tela de Atividades internas, em qualquer aba;
 - **Quando** o admin cria pelo **+ Nova atividade**, edita ou exclui;
-- **Então** a atividade aparece, muda ou sai do cartão Da empresa;
+- **Então** a atividade aparece, muda ou sai da aba Da empresa (ao criar, a tela vai para essa aba e
+  mostra a nova);
 - **E** excluir pede confirmação com o botão vermelho;
 - **E** criar ou renomear com o nome de uma padrão ("férias", "MARKETING") é recusado com
   "Férias já é uma atividade padrão do Pulse."
@@ -113,15 +116,20 @@ de custo e quem lança horas. As demais são **da empresa**, como antes.
 - As 5 padrão são Administrativo, Comercial, Marketing, Atestado médico e Férias; nome fixo, não se
   excluem nem se renomeiam; o admin liga e desliga e muda centro de custo e quem lança.
 - As demais são da empresa: criar, editar e excluir como antes.
-- Tela em dois cartões, Padrão do Pulse em cima e Da empresa embaixo.
+- ~~Tela em dois cartões, Padrão do Pulse em cima e Da empresa embaixo.~~ **Revisto no mesmo dia,
+  depois do primeiro teste:** "nas atividades internas faça as padrões do Pulse e as customizadas em
+  abas, como na tela de perfis de acesso". Abas **Padrão do Pulse | Da empresa** em linha própria
+  (Radix Tabs, o mesmo estilo de Perfis), com o encaixe das ações à direita; a aba na URL
+  (`?aba=empresa`; Padrão do Pulse é a padrão e não aparece); dentro de cada aba, um cartão só com a
+  tabela, sem cabeçalho (a aba já diz o que é). As regras de cada tabela não mudam.
 - A atividade que já existe com o nome de uma padrão vira a padrão e mantém as horas; a que falta é
   criada.
 
 ### Decisões do desenvolvimento (02/12/2026)
 
-- **Lugar do + Nova atividade:** no cabeçalho do cartão **Da empresa**, que é o único encaixe das
-  ações da tela (`comAcoesDaPagina` só nele). O botão cria uma atividade da empresa; ao lado da lista
-  que ele alimenta, a ação fica óbvia. O cartão Padrão do Pulse não tem ação de página.
+- **Lugar do + Nova atividade:** à direita da linha das abas (o `EncaixeDasAcoes` dela), visível
+  nas duas abas. Criar leva à aba **Da empresa**, onde a nova aparece. (Antes das abas, ficava no
+  cabeçalho do cartão Da empresa.)
 - **Duas com o mesmo nome numa conta:** vira padrão a com mais lançamentos (empate: a ativa, depois a
   mais antiga); a outra continua da empresa, sem mudar nada. Em 02/12/2026 nenhuma conta tinha
   duplicadas, então nada ficou para `supabase/pending/`.
@@ -160,7 +168,7 @@ de custo e quem lança horas. As demais são **da empresa**, como antes.
 
 ## Contexto técnico
 
-- **Objetivo observável:** dois cartões na tela; o banco recusa renomear/excluir a padrão.
+- **Objetivo observável:** duas abas na tela; o banco recusa renomear/excluir a padrão.
 - **Termos do domínio:** atividade interna (`activity_types`), padrão do Pulse (`atividade_padrao`
   preenchida), da empresa (`atividade_padrao` nula), quem lança (`applies_to_all` +
   `activity_type_employees`).
@@ -229,23 +237,24 @@ como o admin da Origami pelo papel `authenticated`:
 
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| 1 | `src/test/configuracoes.atividades.integracao.test.tsx › dois cartões`; `e2e/atividades-internas.spec.ts › dois cartões…` |
+| 1 | `src/test/configuracoes.atividades.integracao.test.tsx › duas abas, como em Perfis de acesso` (ordem, padrão aberta, URL e voltar do navegador, link direto, "Nova atividade" na linha das abas); `atividades-internas.logica.test.ts › a aba na URL`; `e2e/atividades-internas.spec.ts › duas abas: Padrão do Pulse \| Da empresa…` |
 | 2 | `configuracoes.atividades.integracao.test.tsx › padrão do Pulse › tem a chave de ligar e o editar; não tem excluir` e `› editar mostra só centro de custo e quem lança…`; `atividades-internas.logica.test.ts › o que cada uma permite` |
 | 3 | `configuracoes.atividades.integracao.test.tsx › desligar e religar grava só o ligado`; `e2e/atividades-internas.spec.ts › desligar uma padrão…`; banco r3 |
 | 4 | `configuracoes.atividades.integracao.test.tsx › editar mostra só centro de custo e quem lança…`; `atividades-internas.logica.test.ts › salvar uma padrão manda só o centro e quem lança`; banco r4 |
-| 5 | `configuracoes.atividades.integracao.test.tsx › da empresa` (criar, nome de padrão, excluir com botão vermelho); `e2e/atividades-internas.spec.ts › "+ Nova atividade" cria…`; banco r5, r6, r7 |
+| 5 | `configuracoes.atividades.integracao.test.tsx › da empresa` (criar, nome de padrão, excluir com botão vermelho); `configuracoes.atividades.integracao.test.tsx › "Nova atividade" na aba Padrão do Pulse cria uma da empresa e leva à aba Da empresa…`; `e2e/atividades-internas.spec.ts › "+ Nova atividade" na aba Padrão do Pulse cria…`; banco r5, r6, r7 |
 | 6 | backfill do ensaio e da aplicação (tabela acima); `atividades-internas.logica.test.ts › normalização do nome`; banco r11 |
 | 7 | banco r10 |
 | 8 | banco r1, r2, r8, r9; `configuracoes.atividades.integracao.test.tsx › erro do banco` |
 
-**Front:** `ActivityTypesSettings.tsx` (dois cartões), `TabelaDeAtividades.tsx` (a mesma tabela nos
+**Front:** `ActivityTypesSettings.tsx` (duas abas na URL, `lerAbaDasAtividades` e
+`parametrosDaAbaDasAtividades` em `src/lib/atividadesInternas.ts`, enum `AbaDasAtividades`), `TabelaDeAtividades.tsx` (a mesma tabela nos
 dois, colunas alinhadas, excluir só na da empresa), `ActivityTypeFormDialog.tsx` (na padrão, só
 centro e quem lança; na da empresa, recusa o nome de uma padrão), `DeleteActivityTypeDialog.tsx`
 (botão `destructive`), `useActivityTypes.ts` (na padrão, o update manda só centro e quem lança; erros
 por `mensagemParaUsuario`), regras em `src/lib/atividadesInternas.ts`, tipos em
 `src/types/atividadeInterna.ts`.
 
-**Testes:** unidade 11, integração do front 10, ponta a ponta 3 (no `npm run test:e2e`, 13 de 13);
+**Testes:** unidade 13, integração do front 13, ponta a ponta 3 (depois das abas, 02/12/2026);
 `npx vitest run` com só as 15 falhas antigas do `main`.
 
 - **Commits / PR:** branch `feat/us-0079-atividades-padrao` (sem PR).

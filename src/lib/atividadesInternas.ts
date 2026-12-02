@@ -3,7 +3,7 @@
  * (gatilho `trg_activity_types_guarda_padrao`, 20261202212000); a tela só não oferece o que ele
  * recusaria.
  */
-import { ChaveAtividadePadrao } from '@/types/atividadeInterna';
+import { AbaDasAtividades, ChaveAtividadePadrao } from '@/types/atividadeInterna';
 import type {
   AcoesDaAtividade,
   ActivityType,
@@ -66,4 +66,16 @@ export function camposDaAtualizacao(input: UpdateActivityTypeInput, agora: strin
   const fixos = { cost_center_id: input.cost_center_id, applies_to_all: input.applies_to_all, updated_at: agora };
   if (input.padrao) return fixos;
   return { ...fixos, name: input.name, description: input.description || null };
+}
+
+/** A aba vem de `?aba=`. Sem o parâmetro, ou com valor estranho, abre em Padrão do Pulse. */
+export function lerAbaDasAtividades(params: URLSearchParams): AbaDasAtividades {
+  return params.get('aba') === AbaDasAtividades.DA_EMPRESA ? AbaDasAtividades.DA_EMPRESA : AbaDasAtividades.PADRAO;
+}
+
+/** Os parâmetros de uma aba; Padrão do Pulse é a padrão e não aparece na URL. */
+export function parametrosDaAbaDasAtividades(aba: AbaDasAtividades): URLSearchParams {
+  const params = new URLSearchParams();
+  if (aba === AbaDasAtividades.DA_EMPRESA) params.set('aba', aba);
+  return params;
 }
