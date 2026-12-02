@@ -313,3 +313,58 @@ describe('cenários 7 e 7b da US-0066: timesheet em Alertas', () => {
     expect(screen.getByText('Até enviar a semana').parentElement).toHaveTextContent('todo dia útil às 09:00 e 17:30');
   });
 });
+
+describe('US-0071, cenários 4 e 6: tolerância do timesheet em Alertas', () => {
+  const abaixo = () => screen.getByLabelText('Tolerância abaixo de, em horas');
+  const acima = () => screen.getByLabelText('Tolerância acima de, em horas');
+
+  it('conta nova: alerta de fora do esperado ligado e qualquer diferença conta (0h)', () => {
+    abrirAlertas();
+    expect(screen.getByRole('switch', { name: 'Alerta de semana fora do esperado ligado' })).toBeChecked();
+    expect(abaixo()).toHaveValue(0);
+    expect(acima()).toHaveValue(0);
+  });
+
+  it('o salvo volta do banco como número', () => {
+    dados.timesheet = {
+      employee_reminder_enabled: true,
+      employee_reminder_day: 5,
+      employee_reminder_time: '16:00:00',
+      manager_alert_enabled: true,
+      manager_alert_day: 1,
+      manager_alert_time: '09:00:00',
+      fora_do_esperado_enabled: false,
+      tolerancia_abaixo_horas: '2.5',
+      tolerancia_acima_horas: '4',
+    };
+    abrirAlertas();
+    expect(abaixo()).toHaveValue(2.5);
+    expect(acima()).toHaveValue(4);
+    expect(screen.getByRole('switch', { name: 'Alerta de semana fora do esperado ligado' })).not.toBeChecked();
+    expect(abaixo()).toBeDisabled();
+  });
+
+  it('tolerância de 2h abaixo é gravada com o timesheet', async () => {
+    abrirAlertas();
+    fireEvent.change(abaixo(), { target: { value: '2' } });
+    await salvar();
+    expect(salvarTimesheet).toHaveBeenCalledWith(
+      expect.objectContaining({ tolerancia_abaixo_horas: 2, tolerancia_acima_horas: 0, fora_do_esperado_enabled: true }),
+    );
+  });
+
+  it('tolerância não fica negativa', () => {
+    abrirAlertas();
+    fireEvent.change(acima(), { target: { value: '-3' } });
+    expect(acima()).toHaveValue(0);
+  });
+
+  it('desligar o alerta trava as tolerâncias e grava desligado', async () => {
+    abrirAlertas();
+    fireEvent.click(screen.getByRole('switch', { name: 'Alerta de semana fora do esperado ligado' }));
+    expect(abaixo()).toBeDisabled();
+    expect(acima()).toBeDisabled();
+    await salvar();
+    expect(salvarTimesheet).toHaveBeenCalledWith(expect.objectContaining({ fora_do_esperado_enabled: false }));
+  });
+});
