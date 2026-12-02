@@ -132,7 +132,7 @@ sobreposição). Em 02/12/2026:
 Ensaio das três aprovadas, em sequência e desfeito: cron criado (`0 3 * * *`, ativo); primeira
 execução de `activate_scheduled_employee_versions` com 0 fichas com valor mudado e 2 com
 `updated_at` regravado; versão 5518ea75 apagada; 0 sobreposições; `EXCLUDE` ativo e recusando
-inserção sobreposta (`23P01`); custo/hora de jan/2026 da pessoa de 13,64 para 11,03; coluna
+inserção sobreposta (`23P01`); custo/hora de jan/2026 da pessoa recalculado sem a versão descartada; coluna
 `contract_url` (5 preenchidas), gatilho e 2 funções removidos; objetos do bucket
 `project-contracts` e as 3 linhas `category = 'contract'` intocados. Os três rollbacks, rodados
 em seguida na mesma transação, devolvem cron, constraint, coluna, funções e gatilho ao estado

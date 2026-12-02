@@ -1,6 +1,6 @@
 # US-0077 — O banco de produção passa a ter tudo o que as migrations do baseline registraram
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto (PR aberto em 02/12/2026)
 - **Tipo:** bug
 - **Prontidão:** PRONTA
 - **Épico:** Correções
@@ -110,7 +110,7 @@ O que isso quebrava em produção:
 | 3 | Mesmo ensaio: DELETE do próprio lançamento destravado = 1 linha; de outra pessoa = 0; próprio travado = 0 |
 | 1 (contrato da tela) | `src/test/employee-version-cancel.test.ts › chama cancel_scheduled_employee_version com a versão e o dia local de hoje` |
 | 4 | `supabase/tests/us-0077-baseline.sql`: em produção, com as três primeiras aplicadas, 400 de 413 ok e as 13 falhas são exatamente os itens das três aprovadas; com as três aprovadas num ensaio desfeito, 413 de 413 ok |
-| 5 | Ensaio das três aprovadas, em sequência numa transação desfeita: cron criado (`0 3 * * *`); 0 fichas com valor mudado (2 com `updated_at` regravado); versão 5518ea75 apagada; 0 sobreposições; `EXCLUDE` ativo e recusando inserção sobreposta (`23P01`); custo/hora de jan/2026 da pessoa 13,64 → 11,03; 5 `contract_url` removidos com o bucket intocado; rollbacks devolvem o esquema |
+| 5 | Ensaio das três aprovadas, em sequência numa transação desfeita: cron criado (`0 3 * * *`); 0 fichas com valor mudado (2 com `updated_at` regravado); versão 5518ea75 apagada; 0 sobreposições; `EXCLUDE` ativo e recusando inserção sobreposta (`23P01`); custo/hora de jan/2026 da pessoa recalculado sem a versão descartada; 5 `contract_url` removidos com o bucket intocado; rollbacks devolvem o esquema |
 
 - **Migrations aplicadas em 02/12/2026:** 20261202192000 (índice, corpo de
   `activate_scheduled_employee_versions`, RPC de cancelamento), 20261202192500 (policy de
@@ -118,3 +118,12 @@ O que isso quebrava em produção:
 - **Aprovadas em 02/12/2026, aplicação pelo coordenador:** 20261202194000 (cron),
   20261202194500 (sobreposição + `EXCLUDE`), 20261202194800 (contrato legado).
 - **Commits / PR:** branch `fix/us-0077-migrations-do-baseline`.
+
+### Aplicação das três aprovadas (02/12/2026)
+
+`20261202194000` (cron de marcos agendados), `20261202194500` (versão descartada e `EXCLUDE`) e
+`20261202194800` (contrato legado) aplicadas em produção por Claude, com o OK do Victor, depois de
+inventário de dependências (nenhuma tela, Edge Function ou outra função do banco usava
+`contract_url`, `attach_project_contract` ou `clear_project_contract_url`). Verificação
+`supabase/tests/us-0077-baseline.sql` em produção depois da aplicação: 413 de 413 ok, 0 falhas,
+0 pendentes.
