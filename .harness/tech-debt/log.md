@@ -8,6 +8,26 @@
 
 ## Aberto
 
+- TD-0033 (aberto na US-0074, 02/12/2026): **migration registrada sem efeito.** O baseline da
+  migração para o Supabase próprio (ADR-0026) gravou em `supabase_migrations.schema_migrations`
+  as 55 migrations de 17/07 a 31/08 com `created_by = 'baseline-migracao-supabase-proprio'` e
+  `statements` vazio, partindo do princípio de que o banco restaurado já as tinha. Não tinha:
+  o Lovable parou de aplicar depois de 17/07. O `db push` passa a pular essas versões para
+  sempre, e o drift fica invisível. Provado em 02/12 na família de `employee_versions`:
+  20260721190000 e 20260721200000 (colunas; corrigidas por 20261202190000), o índice
+  `employee_versions_one_open_per_employee` e o cron `activate-scheduled-employee-versions-daily`
+  de 20260721150000, o corpo de `activate_scheduled_employee_versions` de 20260721210000/
+  20260721220000, a RPC `cancel_scheduled_employee_version` de 20260721230000/20260721240000 e a
+  constraint de 20260721250000 (esta já no ADR-0026). Consequência hoje: marco agendado para
+  data futura nunca chega à ficha, e "Cancelar marco agendado" falha. O diff heurístico das
+  outras versões do baseline (`ADD COLUMN`, `CREATE TABLE/FUNCTION/INDEX/POLICY`, cron) só achou
+  objetos renomeados ou removidos por migrations posteriores, mas não substitui um diff de
+  catálogo. Bloqueio: decisão do Victor, porque religar o cron passa a escrever em `employees`
+  todo dia e o índice/constraint falham se houver sobreposição na linha do tempo. Próximo passo:
+  migration que reaplique 20260721150000 (índice e cron), 20260721220000 e 20260721240000 depois
+  do backfill da US-0074, e um `supabase db diff` contra o replay das migrations para fechar o
+  resto do baseline.
+
 - TD-0034 (aberto em 02/12/2026, fila de Configurações): o app sai num pacote só
   (`assets/app-*.js`), já com cerca de 5 MiB, e o service worker do PWA (ADR-0043) pré-carrega
   esse arquivo inteiro. O limite do pré-carregamento subiu de 5 para 8 MiB em `vite.config.ts`
