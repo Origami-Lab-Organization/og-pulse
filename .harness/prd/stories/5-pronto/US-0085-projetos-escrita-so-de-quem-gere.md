@@ -1,6 +1,6 @@
 # US-0085 — Custos, parcelas, horas e exclusão do projeto só por quem pode
 
-- **Status:** Em desenvolvimento (implementada no branch; falta o ensaio em produção e o teste do Victor)
+- **Status:** Pronto (aprovada pelo Victor na 8080 em 02/12/2026)
 - **Tipo:** bug de permissão
 - **Prontidão:** PRONTA
 - **Épico:** Permissões por capacidade (ADR-0027)
@@ -110,10 +110,10 @@ só com `projeto:editar` + `projeto:gerir-qualquer`), `useChecagemDeRemocao`,
 
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| 1 | `supabase/tests/us-0085-escrita-do-projeto.sql` (N recusado em INSERT de custo e no UPDATE do valor do contrato; GP e admin aceitos) — a rodar em produção pelo Victor |
-| 2 | `supabase/tests/us-0085-escrita-do-projeto.sql` (N recusado ao lançar hora em X; GP e admin aceitos) — a rodar em produção pelo Victor |
+| 1 | `supabase/tests/us-0085-escrita-do-projeto.sql` (N recusado em INSERT de custo e no UPDATE do valor do contrato; GP e admin aceitos) — rodado em produção em 02/12/2026 (BEGIN…ROLLBACK): 16 de 16 |
+| 2 | `supabase/tests/us-0085-escrita-do-projeto.sql` (N recusado ao lançar hora em X; GP e admin aceitos) — rodado em produção em 02/12/2026 (BEGIN…ROLLBACK): 16 de 16 |
 | 3 | `src/test/project-remove-dialog.test.tsx` (com lançamento: Arquivar com motivo, sem vermelho; sem lançamento: Excluir vermelho; justificativa com atividade; sem confirmar, Arquivar); `src/test/project-detail.pm-permissions.test.tsx` (GP não vê Excluir; admin de projetos vê; `pessoa:editar-papel` sozinho não); `us-0085-escrita-do-projeto.sql` (DELETE recusado para N e GP; admin recusado com PU001 em projeto com lançamento e aceito sem) |
 | 4 | `project-detail.pm-permissions.test.tsx` (GP segue com Editar); suíte inteira do vitest verde; ensaio (GP e admin aceitos) |
 
-- **Commits / PR:** branch `fix/us-0085-escrita-so-de-quem-gere`; PR a abrir pelo fluxo do time.
+- **Commits / PR:** branch `fix/us-0085-escrita-so-de-quem-gere`; PR aberto em 02/12/2026, a mesclar depois do orçamento (#151), pela ordem das migrations.
 - **Implantada em:** —
