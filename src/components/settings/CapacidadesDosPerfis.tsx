@@ -26,7 +26,7 @@ import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { MatrizDePerfis } from './MatrizDePerfis';
 import { alternar, capacidadesDoSuperAdmin, entradasPorPerfil } from '@/lib/configuracoes/matrizDePerfis';
-import { todayLocalDateString } from '@/lib/formatters';
+import { hojeEmBrasilia } from '@/lib/configuracoes/horarioDeBrasilia';
 import { linkDasPessoasDoPerfil } from '@/lib/configuracoes/pessoasDosPerfis';
 import type { CapacidadesDosPerfisProps } from '@/types/configuracaoTelas';
 import {
@@ -118,7 +118,7 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
     const dele = excecoes.filter((e) => e.user_id === superAdminId);
     return {
       rotulo: souSuperAdmin ? 'você' : (pessoaSuperAdmin?.nome ?? ''),
-      foraDoAtalho: capacidadesDoSuperAdmin(doPerfil, dele, todayLocalDateString()),
+      foraDoAtalho: capacidadesDoSuperAdmin(doPerfil, dele, hojeEmBrasilia()),
     };
   }, [superAdminId, souSuperAdmin, pessoaSuperAdmin, enabledByRole, excecoes]);
 
