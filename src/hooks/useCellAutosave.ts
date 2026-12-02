@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { EMPTY_HOURS_BY_DATE, sameDateSet, sameHours } from '@/lib/timesheet/horasPorData';
 
 /**
  * Motor de auto-save de células de timesheet — fonte de verdade única.
@@ -72,7 +73,7 @@ export function useCellAutosave(options: UseCellAutosaveOptions): UseCellAutosav
     id,
     dates,
     entryHours,
-    suggestions = {},
+    suggestions = EMPTY_HOURS_BY_DATE,
     persist,
     isOnline,
     maxHours = 12,
@@ -178,8 +179,9 @@ export function useCellAutosave(options: UseCellAutosaveOptions): UseCellAutosav
       }
     });
 
-    setHours(nextHours);
-    setSuggestedDates(nextSuggested);
+    // Conteúdo igual mantém a referência: senão, dependência instável vira loop de effects.
+    setHours((cur) => (sameHours(cur, nextHours) ? cur : nextHours));
+    setSuggestedDates((cur) => (sameDateSet(cur, nextSuggested) ? cur : nextSuggested));
   }, [dates, entryHours, suggestions, isSuggestedDate]);
 
   const saveDate = useCallback(

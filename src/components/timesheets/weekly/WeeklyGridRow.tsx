@@ -1,7 +1,8 @@
-import { ReactNode, useCallback, useState } from 'react';
+import { ReactNode, useCallback, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { WeekDay } from '@/hooks/useTimesheetData';
 import { useCellAutosave, SaveStatusInfo } from '@/hooks/useCellAutosave';
+import { EMPTY_HOURS_BY_DATE } from '@/lib/timesheet/horasPorData';
 import { GridTimeCell, CellMode } from './GridTimeCell';
 
 interface WeeklyGridRowProps {
@@ -48,7 +49,7 @@ export function WeeklyGridRow({
   gridCols,
   isOnline,
   trackSuggestions,
-  suggestions = {},
+  suggestions = EMPTY_HOURS_BY_DATE,
   entryHours,
   persist,
   cellMode,
@@ -62,7 +63,8 @@ export function WeeklyGridRow({
   registerRef,
   onArrowNavigate,
 }: WeeklyGridRowProps) {
-  const dates = weekDays.map((d) => d.date);
+  // Estável entre renders: `dates` é dependência da reconciliação do autosave.
+  const dates = useMemo(() => weekDays.map((d) => d.date), [weekDays]);
   const [focusedDay, setFocusedDay] = useState<number | null>(null);
 
   const { hours, handleHoursChange, handleBlur, isSuggested, isReal } = useCellAutosave({
