@@ -78,6 +78,13 @@
   senao a ordem de aplicacao nao resolve nada. (Aprendido em PUL-200: a
   20260902130000 foi editada de 46 para 48 capacidades depois do merge; producao ficou com
   46 e o seed estourou a foreign key de role_capabilities no deploy.)
+- A mudanca depende de objeto criado por migration registrada com `statements` vazio
+  (`select version from supabase_migrations.schema_migrations where coalesce(array_length(statements,1),0)=0`)?
+  Registro sem statements nao prova que a migration rodou: confira o objeto no catalogo de
+  producao antes de contar com ele, e nunca grave versao no historico sem o objeto existir.
+  (Aprendido na US-0077: o baseline do ADR-0026 registrou 55 versoes sem conferir; 16 tinham
+  drift, entre elas a RPC de cancelar marco agendado e a policy de apagar o proprio lancamento.
+  Verificacao reexecutavel: `supabase/tests/us-0077-baseline.sql`.)
 - Migrations Supabase sao versionadas, revisaveis e incluem policies quando necessario?
 - Edge Functions validam entrada e tratam erros de forma segura?
 - Componentes possuem estados de loading, empty e error quando consomem dados?

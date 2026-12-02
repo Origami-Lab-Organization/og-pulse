@@ -53,10 +53,20 @@ sources:
   - supabase/migrations/20261124120000_metas_do_portfolio.sql
   - supabase/migrations/20261124180000_aprovacao_do_planejamento.sql
   - supabase/migrations/20261124190000_linha_de_base_do_resultado_chave.sql
+  - supabase/migrations/20261202192000_baseline_marcos_agendados_do_funcionario.sql
+  - supabase/migrations/20261202192500_baseline_timesheet_apagar_o_proprio_lancamento.sql
+  - supabase/migrations/20261202193000_baseline_comentarios_do_ponto.sql
   - src/types/receita.ts
   - src/types/prospect.ts
   - src/types/prospectMetrics.ts
   - src/types/portfolio.ts
+# 02/12/2026: US-0077, drift do baseline do ADR-0026 (baseline-drift-2026-12.md). employee_versions
+#  ganha o índice único employee_versions_one_open_per_employee (uma versão aberta por pessoa) e
+#  cancel_scheduled_employee_version(uuid, date); activate_scheduled_employee_versions volta ao corpo
+#  de 20260721220000; project_timesheets ganha a policy de DELETE da própria pessoa (20260729120000);
+#  11 comentários de catálogo do ponto. Sem coluna nem relação nova. Preparadas sem aplicar
+#  (supabase/pending/): EXCLUDE employee_versions_no_overlap (depende de corrigir 1 sobreposição),
+#  cron de marcos agendados e a saída de projects.contract_url (20260811190000), que ainda existe.
 # 25/11/2026: services ganha regra_de_fit (20261125116000, US-0047): a regra de fit que o servico usa
 # na Prospeccao; catalogo fora do diagrama.
 # 25/11/2026: prospect_companies ganha filiais e cnpj_busca (20261125124000, US-0050), mantidos pelo
