@@ -17,7 +17,7 @@ import { DeleteHolidayDialog } from './DeleteHolidayDialog';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
-import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
+import { BarraDaLista } from '@/components/layout/BarraDaLista';
 import { anosDoCalendario, feriadosDoAno } from '@/lib/configuracoes/feriadosDoAno';
 
 function TipoDoFeriado({ feriado }: Pick<LinhaDoFeriadoProps, 'feriado'>) {
@@ -95,15 +95,16 @@ export function HolidaysSettingsForm() {
 
   return (
     <>
-      <AcoesDaPagina>
+      <BotaoNovo rotulo="Feriado ou folga" onClick={novo} />
+      <BarraDaLista className="mb-3">
         <ControleSegmentado
           valor={String(ano)}
           opcoes={anos.map((a) => ({ valor: String(a), rotulo: String(a) }))}
           onChange={(v) => setAno(Number(v))}
           rotuloAcessivel="Ano"
+          naBarraDaLista
         />
-      </AcoesDaPagina>
-      <BotaoNovo rotulo="Feriado ou folga" onClick={novo} />
+      </BarraDaLista>
 
       <CartaoDeConfiguracao
         titulo={`Calendário de ${ano}`}

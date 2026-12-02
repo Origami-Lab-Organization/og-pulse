@@ -7,6 +7,7 @@ import { EU, ligarSupabaseFalso, TENANT } from './fakes/supabaseFalso';
  */
 
 const barra = (page: Page) => page.locator('#pulse-acoes-da-pagina');
+const aba = (page: Page, nome: string) => page.getByRole('tab', { name: nome });
 const linha = (page: Page, nome: string) => page.getByRole('row').filter({ has: page.getByRole('cell', { name: nome, exact: false }) });
 
 async function escolher(page: Page, rotulo: string, opcao: string) {
@@ -23,8 +24,22 @@ test('abre em Pessoas, com o perfil de cada pessoa e os selos', async ({ page })
   await ligarSupabaseFalso(page);
   await abrirPerfis(page);
 
-  await expect(barra(page).getByRole('radio', { name: 'Pessoas' })).toHaveAttribute('aria-checked', 'true');
+  await expect(aba(page, 'Pessoas')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Pessoas', exact: true })).toBeVisible();
+  // Padrão de 02/12/2026: o topo fica só com o título e as ações.
+  await expect(barra(page).getByRole('tab')).toHaveCount(0);
+  await expect(barra(page).getByRole('searchbox')).toHaveCount(0);
+  await expect(barra(page).getByRole('combobox')).toHaveCount(0);
+  // Busca e filtros na mesma altura (h-9), abaixo da linha das abas.
+  const alturas = await Promise.all(
+    [page.getByRole('searchbox', { name: 'Buscar pessoa' }), page.getByRole('combobox', { name: 'Filtrar por situação' }), page.getByRole('combobox', { name: 'Filtrar por perfil' })].map(
+      async (controle) => (await controle.boundingBox())?.height,
+    ),
+  );
+  expect(alturas).toEqual([36, 36, 36]);
+  const abas = await page.getByRole('tablist', { name: 'Visão dos perfis' }).boundingBox();
+  const busca = await page.getByRole('searchbox', { name: 'Buscar pessoa' }).boundingBox();
+  expect(busca!.y).toBeGreaterThanOrEqual(abas!.y + abas!.height);
   await expect(page.getByRole('combobox', { name: 'Perfil de Carla Souza' })).toHaveText('Admin');
   await expect(page.getByRole('combobox', { name: 'Perfil de Lucas Martins' })).toHaveText('Gerente');
   await expect(linha(page, 'Elisa Prado').getByText('Convite pendente')).toBeVisible();
@@ -63,8 +78,11 @@ test('filtra por perfil, com o filtro na URL', async ({ page }) => {
   await expect(page.getByRole('combobox', { name: /^Perfil de / })).toHaveCount(1);
   await expect(page.getByRole('combobox', { name: 'Perfil de Lucas Martins' })).toBeVisible();
 
-  await page.getByRole('textbox', { name: 'Buscar pessoa' }).fill('carla');
+  await page.getByRole('searchbox', { name: 'Buscar pessoa' }).fill('carla');
   await expect(page.getByText('Nenhuma pessoa')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('searchbox', { name: 'Buscar pessoa' })).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: 'Perfil de Lucas Martins' })).toBeVisible();
 });
 
 test('troca um perfil e salva: o upsert vai com a pessoa, a conta e quem trocou', async ({ page }) => {
@@ -109,13 +127,13 @@ test('Capacidades → "N pessoas" abre Pessoas filtrada; o voltar do navegador v
   await ligarSupabaseFalso(page);
   await abrirPerfis(page);
 
-  await barra(page).getByRole('radio', { name: 'Capacidades' }).click();
+  await aba(page, 'Capacidades').click();
   await expect(page).toHaveURL(/\?aba=capacidades$/);
   await expect(page.getByRole('heading', { name: 'Capacidades por perfil' })).toBeVisible();
 
   await page.getByRole('link', { name: '1 pessoa com o perfil Gerente' }).click();
   await expect(page).toHaveURL(/\?perfil=gp$/);
-  await expect(barra(page).getByRole('radio', { name: 'Pessoas' })).toHaveAttribute('aria-checked', 'true');
+  await expect(aba(page, 'Pessoas')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('combobox', { name: 'Filtrar por perfil' })).toHaveText('Gerente');
   await expect(page.getByRole('combobox', { name: /^Perfil de / })).toHaveCount(1);
 

@@ -170,6 +170,17 @@ describe('Custo da Hora', () => {
     fireEvent.change(screen.getByLabelText('Consultor Sênior valor por hora'), { target: { value: '220' } });
     expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
   });
+
+  it('busca e estado na barra da lista, não no topo; a busca filtra e o "x" limpa', () => {
+    comBarra(<AdminPrecos />);
+    expect(barra().queryByRole('group', { name: 'Estado dos papéis' })).toBeNull();
+    expect(barra().queryByRole('searchbox')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Estado dos papéis' })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar papel' }), { target: { value: 'zzz' } });
+    expect(screen.queryByLabelText('Consultor Júnior valor por hora')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar a busca' }));
+    expect(screen.getByLabelText('Consultor Júnior valor por hora')).toBeInTheDocument();
+  });
 });
 
 describe('Perfis de acesso › Capacidades (US-0075: Pessoas abre primeiro)', () => {
@@ -204,7 +215,9 @@ describe('Feriados', () => {
     expect(screen.getByText(`Calendário de ${ano}`)).toBeInTheDocument();
     expect(screen.getByText('Natal')).toBeInTheDocument();
     expect(screen.queryByText('Carnaval')).toBeNull();
-    fireEvent.click(barra().getByRole('radio', { name: String(ano + 1) }));
+    // O ano é filtro da lista: fica na barra da lista, não no topo.
+    expect(barra().queryByRole('radio')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: String(ano + 1) }));
     expect(screen.getByText('Carnaval')).toBeInTheDocument();
     expect(screen.getByText('Natal')).toBeInTheDocument();
   });

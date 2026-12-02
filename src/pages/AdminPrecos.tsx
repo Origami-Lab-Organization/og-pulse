@@ -6,7 +6,7 @@
  * diálogo (várias senioridades de uma vez); mudar estado e excluir valem para o papel inteiro.
  */
 import { useMemo, useState } from 'react';
-import { MoreHorizontal, Plus, Search } from 'lucide-react';
+import { MoreHorizontal, Plus } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,7 +33,8 @@ import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
-import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
+import { BarraDaLista } from '@/components/layout/BarraDaLista';
+import { CampoDeBusca } from '@/components/layout/CampoDeBusca';
 import {
   useRoleRates,
   useCreateRoleRate,
@@ -106,9 +107,6 @@ export default function AdminPrecos() {
 
   return (
     <AppLayout title="Custo da Hora">
-      <AcoesDaPagina>
-        <ControleSegmentado valor={estado} opcoes={ESTADOS} onChange={(v) => setEstado(v as RoleRateStatus)} rotuloAcessivel="Estado dos papéis" />
-      </AcoesDaPagina>
       <BotaoNovo rotulo="Novo papel" onClick={() => setFormOpen(true)} />
       <BarraDeSalvar
         sujo={alteradas.length > 0}
@@ -117,16 +115,17 @@ export default function AdminPrecos() {
         onDescartar={() => setEdicoes({})}
       />
 
-      <CartaoDeConfiguracao
-        titulo="Valor por hora"
-        semRecuo
-        extra={
-          <div className="relative w-56">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar papel" aria-label="Buscar papel" className="h-8 pl-8" />
-          </div>
-        }
-      >
+      <BarraDaLista className="mb-3" busca={<CampoDeBusca valor={busca} onChange={setBusca} placeholder="Buscar papel" rotuloAcessivel="Buscar papel" />}>
+        <ControleSegmentado
+          valor={estado}
+          opcoes={ESTADOS}
+          onChange={(v) => setEstado(v as RoleRateStatus)}
+          rotuloAcessivel="Estado dos papéis"
+          naBarraDaLista
+        />
+      </BarraDaLista>
+
+      <CartaoDeConfiguracao titulo="Valor por hora" semRecuo>
         {isLoading ? (
           <div className="space-y-2 p-4">
             {[1, 2, 3].map((i) => (

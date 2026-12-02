@@ -75,6 +75,9 @@ function abrir(endereco = '/configuracoes/perfis') {
 }
 
 const barra = () => within(screen.getByTestId('barra'));
+const aba = (nome: string) => screen.getByRole('tab', { name: nome });
+// O Radix ativa a aba no mousedown (o clique do navegador começa por ele).
+const abrirAba = (nome: string) => fireEvent.mouseDown(aba(nome), { button: 0 });
 const endereco = () => screen.getByTestId('endereco').textContent;
 const linhaDe = (nome: string) => screen.getByRole('cell', { name: new RegExp(`^${nome}`) }).closest('tr') as HTMLElement;
 const nomesNaTabela = () =>
@@ -102,9 +105,16 @@ describe('/configuracoes/perfis — aba Pessoas', () => {
   it('abre em Pessoas, com quem tem conta, o perfil de cada um, travas e selos', async () => {
     abrir();
     await carregado();
-    expect(barra().getByRole('radio', { name: 'Pessoas' })).toHaveAttribute('aria-checked', 'true');
-    expect(barra().getByRole('radio', { name: 'Capacidades' })).toHaveAttribute('aria-checked', 'false');
+    expect(aba('Pessoas')).toHaveAttribute('aria-selected', 'true');
+    expect(aba('Capacidades')).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('heading', { name: 'Pessoas' })).toBeInTheDocument();
+    // Padrão de 02/12/2026: abas em linha própria; busca e filtros fora do topo e do cartão.
+    expect(barra().queryByRole('tab')).toBeNull();
+    expect(barra().queryByRole('searchbox')).toBeNull();
+    expect(barra().queryByRole('combobox')).toBeNull();
+    const cartao = screen.getByRole('heading', { name: 'Pessoas' }).closest('.rounded-lg') as HTMLElement;
+    expect(within(cartao).queryByRole('searchbox', { name: 'Buscar pessoa' })).toBeNull();
+    expect(within(cartao).queryByRole('combobox', { name: 'Filtrar por perfil' })).toBeNull();
     expect(nomesNaTabela()).toHaveLength(7);
     expect(screen.queryByText('Sem Conta')).toBeNull();
 
@@ -135,9 +145,9 @@ describe('/configuracoes/perfis — aba Pessoas', () => {
 
     escolher('Filtrar por perfil', 'Todos os perfis');
     expect(endereco()).toBe('');
-    fireEvent.change(screen.getByRole('textbox', { name: 'Buscar pessoa' }), { target: { value: 'ribeiro' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar pessoa' }), { target: { value: 'ribeiro' } });
     expect(nomesNaTabela()).toEqual(['Paula Ribeiro']);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Buscar pessoa' }), { target: { value: 'ninguem' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar pessoa' }), { target: { value: 'ninguem' } });
     expect(screen.getByText('Nenhuma pessoa')).toBeInTheDocument();
   });
 
@@ -176,7 +186,7 @@ describe('/configuracoes/perfis — aba Pessoas', () => {
     expect(linhaDe('Lucas Martins')).toHaveAttribute('data-alterada', 'true');
     expect(linhaDe('Bruno Lima')).not.toHaveAttribute('data-alterada');
     // Com troca pendente, não se troca de aba.
-    expect(barra().getByRole('radio', { name: 'Capacidades' })).toBeDisabled();
+    expect(aba('Capacidades')).toBeDisabled();
 
     await act(async () => fireEvent.click(barra().getByRole('button', { name: 'Salvar' })));
 
@@ -238,14 +248,14 @@ describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
   it('"N pessoas" de um perfil abre Pessoas já filtrada; o voltar volta a Capacidades', async () => {
     abrir();
     await carregado();
-    fireEvent.click(barra().getByRole('radio', { name: 'Capacidades' }));
+    abrirAba('Capacidades');
     expect(endereco()).toBe('?aba=capacidades');
     expect(await screen.findByRole('heading', { name: 'Capacidades por perfil' })).toBeInTheDocument();
 
     fireEvent.click(await screen.findByRole('link', { name: '1 pessoa com o perfil Gerente' }));
     expect(endereco()).toBe('?perfil=gp');
     await screen.findByRole('combobox', { name: 'Perfil de Lucas Martins' });
-    expect(barra().getByRole('radio', { name: 'Pessoas' })).toHaveAttribute('aria-checked', 'true');
+    expect(aba('Pessoas')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('combobox', { name: 'Filtrar por perfil' })).toHaveTextContent('Gerente');
     expect(nomesNaTabela()).toEqual(['Lucas Martins']);
 
@@ -280,7 +290,7 @@ describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
     abrir('/configuracoes/perfis?aba=capacidades');
     fireEvent.click(await screen.findByLabelText('Ver margem · Gerente'));
     expect(screen.queryByRole('link', { name: /com o perfil Gerente/ })).toBeNull();
-    expect(barra().getByRole('radio', { name: 'Pessoas' })).toBeDisabled();
+    expect(aba('Pessoas')).toBeDisabled();
     fireEvent.click(barra().getByRole('button', { name: 'Descartar' }));
     expect(screen.getByRole('link', { name: '1 pessoa com o perfil Gerente' })).toBeInTheDocument();
   });

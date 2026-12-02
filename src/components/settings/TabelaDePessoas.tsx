@@ -1,10 +1,10 @@
-import { Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { BarraDaLista } from '@/components/layout/BarraDaLista';
+import { CampoDeBusca } from '@/components/layout/CampoDeBusca';
 import { cn } from '@/lib/utils';
 import {
   linhaAlterada,
@@ -38,16 +38,13 @@ const OPCOES_DE_SITUACAO: readonly { valor: SituacaoDasPessoas; rotulo: string }
   { valor: SituacaoDasPessoas.TODAS, rotulo: 'Todos' },
 ];
 
+/** Busca, situação e perfil, na barra de cima da lista (padrão de 02/12/2026). */
 export function FiltrosDasPessoas(props: FiltrosDasPessoasProps) {
   const { busca, onBuscar, perfilFiltrado, onFiltrar, situacao, onSituacao, roles } = props;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="relative w-56">
-        <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={busca} onChange={(e) => onBuscar(e.target.value)} placeholder="Buscar pessoa" aria-label="Buscar pessoa" className="h-8 pl-8" />
-      </div>
+    <BarraDaLista className="mb-3" busca={<CampoDeBusca valor={busca} onChange={onBuscar} placeholder="Buscar pessoa" rotuloAcessivel="Buscar pessoa" />}>
       <Select value={situacao} onValueChange={(v) => onSituacao(v as SituacaoDasPessoas)}>
-        <SelectTrigger aria-label="Filtrar por situação" className="h-8 w-40">
+        <SelectTrigger aria-label="Filtrar por situação" className="h-9 w-40">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -59,7 +56,7 @@ export function FiltrosDasPessoas(props: FiltrosDasPessoasProps) {
         </SelectContent>
       </Select>
       <Select value={perfilFiltrado ?? TODOS_OS_PERFIS} onValueChange={(v) => onFiltrar(v === TODOS_OS_PERFIS ? null : v)}>
-        <SelectTrigger aria-label="Filtrar por perfil" className="h-8 w-44">
+        <SelectTrigger aria-label="Filtrar por perfil" className="h-9 w-44">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -71,7 +68,7 @@ export function FiltrosDasPessoas(props: FiltrosDasPessoasProps) {
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </BarraDaLista>
   );
 }
 

@@ -32,6 +32,8 @@ export interface ControleSegmentadoProps {
   onChange: (valor: string) => void;
   rotuloAcessivel: string;
   disabled?: boolean;
+  /** Na `BarraDaLista`: a mesma altura (`h-9`) da busca e dos filtros. */
+  naBarraDaLista?: boolean;
 }
 
 export interface CartaoDeConfiguracaoProps {

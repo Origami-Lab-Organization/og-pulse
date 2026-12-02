@@ -4,11 +4,12 @@
  * Pessoas abre primeiro: é a pergunta do dia a dia ("quem tem cada perfil?", "troca o perfil da
  * Carla"). Capacidades é a matriz da US-0069, sem mudança. A aba e o filtro por perfil moram na
  * URL (`?aba=capacidades`, `?perfil=<id>`), para o link do "N pessoas" funcionar e o voltar do
- * navegador respeitar a aba.
+ * navegador respeitar a aba. As abas ficam em linha própria, abaixo do topo (padrão de 02/12/2026):
+ * o topo fica só com o título e as ações.
  *
  * As alterações não salvas das duas abas moram aqui, e não em cada aba: a aba some da árvore na
- * troca, e o voltar do navegador troca de aba sem passar pelo controle. Com alteração pendente na
- * aba aberta, o controle de abas fica desativado — salvar ou descartar antes.
+ * troca, e o voltar do navegador troca de aba sem passar pelas abas. Com alteração pendente na
+ * aba aberta, as abas ficam desativadas — salvar ou descartar antes.
  *
  * A tela não é a barreira. Toda alteração é conferida pelo banco: a policy de
  * `pessoa:editar-papel`, ninguém troca o próprio perfil, o super-admin travado e a invariante do
@@ -17,8 +18,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
-import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCapabilities, useRoleCapabilities } from '@/hooks/useAccessProfiles';
 import { CapacidadesDosPerfis } from './CapacidadesDosPerfis';
 import { PessoasDosPerfis } from './PessoasDosPerfis';
@@ -30,6 +30,10 @@ const ABAS = [
   { valor: AbaDosPerfis.PESSOAS, rotulo: 'Pessoas' },
   { valor: AbaDosPerfis.CAPACIDADES, rotulo: 'Capacidades' },
 ];
+
+/** O sublinhado das abas de linha própria (o mesmo da página da empresa). */
+const ABA =
+  '-mb-px rounded-none border-b-2 border-transparent bg-transparent px-3 py-2.5 font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none';
 
 export function AccessProfilesSettings() {
   // Os dados da matriz já vêm ao abrir a página: trocar para Capacidades não espera a rede.
@@ -43,26 +47,27 @@ export function AccessProfilesSettings() {
 
   return (
     <TooltipProvider>
-      <AcoesDaPagina>
-        <ControleSegmentado
-          valor={aba}
-          opcoes={ABAS}
-          onChange={(v) => setParams(parametrosDosPerfis(v as AbaDosPerfis, null))}
-          rotuloAcessivel="Visão dos perfis"
-          disabled={Object.keys(pendentes).length > 0}
-        />
-      </AcoesDaPagina>
-      {aba === AbaDosPerfis.PESSOAS ? (
-        <PessoasDosPerfis
-          perfilFiltrado={lerFiltroDePerfil(params)}
-          // Trocar o filtro substitui a entrada do histórico: o voltar leva à aba anterior, não ao filtro anterior.
-          onFiltrar={(perfil) => setParams(parametrosDosPerfis(AbaDosPerfis.PESSOAS, perfil), { replace: true })}
-          alteracoes={alteracoesDePerfil}
-          onAlteracoes={setAlteracoesDePerfil}
-        />
-      ) : (
-        <CapacidadesDosPerfis alteracoes={alteracoesDaMatriz} onAlteracoes={setAlteracoesDaMatriz} />
-      )}
+      <Tabs value={aba} onValueChange={(v) => setParams(parametrosDosPerfis(v as AbaDosPerfis, null))}>
+        <TabsList aria-label="Visão dos perfis" className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-none border-b bg-transparent p-0">
+          {ABAS.map((a) => (
+            <TabsTrigger key={a.valor} value={a.valor} disabled={Object.keys(pendentes).length > 0} className={ABA}>
+              {a.rotulo}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value={AbaDosPerfis.PESSOAS} className="mt-4">
+          <PessoasDosPerfis
+            perfilFiltrado={lerFiltroDePerfil(params)}
+            // Trocar o filtro substitui a entrada do histórico: o voltar leva à aba anterior, não ao filtro anterior.
+            onFiltrar={(perfil) => setParams(parametrosDosPerfis(AbaDosPerfis.PESSOAS, perfil), { replace: true })}
+            alteracoes={alteracoesDePerfil}
+            onAlteracoes={setAlteracoesDePerfil}
+          />
+        </TabsContent>
+        <TabsContent value={AbaDosPerfis.CAPACIDADES} className="mt-4">
+          <CapacidadesDosPerfis alteracoes={alteracoesDaMatriz} onAlteracoes={setAlteracoesDaMatriz} />
+        </TabsContent>
+      </Tabs>
     </TooltipProvider>
   );
 }

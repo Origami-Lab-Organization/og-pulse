@@ -84,21 +84,16 @@ export function PessoasDosPerfis(props: PessoasDosPerfisProps) {
   return (
     <>
       <BarraDeSalvar sujo={aSalvar.length > 0} salvando={assignRoles.isPending} onSalvar={() => void salvar()} onDescartar={descartar} />
-      <CartaoDeConfiguracao
-        titulo="Pessoas"
-        semRecuo
-        extra={
-          <FiltrosDasPessoas
-            busca={busca}
-            onBuscar={setBusca}
-            perfilFiltrado={filtro}
-            onFiltrar={onFiltrar}
-            situacao={situacao}
-            onSituacao={setSituacao}
-            roles={roles}
-          />
-        }
-      >
+      <FiltrosDasPessoas
+        busca={busca}
+        onBuscar={setBusca}
+        perfilFiltrado={filtro}
+        onFiltrar={onFiltrar}
+        situacao={situacao}
+        onSituacao={setSituacao}
+        roles={roles}
+      />
+      <CartaoDeConfiguracao titulo="Pessoas" semRecuo>
         {pessoasQuery.isLoading || rolesQuery.isLoading ? (
           <CarregandoPessoas />
         ) : pessoasQuery.isError || rolesQuery.isError ? (
