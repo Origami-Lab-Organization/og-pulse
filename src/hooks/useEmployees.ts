@@ -1,12 +1,21 @@
 import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { employeeService, CreateEmployeeInput, EmployeeDB } from '@/services/employeeService';
-import { employeeVersionService, EmployeeVersionDB } from '@/services/employeeVersionService';
+import {
+  employeeVersionService,
+  EmployeeVersionDB,
+  EmployeeVersionFreezeError,
+  EmployeeVersionNotSavedError,
+} from '@/services/employeeVersionService';
 import { projectService } from '@/services/projectService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { CreateEmployeeToolInput, CreateEmployeeBenefitInput, ContractType, SystemRole, PixKeyType, BankAccountType } from '@/types/employee';
 import { CostBreakdown } from '@/lib/employeeCostCalculator';
 import { todayLocalDateString } from '@/lib/formatters';
+
+/** Título do toast quando a ficha salva mas o marco financeiro não (US-0074). */
+export const VERSION_NOT_SAVED_TITLE = 'Marco financeiro não salvo';
+export const VERSION_SAVED_WITH_WARNING_TITLE = 'Marco financeiro salvo com pendência';
 
 // Custo/hora de projeto (project_member_months/project_role_allocations/project_timesheets)
 // é um snapshot congelado, não recalculado automaticamente — qualquer edição que mude
@@ -64,7 +73,7 @@ export const dbToEmployee = (db: EmployeeWithRelations) => {
     encargos: Number(db.encargos),
     tipoContratacao: (db.tipo_contratacao || 'CLT') as ContractType,
     jornadaMensal: Number(db.jornada_mensal) || 168,
-    jornadaDiaria: Number((db as any).jornada_diaria) || 8,
+    jornadaDiaria: Number(db.jornada_diaria) || 8,
     salarioLiquido: Number(db.salario_liquido) || 0,
     fgts: Number(db.fgts) || 0,
     inssEmpresa: Number(db.inss_empresa) || 0,
@@ -178,6 +187,24 @@ export const useCreateEmployee = () => {
   });
 };
 
+/** O que muda na tela depois de salvar a ficha (e, com marco, o custo/hora dos projetos). */
+async function refreshAfterEmployeeUpdate(
+  queryClient: QueryClient,
+  variables: { id: string; createNewVersion?: boolean },
+): Promise<void> {
+  queryClient.invalidateQueries({ queryKey: ['employees'] });
+  queryClient.invalidateQueries({ queryKey: ['employee', variables.id] });
+  // Reflete nome/cargo/aloca_em_projetos na grade de Alocação sem esperar o staleTime global.
+  queryClient.invalidateQueries({ queryKey: ['allocation-employee-month-summary'] });
+  queryClient.invalidateQueries({ queryKey: ['allocation-employee-detail'] });
+  queryClient.invalidateQueries({ queryKey: ['tenant-monthly-capacity-summary'] });
+  queryClient.invalidateQueries({ queryKey: ['payroll-history-raw'] });
+  if (!variables.createNewVersion) return;
+  queryClient.invalidateQueries({ queryKey: ['employee-versions', variables.id] });
+  queryClient.invalidateQueries({ queryKey: ['payroll-history-versions'] });
+  await recalculateProjectCostSnapshots(queryClient, variables.id);
+}
+
 export const useUpdateEmployee = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -197,18 +224,7 @@ export const useUpdateEmployee = () => {
       return employeeService.update(id, updates, createNewVersion, effectiveFrom);
     },
     onSuccess: async (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-      queryClient.invalidateQueries({ queryKey: ['employee', variables.id] });
-      // Reflete nome/cargo/aloca_em_projetos na grade de Alocação sem esperar o staleTime global.
-      queryClient.invalidateQueries({ queryKey: ['allocation-employee-month-summary'] });
-      queryClient.invalidateQueries({ queryKey: ['allocation-employee-detail'] });
-      queryClient.invalidateQueries({ queryKey: ['tenant-monthly-capacity-summary'] });
-      queryClient.invalidateQueries({ queryKey: ['payroll-history-raw'] });
-      if (variables.createNewVersion) {
-        queryClient.invalidateQueries({ queryKey: ['employee-versions', variables.id] });
-        queryClient.invalidateQueries({ queryKey: ['payroll-history-versions'] });
-        await recalculateProjectCostSnapshots(queryClient, variables.id);
-      }
+      await refreshAfterEmployeeUpdate(queryClient, variables);
       toast({
         title: 'Funcionário atualizado',
         description: variables.createNewVersion
@@ -216,9 +232,24 @@ export const useUpdateEmployee = () => {
           : `${data.nome} foi atualizado com sucesso.`,
       });
     },
-    onError: (error: Error) => {
+    onError: async (error: Error, variables) => {
+      if (error instanceof EmployeeVersionFreezeError) {
+        // A ficha e o marco novo gravaram; só o congelamento do período anterior falhou. A tela
+        // e o custo/hora dos projetos precisam refletir o marco como num sucesso (review do #143).
+        await refreshAfterEmployeeUpdate(queryClient, variables);
+        toast({ title: VERSION_SAVED_WITH_WARNING_TITLE, description: error.message, variant: 'destructive' });
+        return;
+      }
+      if (error instanceof EmployeeVersionNotSavedError) {
+        // A ficha foi salva; só o marco financeiro falhou — a tela precisa mostrar a ficha nova.
+        queryClient.invalidateQueries({ queryKey: ['employees'] });
+        queryClient.invalidateQueries({ queryKey: ['employee', variables.id] });
+        queryClient.invalidateQueries({ queryKey: ['employee-versions', variables.id] });
+      }
       toast({
-        title: 'Erro ao atualizar funcionário',
+        title: error instanceof EmployeeVersionNotSavedError
+          ? VERSION_NOT_SAVED_TITLE
+          : 'Erro ao atualizar funcionário',
         description: error.message,
         variant: 'destructive',
       });
