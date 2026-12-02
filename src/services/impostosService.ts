@@ -1,7 +1,13 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import { aliquotaDoLancamento, numeroDoTexto } from '@/lib/financeiro/impostos';
-import { TipoDoArquivoDoDas, type AliquotaVigente, type DasDoMes, type LancamentoDoDas } from '@/types/impostos';
+import { aliquotaDoLancamento, numeroDoTexto, rotuloDaApuracao } from '@/lib/financeiro/impostos';
+import {
+  TipoDoArquivoDoDas,
+  type AliquotaVigente,
+  type DasDoMes,
+  type DasOriginal,
+  type LancamentoDoDas,
+} from '@/types/impostos';
 
 /**
  * Financeiro › Impostos (US-0072). `db` sem o genérico do schema: a tabela e a RPC novas ainda não
@@ -9,6 +15,8 @@ import { TipoDoArquivoDoDas, type AliquotaVigente, type DasDoMes, type Lancament
  */
 const db = supabase as unknown as SupabaseClient;
 const BUCKET = 'das-guias';
+/** Violação de unicidade: a conta já tem DAS nessa apuração (`UNIQUE (tenant_id, apuracao)`). */
+const UNICIDADE = '23505';
 
 interface LinhaDoDas {
   id: string;
@@ -41,6 +49,22 @@ async function enviarPdf(tenantId: string, apuracao: string, arquivo: File): Pro
   const { error } = await db.storage.from(BUCKET).upload(caminho, arquivo, { contentType: TipoDoArquivoDoDas.PDF });
   if (error) throw error;
   return caminho;
+}
+
+type LinhaGravada = Omit<LinhaDoDas, 'id'> & { tenant_id: string };
+
+/** Corrigir altera a própria linha (pelo `id`), mesmo mudando a apuração; lançar grava um por apuração. */
+async function gravar(linha: LinhaGravada, original: DasOriginal | null): Promise<PostgrestError | null> {
+  const tabela = db.from('das_do_mes');
+  const { error } = original
+    ? await tabela.update(linha).eq('id', original.id).eq('tenant_id', linha.tenant_id)
+    : await tabela.upsert(linha, { onConflict: 'tenant_id,apuracao' });
+  return error;
+}
+
+function erroAoGravar(error: PostgrestError, apuracao: string): Error | PostgrestError {
+  if (error.code !== UNICIDADE) return error;
+  return new Error(`Já existe um DAS de ${rotuloDaApuracao(apuracao)}. Corrija aquele lançamento.`);
 }
 
 export const impostosService = {
@@ -81,13 +105,16 @@ export const impostosService = {
     return data ? Number((data as { apuracao: string }).apuracao.slice(0, 4)) : null;
   },
 
-  /** Grava o lançamento do mês (um por apuração) e, se houver, o PDF. Devolve a alíquota gravada. */
-  async salvar(tenantId: string, l: LancamentoDoDas, arquivo: File | null, pdfAtual: string | null): Promise<number> {
+  /**
+   * Grava o lançamento do mês e, se houver, o PDF. Com `original`, corrige aquela linha; sem,
+   * lança (um por apuração). Devolve a alíquota gravada.
+   */
+  async salvar(tenantId: string, l: LancamentoDoDas, arquivo: File | null, original: DasOriginal | null): Promise<number> {
     const apuracao = `${l.apuracao}-01`;
     const aliquota = aliquotaDoLancamento(l);
     if (aliquota === null) throw new Error('Informe a alíquota, ou o valor e a receita bruta.');
-    const pdf_path = arquivo ? await enviarPdf(tenantId, l.apuracao, arquivo) : pdfAtual;
-    const { error } = await db.from('das_do_mes').upsert(
+    const pdf_path = arquivo ? await enviarPdf(tenantId, l.apuracao, arquivo) : (original?.pdfPath ?? null);
+    const error = await gravar(
       {
         tenant_id: tenantId,
         apuracao,
@@ -97,9 +124,9 @@ export const impostosService = {
         aliquota_efetiva: aliquota,
         pdf_path,
       },
-      { onConflict: 'tenant_id,apuracao' },
+      original,
     );
-    if (error) throw error;
+    if (error) throw erroAoGravar(error, apuracao);
     return aliquota;
   },
 

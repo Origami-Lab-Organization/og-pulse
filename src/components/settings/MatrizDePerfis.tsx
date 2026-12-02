@@ -15,7 +15,8 @@ import { marcado, perfisCom } from '@/lib/configuracoes/matrizDePerfis';
  * Célula alterada e ainda não salva ganha fundo de destaque, para o admin ver o que vai gravar.
  *
  * US-0066: o super-admin vem na primeira coluna, travado e com tudo marcado. Não é um perfil (é a
- * pessoa que criou a conta), e o banco responde "sim" para ele em qualquer capacidade.
+ * pessoa que criou a conta), e o banco responde "sim" para ele em qualquer capacidade, menos nas
+ * que nunca vão a cliente (`plataforma:ler-uso`, `prospeccao:gerar-insights`, 20261202215000).
  */
 export function MatrizDePerfis(props: MatrizDePerfisProps) {
   const { roles, groups, gravado, alteracoes, onAlternar, onAbrirPerfil, bloquearGaveta, superAdmin } = props;

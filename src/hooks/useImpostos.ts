@@ -4,7 +4,7 @@ import { useToast } from '@/hooks/use-toast';
 import { hojeEmBrasilia } from '@/lib/configuracoes/horarioDeBrasilia';
 import { percentual } from '@/lib/financeiro/impostos';
 import { impostosService } from '@/services/impostosService';
-import type { LancamentoDoDas } from '@/types/impostos';
+import type { DasOriginal, LancamentoDoDas } from '@/types/impostos';
 
 export const DAS_KEY = 'das-do-mes';
 export const ALIQUOTA_KEY = 'aliquota-dos-orcamentos';
@@ -80,7 +80,8 @@ export function useDefinirAliquota() {
 interface SalvarDas {
   lancamento: LancamentoDoDas;
   arquivo: File | null;
-  pdfAtual: string | null;
+  /** A linha que está sendo corrigida; nula lança um novo. */
+  original: DasOriginal | null;
 }
 
 export function useSalvarDas() {
@@ -89,9 +90,9 @@ export function useSalvarDas() {
   const queryClient = useQueryClient();
   const aoMudar = useAoMudarAliquota();
   return useMutation({
-    mutationFn: async ({ lancamento, arquivo, pdfAtual }: SalvarDas) => {
+    mutationFn: async ({ lancamento, arquivo, original }: SalvarDas) => {
       const tenantId = employee!.tenant_id;
-      const aliquota = await impostosService.salvar(tenantId, lancamento, arquivo, pdfAtual);
+      const aliquota = await impostosService.salvar(tenantId, lancamento, arquivo, original);
       if (lancamento.usarNosOrcamentos) await impostosService.definirAliquota(tenantId, aliquota, hojeEmBrasilia());
       return aliquota;
     },
