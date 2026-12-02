@@ -15,6 +15,23 @@ export const holidayService = {
     return data as Holiday[];
   },
 
+  /** Para a tela de Configurações: os ligados e também os nacionais desligados, para religar. */
+  async getDaConfiguracao(): Promise<Holiday[]> {
+    const { data, error } = await supabase
+      .from('company_holidays')
+      .select('*')
+      .or('is_active.eq.true,feriado_nacional.not.is.null')
+      .order('specific_date', { ascending: true, nullsFirst: false });
+    if (error) throw error;
+    return data as Holiday[];
+  },
+
+  /** Feriado nacional (US-0066): só a data, dentro do mesmo ano, e o ligado/desligado mudam. */
+  async ajustarNacional(id: string, mudanca: { specific_date?: string; is_active?: boolean }): Promise<void> {
+    const { error } = await supabase.from('company_holidays').update(mudanca).eq('id', id);
+    if (error) throw error;
+  },
+
   async create(tenantId: string, formData: HolidayFormData): Promise<Holiday> {
     const insertData: any = {
       tenant_id: tenantId,

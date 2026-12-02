@@ -1,17 +1,40 @@
 /**
- * Tabela de preços por papel — uma tela inteira, não mais uma aba do "Portal do Admin".
+ * Custo da Hora (US-0069): uma grade papel × senioridade, com o valor por hora editável na
+ * própria célula. Salvar e Descartar aparecem na barra só com alteração.
  *
- * Diferente das outras telas de configuração, esta tem estado próprio (busca, filtro e os
- * dois diálogos), então o conteúdo mora aqui em vez de num componente de `settings/`.
+ * O banco continua com uma linha por papel × senioridade (`role_rates`). Criar papel continua no
+ * diálogo (várias senioridades de uma vez); mudar estado e excluir valem para o papel inteiro.
  */
-import { useState, useMemo } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { MoreHorizontal, Plus } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { RoleRatesTable } from '@/components/pricing/RoleRatesTable';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { RoleRateFormDialog } from '@/components/pricing/RoleRateFormDialog';
-import { DeleteRoleRateDialog } from '@/components/pricing/DeleteRoleRateDialog';
+import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
+import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
+import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
+import { BarraDaLista } from '@/components/layout/BarraDaLista';
+import { CampoDeBusca } from '@/components/layout/CampoDeBusca';
 import {
   useRoleRates,
   useCreateRoleRate,
@@ -20,26 +43,27 @@ import {
   useSetRoleRateStatus,
   useCreateMultipleRoleRates,
 } from '@/hooks/useRoleRates';
-import {
-  RoleRateDB,
-  CreateRoleRateInput,
-  RoleRateStatus,
-  RoleRateStatusFilter,
-} from '@/types/roleRate';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { CreateRoleRateInput, RoleRateStatus } from '@/types/roleRate';
+import type { LinhaDaGradeDePrecos } from '@/types/configuracaoTelas';
+import { formatarValorHora, lerValorHora, montarGradeDePrecos, SENIORIDADES } from '@/lib/configuracoes/gradeDePrecos';
+
+const ESTADOS = [
+  { valor: RoleRateStatus.ACTIVE, rotulo: 'Ativos' },
+  { valor: RoleRateStatus.INACTIVE, rotulo: 'Inativos' },
+  { valor: RoleRateStatus.ARCHIVED, rotulo: 'Arquivados' },
+];
+
+function idsDoPapel(linha: LinhaDaGradeDePrecos): string[] {
+  return Object.values(linha.celulas).flatMap((c) => (c ? [c.id] : []));
+}
 
 export default function AdminPrecos() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<RoleRateStatusFilter>(RoleRateStatusFilter.ALL);
+  const [busca, setBusca] = useState('');
+  const [estado, setEstado] = useState<RoleRateStatus>(RoleRateStatus.ACTIVE);
+  const [edicoes, setEdicoes] = useState<Record<string, string>>({});
+  const [salvando, setSalvando] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [selectedRoleRate, setSelectedRoleRate] = useState<RoleRateDB | null>(null);
+  const [paraExcluir, setParaExcluir] = useState<LinhaDaGradeDePrecos | null>(null);
 
   const { data: roleRates = [], isLoading } = useRoleRates();
   const createMutation = useCreateRoleRate();
@@ -48,156 +72,160 @@ export default function AdminPrecos() {
   const deleteMutation = useDeleteRoleRate();
   const setStatusMutation = useSetRoleRateStatus();
 
-  const filteredRoleRates = useMemo(() => {
-    return roleRates.filter((rate) => {
-      const matchesSearch =
-        rate.role_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (rate.description?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
-      const matchesStatus =
-        statusFilter === RoleRateStatusFilter.ALL || rate.status === statusFilter;
-      return matchesSearch && matchesStatus;
-    });
-  }, [roleRates, searchQuery, statusFilter]);
+  const linhas = useMemo(() => montarGradeDePrecos(roleRates, estado, busca), [roleRates, estado, busca]);
+  const porId = useMemo(() => new Map(roleRates.map((r) => [r.id, r])), [roleRates]);
 
-  const stats = useMemo(() => ({
-    total: roleRates.length,
-    active: roleRates.filter((r) => r.status === RoleRateStatus.ACTIVE).length,
-    inactive: roleRates.filter((r) => r.status === RoleRateStatus.INACTIVE).length,
-    archived: roleRates.filter((r) => r.status === RoleRateStatus.ARCHIVED).length,
-  }), [roleRates]);
+  const alteradas = Object.entries(edicoes).filter(([id, texto]) => {
+    const valor = lerValorHora(texto);
+    return valor !== null && valor !== porId.get(id)?.hourly_rate;
+  });
 
-  const handleOpenCreate = () => {
-    setSelectedRoleRate(null);
-    setFormOpen(true);
+  const salvar = async () => {
+    setSalvando(true);
+    const resultados = await Promise.allSettled(
+      alteradas.map(([id, texto]) => updateMutation.mutateAsync({ id, input: { hourlyRate: lerValorHora(texto) as number } })),
+    );
+    // O que falhou continua editado na tela; o que gravou sai da lista de alterações.
+    const falharam = new Set(alteradas.filter((_, i) => resultados[i].status === 'rejected').map(([id]) => id)); // harness-ok: estado do Promise.allSettled, não do domínio
+    setEdicoes((atual) => Object.fromEntries(Object.entries(atual).filter(([id]) => falharam.has(id))));
+    setSalvando(false);
   };
 
-  const handleEdit = (roleRate: RoleRateDB) => {
-    setSelectedRoleRate(roleRate);
-    setFormOpen(true);
+  const mudarEstado = (linha: LinhaDaGradeDePrecos, status: RoleRateStatus) =>
+    idsDoPapel(linha).forEach((id) => setStatusMutation.mutate({ id, status }));
+
+  const excluir = async () => {
+    if (!paraExcluir) return;
+    await Promise.allSettled(idsDoPapel(paraExcluir).map((id) => deleteMutation.mutateAsync(id)));
+    setParaExcluir(null);
   };
 
-  const handleDelete = (roleRate: RoleRateDB) => {
-    setSelectedRoleRate(roleRate);
-    setDeleteOpen(true);
-  };
-
-  const handleSetStatus = (roleRate: RoleRateDB, status: RoleRateStatus) => {
-    setStatusMutation.mutate({ id: roleRate.id, status });
-  };
-
-  const handleFormSubmit = (data: CreateRoleRateInput) => {
-    if (selectedRoleRate) {
-      updateMutation.mutate(
-        { id: selectedRoleRate.id, input: data },
-        { onSuccess: () => setFormOpen(false) }
-      );
-    } else {
-      createMutation.mutate(data, {
-        onSuccess: () => setFormOpen(false),
-      });
-    }
-  };
-
-  const handleFormSubmitMultiple = (data: CreateRoleRateInput[]) => {
-    createMultipleMutation.mutate(data, {
-      onSuccess: () => setFormOpen(false),
-    });
-  };
-
-  const handleConfirmDelete = () => {
-    if (selectedRoleRate) {
-      deleteMutation.mutate(selectedRoleRate.id, {
-        onSuccess: () => {
-          setDeleteOpen(false);
-          setSelectedRoleRate(null);
-        },
-      });
-    }
-  };
+  const handleFormSubmit = (data: CreateRoleRateInput) =>
+    createMutation.mutate(data, { onSuccess: () => setFormOpen(false) });
+  const handleFormSubmitMultiple = (data: CreateRoleRateInput[]) =>
+    createMultipleMutation.mutate(data, { onSuccess: () => setFormOpen(false) });
 
   return (
-    <AppLayout
-      title="Tabela de preços"
-      description="O valor-hora de cada papel. É daqui que o orçamento tira o preço quando transforma esforço estimado em proposta."
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Tabela de Preços' }]}
-      actions={
-        <Button onClick={handleOpenCreate} size="sm">
-          <Plus className="mr-2 h-4 w-4" />
-          Novo Papel
-        </Button>
-      }
-    >
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar por nome ou descrição..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-          <Select
-            value={statusFilter}
-            onValueChange={(value) => setStatusFilter(value as RoleRateStatusFilter)}
-          >
-            <SelectTrigger className="w-full sm:w-[180px]">
-              <SelectValue placeholder="Filtrar por status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={RoleRateStatusFilter.ALL}>Todos</SelectItem>
-              <SelectItem value={RoleRateStatusFilter.ACTIVE}>Ativos</SelectItem>
-              <SelectItem value={RoleRateStatusFilter.INACTIVE}>Inativos</SelectItem>
-              <SelectItem value={RoleRateStatusFilter.ARCHIVED}>Arquivados</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+    <AppLayout title="Custo da Hora">
+      <BotaoNovo rotulo="Novo papel" onClick={() => setFormOpen(true)} />
+      <BarraDeSalvar
+        sujo={alteradas.length > 0}
+        salvando={salvando}
+        onSalvar={() => void salvar()}
+        onDescartar={() => setEdicoes({})}
+      />
 
-        <div className="grid gap-4 md:grid-cols-4">
-          <div className="rounded-lg border bg-card p-4">
-            <p className="text-sm text-muted-foreground">Total de Papéis</p>
-            <p className="text-2xl font-bold">{stats.total}</p>
-          </div>
-          <div className="rounded-lg border bg-card p-4">
-            <p className="text-sm text-muted-foreground">Ativos</p>
-            <p className="text-2xl font-bold text-primary">{stats.active}</p>
-          </div>
-          <div className="rounded-lg border bg-card p-4">
-            <p className="text-sm text-muted-foreground">Inativos</p>
-            <p className="text-2xl font-bold text-secondary-foreground">{stats.inactive}</p>
-          </div>
-          <div className="rounded-lg border bg-card p-4">
-            <p className="text-sm text-muted-foreground">Arquivados</p>
-            <p className="text-2xl font-bold text-muted-foreground">{stats.archived}</p>
-          </div>
-        </div>
-
-        <RoleRatesTable
-          roleRates={filteredRoleRates}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onSetStatus={handleSetStatus}
-          isLoading={isLoading}
+      <BarraDaLista className="mb-3" comAcoesDaPagina busca={<CampoDeBusca valor={busca} onChange={setBusca} placeholder="Buscar papel" rotuloAcessivel="Buscar papel" />}>
+        <ControleSegmentado
+          valor={estado}
+          opcoes={ESTADOS}
+          onChange={(v) => setEstado(v as RoleRateStatus)}
+          rotuloAcessivel="Estado dos papéis"
+          naBarraDaLista
         />
+      </BarraDaLista>
 
-        <RoleRateFormDialog
-          open={formOpen}
-          onOpenChange={setFormOpen}
-          roleRate={selectedRoleRate}
-          onSubmit={handleFormSubmit}
-          onSubmitMultiple={handleFormSubmitMultiple}
-          isSubmitting={createMutation.isPending || updateMutation.isPending || createMultipleMutation.isPending}
-        />
+      <CartaoDeConfiguracao titulo="Valor por hora" semRecuo>
+        {isLoading ? (
+          <div className="space-y-2 p-4">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="min-w-48">Papel</TableHead>
+                  {SENIORIDADES.map((s) => (
+                    <TableHead key={s.value} className="w-36 text-right">{s.label}</TableHead>
+                  ))}
+                  <TableHead className="w-12" aria-label="Ações" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {linhas.length === 0 && <LinhaVazia colunas={SENIORIDADES.length + 2} texto="Nenhum papel" />}
+                {linhas.map((linha) => (
+                  <TableRow key={linha.papel}>
+                    <TableCell className="font-medium">{linha.papel}</TableCell>
+                    {SENIORIDADES.map((s) => {
+                      const rate = linha.celulas[s.value];
+                      if (!rate) {
+                        return (
+                          <TableCell key={s.value}>
+                            <Button variant="ghost" size="sm" className="group h-8 w-full justify-end font-mono text-muted-foreground" onClick={() => setFormOpen(true)} aria-label={`Acrescentar ${s.label} em ${linha.papel}`}>
+                              <span aria-hidden className="group-hover:hidden group-focus-visible:hidden">—</span>
+                              <Plus aria-hidden className="hidden h-3.5 w-3.5 group-hover:block group-focus-visible:block" />
+                            </Button>
+                          </TableCell>
+                        );
+                      }
+                      return (
+                        <TableCell key={s.value}>
+                          <div className="relative">
+                            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">R$</span>
+                            <Input
+                              value={edicoes[rate.id] ?? formatarValorHora(rate.hourly_rate)}
+                              onChange={(e) => setEdicoes((atual) => ({ ...atual, [rate.id]: e.target.value }))}
+                              inputMode="decimal"
+                              aria-label={`${linha.papel} ${s.label} valor por hora`}
+                              className="h-8 pl-8 text-right font-mono tabular-nums"
+                            />
+                          </div>
+                        </TableCell>
+                      );
+                    })}
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Ações de ${linha.papel}`}>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {ESTADOS.filter((e) => e.valor !== estado).map((e) => (
+                            <DropdownMenuItem key={e.valor} onClick={() => mudarEstado(linha, e.valor)}>
+                              Mover para {e.rotulo.toLowerCase()}
+                            </DropdownMenuItem>
+                          ))}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setParaExcluir(linha)}>
+                            Excluir papel
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CartaoDeConfiguracao>
 
-        <DeleteRoleRateDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          roleRate={selectedRoleRate}
-          onConfirm={handleConfirmDelete}
-          isDeleting={deleteMutation.isPending}
-        />
-      </div>
+      <RoleRateFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        roleRate={null}
+        onSubmit={handleFormSubmit}
+        onSubmitMultiple={handleFormSubmitMultiple}
+        isSubmitting={createMutation.isPending || createMultipleMutation.isPending}
+      />
+
+      <AlertDialog open={!!paraExcluir} onOpenChange={(aberto) => !aberto && setParaExcluir(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir {paraExcluir?.papel} e todas as senioridades?</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => void excluir()} disabled={deleteMutation.isPending}>
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }

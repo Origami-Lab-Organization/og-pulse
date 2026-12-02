@@ -377,8 +377,8 @@ const TerminationWizardModal = ({ isOpen, onClose, employee, onSuccess }: Termin
                 <div className="flex justify-end">
                   <Button
                     onClick={handleSubmit}
+                    variant="destructive"
                     disabled={!confirmed || createTermination.isPending}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
                     {createTermination.isPending ? 'Salvando...' : contractType === 'PJ' ? 'Confirmar Rescisão' : 'Confirmar Desligamento'}
                   </Button>
@@ -417,7 +417,7 @@ const TerminationWizardModal = ({ isOpen, onClose, employee, onSuccess }: Termin
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Continuar editando</AlertDialogCancel>
-            <AlertDialogAction onClick={handleClose} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction onClick={handleClose} variant="destructive">
               Sair e descartar
             </AlertDialogAction>
           </AlertDialogFooter>

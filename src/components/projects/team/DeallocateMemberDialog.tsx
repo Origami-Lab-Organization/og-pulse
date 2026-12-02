@@ -110,7 +110,7 @@ export function DeallocateMemberDialog({
 
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={handleConfirm}>Desalocar</AlertDialogAction>
+          <AlertDialogAction variant="destructive" onClick={handleConfirm}>Desalocar</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

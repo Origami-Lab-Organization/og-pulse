@@ -11,8 +11,6 @@ export default function AdminExcecoes() {
   return (
     <AppLayout
       title="Exceções de acesso"
-      description="Capacidade concedida ou revogada para uma pessoa específica, por cima do perfil dela. Vale no banco, não só na tela. Se a mesma exceção aparecer em várias pessoas, o que falta é um perfil."
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Exceções' }]}
     >
       <CapabilityOverridesSettings />
     </AppLayout>

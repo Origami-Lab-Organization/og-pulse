@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useConfirmarAcao } from '@/hooks/useConfirmarAcao';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -85,6 +86,7 @@ interface ProjectRoadmapTabProps {
 export function ProjectRoadmapTab({ project, isReadOnly = false, period }: ProjectRoadmapTabProps) {
   const { data: milestones = [], isLoading } = useProjectMilestones(project.id);
   const deleteMilestone = useDeleteMilestone();
+  const { pedir, confirmacao } = useConfirmarAcao();
   const today = useMemo(() => new Date(), []);
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -100,11 +102,12 @@ export function ProjectRoadmapTab({ project, isReadOnly = false, period }: Proje
     setDialogOpen(true);
   };
 
-  const handleDelete = (milestone: ProjectMilestone) => {
-    if (confirm(`Deseja excluir "${milestone.title}"?`)) {
-      deleteMilestone.mutate({ id: milestone.id, projectId: project.id });
-    }
-  };
+  const handleDelete = (milestone: ProjectMilestone) =>
+    pedir({
+      titulo: `Excluir “${milestone.title}”?`,
+      rotuloConfirmar: 'Excluir',
+      onConfirmar: () => deleteMilestone.mutateAsync({ id: milestone.id, projectId: project.id }),
+    });
 
   if (isLoading) {
     return (
@@ -249,6 +252,7 @@ export function ProjectRoadmapTab({ project, isReadOnly = false, period }: Proje
         milestone={editingMilestone}
         period={period}
       />
+      {confirmacao}
     </div>
   );
 }

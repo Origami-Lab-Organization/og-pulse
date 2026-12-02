@@ -435,7 +435,7 @@ export function ReleaseDetailSheet({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() =>
                 deleteRelease.mutate(
                   { id: release.id, projectId },

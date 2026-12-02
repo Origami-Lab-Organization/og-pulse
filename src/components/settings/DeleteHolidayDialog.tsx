@@ -9,15 +9,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useDeleteHoliday } from '@/hooks/useHolidays';
-import { Holiday } from '@/types/holiday';
+import type { DeleteHolidayDialogProps } from '@/types/holiday';
 
-interface DeleteHolidayDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  holiday: Holiday | null;
-}
-
-export function DeleteHolidayDialog({ open, onOpenChange, holiday }: DeleteHolidayDialogProps) {
+/** Remover folga ou feriado da cidade: sempre com confirmação e o botão vermelho (padrão de 02/12/2026). */
+export function DeleteHolidayDialog(props: DeleteHolidayDialogProps) {
+  const { open, onOpenChange, holiday } = props;
   const deleteHoliday = useDeleteHoliday();
 
   const handleDelete = async () => {
@@ -30,20 +26,17 @@ export function DeleteHolidayDialog({ open, onOpenChange, holiday }: DeleteHolid
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Excluir Feriado</AlertDialogTitle>
-          <AlertDialogDescription>
-            Tem certeza que deseja excluir o feriado "{holiday?.name}"? 
-            Esta ação não pode ser desfeita.
-          </AlertDialogDescription>
+          <AlertDialogTitle>Remover {holiday?.name}?</AlertDialogTitle>
+          <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction 
+          <AlertDialogAction
             onClick={handleDelete}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
             disabled={deleteHoliday.isPending}
           >
-            {deleteHoliday.isPending ? 'Excluindo...' : 'Excluir'}
+            {deleteHoliday.isPending ? 'Removendo...' : 'Remover'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

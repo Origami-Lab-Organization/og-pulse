@@ -16,6 +16,7 @@ import { EventFormDialog } from '@/components/agenda/EventFormDialog';
 import { Segmentado } from '@/components/prospeccao/metrics/parts';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -230,10 +231,17 @@ export default function MinhaAgenda() {
       {accountEmail && (
         <span className="hidden lg:inline text-sm text-muted-foreground">{accountEmail}</span>
       )}
-      <Button variant="outline" size="sm" onClick={disconnect} disabled={isDisconnecting}>
-        <Unplug className="mr-2 h-4 w-4" aria-hidden="true" />
-        Desconectar
-      </Button>
+      <ConfirmarAcao
+        titulo="Desconectar a conta Microsoft?"
+        rotuloConfirmar="Desconectar"
+        onConfirmar={disconnect}
+        gatilho={
+          <Button variant="outline" size="sm" disabled={isDisconnecting}>
+            <Unplug className="mr-2 h-4 w-4" aria-hidden="true" />
+            Desconectar
+          </Button>
+        }
+      />
     </div>
   ) : undefined;
 

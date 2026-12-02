@@ -10,9 +10,7 @@ import { PayrollProfileSettingsForm } from '@/components/settings/PayrollProfile
 export default function AdminEncargos() {
   return (
     <AppLayout
-      title="Encargos e folha"
-      description="Alíquotas de CLT, de pró-labore e incidência sobre provisões. É daqui que sai o custo real de cada pessoa por hora."
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Encargos/Folha' }]}
+      title="Encargos da folha"
     >
       <PayrollProfileSettingsForm />
     </AppLayout>

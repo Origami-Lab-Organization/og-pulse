@@ -1,332 +1,78 @@
 /**
- * Perfis de acesso — os papéis do tenant e o que cada um pode (ADR-0027).
+ * Perfis de acesso (ADR-0027): duas visões do mesmo dado, Pessoas e Capacidades (US-0075).
  *
- * É aqui que "liberar custo para tal perfil" deixa de ser deploy e passa a ser um clique:
- * a mesma linha que o drawer grava é lida por `has_capability` nas policies.
+ * Pessoas abre primeiro: é a pergunta do dia a dia ("quem tem cada perfil?", "troca o perfil da
+ * Carla"). Capacidades é a matriz da US-0069, sem mudança. A aba e o filtro por perfil moram na
+ * URL (`?aba=capacidades`, `?perfil=<id>`), para o link do "N pessoas" funcionar e o voltar do
+ * navegador respeitar a aba. As abas ficam em linha própria, abaixo do topo (padrão de 02/12/2026):
+ * o topo fica só com o título, e as ações da aba aberta vão à direita da linha das abas.
  *
- * A navegação é card → drawer, seguindo `apps/equipe` do projete.app. A primeira versão
- * desta tela era uma matriz papel × capacidade única: boa para auditar tudo de uma vez,
- * ruim para a tarefa real, que é mexer em UM perfil. Com 48 capacidades, a grade também
- * obrigava rolagem nos dois eixos.
+ * As alterações não salvas das duas abas moram aqui, e não em cada aba: a aba some da árvore na
+ * troca, e o voltar do navegador troca de aba sem passar pelas abas. Com alteração pendente na
+ * aba aberta, as abas ficam desativadas — salvar ou descartar antes.
  *
- * A tela não é a barreira. Toda alteração é conferida pelo banco — pela policy (só admin
- * do tenant) e pela invariante do último administrador (20260902170000). Onde a interface
- * desabilita, é para evitar erro previsível, não para proteger.
+ * A tela não é a barreira. Toda alteração é conferida pelo banco: a policy de
+ * `pessoa:editar-papel`, ninguém troca o próprio perfil, o super-admin travado e a invariante do
+ * último administrador (20260902170000).
  */
-import { useMemo, useState } from 'react';
-import { Loader2, Plus, RefreshCw, Shield, ShieldAlert, Users } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import {
-  useAssignRole,
-  useCapabilities,
-  useCapabilityGroups,
-  useCreateTenantRole,
-  useDeleteTenantRole,
-  usePeopleWithRole,
-  useRoleCapabilities,
-  useSaveRoleProfile,
-  useTenantRoles,
-} from '@/hooks/useAccessProfiles';
-import { useAuth } from '@/contexts/AuthContext';
-import { PROFILE_ADMIN_CAPABILITY, type TenantRoleWithUsage } from '@/types/accessProfile';
-import { AccessProfileDrawer } from './AccessProfileDrawer';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
+import { useCapabilities, useRoleCapabilities } from '@/hooks/useAccessProfiles';
+import { CapacidadesDosPerfis } from './CapacidadesDosPerfis';
+import { PessoasDosPerfis } from './PessoasDosPerfis';
+import { lerAba, lerFiltroDePerfil, parametrosDosPerfis } from '@/lib/configuracoes/pessoasDosPerfis';
+import { AbaDosPerfis, type AlteracoesDePerfil } from '@/types/accessProfile';
+import type { AlteracoesDaMatriz } from '@/types/configuracaoTelas';
+
+const ABAS = [
+  { valor: AbaDosPerfis.PESSOAS, rotulo: 'Pessoas' },
+  { valor: AbaDosPerfis.CAPACIDADES, rotulo: 'Capacidades' },
+];
+
+/** O sublinhado das abas de linha própria (o mesmo da página da empresa). */
+const ABA =
+  '-mb-px rounded-none border-b-2 border-transparent bg-transparent px-3 py-2.5 font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none';
 
 export function AccessProfilesSettings() {
-  const {
-    data: capabilities = [],
-    isLoading: loadingCaps,
-    isError: errorCaps,
-    refetch: refetchCaps,
-  } = useCapabilities();
-  const {
-    data: roles = [],
-    isLoading: loadingRoles,
-    isError: errorRoles,
-    refetch: refetchRoles,
-  } = useTenantRoles();
-  const {
-    data: cells = [],
-    isLoading: loadingCells,
-    isError: errorCells,
-    refetch: refetchCells,
-  } = useRoleCapabilities();
-  const { data: people = [] } = usePeopleWithRole();
-  const { user } = useAuth();
-
-  const groups = useCapabilityGroups(capabilities);
-  const assignRole = useAssignRole();
-  const saveProfile = useSaveRoleProfile();
-  const createRole = useCreateTenantRole();
-  const deleteRole = useDeleteTenantRole();
-
-  const [openRoleId, setOpenRoleId] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [roleToDelete, setRoleToDelete] = useState<TenantRoleWithUsage | null>(null);
-
-  /** Ausência de linha significa negado — só as habilitadas entram. */
-  const enabledByRole = useMemo(() => {
-    const map = new Map<string, Set<string>>();
-    for (const c of cells) {
-      if (!c.enabled) continue;
-      const set = map.get(c.role_id) ?? new Set<string>();
-      set.add(c.capability);
-      map.set(c.role_id, set);
-    }
-    return map;
-  }, [cells]);
-
-  const profileAdminRoleCount = useMemo(
-    () => roles.filter((r) => enabledByRole.get(r.id)?.has(PROFILE_ADMIN_CAPABILITY)).length,
-    [roles, enabledByRole],
-  );
-
-  const openRole = roles.find((r) => r.id === openRoleId) ?? null;
-  const openRoleEnabled = useMemo(
-    () => enabledByRole.get(openRoleId ?? '') ?? new Set<string>(),
-    [enabledByRole, openRoleId],
-  );
-
-  const isLoading = loadingCaps || loadingRoles || loadingCells;
-  const isError = errorCaps || errorRoles || errorCells;
-
-  /**
-   * Erro precisa ser distinto de vazio. Sem isso, uma consulta recusada renderiza
-   * "nenhum perfil cadastrado" — o que é falso, e levaria o admin a criar de novo perfis
-   * que já existem.
-   */
-  if (isError) {
-    return (
-      <Card>
-        <CardHeader className="space-y-1.5">
-          <CardTitle>Perfis de acesso</CardTitle>
-          <CardDescription>Não foi possível carregar os perfis deste tenant.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Isso costuma ser conexão ou sessão expirada. Se persistir, verifique se sua conta
-            ainda tem perfil de administrador — a leitura dos perfis exige isso.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void refetchCaps();
-              void refetchRoles();
-              void refetchCells();
-            }}
-          >
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Tentar de novo
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader className="space-y-2">
-          <Skeleton className="h-5 w-44" />
-          <Skeleton className="h-4 w-80" />
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-32 w-full" />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const submitCreate = () => {
-    const name = newName.trim();
-    if (!name) return;
-    createRole.mutate(name);
-    setNewName('');
-    setCreateOpen(false);
-  };
+  // Os dados da matriz já vêm ao abrir a página: trocar para Capacidades não espera a rede.
+  useCapabilities();
+  useRoleCapabilities();
+  const [params, setParams] = useSearchParams();
+  const aba = lerAba(params);
+  const [alteracoesDePerfil, setAlteracoesDePerfil] = useState<AlteracoesDePerfil>({});
+  const [alteracoesDaMatriz, setAlteracoesDaMatriz] = useState<AlteracoesDaMatriz>({});
+  const pendentes = aba === AbaDosPerfis.PESSOAS ? alteracoesDePerfil : alteracoesDaMatriz;
 
   return (
     <TooltipProvider>
-      <Card>
-        {/* Nome e explicação da tela vivem no cabeçalho da página, como no resto do sistema. */}
-        <CardHeader className="flex flex-row items-center justify-end gap-4 space-y-0">
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Novo perfil
-          </Button>
-        </CardHeader>
-
-        <CardContent>
-          {roles.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              Nenhum perfil cadastrado neste tenant.
-            </p>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {roles.map((role) => {
-                const active = enabledByRole.get(role.id)?.size ?? 0;
-                const grantsAdmin = !!enabledByRole.get(role.id)?.has(PROFILE_ADMIN_CAPABILITY);
-                const pct = capabilities.length > 0 ? Math.round((active / capabilities.length) * 100) : 0;
-
-                return (
-                  <button
-                    key={role.id}
-                    type="button"
-                    onClick={() => setOpenRoleId(role.id)}
-                    aria-label={`Abrir o perfil ${role.name}`}
-                    className="rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <div className="mb-3 flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                          <Shield className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-foreground">{role.name}</p>
-                          <p className="text-xs tabular-nums text-muted-foreground">
-                            {active} de {capabilities.length} capacidades
-                          </p>
-                        </div>
-                      </div>
-                      {role.is_default && <Badge variant="secondary">Padrão</Badge>}
-                    </div>
-
-                    {/* Proporção de capacidades ativas — leitura rápida de "quão amplo é este perfil". */}
-                    <div
-                      className="mb-3 h-1 overflow-hidden rounded-full bg-muted"
-                      role="img"
-                      aria-label={`${pct}% das capacidades ativas`}
-                    >
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                        {role.people_count === 0
-                          ? 'ninguém'
-                          : `${role.people_count} ${role.people_count === 1 ? 'pessoa' : 'pessoas'}`}
-                      </span>
-                      {grantsAdmin && (
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                          gere perfis
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <AccessProfileDrawer
-        role={openRole}
-        groups={groups}
-        enabledKeys={openRoleEnabled}
-        profileAdminRoleCount={profileAdminRoleCount}
-        people={people}
-        currentUserId={user?.id ?? null}
-        saving={saveProfile.isPending}
-        assigning={assignRole.isPending}
-        onAssign={(userId, roleId) => assignRole.mutate({ userId, roleId })}
-        onClose={() => setOpenRoleId(null)}
-        onSave={(input) => {
-          if (!openRole) return;
-          saveProfile.mutate({ roleId: openRole.id, ...input });
-          setOpenRoleId(null);
-        }}
-        onDelete={() => {
-          if (openRole) setRoleToDelete(openRole);
-          setOpenRoleId(null);
-        }}
-      />
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Novo perfil</DialogTitle>
-            <DialogDescription>
-              O perfil nasce sem nenhuma capacidade. Depois de criar, abra-o para escolher o que
-              ele permite.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="new-profile-name">Nome do perfil</Label>
-            <Input
-              id="new-profile-name"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && submitCreate()}
-              placeholder="Diretor, Comercial, Financeiro…"
-              autoFocus
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={submitCreate} disabled={!newName.trim() || createRole.isPending}>
-              {createRole.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-              Criar perfil
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={!!roleToDelete} onOpenChange={(open) => !open && setRoleToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remover o perfil "{roleToDelete?.name}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              As capacidades configuradas para ele são descartadas. Se houver pessoas com este
-              perfil, o banco recusa a remoção.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (roleToDelete) deleteRole.mutate(roleToDelete.id);
-                setRoleToDelete(null);
-              }}
-            >
-              Remover
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Tabs value={aba} onValueChange={(v) => setParams(parametrosDosPerfis(v as AbaDosPerfis, null))}>
+        {/* A linha das abas leva, à direita, as ações da aba aberta (Salvar, Descartar, "+ Novo perfil"). */}
+        <div className="flex flex-wrap items-end gap-x-2 border-b">
+          <TabsList aria-label="Visão dos perfis" className="flex h-auto flex-wrap justify-start gap-1 rounded-none bg-transparent p-0">
+            {ABAS.map((a) => (
+              <TabsTrigger key={a.valor} value={a.valor} disabled={Object.keys(pendentes).length > 0} className={ABA}>
+                {a.rotulo}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <EncaixeDasAcoes className="ml-auto py-1.5" />
+        </div>
+        <TabsContent value={AbaDosPerfis.PESSOAS} className="mt-4">
+          <PessoasDosPerfis
+            perfilFiltrado={lerFiltroDePerfil(params)}
+            // Trocar o filtro substitui a entrada do histórico: o voltar leva à aba anterior, não ao filtro anterior.
+            onFiltrar={(perfil) => setParams(parametrosDosPerfis(AbaDosPerfis.PESSOAS, perfil), { replace: true })}
+            alteracoes={alteracoesDePerfil}
+            onAlteracoes={setAlteracoesDePerfil}
+          />
+        </TabsContent>
+        <TabsContent value={AbaDosPerfis.CAPACIDADES} className="mt-4">
+          <CapacidadesDosPerfis alteracoes={alteracoesDaMatriz} onAlteracoes={setAlteracoesDaMatriz} />
+        </TabsContent>
+      </Tabs>
     </TooltipProvider>
   );
 }

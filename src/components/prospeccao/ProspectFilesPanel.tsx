@@ -121,7 +121,7 @@ function BotaoExcluir({ arquivo }: { arquivo: ProspectFileDB }) {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={excluir.isPending}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               disabled={excluir.isPending}
               onClick={() => excluir.mutate(arquivo)}
             >

@@ -11,12 +11,16 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { accessProfileService } from '@/services/accessProfileService';
 import { CONSULTAS_COM_PAPEL_DA_PESSOA } from '@/lib/accessProfiles.constants';
+import { separarResultados } from '@/lib/configuracoes/pessoasDosPerfis';
 import {
   DOMAIN_LABELS,
   type CapabilityGroup,
   type CapabilityDB,
   type OverrideGroup,
+  type NovaExcecao,
   type OverrideWithPerson,
+  type AtribuicaoDePerfil,
+  type ResultadoDasAtribuicoes,
 } from '@/types/accessProfile';
 
 /**
@@ -25,9 +29,12 @@ import {
  * devolve jargão ("new row violates row-level security policy"), que não diz nada a quem
  * está na tela.
  */
-function humanizeError(error: unknown): string {
+export function humanizeError(error: unknown): string {
   const message = (error as { message?: string })?.message ?? '';
 
+  if (message.includes('perfil do super-admin')) {
+    return 'O perfil do super-admin não muda. Para trocá-lo, o super-admin transfere o papel antes.';
+  }
   if (message.includes('sem ninguem capaz de gerir perfis') || message.includes('sem ninguém capaz de gerir perfis')) {
     return 'Esta é a última fonte da capacidade de gerir perfis no tenant. Conceda-a a outro papel ou pessoa antes de removê-la daqui.';
   }
@@ -175,30 +182,48 @@ export function usePeopleWithRole() {
   });
 }
 
+/** O aviso de um salvar da aba Pessoas: um só, porque a tela mostra um toast por vez. */
+function avisoDoResultado(resultado: ResultadoDasAtribuicoes) {
+  const { gravadas, falhas } = resultado;
+  if (falhas.length === 0) {
+    return { title: gravadas.length === 1 ? 'Perfil atualizado' : `${gravadas.length} perfis atualizados` };
+  }
+  const title =
+    falhas.length === 1 ? `O perfil de ${falhas[0].nome} não mudou` : `${falhas.length} perfis não mudaram`;
+  return { title, description: falhas[0].mensagem, variant: 'destructive' as const };
+}
+
 /**
- * Move uma pessoa para um perfil.
+ * Grava várias trocas de perfil de uma vez (US-0075, aba Pessoas).
  *
- * Não existe "remover do perfil": a PK garante um perfil por pessoa, e ficar sem nenhum
- * deixaria a pessoa sem acesso a nada quando a virada de PUL-201 acontecer. Tirar de um
- * perfil é sempre mover para outro — normalmente o padrão do tenant.
+ * Não existe "remover do perfil": a PK garante um perfil por pessoa, e tirar de um perfil é
+ * sempre mover para outro.
+ *
+ * Cada troca é uma requisição: o banco aceita ou recusa uma a uma, e uma recusa não desfaz as
+ * outras — o mesmo comportamento do salvar do Custo da Hora. A mutação nunca falha por uma
+ * troca recusada; devolve quais gravaram e quais não, com o motivo já em linguagem clara.
  */
-export function useAssignRole() {
+export function useAssignRoles() {
   const queryClient = useQueryClient();
   const { employee, user } = useAuth();
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: ({ userId, roleId }: { userId: string; roleId: string }) =>
-      accessProfileService.assignRole(userId, employee!.tenant_id, roleId, user?.id ?? null),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['people-with-role'] });
-      queryClient.invalidateQueries({ queryKey: ['tenant-roles'] });
-      invalidarPapelDaPessoa(queryClient);
-      toast({ title: 'Perfil da pessoa atualizado' });
+    mutationFn: async (atribuicoes: AtribuicaoDePerfil[]) => {
+      const resultados = await Promise.allSettled(
+        atribuicoes.map((a) => accessProfileService.assignRole(a.userId, employee!.tenant_id, a.roleId, user?.id ?? null)),
+      );
+      return separarResultados(atribuicoes, resultados, humanizeError);
     },
-    onError: (error) => {
-      queryClient.invalidateQueries({ queryKey: ['people-with-role'] });
-      toast({ title: 'Não foi possível mover', description: humanizeError(error), variant: 'destructive' });
+    onSuccess: async (resultado) => {
+      toast(avisoDoResultado(resultado));
+      if (resultado.gravadas.length === 0) return;
+      invalidarPapelDaPessoa(queryClient);
+      // Espera a lista nova chegar: a linha gravada não pisca de volta no perfil antigo.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['people-with-role'] }),
+        queryClient.invalidateQueries({ queryKey: ['tenant-roles'] }),
+      ]);
     },
   });
 }
@@ -305,7 +330,7 @@ export function useSaveOverride() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: (input: { userId: string; capability: string; enabled: boolean; reason: string }) =>
+    mutationFn: (input: NovaExcecao) =>
       accessProfileService.setOverride({
         ...input,
         tenantId: employee!.tenant_id,

@@ -189,3 +189,12 @@ export interface ObjectiveInput {
   objective: string;
   keyResults: KeyResultInput[];
 }
+
+/** O "x" de remover das listas do planejamento. */
+export interface PlanningRemoveButtonProps {
+  label: string;
+  onClick: () => void | Promise<unknown>;
+  disabled?: boolean;
+  /** Remoção que grava: pede a confirmação com esta pergunta ("Remover “X”?"). */
+  confirmTitle?: string;
+}

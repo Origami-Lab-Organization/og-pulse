@@ -189,7 +189,7 @@ function RemoveEmailButton(props: RemoveEmailButtonProps) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
             onClick={() => remove.mutate(emailId, { onSuccess: onRemoved })}
           >
             Remover

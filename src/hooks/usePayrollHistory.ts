@@ -2,9 +2,18 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { usePayrollProfile } from './usePayrollProfile';
+import { usePayrollProfile, usePayrollProfileVersions } from './usePayrollProfile';
+import { versaoVigenteEm } from '@/lib/financialSettingsVigencia';
+import type { PayrollProfile } from '@/types/payrollProfile';
 import { useHolidays } from './useHolidays';
-import { buildPayrollHistory, buildCashPayrollHistory, buildYearMonths, type PayrollHistoryEmployeeInput } from '@/lib/payrollHistory';
+import {
+  buildPayrollHistory,
+  buildCashPayrollHistory,
+  buildYearMonths,
+  type EncargosDaFolha,
+  type PayrollHistoryEmployeeInput,
+  type PayrollMonth,
+} from '@/lib/payrollHistory';
 import type { EmployeeVersionInput } from '@/lib/payrollAnalysis';
 import { employeeVersionService } from '@/services/employeeVersionService';
 import type { ContractType } from '@/types/employee';
@@ -49,6 +58,7 @@ export function usePayrollHistory() {
   const { employee: currentEmployee } = useAuth();
   const tenantId = currentEmployee?.tenant_id;
   const { data: payrollProfile, isLoading: isLoadingProfile } = usePayrollProfile();
+  const { data: versoesDosEncargos, isLoading: isLoadingVersoes } = usePayrollProfileVersions();
   const { data: holidays, isLoading: isLoadingHolidays } = useHolidays();
   const versionsQuery = useQuery({
     queryKey: ['payroll-history-versions', tenantId],
@@ -163,21 +173,28 @@ export function usePayrollHistory() {
     [versionsQuery.data],
   );
 
+  // Encargos de cada mês: a versão vigente no último dia do mês (US-0070); sem versão, a de hoje.
+  const encargos = useMemo<EncargosDaFolha | null>(() => {
+    if (!payrollProfile) return null;
+    const versoes = (versoesDosEncargos ?? []).map((v) => ({ ...v, effective_from: v.effectiveFrom }));
+    return (month: PayrollMonth): Partial<PayrollProfile> => versaoVigenteEm(versoes, month.end) ?? payrollProfile;
+  }, [payrollProfile, versoesDosEncargos]);
+
   // Regime de competência (custo do mês corrente) — usado por Custo x Hora.
   const history = useMemo(() => {
-    if (!rawQuery.data || !payrollProfile || !holidays) return [];
-    return buildPayrollHistory(rawQuery.data, payrollProfile, months, holidays, versionsByEmployee);
-  }, [rawQuery.data, payrollProfile, months, holidays, versionsByEmployee]);
+    if (!rawQuery.data || !encargos || !holidays) return [];
+    return buildPayrollHistory(rawQuery.data, encargos, months, holidays, versionsByEmployee);
+  }, [rawQuery.data, encargos, months, holidays, versionsByEmployee]);
 
   // Regime de caixa (o que é efetivamente pago no mês) — usado pela Folha de Pagamento.
   const cashHistory = useMemo(() => {
-    if (!rawQuery.data || !payrollProfile || !holidays) return [];
-    return buildCashPayrollHistory(rawQuery.data, payrollProfile, months, holidays, referenceDate, versionsByEmployee);
-  }, [rawQuery.data, payrollProfile, months, holidays, referenceDate, versionsByEmployee]);
+    if (!rawQuery.data || !encargos || !holidays) return [];
+    return buildCashPayrollHistory(rawQuery.data, encargos, months, holidays, referenceDate, versionsByEmployee);
+  }, [rawQuery.data, encargos, months, holidays, referenceDate, versionsByEmployee]);
 
   return {
     history,
     cashHistory,
-    isLoading: rawQuery.isLoading || isLoadingProfile || isLoadingHolidays || versionsQuery.isLoading,
+    isLoading: rawQuery.isLoading || isLoadingProfile || isLoadingVersoes || isLoadingHolidays || versionsQuery.isLoading,
   };
 }

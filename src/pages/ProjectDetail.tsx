@@ -130,12 +130,10 @@ export default function ProjectDetail() {
     );
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!project) return;
-    deleteProject.mutate(
-      { id: project.id, name: project.name, withCascade: true },
-      { onSuccess: () => navigate("/projetos/portfolio") },
-    );
+    await deleteProject.mutateAsync({ id: project.id, name: project.name, withCascade: true });
+    navigate("/projetos/portfolio");
   };
 
   const handleArchive = (reason: string, notes: string) => {

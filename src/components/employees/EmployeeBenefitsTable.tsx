@@ -315,7 +315,7 @@ export function EmployeeBenefitsTable({ employeeId, employeeName }: EmployeeBene
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground">
+            <AlertDialogAction onClick={handleDeleteConfirm} variant="destructive">
               Excluir
             </AlertDialogAction>
           </AlertDialogFooter>

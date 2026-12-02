@@ -1,14 +1,21 @@
 import { CARTEIRA_OU_PROSPECCAO } from '@/lib/carteira.constants';
 import {
   BarChart3,
+  Bell,
   CircleHelp,
+  Landmark,
   FolderKanban,
   FolderOpen,
   Kanban,
+  CalendarDays,
   LayoutDashboard,
-  Settings,
+  LayoutGrid,
+  Plug,
+  ShieldCheck,
+  Tag,
   Timer,
   UserRound,
+  Building2,
   Users,
   Wallet,
   type LucideIcon,
@@ -128,6 +135,7 @@ export const NAV_ITEMS: SidebarNavItem[] = [
     icon: Wallet,
     children: [
       { title: 'Conciliação', url: '/financeiro/conciliacao', requiresCapability: ['conciliacao:receber', 'conciliacao:pagar'] },
+      { title: 'Impostos', url: '/financeiro/impostos', requiresCapability: 'financeiro:ler' },
     ],
   },
   {
@@ -155,36 +163,77 @@ export const NAV_ITEMS: SidebarNavItem[] = [
       { title: 'Configurações', url: '/jornada/configuracoes', requiresCapability: 'ponto:configurar' },
     ],
   },
-  // As configurações eram nove abas dentro de uma tela só ("Portal do Admin"), fora do
-  // padrão de todo o resto do menu e sem URL própria: não dava para favoritar "Feriados"
-  // nem mandar o link de "Centros de custo" para alguém. Agora cada uma é uma tela, e o
-  // menu mostra o que existe antes de a pessoa clicar.
-  //
-  // Serviços mora aqui, e não mais em Cadastros, porque catálogo é parâmetro: é ele que
-  // diz o que a empresa vende, por qual centro de custo e sob qual modelo de cobrança —
-  // o resto do sistema consome isso do mesmo jeito que consome feriado e encargo.
-  {
-    kind: 'group',
-    title: 'Configurações',
-    url: '/admin',
-    icon: Settings,
-    children: [
-      { title: 'Perfis de Acesso', url: '/admin/perfis', requiresCapability: 'configuracao:editar' },
-      { title: 'Exceções', url: '/admin/excecoes', requiresCapability: 'configuracao:editar' },
-      { title: 'Serviços', url: '/admin/servicos', requiresCapability: 'catalogo:editar' },
-      { title: 'Tabela de Preços', url: '/admin/precos', requiresCapability: 'configuracao:editar' },
-      { title: 'Financeiro', url: '/admin/financeiro', requiresCapability: 'configuracao:editar' },
-      { title: 'Encargos/Folha', url: '/admin/encargos', requiresCapability: 'configuracao:editar' },
-      { title: 'Feriados/Folgas', url: '/admin/feriados', requiresCapability: 'configuracao:editar' },
-      { title: 'Centros de custo', url: '/admin/centros-de-custo', requiresCapability: 'configuracao:editar' },
-      { title: 'Atividades', url: '/admin/atividades', requiresCapability: 'configuracao:editar' },
-      { title: 'Lembretes', url: '/admin/lembretes', requiresCapability: 'configuracao:editar' },
-      { title: 'Integrações', url: '/admin/integracoes', requiresCapability: 'integracoes:gerir' },
-    ],
-  },
   // Ajuda não declara capacidade de propósito: é a única entrada que todo mundo precisa
   // alcançar, e o conteúdo dela já se filtra pelo que a pessoa acessa.
   { kind: 'link', title: 'Ajuda', url: '/ajuda', icon: CircleHelp },
+];
+
+/**
+ * Menu da página de Configurações (US-0065, ADR-0058). Saiu do menu lateral do Pulse: lá fica
+ * só o trabalho do dia a dia, e os parâmetros da empresa ganham uma página própria, aberta pelo
+ * avatar. O componente é o mesmo (`AppSidebar`), com estes itens no lugar dos do Pulse.
+ *
+ * Mora neste arquivo, e não num separado, porque o gate `npm run check:tour` lê as rotas daqui:
+ * o passo de catálogo do guia do dono aponta para `/configuracoes/servicos`.
+ *
+ * As capacidades são as que cada tela já exigia em `/admin/...` (dia 1 = dia 0, ADR-0027).
+ */
+export const CONFIG_NAV_ITEMS: SidebarNavItem[] = [
+  { kind: 'link', title: 'Visão geral', url: '/configuracoes', icon: LayoutGrid, requiresCapability: 'configuracao:editar' },
+  { kind: 'link', title: 'Minha conta', url: '/configuracoes/minha-conta', icon: UserRound },
+  { kind: 'link', title: 'Empresa', url: '/configuracoes/empresa', icon: Building2, requiresCapability: 'configuracao:editar' },
+  {
+    kind: 'group',
+    title: 'Pessoas e acesso',
+    url: '/configuracoes/acesso',
+    icon: ShieldCheck,
+    children: [
+      { title: 'Perfis de acesso', url: '/configuracoes/perfis', requiresCapability: 'configuracao:editar' },
+      { title: 'Exceções', url: '/configuracoes/excecoes', requiresCapability: 'configuracao:editar' },
+    ],
+  },
+  {
+    kind: 'group',
+    title: 'Vendas',
+    url: '/configuracoes/vendas',
+    icon: Tag,
+    children: [
+      { title: 'Serviços', url: '/configuracoes/servicos', requiresCapability: 'catalogo:editar' },
+      { title: 'Custo da Hora', url: '/configuracoes/precos', requiresCapability: 'configuracao:editar' },
+    ],
+  },
+  {
+    kind: 'group',
+    title: 'Finanças',
+    url: '/configuracoes/financas',
+    icon: Wallet,
+    children: [
+      { title: 'Financeiro', url: '/configuracoes/financeiro', requiresCapability: 'configuracao:editar' },
+      { title: 'Centros de custo', url: '/configuracoes/centros-de-custo', requiresCapability: 'configuracao:editar' },
+    ],
+  },
+  {
+    kind: 'group',
+    title: 'Tributação',
+    url: '/configuracoes/tributacao',
+    icon: Landmark,
+    children: [
+      { title: 'Impostos', url: '/configuracoes/impostos', requiresCapability: 'configuracao:editar' },
+      { title: 'Encargos da folha', url: '/configuracoes/encargos', requiresCapability: 'configuracao:editar' },
+    ],
+  },
+  {
+    kind: 'group',
+    title: 'Rotina do time',
+    url: '/configuracoes/rotina',
+    icon: CalendarDays,
+    children: [
+      { title: 'Feriados e folgas', url: '/configuracoes/feriados', requiresCapability: 'configuracao:editar' },
+      { title: 'Atividades internas', url: '/configuracoes/atividades', requiresCapability: 'configuracao:editar' },
+    ],
+  },
+  { kind: 'link', title: 'Alertas', url: '/configuracoes/alertas', icon: Bell, requiresCapability: 'configuracao:editar' },
+  { kind: 'link', title: 'Integrações', url: '/configuracoes/integracoes', icon: Plug, requiresCapability: 'integracoes:gerir' },
 ];
 
 export function visibleChildren(item: GroupItem, ctx: NavVisibilityContext): NavChild[] {

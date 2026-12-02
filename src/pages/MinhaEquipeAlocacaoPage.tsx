@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, LineChart, Search, Users } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronRight, LineChart, Search, Users } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { SeletorDeAno } from '@/components/layout/SeletorDeAno';
+import { intervaloDeAnos } from '@/lib/layout/seletorDeAno';
+import { useAnosDaAlocacao } from '@/hooks/useAnosComDado';
 import { PersonButton } from '@/components/allocation/AllocationGrid';
 import { CapacityBar, CapacityLegend } from '@/components/allocation/CapacityBar';
 import { useAuth } from '@/contexts/AuthContext';
@@ -36,8 +39,6 @@ import type {
  * a RPC de alocação busca por ano, então um ano é uma chamada, enquanto o intervalo
  * que cruzava dezembro fazia duas.
  */
-const ANOS_PARA_TRAS = 3;
-const ANOS_PARA_FRENTE = 3;
 
 const BUCKET = { overloaded: 'overloaded', healthy: 'healthy', slack: 'slack' } as const;
 type HealthBucket = (typeof BUCKET)[keyof typeof BUCKET];
@@ -519,8 +520,10 @@ export default function MinhaEquipeAlocacaoPage() {
   const [selectedMonthKey, setSelectedMonthKey] = useState<string | null>(null);
   const [expandedPersonId, setExpandedPersonId] = useState<string | null>(null);
 
-  const anoMinimo = anoAtual - ANOS_PARA_TRAS;
-  const anoMaximo = anoAtual + ANOS_PARA_FRENTE;
+  // Meu Time é planejamento de capacidade: a regra única do seletor (US-0081), do primeiro ano com
+  // alocação até o atual + 3, ou até o último ano já planejado, se for depois.
+  const { data: comAlocacao } = useAnosDaAlocacao();
+  const anos = intervaloDeAnos({ primeiroComDado: comAlocacao?.primeiro, ultimoComDado: comAlocacao?.ultimo, atual: anoAtual });
 
   const { data: holidays = [] } = useHolidays();
   const monthsOverride = useMemo(
@@ -667,34 +670,7 @@ export default function MinhaEquipeAlocacaoPage() {
           </p>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <div className="flex items-center gap-0.5 rounded-md border bg-card px-1 py-1">
-              <CalendarRange className="mx-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => setYear((atual) => Math.max(anoMinimo, atual - 1))}
-                disabled={year <= anoMinimo}
-                aria-label="Ano anterior"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden />
-              </Button>
-              <span className="min-w-[3rem] text-center font-mono text-xs font-semibold tabular-nums">
-                {year}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => setYear((atual) => Math.min(anoMaximo, atual + 1))}
-                disabled={year >= anoMaximo}
-                aria-label="Próximo ano"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden />
-              </Button>
-            </div>
+            <SeletorDeAno valor={year} onChange={setYear} min={anos.min} max={anos.max} rotuloAcessivel="Ano" />
 
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />

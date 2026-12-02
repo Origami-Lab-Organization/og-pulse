@@ -713,7 +713,7 @@ export function ActivityCardDetailDrawer({
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
             onClick={() => {
               archiveCard.mutate(
                 { id: card.id, projectId: project.id, tenantId: card.tenant_id },
@@ -738,7 +738,7 @@ export function ActivityCardDetailDrawer({
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
             onClick={() => {
               deleteCard.mutate(
                 { id: card.id, projectId: project.id },

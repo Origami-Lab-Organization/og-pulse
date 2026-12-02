@@ -37,7 +37,7 @@ const DeleteConfirmDialog = ({
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
           >
             Excluir
           </AlertDialogAction>

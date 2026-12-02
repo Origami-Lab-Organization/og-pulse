@@ -20,9 +20,22 @@ import type {
   TenantRoleWithUsage,
   UserCapabilityOverrideDB,
 } from '@/types/accessProfile';
+import type { EmployeeStatus } from '@/types/employee';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
+
+/** Cadastro criado e ainda não confirmado pela pessoa (`employees.status`). */
+const EMPLOYEE_STATUS_AGUARDANDO: EmployeeStatus = 'aguardando_confirmacao';
+
+interface LinhaDePessoa {
+  id: string;
+  nome: string;
+  cargo: string;
+  auth_id: string;
+  status: string;
+  must_change_password: boolean | null;
+}
 
 export const accessProfileService = {
   /** Vocabulário completo, ordenado por domínio para a grade. */
@@ -129,7 +142,7 @@ export const accessProfileService = {
   async getPeopleWithRole(tenantId: string): Promise<PersonWithRole[]> {
     const { data, error } = await db
       .from('employees')
-      .select('id, nome, cargo, auth_id, status')
+      .select('id, nome, cargo, auth_id, status, must_change_password')
       .eq('tenant_id', tenantId)
       .not('auth_id', 'is', null)
       .order('nome');
@@ -145,16 +158,16 @@ export const accessProfileService = {
       ((links ?? []) as { user_id: string; role_id: string }[]).map((l) => [l.user_id, l.role_id]),
     );
 
-    return ((data ?? []) as { id: string; nome: string; cargo: string; auth_id: string; status: string }[]).map(
-      (e) => ({
-        employeeId: e.id,
-        userId: e.auth_id,
-        nome: e.nome,
-        cargo: e.cargo,
-        status: e.status,
-        roleId: roleByUser.get(e.auth_id) ?? null,
-      }),
-    );
+    return ((data ?? []) as LinhaDePessoa[]).map((e) => ({
+      employeeId: e.id,
+      userId: e.auth_id,
+      nome: e.nome,
+      cargo: e.cargo,
+      status: e.status,
+      roleId: roleByUser.get(e.auth_id) ?? null,
+      // US-0075: quem não aceitou o convite ainda não entrou; o perfil vale a partir do primeiro acesso.
+      convitePendente: !!e.must_change_password || e.status === EMPLOYEE_STATUS_AGUARDANDO,
+    }));
   },
 
   /**
@@ -233,7 +246,7 @@ export const accessProfileService = {
     const [overrides, people, roles, cells] = await Promise.all([
       db
         .from('user_capability_overrides')
-        .select('user_id, tenant_id, capability, enabled, reason, updated_at, updated_by')
+        .select('user_id, tenant_id, capability, enabled, reason, valid_until, updated_at, updated_by')
         .eq('tenant_id', tenantId),
       db.from('employees').select('nome, cargo, auth_id').eq('tenant_id', tenantId).not('auth_id', 'is', null),
       db.from('user_tenant_roles').select('user_id, role_id, tenant_roles!inner(id, name)').eq('tenant_id', tenantId),
@@ -286,6 +299,7 @@ export const accessProfileService = {
     capability: string;
     enabled: boolean;
     reason: string;
+    validUntil: string | null;
     actorId: string | null;
   }): Promise<void> {
     const { error } = await db.from('user_capability_overrides').upsert(
@@ -295,6 +309,7 @@ export const accessProfileService = {
         capability: input.capability,
         enabled: input.enabled,
         reason: input.reason.trim(),
+        valid_until: input.validUntil,
         updated_at: new Date().toISOString(),
         updated_by: input.actorId,
       },

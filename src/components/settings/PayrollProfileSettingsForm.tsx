@@ -1,336 +1,244 @@
-import { useEffect, useState } from 'react';
-import { usePayrollProfile, useUpsertPayrollProfile } from '@/hooks/usePayrollProfile';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useMemo, useState } from 'react';
+import { usePayrollProfile, usePayrollProfileVersions, useSalvarVersaoDeEncargos } from '@/hooks/usePayrollProfile';
+import { useRegimeTributario } from '@/hooks/useRegimeTributario';
+import { rotuloDoRegime } from '@/lib/configuracoes/regimeTributario';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2, Save, AlertTriangle } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
+import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { VersoesDosEncargos } from '@/components/settings/VersoesDosEncargos';
+import { baseDosEncargos } from '@/lib/configuracoes/encargosDaVigencia';
+import { todayLocalDateString } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
+import type { CampoPercentualProps, LinhaDeEncargo } from '@/types/configuracaoTelas';
+import type { PayrollProfile } from '@/types/payrollProfile';
+
+/**
+ * Encargos e folha (US-0069, US-0070): uma tabela só — cada encargo numa linha, com o percentual da
+ * CLT e do pró-labore e se incide no 13º e nas férias. Salvar grava uma versão com "Vale a partir
+ * de" (ADR-0036); a mesma data corrige a versão do dia. Ao lado, as versões com a data de início.
+ *
+ * O formulário parte da versão vigente NA data escolhida, não da de hoje: é ela que é gravada e é
+ * contra ela que os campos alterados são marcados. Trocar a data troca a base e mantém só o que a
+ * pessoa digitou (cada campo alterado segue marcado, contra a versão da nova data). Salvar ou
+ * descartar volta a data para hoje.
+ */
+
+const ENCARGOS: LinhaDeEncargo[] = [
+  { rotulo: 'INSS patronal', clt: 'inssPatronalRate', prolabore: 'inssPatronalProlaboreRate', no13: 'applyInssOn13th', nasFerias: 'applyInssOnVacation' },
+  { rotulo: 'RAT', clt: 'ratRate', no13: 'applyRatOn13th', nasFerias: 'applyRatOnVacation' },
+  { rotulo: 'Terceiros', clt: 'terceirosRate', no13: 'applyTerceirosOn13th', nasFerias: 'applyTerceirosOnVacation' },
+  { rotulo: 'FGTS', clt: 'fgtsRateClt', prolabore: 'fgtsProlaboreRate', no13: 'applyFgtsOn13th', nasFerias: 'applyFgtsOnVacation' },
+  { rotulo: 'Outros', clt: 'outrosRate', no13: 'applyOutrosOn13th', nasFerias: 'applyOutrosOnVacation' },
+];
+
+/** "8,0" ou "8.0" → 8. A tela mostra com vírgula (releitura); o banco guarda fração. */
+function numeroDoCampo(valor: string): number {
+  return parseFloat(valor.replace(',', '.'));
+}
+
+const pct = (v: number) => (v * 100).toFixed(1).replace('.', ',');
+const fracao = (v: string) => numeroDoCampo(v) / 100 || 0;
+
+function doPerfil(profile: PayrollProfile) {
+  return {
+    fgtsRateClt: pct(profile.fgtsRateClt),
+    fgtsRateApprentice: pct(profile.fgtsRateApprentice),
+    inssPatronalRate: pct(profile.inssPatronalRate),
+    ratRate: pct(profile.ratRate),
+    terceirosRate: pct(profile.terceirosRate),
+    outrosRate: pct(profile.outrosRate),
+    inssPatronalProlaboreRate: pct(profile.inssPatronalProlaboreRate),
+    fgtsProlaboreRate: pct(profile.fgtsProlaboreRate),
+    applyFgtsOn13th: profile.applyFgtsOn13th,
+    applyInssOn13th: profile.applyInssOn13th,
+    applyRatOn13th: profile.applyRatOn13th,
+    applyTerceirosOn13th: profile.applyTerceirosOn13th,
+    applyOutrosOn13th: profile.applyOutrosOn13th,
+    applyFgtsOnVacation: profile.applyFgtsOnVacation,
+    applyInssOnVacation: profile.applyInssOnVacation,
+    applyRatOnVacation: profile.applyRatOnVacation,
+    applyTerceirosOnVacation: profile.applyTerceirosOnVacation,
+    applyOutrosOnVacation: profile.applyOutrosOnVacation,
+  };
+}
+
+type FormularioDeEncargos = ReturnType<typeof doPerfil>;
+
+function paraValores(f: FormularioDeEncargos) {
+  return {
+    ...f,
+    fgtsRateClt: fracao(f.fgtsRateClt),
+    fgtsRateApprentice: fracao(f.fgtsRateApprentice),
+    inssPatronalRate: fracao(f.inssPatronalRate),
+    ratRate: fracao(f.ratRate),
+    terceirosRate: fracao(f.terceirosRate),
+    outrosRate: fracao(f.outrosRate),
+    inssPatronalProlaboreRate: fracao(f.inssPatronalProlaboreRate),
+    fgtsProlaboreRate: fracao(f.fgtsProlaboreRate),
+  };
+}
+
+function PilulaDoRegime() {
+  const { data: regime } = useRegimeTributario();
+  const rotulo = rotuloDoRegime(regime ?? null);
+  if (!rotulo) return null;
+  return <span className="rounded-full bg-success-subtle px-2.5 py-0.5 text-xs font-semibold text-success-emphasis">{rotulo}</span>;
+}
+
+function CampoPercentual(props: CampoPercentualProps) {
+  const { id, rotulo, valor, onChange, mudou } = props;
+  return (
+    <div className="relative ml-auto w-28">
+      <Input
+        id={id}
+        aria-label={rotulo}
+        value={valor}
+        onChange={(e) => onChange(id, e.target.value)}
+        inputMode="decimal"
+        className={cn('h-8 pr-7 text-right font-mono tabular-nums', mudou && 'border-warning-emphasis bg-warning-subtle/40')}
+      />
+      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+    </div>
+  );
+}
 
 export function PayrollProfileSettingsForm() {
   const { data: profile, isLoading } = usePayrollProfile();
-  const upsertProfile = useUpsertPayrollProfile();
+  const { data: versoes = [] } = usePayrollProfileVersions();
+  const salvarVersao = useSalvarVersaoDeEncargos();
 
-  // Form state with percentages (0-100 display)
-  const [formData, setFormData] = useState({
-    fgtsRateClt: '',
-    fgtsRateApprentice: '',
-    inssPatronalRate: '',
-    ratRate: '',
-    terceirosRate: '',
-    outrosRate: '',
-    inssPatronalProlaboreRate: '',
-    fgtsProlaboreRate: '',
-    applyFgtsOn13th: true,
-    applyInssOn13th: true,
-    applyRatOn13th: true,
-    applyTerceirosOn13th: true,
-    applyOutrosOn13th: false,
-    applyFgtsOnVacation: true,
-    applyInssOnVacation: true,
-    applyRatOnVacation: true,
-    applyTerceirosOnVacation: true,
-    applyOutrosOnVacation: false,
-  });
+  const [vigencia, setVigencia] = useState(todayLocalDateString());
+  const [edicoes, setEdicoes] = useState<Partial<FormularioDeEncargos>>({});
 
-  useEffect(() => {
-    if (profile) {
-      setFormData({
-        fgtsRateClt: (profile.fgtsRateClt * 100).toFixed(1),
-        fgtsRateApprentice: (profile.fgtsRateApprentice * 100).toFixed(1),
-        inssPatronalRate: (profile.inssPatronalRate * 100).toFixed(1),
-        ratRate: (profile.ratRate * 100).toFixed(1),
-        terceirosRate: (profile.terceirosRate * 100).toFixed(1),
-        outrosRate: (profile.outrosRate * 100).toFixed(1),
-        inssPatronalProlaboreRate: (profile.inssPatronalProlaboreRate * 100).toFixed(1),
-        fgtsProlaboreRate: (profile.fgtsProlaboreRate * 100).toFixed(1),
-        applyFgtsOn13th: profile.applyFgtsOn13th,
-        applyInssOn13th: profile.applyInssOn13th,
-        applyRatOn13th: profile.applyRatOn13th,
-        applyTerceirosOn13th: profile.applyTerceirosOn13th,
-        applyOutrosOn13th: profile.applyOutrosOn13th,
-        applyFgtsOnVacation: profile.applyFgtsOnVacation,
-        applyInssOnVacation: profile.applyInssOnVacation,
-        applyRatOnVacation: profile.applyRatOnVacation,
-        applyTerceirosOnVacation: profile.applyTerceirosOnVacation,
-        applyOutrosOnVacation: profile.applyOutrosOnVacation,
-      });
-    }
-  }, [profile]);
+  const base = baseDosEncargos(versoes, vigencia, profile);
+  const salvo = useMemo(() => (base ? doPerfil(base) : null), [base]);
+  const formData = salvo && { ...salvo, ...edicoes };
+
+  const mudou = (campo: keyof FormularioDeEncargos) => !!salvo && campo in edicoes && edicoes[campo] !== salvo[campo];
+  const sujo = (Object.keys(edicoes) as (keyof FormularioDeEncargos)[]).some(mudou);
+  const somar = (campos: (keyof FormularioDeEncargos)[]) =>
+    campos
+      .reduce((total, campo) => total + (numeroDoCampo(String(formData?.[campo] ?? '')) || 0), 0)
+      .toFixed(1)
+      .replace('.', ',');
+  const totalClt = somar(['inssPatronalRate', 'ratRate', 'terceirosRate', 'fgtsRateClt', 'outrosRate']);
+  const totalProlabore = somar(['inssPatronalProlaboreRate', 'fgtsProlaboreRate']);
 
   const handleRateChange = (field: string, value: string) => {
-    // Only allow numbers with up to 2 decimal places
-    if (value === '' || /^\d*\.?\d{0,2}$/.test(value)) {
-      setFormData({ ...formData, [field]: value });
-    }
+    if (value === '' || /^\d*[.,]?\d{0,2}$/.test(value)) setEdicoes((atuais) => ({ ...atuais, [field]: value }));
   };
 
   const handleCheckboxChange = (field: string, checked: boolean) => {
-    setFormData({ ...formData, [field]: checked });
+    setEdicoes((atuais) => ({ ...atuais, [field]: checked }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Sem alteração a vigência some da barra; a tela volta a mostrar os encargos de hoje.
+  const voltarParaHoje = () => {
+    setEdicoes({});
+    setVigencia(todayLocalDateString());
+  };
+
+  const salvar = async () => {
+    if (!formData) return;
+    await salvarVersao.mutateAsync({ effectiveFrom: vigencia, valores: paraValores(formData) });
+    voltarParaHoje();
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    await upsertProfile.mutateAsync({
-      fgtsRateClt: parseFloat(formData.fgtsRateClt) / 100 || 0,
-      fgtsRateApprentice: parseFloat(formData.fgtsRateApprentice) / 100 || 0,
-      inssPatronalRate: parseFloat(formData.inssPatronalRate) / 100 || 0,
-      ratRate: parseFloat(formData.ratRate) / 100 || 0,
-      terceirosRate: parseFloat(formData.terceirosRate) / 100 || 0,
-      outrosRate: parseFloat(formData.outrosRate) / 100 || 0,
-      inssPatronalProlaboreRate: parseFloat(formData.inssPatronalProlaboreRate) / 100 || 0,
-      fgtsProlaboreRate: parseFloat(formData.fgtsProlaboreRate) / 100 || 0,
-      applyFgtsOn13th: formData.applyFgtsOn13th,
-      applyInssOn13th: formData.applyInssOn13th,
-      applyRatOn13th: formData.applyRatOn13th,
-      applyTerceirosOn13th: formData.applyTerceirosOn13th,
-      applyOutrosOn13th: formData.applyOutrosOn13th,
-      applyFgtsOnVacation: formData.applyFgtsOnVacation,
-      applyInssOnVacation: formData.applyInssOnVacation,
-      applyRatOnVacation: formData.applyRatOnVacation,
-      applyTerceirosOnVacation: formData.applyTerceirosOnVacation,
-      applyOutrosOnVacation: formData.applyOutrosOnVacation,
-    });
+    salvar().catch(() => undefined);
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
+  if (isLoading || !formData) {
+    return <Skeleton className="h-80 w-full rounded-lg" />;
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <Alert className="border-warning/50 bg-warning/10">
-        <AlertTriangle className="h-4 w-4 text-warning" />
-        <AlertTitle className="text-warning-foreground">Valores estimativos</AlertTitle>
-        <AlertDescription className="text-muted-foreground">
-          Os percentuais configurados aqui são utilizados para cálculos estimativos de custo. 
-          Sempre valide com sua contabilidade para valores oficiais.
-        </AlertDescription>
-      </Alert>
-
-      {/* CLT Rates */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Alíquotas CLT</CardTitle>
-          <CardDescription>
-            Percentuais aplicados sobre o salário bruto de funcionários CLT e Menor Aprendiz
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="fgtsRateClt">FGTS CLT (%)</Label>
-              <div className="relative">
-                <Input
-                  id="fgtsRateClt"
-                  value={formData.fgtsRateClt}
-                  onChange={(e) => handleRateChange('fgtsRateClt', e.target.value)}
-                  placeholder="8.0"
-                  className="pr-8"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="fgtsRateApprentice">FGTS Menor Aprendiz (%)</Label>
-              <div className="relative">
-                <Input
-                  id="fgtsRateApprentice"
-                  value={formData.fgtsRateApprentice}
-                  onChange={(e) => handleRateChange('fgtsRateApprentice', e.target.value)}
-                  placeholder="2.0"
-                  className="pr-8"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="inssPatronalRate">INSS Patronal (%)</Label>
-              <div className="relative">
-                <Input
-                  id="inssPatronalRate"
-                  value={formData.inssPatronalRate}
-                  onChange={(e) => handleRateChange('inssPatronalRate', e.target.value)}
-                  placeholder="20.0"
-                  className="pr-8"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="ratRate">RAT (%)</Label>
-              <div className="relative">
-                <Input
-                  id="ratRate"
-                  value={formData.ratRate}
-                  onChange={(e) => handleRateChange('ratRate', e.target.value)}
-                  placeholder="3.0"
-                  className="pr-8"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="terceirosRate">Terceiros (%)</Label>
-              <div className="relative">
-                <Input
-                  id="terceirosRate"
-                  value={formData.terceirosRate}
-                  onChange={(e) => handleRateChange('terceirosRate', e.target.value)}
-                  placeholder="5.8"
-                  className="pr-8"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="outrosRate">Outros (%)</Label>
-              <div className="relative">
-                <Input
-                  id="outrosRate"
-                  value={formData.outrosRate}
-                  onChange={(e) => handleRateChange('outrosRate', e.target.value)}
-                  placeholder="0.0"
-                  className="pr-8"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Pro-Labore Rates */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Alíquotas Pró-Labore (Sócio)</CardTitle>
-          <CardDescription>
-            Percentuais aplicados sobre o pró-labore de sócios. Dividendos não geram encargos.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="inssPatronalProlaboreRate">INSS Patronal (%)</Label>
-              <div className="relative">
-                <Input
-                  id="inssPatronalProlaboreRate"
-                  value={formData.inssPatronalProlaboreRate}
-                  onChange={(e) => handleRateChange('inssPatronalProlaboreRate', e.target.value)}
-                  placeholder="20.0"
-                  className="pr-8"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="fgtsProlaboreRate">FGTS (%)</Label>
-              <div className="relative">
-                <Input
-                  id="fgtsProlaboreRate"
-                  value={formData.fgtsProlaboreRate}
-                  onChange={(e) => handleRateChange('fgtsProlaboreRate', e.target.value)}
-                  placeholder="0.0"
-                  className="pr-8"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Incidence on Provisions */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Incidência sobre Provisões</CardTitle>
-          <CardDescription>
-            Selecione quais encargos incidem sobre as provisões de 13º Salário e Férias
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 gap-6">
-            {/* 13th Salary */}
-            <div className="space-y-3">
-              <h4 className="font-medium text-sm">Sobre 13º Salário</h4>
-              <div className="space-y-2">
-                {[
-                  { key: 'applyFgtsOn13th', label: 'FGTS' },
-                  { key: 'applyInssOn13th', label: 'INSS Patronal' },
-                  { key: 'applyRatOn13th', label: 'RAT' },
-                  { key: 'applyTerceirosOn13th', label: 'Terceiros' },
-                  { key: 'applyOutrosOn13th', label: 'Outros' },
-                ].map(({ key, label }) => (
-                  <div key={key} className="flex items-center gap-2">
-                    <Checkbox
-                      id={key}
-                      checked={formData[key as keyof typeof formData] as boolean}
-                      onCheckedChange={(checked) => handleCheckboxChange(key, !!checked)}
-                    />
-                    <Label htmlFor={key} className="font-normal cursor-pointer">
-                      {label}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Vacation */}
-            <div className="space-y-3">
-              <h4 className="font-medium text-sm">Sobre Férias + 1/3</h4>
-              <div className="space-y-2">
-                {[
-                  { key: 'applyFgtsOnVacation', label: 'FGTS' },
-                  { key: 'applyInssOnVacation', label: 'INSS Patronal' },
-                  { key: 'applyRatOnVacation', label: 'RAT' },
-                  { key: 'applyTerceirosOnVacation', label: 'Terceiros' },
-                  { key: 'applyOutrosOnVacation', label: 'Outros' },
-                ].map(({ key, label }) => (
-                  <div key={key} className="flex items-center gap-2">
-                    <Checkbox
-                      id={key}
-                      checked={formData[key as keyof typeof formData] as boolean}
-                      onCheckedChange={(checked) => handleCheckboxChange(key, !!checked)}
-                    />
-                    <Label htmlFor={key} className="font-normal cursor-pointer">
-                      {label}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="flex justify-end">
-        <Button type="submit" disabled={upsertProfile.isPending}>
-          {upsertProfile.isPending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Salvando...
-            </>
-          ) : (
-            <>
-              <Save className="mr-2 h-4 w-4" />
-              Salvar Configurações
-            </>
-          )}
-        </Button>
+    <form onSubmit={handleSubmit}>
+      <BarraDeSalvar
+        sujo={sujo}
+        salvando={salvarVersao.isPending}
+        bloqueado={!vigencia}
+        onSalvar={() => salvar().catch(() => undefined)}
+        onDescartar={voltarParaHoje}
+        rotuloSalvar="Salvar nova versão"
+        vigencia={
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
+            Vale a partir de
+            <Input type="date" className="h-8 w-40 font-mono" value={vigencia} onChange={(e) => setVigencia(e.target.value)} />
+          </label>
+        }
+      />
+      <div className="flex flex-wrap items-start gap-4">
+      <CartaoDeConfiguracao
+        className="flex-[999_1_560px]"
+        titulo="Encargos sobre a folha"
+        extra={<PilulaDoRegime />}
+        semRecuo
+        comAcoesDaPagina
+      >
+        <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Encargo</TableHead>
+              <TableHead className="w-36 text-right">CLT</TableHead>
+              <TableHead className="w-36 text-right">Pró-labore</TableHead>
+              <TableHead className="w-28 text-center">No 13º</TableHead>
+              <TableHead className="w-28 text-center">Nas férias</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {ENCARGOS.map((e) => (
+              <TableRow key={e.rotulo}>
+                <TableCell className="font-medium">{e.rotulo}</TableCell>
+                <TableCell>
+                  <CampoPercentual id={e.clt} rotulo={`${e.rotulo} CLT`} valor={formData[e.clt as keyof FormularioDeEncargos] as string} onChange={handleRateChange} mudou={mudou(e.clt as keyof FormularioDeEncargos)} />
+                </TableCell>
+                <TableCell>
+                  {e.prolabore ? (
+                    <CampoPercentual id={e.prolabore} rotulo={`${e.rotulo} pró-labore`} valor={formData[e.prolabore as keyof FormularioDeEncargos] as string} onChange={handleRateChange} mudou={mudou(e.prolabore as keyof FormularioDeEncargos)} />
+                  ) : (
+                    <span className="block pr-8 text-right text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell className="text-center">
+                  <Checkbox
+                    checked={formData[e.no13 as keyof FormularioDeEncargos] as boolean}
+                    onCheckedChange={(checked) => handleCheckboxChange(e.no13, !!checked)}
+                    aria-label={`${e.rotulo} incide no 13º`}
+                  />
+                </TableCell>
+                <TableCell className="text-center">
+                  <Checkbox
+                    checked={formData[e.nasFerias as keyof FormularioDeEncargos] as boolean}
+                    onCheckedChange={(checked) => handleCheckboxChange(e.nasFerias, !!checked)}
+                    aria-label={`${e.rotulo} incide nas férias`}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+            <TableRow>
+              <TableCell className="font-medium">FGTS do menor aprendiz</TableCell>
+              <TableCell>
+                <CampoPercentual id="fgtsRateApprentice" rotulo="FGTS do menor aprendiz" valor={formData.fgtsRateApprentice} onChange={handleRateChange} mudou={mudou('fgtsRateApprentice')} />
+              </TableCell>
+              <TableCell colSpan={3} />
+            </TableRow>
+            <TableRow className="bg-muted/60 font-semibold hover:bg-muted/60">
+              <TableCell>Total</TableCell>
+              <TableCell className="pr-11 text-right font-mono tabular-nums">{totalClt}%</TableCell>
+              <TableCell className="pr-11 text-right font-mono tabular-nums">{totalProlabore}%</TableCell>
+              <TableCell colSpan={2} />
+            </TableRow>
+          </TableBody>
+        </Table>
+        </div>
+      </CartaoDeConfiguracao>
+      <VersoesDosEncargos vigencias={versoes.map((v) => v.effectiveFrom)} aSalvar={sujo ? vigencia : null} />
       </div>
     </form>
   );

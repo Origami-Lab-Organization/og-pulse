@@ -1,255 +1,135 @@
-import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { Switch } from '@/components/ui/switch';
-import { Separator } from '@/components/ui/separator';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { Loader2 } from 'lucide-react';
-import {
-  useTimesheetReminderSettings,
-  useUpdateTimesheetReminderSettings,
-  UpdateTimesheetReminderSettingsInput,
-} from '@/hooks/useTimesheetReminderSettings';
+import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
+import { PilulaNeutra } from '@/components/configuracoes/alertas/PilulaNeutra';
+import { cn } from '@/lib/utils';
+import type {
+  CampoDeToleranciaProps,
+  CartaoDeTimesheetProps,
+  DiaHoraLigadoProps,
+  FormularioDeAlertas,
+  LinhaDoTimesheetProps,
+} from '@/types/alertas';
 
-const DAYS_OF_WEEK = [
-  { value: '1', label: 'Segunda-feira' },
-  { value: '2', label: 'Terça-feira' },
-  { value: '3', label: 'Quarta-feira' },
-  { value: '4', label: 'Quinta-feira' },
-  { value: '5', label: 'Sexta-feira' },
+/**
+ * Timesheet em Configurações › Alertas (US-0066, US-0073). O horário é o do fuso da empresa. A
+ * partir do dia e hora do lembrete, a pessoa é lembrada a cada dia útil às 9h e nessa hora até
+ * enviar a semana; o alerta ao gestor sai no dia e hora escolhidos e traz também quem enviou a
+ * semana fora do esperado, além da tolerância (US-0071).
+ */
+
+const DIAS = [
+  { valor: '1', rotulo: 'Seg' },
+  { valor: '2', rotulo: 'Ter' },
+  { valor: '3', rotulo: 'Qua' },
+  { valor: '4', rotulo: 'Qui' },
+  { valor: '5', rotulo: 'Sex' },
 ];
 
-const schema = z.object({
-  employee_reminder_enabled: z.boolean(),
-  employee_reminder_day: z.coerce.number().min(1).max(7),
-  employee_reminder_time: z.string().min(1),
-  manager_alert_enabled: z.boolean(),
-  manager_alert_time: z.string().min(1),
-});
-
-type FormValues = z.infer<typeof schema>;
-
-export function TimesheetReminderSettings() {
-  const { data: settings, isLoading } = useTimesheetReminderSettings();
-  const updateMutation = useUpdateTimesheetReminderSettings();
-
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      employee_reminder_enabled: true,
-      employee_reminder_day: 5,
-      employee_reminder_time: '08:00',
-      manager_alert_enabled: true,
-      manager_alert_time: '15:00',
-    },
-  });
-
-  useEffect(() => {
-    if (settings) {
-      form.reset({
-        employee_reminder_enabled: settings.employee_reminder_enabled,
-        employee_reminder_day: settings.employee_reminder_day,
-        employee_reminder_time: settings.employee_reminder_time.slice(0, 5),
-        manager_alert_enabled: settings.manager_alert_enabled,
-        manager_alert_time: settings.manager_alert_time.slice(0, 5),
-      });
-    }
-  }, [settings, form]);
-
-  const onSubmit = (values: FormValues) => {
-    updateMutation.mutate(values as UpdateTimesheetReminderSettingsInput);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
+export function LinhaDoTimesheet(props: LinhaDoTimesheetProps) {
+  const { rotulo, desligado, destaque, children } = props;
   return (
-    <Card>
-      {/* Nome e explicação da tela vivem no cabeçalho da página, como no resto do sistema. */}
-      <CardContent className="pt-6">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <div
+      className={cn(
+        'flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-3 border-t px-5 py-2 text-sm first:border-t-0',
+        destaque && 'bg-accent-subtle/40',
+      )}
+    >
+      <span className={cn('flex-[1_1_220px] text-muted-foreground', desligado && 'opacity-60')}>{rotulo}</span>
+      {children}
+    </div>
+  );
+}
 
-            {/* Funcionários */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-foreground">Lembrete para Funcionários</h3>
+function DiaHoraLigado(props: DiaHoraLigadoProps) {
+  const { prefixo, rotulo } = props;
+  const { control, setValue, register } = useFormContext<FormularioDeAlertas>();
+  const ligado = useWatch({ control, name: `timesheet.${prefixo}_enabled` });
+  const dia = useWatch({ control, name: `timesheet.${prefixo}_day` });
+  const mudar = { shouldDirty: true };
+  return (
+    <LinhaDoTimesheet rotulo={rotulo} desligado={!ligado}>
+      <ControleSegmentado
+        valor={String(dia)}
+        opcoes={DIAS}
+        onChange={(v) => setValue(`timesheet.${prefixo}_day`, Number(v), mudar)}
+        rotuloAcessivel={`Dia: ${rotulo}`}
+        disabled={!ligado}
+      />
+      <Input
+        type="time"
+        className="h-[34px] w-[100px] font-mono text-[13px]"
+        aria-label={`Horário: ${rotulo}`}
+        disabled={!ligado}
+        {...register(`timesheet.${prefixo}_time`)}
+      />
+      <Switch
+        checked={ligado}
+        onCheckedChange={(v) => setValue(`timesheet.${prefixo}_enabled`, v, mudar)}
+        aria-label={`${rotulo} ligado`}
+      />
+    </LinhaDoTimesheet>
+  );
+}
 
-              <FormField
-                control={form.control}
-                name="employee_reminder_enabled"
-                render={({ field }) => (
-                  <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                    <div>
-                      <FormLabel className="text-sm font-medium">Ativar lembrete</FormLabel>
-                      <FormDescription className="text-xs">
-                        Notifica funcionários com horas não enviadas no dia configurado.
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+function CampoDeTolerancia(props: CampoDeToleranciaProps) {
+  const { nome, rotulo, disabled } = props;
+  const { control, setValue } = useFormContext<FormularioDeAlertas>();
+  const valor = useWatch({ control, name: `timesheet.${nome}` });
+  return (
+    <label className="inline-flex items-center gap-2 text-[13px] text-muted-foreground">
+      {rotulo}
+      <span className="relative w-[84px]">
+        <Input
+          type="number"
+          min={0}
+          step={0.5}
+          inputMode="decimal"
+          className="h-[34px] pr-6 text-right font-mono text-[13px]"
+          aria-label={`Tolerância ${rotulo.toLowerCase()}, em horas`}
+          disabled={disabled}
+          value={valor}
+          onChange={(e) => setValue(`timesheet.${nome}`, Math.max(0, Number(e.target.value) || 0), { shouldDirty: true })}
+        />
+        <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[13px]">h</span>
+      </span>
+    </label>
+  );
+}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="employee_reminder_day"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Dia do lembrete</FormLabel>
-                      <Select
-                        value={String(field.value)}
-                        onValueChange={(v) => field.onChange(Number(v))}
-                        disabled={!form.watch('employee_reminder_enabled')}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o dia" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {DAYS_OF_WEEK.map((d) => (
-                            <SelectItem key={d.value} value={d.value}>
-                              {d.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FormItem>
-                  )}
-                />
+function ForaDoEsperado() {
+  const { control, setValue } = useFormContext<FormularioDeAlertas>();
+  const ligado = useWatch({ control, name: 'timesheet.fora_do_esperado_enabled' });
+  return (
+    <LinhaDoTimesheet rotulo="Semana enviada fora do esperado" desligado={!ligado} destaque>
+      <CampoDeTolerancia nome="tolerancia_abaixo_horas" rotulo="Abaixo de" disabled={!ligado} />
+      <CampoDeTolerancia nome="tolerancia_acima_horas" rotulo="Acima de" disabled={!ligado} />
+      <Switch
+        checked={ligado}
+        onCheckedChange={(v) => setValue('timesheet.fora_do_esperado_enabled', v, { shouldDirty: true })}
+        aria-label="Alerta de semana fora do esperado ligado"
+      />
+    </LinhaDoTimesheet>
+  );
+}
 
-                <FormField
-                  control={form.control}
-                  name="employee_reminder_time"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Horário do lembrete (UTC)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="time"
-                          {...field}
-                          disabled={!form.watch('employee_reminder_enabled')}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Gerentes */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-foreground">Alerta para Gerentes</h3>
-
-              <FormField
-                control={form.control}
-                name="manager_alert_enabled"
-                render={({ field }) => (
-                  <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                    <div>
-                      <FormLabel className="text-sm font-medium">Ativar alerta</FormLabel>
-                      <FormDescription className="text-xs">
-                        Notifica gerentes de projetos com membros que ainda não enviaram horas.
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="manager_alert_time"
-                render={({ field }) => (
-                  <FormItem className="w-1/2">
-                    <FormLabel>Horário do alerta (UTC)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="time"
-                        {...field}
-                        disabled={!form.watch('manager_alert_enabled')}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <Separator />
-
-            {/* Canais */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-foreground">Canais de Notificação</h3>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Checkbox checked disabled />
-                  <span className="text-sm">Caixa de entrada</span>
-                </div>
-                <TooltipProvider>
-                  {['E-mail', 'WhatsApp', 'SMS'].map((channel) => (
-                    <Tooltip key={channel}>
-                      <TooltipTrigger asChild>
-                        <div className="flex items-center gap-2 cursor-not-allowed w-fit">
-                          <Checkbox disabled />
-                          <span className="text-sm text-muted-foreground">{channel}</span>
-                          <span className="text-[10px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded">Em breve</span>
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Este canal estará disponível em breve.</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  ))}
-                </TooltipProvider>
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Salvar configurações
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+export function TimesheetReminderSettings(props: CartaoDeTimesheetProps) {
+  const { fuso } = props;
+  const { control } = useFormContext<FormularioDeAlertas>();
+  const lembreteLigado = useWatch({ control, name: 'timesheet.employee_reminder_enabled' });
+  const horaDoLembrete = useWatch({ control, name: 'timesheet.employee_reminder_time' });
+  return (
+    <CartaoDeConfiguracao titulo="Timesheet" extra={<PilulaNeutra>{fuso}</PilulaNeutra>} semRecuo comAcoesDaPagina>
+      <DiaHoraLigado prefixo="employee_reminder" rotulo="Lembrete para o time" />
+      <LinhaDoTimesheet rotulo="Até enviar a semana" desligado={!lembreteLigado}>
+        <span className="font-medium">
+          todo dia útil às <span className="font-mono">09:00</span> e <span className="font-mono">{horaDoLembrete}</span>
+        </span>
+      </LinhaDoTimesheet>
+      <DiaHoraLigado prefixo="manager_alert" rotulo="Alerta ao gestor do projeto" />
+      <ForaDoEsperado />
+    </CartaoDeConfiguracao>
   );
 }

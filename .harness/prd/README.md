@@ -399,3 +399,61 @@ refinar.
 - Os 35 lançamentos antigos de "Folga/Férias" ficam como estão ou são separados?
 - O custo de férias entra no custo dos projetos em que a pessoa está alocada ou fica só no
   centro Férias?
+
+### Configurações do admin e conta nova (aberto em 2026-11-30)
+
+Refino do Victor Couto em 30/11/2026, sobre o protótipo
+https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na ADR-0058.
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0065](stories/5-pronto/US-0065-configuracoes-pagina-propria-e-minimo-para-funcionar.md) | Configurações em página própria, com o mínimo para a conta funcionar | Admin | Pronto | Pronta |
+| [US-0066](stories/5-pronto/US-0066-configuracoes-regras-da-conta.md) | Regras da conta: super-admin, dados da empresa e padrões da conta nova | Dono da conta | Pronto | Pronta |
+| [US-0067](stories/5-pronto/US-0067-configuracoes-configuracao-inicial-da-conta-nova.md) | Configuração inicial da conta nova, num diálogo sobre o Pulse | Dono da conta | Pronto | Pronta |
+| [US-0068](stories/5-pronto/US-0068-configuracoes-painel-do-admin.md) | Painel da conta para o admin e o super-admin | Admin | Pronto | Pronta |
+| [US-0069](stories/5-pronto/US-0069-configuracoes-telas-no-padrao.md) | Telas de configuração no mesmo padrão, como no protótipo | Admin | Pronto | Pronta |
+| [US-0070](stories/5-pronto/US-0070-configuracoes-encargos-com-vigencia.md) | Encargos com vigência | Admin | Pronto | Pronta |
+| [US-0071](stories/5-pronto/US-0071-timesheet-jornada-como-regra.md) | Jornada como regra do timesheet e alerta de envio fora do esperado | Gestor | Pronto | Pronta |
+| [US-0072](stories/5-pronto/US-0072-tributacao-aliquota-do-simples-por-mes.md) | Alíquota do Simples por mês | Admin | Pronto | Pronta |
+| [US-0073](stories/5-pronto/US-0073-configuracoes-alertas-configuraveis.md) | Alertas configuráveis | Admin | Pronto | Pronta |
+| [US-0075](stories/5-pronto/US-0075-configuracoes-perfis-quem-tem-cada-perfil.md) | Perfis de acesso: ver e trocar quem tem cada perfil | Admin | Pronto | Pronta |
+| [US-0078](stories/5-pronto/US-0078-configuracoes-feriados-no-calendario.md) | Feriados e folgas no calendário do ano | Admin | Pronto | Pronta |
+| [US-0079](stories/5-pronto/US-0079-configuracoes-atividades-padrao-e-da-empresa.md) | Atividades internas padrão do Pulse e personalizadas da conta | Admin | Pronto | Pronta |
+
+**Decisões do Victor (30/11/2026)**
+- Configurações sai do menu lateral; entra pelo avatar; página própria com menu igual ao do Pulse.
+- Visão geral é a página inicial, em kanban (A configurar, Em andamento, Pronto); com a conta pronta,
+  vira o painel de uso do admin (US-0068).
+- Obrigatórios: Minha conta (o admin no time), Empresa, Perfis, Serviços, Tabela de preços,
+  Financeiro, Encargos, Centros de custo, Feriados, Atividades, Lembretes. Opcionais: Exceções e
+  Integrações.
+- Super-admin = quem criou a conta, acesso total travado, só ele transfere.
+- Feriados nacionais automáticos; os da cidade o admin cadastra.
+- Regime tributário escolhido pelo admin.
+
+**Decisões pendentes do épico**
+- Super-admin da Origami: Victor Couto (decidido em 30/11/2026). Outras contas: nome informado por conta (US-0066).
+- Impostos por regime: Simples 6%, Presumido 11,33%, Real 14,25% (decidido em 01/12/2026, US-0066).
+- Ordem entre o tour e o diálogo da configuração inicial: diálogo primeiro (decidido em 01/12/2026, US-0067).
+- Ordem de desenvolvimento do fechamento do épico: US-0073 → US-0071 → US-0070 → US-0067 → US-0068 (01/12/2026).
+
+### Padrão de botões (aberto em 2026-12-02)
+
+Padrão aprovado pelo Victor Couto em 02/12/2026, para o sistema todo, sobre o quadro
+https://claude.ai/artifact/2Xx8NVxzp5c3xLhcKHRhGS#artboard-PadraoBotoes. A regra está em
+`../patterns/botoes.md`. A primeira leva traz as peças base e corrige os riscos; as próximas, por
+área, trocam tamanhos, posições e rótulos.
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0080](stories/5-pronto/US-0080-padrao-de-botoes-pecas-base-e-riscos.md) | Padrão de botões: peças base e o fim das exclusões sem confirmação | Todos | Pronto | Pronta |
+| [US-0081](stories/5-pronto/US-0081-seletor-de-ano-unico.md) | Seletor de ano único: só a lista, do primeiro ano com dado até o atual + 3, em todas as telas | Todos | Pronto | Pronta |
+
+### Correções (aberto em 2026-12-02)
+
+Bugs de produção, um por história, fora dos épicos de produto.
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0074](stories/5-pronto/US-0074-pessoas-versoes-do-funcionario-nao-gravam.md) | Toda mudança na ficha do funcionário volta a gravar o marco financeiro | Admin ou DP | Pronto | Pronta |
+| [US-0077](stories/5-pronto/US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Pronto | Pronta |

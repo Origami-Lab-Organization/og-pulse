@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { stepsForCapabilities } from '@/lib/tour';
+import { useConfiguracaoInicial } from '@/hooks/useConfiguracaoInicial';
 import type { TourStep } from '@/types/tour';
 
 /**
@@ -66,7 +67,8 @@ export function useTour(): UseTourResult {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const employeeId = employee?.id;
-
+  // Conta nova: o diálogo da configuração inicial vem antes do tour (US-0067).
+  const { pendente: configuracaoInicialPendente } = useConfiguracaoInicial();
 
   const seenQuery = useQuery({
     queryKey: [TOUR_KEY, employeeId],
@@ -108,7 +110,7 @@ export function useTour(): UseTourResult {
     steps,
     // Só boas-vindas e fecho não apresentam nada: sem passo de tela no meio, não vale abrir
     // overlay. Acontece quando as capacidades vêm vazias.
-    shouldOpen: !seen && !seenQuery.isLoading && steps.length > 2,
+    shouldOpen: !seen && !seenQuery.isLoading && steps.length > 2 && !configuracaoInicialPendente,
     isLoading: seenQuery.isLoading,
     complete: () => {
       setSeenLocally(true);

@@ -1,95 +1,109 @@
 import { useEffect, useState } from 'react';
-import { Target } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CurrencyInput } from '@/components/ui/currency-input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { usePortfolioGoals, useSavePortfolioGoals } from '@/hooks/usePortfolioGoals';
+import { useAnosDasMetas, usePortfolioGoals, useSavePortfolioGoals } from '@/hooks/usePortfolioGoals';
+import { useParteDoSalvarJunto, useSalvarJunto } from '@/hooks/useSalvarJunto';
+import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { SeletorDeAno } from '@/components/layout/SeletorDeAno';
+import { intervaloDeAnos } from '@/lib/layout/seletorDeAno';
 
 const currentYear = new Date().getFullYear();
-const YEARS = [currentYear + 1, currentYear, currentYear - 1];
 
 /**
  * Metas do portfólio por ano (US-0036): receita do ano e margem bruta. Provisório até as metas
- * virem da Estratégia. A meta de margem de cada projeto continua nas configurações acima.
+ * virem da Estratégia. A meta de margem de cada projeto continua no cartão "Meta de projeto".
+ *
+ * US-0069 e releitura: ano num seletor e linhas "rótulo — campo". Sem botão próprio (Victor,
+ * 02/12/2026): é uma parte do Salvar único do Financeiro, e gravar a meta não gera versão da
+ * política de preço.
  */
 export function PortfolioGoalsForm() {
   const [year, setYear] = useState(currentYear);
   const { data: goals, isLoading } = usePortfolioGoals(year);
   const save = useSavePortfolioGoals();
+  // A regra única do seletor (US-0081): do primeiro ano com meta até o atual + 3.
+  const { data: comMeta } = useAnosDasMetas();
+  const anos = intervaloDeAnos({ primeiroComDado: comMeta?.primeiro, ultimoComDado: comMeta?.ultimo, atual: currentYear });
   const [revenue, setRevenue] = useState(0);
   const [margin, setMargin] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setRevenue(goals?.revenueTarget ?? 0);
-    setMargin(goals ? String(goals.grossMarginTargetPercent).replace('.', ',') : '');
-    setError(null);
-  }, [goals, year]);
+  const salvoReceita = goals?.revenueTarget ?? 0;
+  const salvoMargem = goals ? String(goals.grossMarginTargetPercent).replace('.', ',') : '';
 
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const marginValue = Number(margin.replace(',', '.'));
-    if (!(revenue > 0)) return setError('Informe a meta de receita do ano.');
-    if (!(marginValue > 0 && marginValue < 100)) return setError('A meta de margem fica entre 0 e 100%.');
+  useEffect(() => {
+    setRevenue(salvoReceita);
+    setMargin(salvoMargem);
     setError(null);
-    save.mutate({ year, revenueTarget: revenue, grossMarginTargetPercent: marginValue });
+  }, [salvoReceita, salvoMargem, year]);
+
+  const sujo = revenue !== salvoReceita || margin !== salvoMargem;
+
+  const descartar = () => {
+    setRevenue(salvoReceita);
+    setMargin(salvoMargem);
+    setError(null);
   };
 
+  const salvar = async () => {
+    const marginValue = Number(margin.replace(',', '.'));
+    const invalido = erroDasMetas(revenue, marginValue);
+    setError(invalido);
+    if (invalido) throw new Error(invalido);
+    await save.mutateAsync({ year, revenueTarget: revenue, grossMarginTargetPercent: marginValue });
+  };
+
+  useParteDoSalvarJunto({ sujo, salvar, descartar });
+  // Enter num campo vale o Salvar da tela, que grava também o que mudou na política.
+  const salvarTela = useSalvarJunto().salvar;
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Target className="h-5 w-5" />
-          Metas do portfólio
-        </CardTitle>
-        <CardDescription>
-          O portfólio compara a receita esperada no ano e a margem bruta dos projetos ativos com estas metas.
-          Provisório: depois elas virão da Estratégia.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="grid max-w-xl gap-4">
-          <div className="grid gap-1.5">
-            <Label htmlFor="goals-year">Ano</Label>
-            <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger id="goals-year" className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {YEARS.map((y) => (
-                  <SelectItem key={y} value={String(y)}>
-                    {y}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <div>
+      <CartaoDeConfiguracao
+        titulo="Metas do portfólio"
+        semRecuo
+        extra={
+          <SeletorDeAno valor={year} onChange={setYear} min={anos.min} max={anos.max} rotuloAcessivel="Ano das metas" desativado={sujo} />
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void salvarTela();
+          }}
+        >
+          <div className="flex min-h-[56px] items-center justify-between gap-4 px-5 py-2">
+            <Label htmlFor="goals-revenue" className="flex-1 text-sm font-normal text-muted-foreground">
+              Receita de {year}
+            </Label>
+            <CurrencyInput id="goals-revenue" value={revenue} onValueChange={setRevenue} disabled={isLoading} className="h-9 w-48 text-right font-mono" />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="goals-revenue">Meta de receita do ano</Label>
-            <CurrencyInput id="goals-revenue" value={revenue} onValueChange={setRevenue} disabled={isLoading} />
+          <div className="flex min-h-[56px] items-center justify-between gap-4 border-t px-5 py-2">
+            <Label htmlFor="goals-margin" className="flex-1 text-sm font-normal text-muted-foreground">
+              Margem bruta do portfólio
+            </Label>
+            <div className="relative w-28">
+              <Input
+                id="goals-margin"
+                inputMode="decimal"
+                value={margin}
+                onChange={(e) => setMargin(e.target.value)}
+                disabled={isLoading}
+                className="h-9 pr-7 text-right font-mono tabular-nums"
+              />
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+            </div>
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="goals-margin">Meta de margem bruta do portfólio (%)</Label>
-            <Input
-              id="goals-margin"
-              inputMode="decimal"
-              value={margin}
-              onChange={(e) => setMargin(e.target.value)}
-              disabled={isLoading}
-              className="w-[140px]"
-            />
-          </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <div>
-            <Button type="submit" disabled={save.isPending || isLoading}>
-              {save.isPending ? 'Salvando...' : `Salvar metas de ${year}`}
-            </Button>
-          </div>
+          {error && <p className="px-5 pb-3 text-sm text-destructive">{error}</p>}
         </form>
-      </CardContent>
-    </Card>
+      </CartaoDeConfiguracao>
+    </div>
   );
+}
+
+function erroDasMetas(receita: number, margem: number): string | null {
+  if (!(receita > 0)) return 'Informe a meta de receita do ano.';
+  if (!(margem > 0 && margem < 100)) return 'A meta de margem fica entre 0 e 100%.';
+  return null;
 }

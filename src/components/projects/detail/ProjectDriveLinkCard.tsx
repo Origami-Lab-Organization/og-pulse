@@ -121,7 +121,7 @@ export function ProjectDriveLinkCard({ projectId, canManage = false }: ProjectDr
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 unlinkDrive.mutate();
                 setIsConfirmingUnlink(false);

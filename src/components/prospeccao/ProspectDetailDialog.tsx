@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MessagesSquare, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,6 +29,7 @@ import {
   getProspectStageLabel,
   isProspectReadOnly,
   isTaskOverdue,
+  opportunityName,
   type FaturamentoBase,
   type ProspectActivityWithOwner,
   type ProspectCompanyDB,
@@ -116,6 +118,7 @@ function Ficha(props: ProspectDetailDialogProps & { prospect: ProspectWithCompan
   const { can } = useAuth();
   const [reuniaoAberta, setReuniaoAberta] = useState(false);
   const [projetoAberto, setProjetoAberto] = useState(false);
+  const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const painel = usePainelLateral();
 
   const somenteLeitura = isProspectReadOnly(prospect);
@@ -136,10 +139,7 @@ function Ficha(props: ProspectDetailDialogProps & { prospect: ProspectWithCompan
         onReabrir={() => reabrir.mutate({ id: prospect.id })}
         onDesfazerGanho={() => moverEtapa.mutate({ id: prospect.id, stage: 'qualificado' })}
         onVoltar={(stage) => moverEtapa.mutate({ id: prospect.id, stage })}
-        onExcluir={() => {
-          excluir.mutate({ id: prospect.id });
-          onOpenChange(false);
-        }}
+        onExcluir={() => setConfirmarExclusao(true)}
         onDevolver={() => devolver.mutate(prospect, { onSuccess: () => onOpenChange(false) })}
         onCriarProjeto={() => setProjetoAberto(true)}
       />
@@ -239,6 +239,16 @@ function Ficha(props: ProspectDetailDialogProps & { prospect: ProspectWithCompan
 
       <RegisterMeetingDialog prospect={prospect} open={reuniaoAberta} onOpenChange={setReuniaoAberta} />
       <ProspectProjectDialog prospect={prospect} open={projetoAberto} onOpenChange={setProjetoAberto} />
+      <ConfirmarAcao
+        aberto={confirmarExclusao}
+        onAbertoChange={setConfirmarExclusao}
+        titulo={`Excluir “${opportunityName(prospect)}”?`}
+        rotuloConfirmar="Excluir"
+        onConfirmar={async () => {
+          await excluir.mutateAsync({ id: prospect.id });
+          onOpenChange(false);
+        }}
+      />
     </>
   );
 }

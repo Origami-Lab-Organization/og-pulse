@@ -94,7 +94,7 @@ export function VacationApprovalCard({ request, onResolved }: Props) {
           />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={reject.isPending}>Voltar</AlertDialogCancel>
-            <AlertDialogAction disabled={reject.isPending || reason.trim().length === 0} onClick={handleReject}>
+            <AlertDialogAction variant="destructive" disabled={reject.isPending || reason.trim().length === 0} onClick={handleReject}>
               Recusar
             </AlertDialogAction>
           </AlertDialogFooter>

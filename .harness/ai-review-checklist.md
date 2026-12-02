@@ -78,6 +78,13 @@
   senao a ordem de aplicacao nao resolve nada. (Aprendido em PUL-200: a
   20260902130000 foi editada de 46 para 48 capacidades depois do merge; producao ficou com
   46 e o seed estourou a foreign key de role_capabilities no deploy.)
+- A mudanca depende de objeto criado por migration registrada com `statements` vazio
+  (`select version from supabase_migrations.schema_migrations where coalesce(array_length(statements,1),0)=0`)?
+  Registro sem statements nao prova que a migration rodou: confira o objeto no catalogo de
+  producao antes de contar com ele, e nunca grave versao no historico sem o objeto existir.
+  (Aprendido na US-0077: o baseline do ADR-0026 registrou 55 versoes sem conferir; 16 tinham
+  drift, entre elas a RPC de cancelar marco agendado e a policy de apagar o proprio lancamento.
+  Verificacao reexecutavel: `supabase/tests/us-0077-baseline.sql`.)
 - Alguma migration do PR foi aplicada em producao antes do merge (para testar) e outra ficou
   de fora? Entao a que ficou de fora precisa de timestamp POSTERIOR a ultima ja aplicada em
   producao. O `supabase db push` do build (ADR-0026) recusa migration inserida antes da
@@ -88,11 +95,18 @@
   aplicada em lugar nenhum, trocar o timestamp e seguro (nao ha registro dela em
   `schema_migrations`). (Aprendido em 30/11: #127 e #128 levaram ao main migrations ate
   20261129110000; a `20261125123000_sai_cliente_editar`, deixada de fora de proposito,
-  derrubou o deploy do #129 e do #122 ate virar 20261130120000 no #130.)
+  derrubou o deploy do #129 e do #122 ate virar 20261130120000 no #130. Duas migrations com a
+  mesma versao tambem nao rodam: producao registrou a `orcamento_parcelas` em 20261130120000 e
+  a `sai_cliente_editar` ficou de fora ate virar 20261202214000. Confira versao repetida antes do merge.)
 - Migrations Supabase sao versionadas, revisaveis e incluem policies quando necessario?
 - Edge Functions validam entrada e tratam erros de forma segura?
 - Componentes possuem estados de loading, empty e error quando consomem dados?
 - Mutations invalidam ou atualizam cache corretamente?
 - A UI segue padroes existentes de shadcn/Radix/Tailwind?
+- Acao destrutiva (excluir, remover, desligar, recusar, desconectar, desfazer, cancelar algo real)
+  confirma com o `ConfirmarAcao` e botao vermelho (`variant="destructive"`)? Nunca `confirm()` do
+  navegador, nunca confirmacao verde, nunca vermelho por classe com hover por opacidade
+  (`hover:bg-destructive/90`). Padrao em `.harness/patterns/botoes.md` (US-0080); a varredura
+  `src/test/botoes.sem-confirm-nativo.test.ts` barra o `confirm()`.
 - O codigo evita duplicacao relevante e usa helpers/hooks existentes?
 - Lint, test e build foram executados ou a impossibilidade foi registrada?

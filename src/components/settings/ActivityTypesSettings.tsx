@@ -1,28 +1,56 @@
 import { useState } from 'react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Pencil, Trash2, Users, Globe, Power, PowerOff } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
+import { Card } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
 import {
   useActivityTypes,
   useCreateActivityType,
   useUpdateActivityType,
   useDeleteActivityType,
   useToggleActivityTypeStatus,
-  ActivityType,
-  CreateActivityTypeInput,
 } from '@/hooks/useActivityTypes';
+import { ehAtividadePadrao, lerAbaDasAtividades, parametrosDaAbaDasAtividades, separarAtividades } from '@/lib/atividadesInternas';
+import { AbaDasAtividades, type ActivityType, type CreateActivityTypeInput } from '@/types/atividadeInterna';
 import { ActivityTypeFormDialog } from './ActivityTypeFormDialog';
 import { DeleteActivityTypeDialog } from './DeleteActivityTypeDialog';
+import { TabelaDeAtividades } from './TabelaDeAtividades';
 import { supabase } from '@/integrations/supabase/client';
 
+async function pessoasQueLancam(at: ActivityType): Promise<string[]> {
+  if (at.applies_to_all) return [];
+  const { data } = await supabase.from('activity_type_employees').select('employee_id').eq('activity_type_id', at.id);
+  return data?.map((r) => r.employee_id) ?? [];
+}
+
+const ABAS = [
+  { valor: AbaDasAtividades.PADRAO, rotulo: 'Padrão do Pulse' },
+  { valor: AbaDasAtividades.DA_EMPRESA, rotulo: 'Da empresa' },
+];
+
+/** O sublinhado das abas de linha própria (o mesmo de Perfis de acesso e da página da empresa). */
+const ABA =
+  '-mb-px rounded-none border-b-2 border-transparent bg-transparent px-3 py-2.5 font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none';
+
+/**
+ * Atividades internas em duas abas (US-0079; abas por decisão do Victor, 02/12/2026), como Perfis
+ * de acesso: "Padrão do Pulse" (as 5 do Pulse: ligar, centro de custo e quem lança; nome fixo, sem
+ * excluir) e "Da empresa" (criar, editar, excluir). A aba mora na URL (`?aba=empresa`), para o
+ * voltar do navegador respeitar. O "+ Nova atividade" fica à direita da linha das abas, nas duas;
+ * criar leva à aba "Da empresa", onde a nova aparece. Cada aba é um cartão só com a tabela: a aba
+ * já diz o que é.
+ */
 export function ActivityTypesSettings() {
   const { data: activityTypes = [], isLoading } = useActivityTypes();
   const createMutation = useCreateActivityType();
   const updateMutation = useUpdateActivityType();
   const deleteMutation = useDeleteActivityType();
   const toggleStatusMutation = useToggleActivityTypeStatus();
+  const { padrao, daEmpresa } = separarAtividades(activityTypes);
+  const [params, setParams] = useSearchParams();
+  const aba = lerAbaDasAtividades(params);
+  const irParaAba = (destino: AbaDasAtividades) => setParams(parametrosDaAbaDasAtividades(destino));
 
   const [formOpen, setFormOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -37,15 +65,7 @@ export function ActivityTypesSettings() {
 
   const handleEdit = async (at: ActivityType) => {
     setSelected(at);
-    if (!at.applies_to_all) {
-      const { data } = await supabase
-        .from('activity_type_employees')
-        .select('employee_id')
-        .eq('activity_type_id', at.id);
-      setExistingEmployeeIds(data?.map(r => r.employee_id) ?? []);
-    } else {
-      setExistingEmployeeIds([]);
-    }
+    setExistingEmployeeIds(await pessoasQueLancam(at));
     setFormOpen(true);
   };
 
@@ -54,119 +74,47 @@ export function ActivityTypesSettings() {
     setDeleteOpen(true);
   };
 
+  const handleToggle = (at: ActivityType, ativa: boolean) => toggleStatusMutation.mutate({ id: at.id, is_active: ativa });
+
   const handleFormSubmit = (data: CreateActivityTypeInput) => {
-    if (selected) {
-      updateMutation.mutate({ ...data, id: selected.id }, { onSuccess: () => setFormOpen(false) });
-    } else {
-      createMutation.mutate(data, { onSuccess: () => setFormOpen(false) });
-    }
+    const fechar = { onSuccess: () => setFormOpen(false) };
+    if (selected) updateMutation.mutate({ ...data, id: selected.id, padrao: ehAtividadePadrao(selected) }, fechar);
+    else createMutation.mutate(data, { onSuccess: () => { setFormOpen(false); irParaAba(AbaDasAtividades.DA_EMPRESA); } });
   };
 
   const handleConfirmDelete = () => {
-    if (selected) {
-      deleteMutation.mutate(selected.id, { onSuccess: () => { setDeleteOpen(false); setSelected(null); } });
-    }
+    if (!selected) return;
+    deleteMutation.mutate(selected.id, { onSuccess: () => { setDeleteOpen(false); setSelected(null); } });
   };
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-6 w-48" />
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}
-        </CardContent>
-      </Card>
-    );
-  }
+  const acoes = { carregando: isLoading, onEditar: handleEdit, onExcluir: handleDelete, onLigar: handleToggle };
 
   return (
     <>
-      <Card>
-        {/* Nome e explicação da tela vivem no cabeçalho da página, como no resto do sistema. */}
-        <CardHeader className="flex flex-row items-center justify-end">
-          <Button onClick={handleCreate} size="sm">
-            <Plus className="h-4 w-4 mr-1.5" />
-            Nova atividade
-          </Button>
-        </CardHeader>
-
-        <CardContent>
-          {activityTypes.length === 0 ? (
-            <div className="text-center py-10 text-muted-foreground">
-              <p className="text-sm">Nenhuma atividade interna criada ainda.</p>
-              <p className="text-xs mt-1">Clique em "Nova atividade" para começar.</p>
-            </div>
-          ) : (
-            <div className="divide-y rounded-md border">
-              {activityTypes.map(at => (
-                <div key={at.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30">
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium ${!at.is_active ? 'line-through text-muted-foreground' : ''}`}>
-                      {at.name}
-                    </p>
-                    {/* O centro de custo aparece na linha: é por ele que a hora é lida (PUL-219). */}
-                    <p className="text-xs text-muted-foreground truncate">
-                      {at.cost_center_name ?? 'Sem centro de custo'}
-                      {at.description ? ` · ${at.description}` : ''}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    {at.applies_to_all ? (
-                      <Badge variant="secondary" className="gap-1 text-xs">
-                        <Globe className="h-3 w-3" />
-                        Todos
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary" className="gap-1 text-xs">
-                        <Users className="h-3 w-3" />
-                        {at.employee_count} func.
-                      </Badge>
-                    )}
-
-                    <Badge
-                      variant={at.is_active ? 'default' : 'outline'}
-                      className="text-xs"
-                    >
-                      {at.is_active ? 'Ativo' : 'Inativo'}
-                    </Badge>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      title={at.is_active ? 'Desativar' : 'Ativar'}
-                      onClick={() => toggleStatusMutation.mutate({ id: at.id, is_active: !at.is_active })}
-                    >
-                      {at.is_active ? <PowerOff className="h-3.5 w-3.5" /> : <Power className="h-3.5 w-3.5" />}
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => handleEdit(at)}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-destructive hover:text-destructive"
-                      onClick={() => handleDelete(at)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <BotaoNovo rotulo="Nova atividade" onClick={handleCreate} />
+      <Tabs value={aba} onValueChange={(v) => irParaAba(v as AbaDasAtividades)}>
+        {/* A linha das abas leva, à direita, o "+ Nova atividade", visível nas duas. */}
+        <div className="flex flex-wrap items-end gap-x-2 border-b">
+          <TabsList aria-label="Atividades internas" className="flex h-auto flex-wrap justify-start gap-1 rounded-none bg-transparent p-0">
+            {ABAS.map((a) => (
+              <TabsTrigger key={a.valor} value={a.valor} className={ABA}>
+                {a.rotulo}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <EncaixeDasAcoes className="ml-auto py-1.5" />
+        </div>
+        <TabsContent value={AbaDasAtividades.PADRAO} className="mt-4">
+          <Card className="min-w-0 overflow-hidden">
+            <TabelaDeAtividades atividades={padrao} vazio="Nenhuma atividade padrão" {...acoes} />
+          </Card>
+        </TabsContent>
+        <TabsContent value={AbaDasAtividades.DA_EMPRESA} className="mt-4">
+          <Card className="min-w-0 overflow-hidden">
+            <TabelaDeAtividades atividades={daEmpresa} vazio="Nenhuma atividade da empresa" {...acoes} />
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       <ActivityTypeFormDialog
         open={formOpen}

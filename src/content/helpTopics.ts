@@ -236,7 +236,7 @@ export const HELP_GROUPS: HelpGroup[] = [
       {
         id: 'servicos',
         title: 'Serviços e catálogo',
-        route: '/admin/servicos',
+        route: '/configuracoes/servicos',
         requiresCapability: 'catalogo:editar',
         what:
           'A árvore de serviços e atividades que alimenta orçamento e apontamento. Mexer aqui muda o que aparece para todo mundo.',
@@ -537,7 +537,7 @@ export const HELP_GROUPS: HelpGroup[] = [
       {
         id: 'perfis',
         title: 'Perfis de Acesso — quem vê o quê',
-        route: '/admin/perfis',
+        route: '/configuracoes/perfis',
         requiresCapability: 'configuracao:editar',
         what:
           'Os perfis do tenant e as capacidades que cada um concede. Ligar uma capacidade aqui muda o acesso no banco, não só na tela — passou a ser configuração, não deploy.',
@@ -556,7 +556,7 @@ export const HELP_GROUPS: HelpGroup[] = [
       {
         id: 'admin',
         title: 'Configurações — parâmetros da empresa',
-        route: '/admin/precos',
+        route: '/configuracoes/precos',
         requiresCapability: 'configuracao:editar',
         what:
           'Custo da Hora por cargo, encargos e perfil de folha, configurações financeiras, feriados, centros de custo, tipos de atividade e lembretes.',

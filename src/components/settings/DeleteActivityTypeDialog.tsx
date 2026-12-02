@@ -8,17 +8,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ActivityType } from '@/hooks/useActivityTypes';
+import type { DeleteActivityTypeDialogProps } from '@/types/atividadeInterna';
 
-interface Props {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  activityType: ActivityType | null;
-  onConfirm: () => void;
-  isDeleting: boolean;
-}
-
-export function DeleteActivityTypeDialog({ open, onOpenChange, activityType, onConfirm, isDeleting }: Props) {
+/** Excluir uma atividade da empresa (a padrão do Pulse não se exclui): confirmação com o botão vermelho. */
+export function DeleteActivityTypeDialog(props: DeleteActivityTypeDialogProps) {
+  const { open, onOpenChange, activityType, onConfirm, isDeleting } = props;
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -31,11 +25,7 @@ export function DeleteActivityTypeDialog({ open, onOpenChange, activityType, onC
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={onConfirm}
-            disabled={isDeleting}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
+          <AlertDialogAction onClick={onConfirm} disabled={isDeleting} variant="destructive">
             {isDeleting ? 'Excluindo...' : 'Excluir'}
           </AlertDialogAction>
         </AlertDialogFooter>

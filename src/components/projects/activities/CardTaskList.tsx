@@ -6,6 +6,7 @@ import { Plus, Pencil, Trash2, X, Check } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Select,
@@ -134,9 +135,7 @@ export function CardTaskList({ cardId, project, tenantId, disabled = false }: Ca
     toggleTask.mutate({ task, tenantId, projectId: project.id });
   };
 
-  const handleDelete = (task: ActivityTaskWithRelations) => {
-    deleteTask.mutate({ id: task.id, cardId });
-  };
+  const handleDelete = (task: ActivityTaskWithRelations) => deleteTask.mutateAsync({ id: task.id, cardId });
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
@@ -255,15 +254,22 @@ export function CardTaskList({ cardId, project, tenantId, disabled = false }: Ca
                   >
                     <Pencil className="h-3 w-3" />
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-                    onClick={() => handleDelete(task)}
-                    disabled={deleteTask.isPending}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
+                  <ConfirmarAcao
+                    titulo={`Excluir “${task.description}”?`}
+                    rotuloConfirmar="Excluir"
+                    onConfirmar={() => handleDelete(task)}
+                    gatilho={
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                        aria-label="Excluir tarefa"
+                        disabled={deleteTask.isPending}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    }
+                  />
                 </>
               )}
             </div>

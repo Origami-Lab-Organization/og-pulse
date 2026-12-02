@@ -156,7 +156,7 @@ function CostCentersCard({ range }: { range: PeriodRange }) {
             <Info className="h-4 w-4" aria-hidden="true" />
             <AlertDescription>
               Há centros do Conta Azul sem ligação com um centro do Pulse.{' '}
-              <Link to="/admin/integracoes" className="font-medium underline underline-offset-4">
+              <Link to="/configuracoes/integracoes" className="font-medium underline underline-offset-4">
                 Ligue em Integrações
               </Link>{' '}
               para o pago entrar na comparação.

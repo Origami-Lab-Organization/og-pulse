@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Ban, ChevronRight, MoreVertical, Pencil, Plus, Search } from 'lucide-react';
+import { Ban, ChevronRight, MoreVertical, Pencil, Plus } from 'lucide-react';
+import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
+import { BarraDaLista } from '@/components/layout/BarraDaLista';
+import { CampoDeBusca } from '@/components/layout/CampoDeBusca';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   AlertDialog,
@@ -127,7 +130,7 @@ function CabecalhoDosDesativados(props: Pick<CabecalhoProps, 'lines' | 'onReativ
   const { lines, onReativarLinha } = props;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-lg font-semibold">Desativados</h2>
+      <h2 className="text-sm font-semibold">Desativados</h2>
       <div className="flex flex-wrap gap-2">
         {lines.filter((l) => !l.isActive).map((l) => (
           <Button key={l.id} variant="outline" size="sm" onClick={() => onReativarLinha(l)}>
@@ -146,15 +149,11 @@ function CabecalhoDaAba(props: CabecalhoProps) {
   if (!linha) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
+      <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
         <IconeDaLinha icone={linha.icone} className="h-5 w-5" />
         {linha.name}
       </h2>
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" onClick={onNovoServico}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          Novo serviço
-        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0">
@@ -236,7 +235,7 @@ function LinhaDoServico(props: LinhaDoServicoProps) {
           {status !== STATUS_DO_SERVICO.ATIVO && <StatusDoServicoPill status={status} />}
         </div>
         <ModelosNaLista modelos={modelosAtivos(service.id, models)} />
-        <div className="mt-1 flex flex-wrap gap-x-3.5 text-[13px] text-muted-foreground">
+        <div className="mt-1 flex flex-wrap gap-x-3.5 text-ui-body-sm text-muted-foreground">
           {detalhesDoServico(props).map((d) => <span key={d}>{d}</span>)}
         </div>
       </div>
@@ -253,7 +252,7 @@ function ListaDeServicos(props: Omit<LinhaDoServicoProps, 'service' | 'usos' | '
 }) {
   const { lista, busca, usos, nomeDoCentro, ...resto } = props;
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
+    <div className="overflow-hidden">
       {lista.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-muted-foreground">{busca ? 'Nenhum serviço encontrado' : 'Nenhum serviço'}</p>
       ) : (
@@ -324,7 +323,7 @@ function ConfirmacaoDoCatalogo(props: {
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirmar}>{acao}</AlertDialogAction>
+          <AlertDialogAction variant="destructive" onClick={onConfirmar}>{acao}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -408,42 +407,38 @@ const Services = () => {
 
   return (
     <AppLayout
-      title="Catálogo de serviços"
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Catálogo de serviços' }]}
-      actions={
-        <Button variant="outline" size="sm" onClick={() => setLinhaEmEdicao(null)}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          Nova linha
-        </Button>
-      }
+      title="Serviços"
     >
+      <BotaoNovo rotulo="Novo serviço" onClick={() => abrirServico(null)} />
       {carregandoLinhas || carregandoServicos ? (
         <Carregando />
       ) : (
-        <div className="grid gap-5">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b">
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="flex flex-wrap items-end gap-1 border-b px-4">
             <AbasDoCatalogo lines={lines} services={services} aba={aba} onAba={irPara} />
-            <div className="relative mb-1.5 w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input
-                type="search"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar serviço ou modelo"
-                aria-label="Buscar serviço ou modelo de receita"
-                className="pl-9"
-              />
-            </div>
+            <Button type="button" variant="ghost" size="sm" className="mb-0.5 text-primary hover:text-primary" onClick={() => setLinhaEmEdicao(null)}>
+              <Plus className="h-4 w-4" />
+              Linha
+            </Button>
+            {/* Depois do "+ Linha", à direita da linha das abas: o "+ Novo serviço", centrado com 8px de folga em cima e embaixo. */}
+            <EncaixeDasAcoes className="my-2 ml-auto self-center" />
           </div>
 
-          <CabecalhoDaAba
-            aba={aba}
-            lines={lines}
-            onNovoServico={() => abrirServico(null)}
-            onEditarLinha={(l) => setLinhaEmEdicao(l)}
-            onDesativarLinha={(l) => setConfirmacao({ tipo: CONFIRMAR.DESATIVAR_LINHA, linha: l })}
-            onReativarLinha={(l) => alternarLinha.mutate({ id: l.id, isActive: true }, { onSuccess: () => irPara(l.id) })}
+          <BarraDaLista
+            className="border-b px-4 py-2.5"
+            busca={<CampoDeBusca valor={busca} onChange={setBusca} placeholder="Buscar serviço ou modelo" rotuloAcessivel="Buscar serviço ou modelo de receita" />}
           />
+
+          <div className="border-b px-4 py-2.5">
+            <CabecalhoDaAba
+              aba={aba}
+              lines={lines}
+              onNovoServico={() => abrirServico(null)}
+              onEditarLinha={(l) => setLinhaEmEdicao(l)}
+              onDesativarLinha={(l) => setConfirmacao({ tipo: CONFIRMAR.DESATIVAR_LINHA, linha: l })}
+              onReativarLinha={(l) => alternarLinha.mutate({ id: l.id, isActive: true }, { onSuccess: () => irPara(l.id) })}
+            />
+          </div>
 
           <ListaDeServicos
             lista={lista}

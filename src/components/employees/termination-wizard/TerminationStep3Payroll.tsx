@@ -11,7 +11,8 @@ import { Plus, Trash2, Info, AlertTriangle } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
 import { calculateTerminationBreakdown } from '@/lib/terminationCalcs';
 import { Employee } from '@/hooks/useEmployees';
-import { usePayrollProfile } from '@/hooks/usePayrollProfile';
+import { usePayrollProfile, usePayrollProfileVersions } from '@/hooks/usePayrollProfile';
+import { versaoVigenteEm } from '@/lib/financialSettingsVigencia';
 import { TerminationWizardData, ManualAdjustment } from './types';
 
 interface Props {
@@ -64,7 +65,13 @@ const TerminationStep3Payroll = ({ data, onChange, employee }: Props) => {
   const contractType = employee.tipoContratacao;
   const message = CONTRACT_TYPE_MESSAGES[contractType] ?? UNSUPPORTED_TYPE_MESSAGE;
 
-  const { data: payrollProfile } = usePayrollProfile();
+  const { data: perfilDeHoje } = usePayrollProfile();
+  const { data: versoesDosEncargos } = usePayrollProfileVersions();
+  // Encargos vigentes na data da rescisão (US-0070); sem versão nessa data, os de hoje.
+  const payrollProfile = useMemo(() => {
+    const versoes = (versoesDosEncargos ?? []).map((v) => ({ ...v, effective_from: v.effectiveFrom }));
+    return (data.termination_date && versaoVigenteEm(versoes, data.termination_date)) || perfilDeHoje;
+  }, [versoesDosEncargos, data.termination_date, perfilDeHoje]);
   const breakdown = useMemo(
     () => calculateTerminationBreakdown(employee, data, payrollProfile),
     [employee, data, payrollProfile],

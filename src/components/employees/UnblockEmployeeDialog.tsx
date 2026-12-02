@@ -41,7 +41,6 @@ const UnblockEmployeeDialog = ({
           <AlertDialogAction
             onClick={onConfirm}
             disabled={isLoading}
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             {isLoading ? 'Desbloqueando...' : 'Desbloquear'}
           </AlertDialogAction>

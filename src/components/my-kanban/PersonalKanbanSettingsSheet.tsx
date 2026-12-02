@@ -6,6 +6,7 @@ import { GripVertical, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -138,6 +139,7 @@ function ColumnRow(props: { column: PersonalKanbanColumnDB; columns: PersonalKan
   const stageBlock = stageChangeBlock(columns, column);
   const removalBlock = columnRemovalBlock(columns, column, cardCount);
   const save = (updates: Parameters<typeof updateColumn.mutate>[0]['updates']) => updateColumn.mutate({ id: column.id, updates });
+  const [confirmando, setConfirmando] = useState(false);
 
   return (
     <li
@@ -157,10 +159,17 @@ function ColumnRow(props: { column: PersonalKanbanColumnDB; columns: PersonalKan
         </Select>
       </Blocked>
       <Blocked reason={removalBlock}>
-        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:bg-destructive-subtle hover:text-destructive disabled:bg-transparent disabled:opacity-40" aria-label={`Excluir coluna ${column.name}`} disabled={!!removalBlock || deleteColumn.isPending} onClick={() => deleteColumn.mutate(column.id)}>
+        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:bg-destructive-subtle hover:text-destructive disabled:bg-transparent disabled:opacity-40" aria-label={`Excluir coluna ${column.name}`} disabled={!!removalBlock || deleteColumn.isPending} onClick={() => setConfirmando(true)}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </Blocked>
+      <ConfirmarAcao
+        aberto={confirmando}
+        onAbertoChange={setConfirmando}
+        titulo={`Excluir a coluna “${column.name}”?`}
+        rotuloConfirmar="Excluir"
+        onConfirmar={() => deleteColumn.mutateAsync(column.id)}
+      />
     </li>
   );
 }

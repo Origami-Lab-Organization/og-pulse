@@ -10,6 +10,14 @@ export function useCostCenters() {
   return useQuery({ queryKey: COST_CENTERS_QUERY_KEY, queryFn: costCenterService.getAll });
 }
 
+export function useUsoDosCentros(centros: string[]) {
+  return useQuery({
+    queryKey: [...COST_CENTERS_QUERY_KEY, 'usos', centros.join(',')],
+    queryFn: () => costCenterService.usos(centros),
+    enabled: centros.length > 0,
+  });
+}
+
 function useInvalidateCostCenters() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: COST_CENTERS_QUERY_KEY });

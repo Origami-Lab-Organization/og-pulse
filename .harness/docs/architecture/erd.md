@@ -53,10 +53,33 @@ sources:
   - supabase/migrations/20261124120000_metas_do_portfolio.sql
   - supabase/migrations/20261124180000_aprovacao_do_planejamento.sql
   - supabase/migrations/20261124190000_linha_de_base_do_resultado_chave.sql
+  - supabase/migrations/20261202190000_employee_versions_colunas_que_faltavam.sql
+  - supabase/migrations/20261202191000_employee_versions_backfill_das_versoes_que_faltaram.sql
+  - supabase/migrations/20261202192000_baseline_marcos_agendados_do_funcionario.sql
+  - supabase/migrations/20261202192500_baseline_timesheet_apagar_o_proprio_lancamento.sql
+  - supabase/migrations/20261202193000_baseline_comentarios_do_ponto.sql
+  - supabase/migrations/20261202194000_baseline_cron_ativa_marcos_agendados.sql
+  - supabase/migrations/20261202194500_baseline_linha_do_tempo_sem_sobreposicao.sql
+  - supabase/migrations/20261202194800_baseline_remove_contrato_do_projeto.sql
   - src/types/receita.ts
   - src/types/prospect.ts
   - src/types/prospectMetrics.ts
   - src/types/portfolio.ts
+# 02/12/2026: employee_versions recebe as 18 colunas de 20260721190000 (dados pessoais) e
+#  20260721200000 (valor_contrato_pj, dividendos, total_annual_cost_estimated, breakdown_json) por
+#  20261202190000 (US-0074): as duas constavam em schema_migrations pelo baseline do ADR-0026 sem
+#  nunca terem rodado. Sem relação nova; employee_versions não é desenhada aqui. Ensaiada em
+#  transação desfeita e aplicada em produção. 20261202191000 recompõe as versões que faltaram
+#  (Origami Lab e 8020; Pulse Demo fora, decisão do Victor) e recalcula o custo/hora dos
+#  projetos; só dado, nenhuma coluna ou relação nova.
+# 02/12/2026: US-0077, drift do baseline do ADR-0026 (baseline-drift-2026-12.md). employee_versions
+#  ganha o índice único employee_versions_one_open_per_employee (uma versão aberta por pessoa) e
+#  cancel_scheduled_employee_version(uuid, date); activate_scheduled_employee_versions volta ao corpo
+#  de 20260721220000; project_timesheets ganha a policy de DELETE da própria pessoa (20260729120000);
+#  11 comentários de catálogo do ponto. Aprovadas pelo Victor: 20261202194000 (cron de marcos
+#  agendados), 20261202194500 (apaga 1 versão sobreposta e cria o EXCLUDE
+#  employee_versions_no_overlap) e 20261202194800 (projects perde contract_url, de 20260811190000).
+#  Sem relação nova; projects não desenha contract_url aqui.
 # 25/11/2026: services ganha regra_de_fit (20261125116000, US-0047): a regra de fit que o servico usa
 # na Prospeccao; catalogo fora do diagrama.
 # 25/11/2026: prospect_companies ganha filiais e cnpj_busca (20261125124000, US-0050), mantidos pelo
@@ -164,6 +187,46 @@ sources:
 #  pedidos e auth.users: uma versão por geração, temas em jsonb só com itens com fonte) e
 #  prospect_porte_propostas (FK tenants, prospect_companies, insights e employees: faixa proposta,
 #  aceita ou recusada pela pessoa). Conferidas contra src/types/insights.ts.
+# 02/12/2026: 20261202212000 — US-0079: activity_types.atividade_padrao (chave da padrão do Pulse:
+#  administrativo, comercial, marketing, atestado_medico, ferias; nula = da empresa), índice único
+#  (tenant_id, atividade_padrao); gatilho trg_activity_types_guarda_padrao (padrão não se renomeia,
+#  não se exclui e só o Pulse cria ou marca; da empresa não usa nome de padrão; PU001);
+#  garantir_atividades_padrao no seed da conta nova e no backfill (marca por nome normalizado, cria
+#  as que faltam; nenhuma hora tocada).
+# 02/12/2026: 20261202180000 — US-0068: nova tabela alteracoes_de_configuracao (FK tenants e
+#  employees; RLS só SELECT com configuracao:editar; escrita só pelos gatilhos AFTER
+#  trg_alteracao_de_configuracao nas tabelas de configuração); RPCs definer painel_da_conta e
+#  painel_da_conta_do_super_admin (leem auth.users.last_sign_in_at e notifications por type).
+# 02/12/2026: 20261202130000 — US-0067: tenants.configuracao_inicial_vista_em (contas existentes
+#  marcadas); RPC marcar_configuracao_inicial_vista; seed_tenant_activity_types volta a gravar o centro
+#  de custo (obrigatório desde 20260921120000; sem ele a conta nova não era criada).
+# 02/12/2026: 20261202120000 — US-0070: payroll_profiles ganha effective_from (linhas atuais em
+#  1900-01-01) e created_by (FK employees); UNIQUE(tenant_id) vira UNIQUE(tenant_id, effective_from);
+#  payroll_profile_at(tenant, data); escolher_regime_tributario grava versão de hoje; RPC
+#  aplicar_encargos_nas_versoes parte a versão do funcionário na vigência e refaz o custo por hora
+#  só do mês da vigência em diante (recalcular_custo_por_hora_desde).
+# 02/12/2026: 20261202110000 — US-0071: timesheet_reminder_settings ganha fora_do_esperado_enabled,
+#  tolerancia_abaixo_horas e tolerancia_acima_horas (padrão 0); semana_pendente passa a ser "nada
+#  enviado"; alertar_gestores_da_conta inclui quem enviou fora do esperado; RPC
+#  horas_esperadas_na_minha_semana.
+# 02/12/2026: 20261202100000 — US-0073: novas tabelas alertas_da_conta (PK tenant_id+aviso, FK
+#  tenants; ligado, horário no fuso da empresa, responsável e perfis uuid[] de tenant_roles; RLS
+#  configuracao:editar) e alertas_rodados (PK tenant_id+aviso+dia, FK tenants; RLS sem policy, só
+#  funções definer). NF, pagamento e ponto saem das Edge Functions para funções SQL; cron
+#  enviar-alertas-da-conta (15 min) no lugar de notify-installment-alerts-daily,
+#  notify-time-tracking-reminders-daily e prospeccao-avisar-retomadas-daily; gatilho BEFORE INSERT
+#  em notifications só para type prospeccao_gatilho.
+# 01/12/2026: 20261201170000 — US-0066 parte 3b: company_holidays.feriado_nacional (chave do nacional,
+#  um registro por ano, índice único por conta, chave e ano; trigger trava apagar e renomear); os fixos
+#  nacionais viram registros por ano (2024 em diante); timesheet_reminder_settings.manager_alert_day e
+#  horários no fuso da empresa; nova tabela lembretes_de_timesheet_enviados (FK tenants e employees;
+#  RLS sem policy, só funções definer); crons enviar-lembretes-de-timesheet e
+#  garantir-feriados-nacionais-mensal.
+# 01/12/2026: 20261201160000 — US-0072: nova tabela das_do_mes (FK tenants e auth.users; uma por
+#  apuração; RLS financeiro:ler/financeiro:editar), bucket privado das-guias, RPC
+#  definir_aliquota_dos_orcamentos e tenants.regime_tributario com padrão 'simples'.
+# 01/12/2026: 20261201150000 — US-0066 parte 3: tenants.regime_tributario (simples|presumido|
+#  real, nulo = Encargos pendente) e a RPC escolher_regime_tributario.
 # 27/11/2026: 20261127120000 — US-0051: nova tabela prospect_marcas_da_empresa (FK tenants e
 #  employees; chave pela raiz do CNPJ, sem FK para a base, que mora na VPS, como as decisões da Base):
 #  marca Parceiro e o ano de "Cliente antes do Pulse". carteira_de_clientes passa a trazer as empresas
@@ -740,6 +803,12 @@ marca o produto, sempre não faturável (CHECK `projects_internal_product_not_bi
 da nota) e `note_attachments` (arquivo no bucket `note-attachments`, em `{tenant}/{nota}/`).
 Leitura por `readable_note_ids()`, escrita por `is_note_author()`.
 
+**Alterações de configuração** (`alteracoes_de_configuracao`, 20261202180000, US-0068): uma
+linha por mudança feita por usuário nas tabelas de configuração (autor por `auth.uid()` e
+`employees`, área, resumo em pt-BR sem valor, `permissao` em perfis, exceções e super-admin).
+Escrita só pelos gatilhos AFTER `trg_alteracao_de_configuracao`; erro no registro vira WARNING e
+não quebra a escrita original. Leitura com `configuracao:editar`.
+
 **Novidades do produto** (`product_news_reads`, 20261021130000, ADR-0048): uma linha por
 conta (`auth.users`) e versão de edição. Sem `tenant_id` de propósito: a leitura é da
 pessoa, e a tabela não guarda dado da empresa.
@@ -779,7 +848,8 @@ hashes de IP e e-mail, sem policy, lida e escrita apenas pela service role em
 expand-contract — a obrigatoriedade está no cadastro), e a hora guarda o centro **do momento
 do lançamento** em `activity_timesheets.cost_center_id`, preenchido pelo trigger
 `activity_timesheets_set_cost_center` a partir do item quando quem insere não informa. Trocar
-o centro de um item não reescreve as horas já lançadas. Pessoa × centro chega em PUL-218. Gerar diagrama dedicado sob demanda.
+o centro de um item não reescreve as horas já lançadas. Desde a US-0079, `activity_types.atividade_padrao`
+marca as 5 atividades padrão do Pulse (nome fixo, sem exclusão, guardadas por `trg_activity_types_guarda_padrao`). Pessoa × centro chega em PUL-218. Gerar diagrama dedicado sob demanda.
 
 Integração Conta Azul (ADR-0044, `20261001120000`): `conta_azul_connections` (uma por tenant —
 `tenant_id` UNIQUE → `tenants`; `ca_company_id` UNIQUE no Pulse inteiro; lida sob RLS por

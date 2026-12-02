@@ -162,7 +162,7 @@ export function TimeAdjustmentApprovalCard({ request }: Props) {
           />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={decide.isPending}>Voltar</AlertDialogCancel>
-            <AlertDialogAction disabled={decide.isPending || reason.trim().length === 0} onClick={handleReject}>
+            <AlertDialogAction variant="destructive" disabled={decide.isPending || reason.trim().length === 0} onClick={handleReject}>
               Rejeitar
             </AlertDialogAction>
           </AlertDialogFooter>
