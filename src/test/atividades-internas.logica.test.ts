@@ -4,12 +4,14 @@ import {
   acoesDaAtividade,
   camposDaAtualizacao,
   ehAtividadePadrao,
+  lerAbaDasAtividades,
   nomeDaPadrao,
   normalizarNomeDeAtividade,
   padraoComONome,
+  parametrosDaAbaDasAtividades,
   separarAtividades,
 } from '@/lib/atividadesInternas';
-import { ChaveAtividadePadrao, type ActivityType } from '@/types/atividadeInterna';
+import { AbaDasAtividades, ChaveAtividadePadrao, type ActivityType } from '@/types/atividadeInterna';
 
 /** US-0079 — regras puras das atividades internas: padrão do Pulse × da empresa. */
 
@@ -99,5 +101,18 @@ describe('o que cada uma permite', () => {
   it('salvar uma da empresa manda nome e descrição também', () => {
     const campos = camposDaAtualizacao({ id: 'h', name: 'Hackathon', description: '', cost_center_id: 'cc', applies_to_all: true }, 'agora');
     expect(campos).toEqual({ cost_center_id: 'cc', applies_to_all: true, updated_at: 'agora', name: 'Hackathon', description: null });
+  });
+});
+
+describe('a aba na URL (abas por decisão de 02/12/2026)', () => {
+  it('sem ?aba=, ou com valor estranho, é Padrão do Pulse; ?aba=empresa é Da empresa', () => {
+    expect(lerAbaDasAtividades(new URLSearchParams(''))).toBe(AbaDasAtividades.PADRAO);
+    expect(lerAbaDasAtividades(new URLSearchParams('aba=outra'))).toBe(AbaDasAtividades.PADRAO);
+    expect(lerAbaDasAtividades(new URLSearchParams('aba=empresa'))).toBe(AbaDasAtividades.DA_EMPRESA);
+  });
+
+  it('Padrão do Pulse não aparece na URL', () => {
+    expect(parametrosDaAbaDasAtividades(AbaDasAtividades.PADRAO).toString()).toBe('');
+    expect(parametrosDaAbaDasAtividades(AbaDasAtividades.DA_EMPRESA).toString()).toBe('aba=empresa');
   });
 });

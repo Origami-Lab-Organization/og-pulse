@@ -59,6 +59,12 @@ export interface AcoesDaAtividade {
   mudarQuemLanca: boolean;
 }
 
+/** As duas abas de Atividades internas (US-0079). O valor é o que vai em `?aba=` na URL. */
+export enum AbaDasAtividades {
+  PADRAO = 'padrao',
+  DA_EMPRESA = 'empresa',
+}
+
 export interface AtividadesSeparadas {
   padrao: ActivityType[];
   daEmpresa: ActivityType[];
