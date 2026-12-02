@@ -49,6 +49,8 @@ import {
 } from '@/hooks/useActivityTimesheets';
 import { useMyActivityTypes, type MyActivityType } from '@/hooks/useMyActivityTypes';
 import { useSubmitAllProjects } from '@/hooks/useTimesheetSubmissions';
+import { useDiasDeFeriasNaSemana, useHorasEsperadasNaSemana } from '@/hooks/useHorasEsperadasNaSemana';
+import { totalParaComparar } from '@/lib/timesheet/diferencaDaSemana';
 import { useHolidays, isHoliday } from '@/hooks/useHolidays';
 import { useTimesheetPrefill } from '@/hooks/useTimesheetPrefill';
 import { computeAdaptiveHints, AdaptiveRow } from '@/lib/timesheetDistribution';
@@ -208,6 +210,8 @@ export function WeeklyTimesheetGrid({
   const [internasAbertas, setInternasAbertas] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+  const { data: esperadoDaSemana } = useHorasEsperadasNaSemana(employee?.id, startDate, showSubmitDialog);
+  const { data: diasDeFerias } = useDiasDeFeriasNaSemana(employee?.id, startDate, showSubmitDialog);
 
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
 
@@ -510,6 +514,19 @@ export function WeeklyTimesheetGrid({
     }
     return total;
   }, [myActivityTypes, realValuesByRow]);
+
+  // O mesmo total, sem as horas de dias de férias aprovadas: o esperado também não conta esses dias.
+  const totalComparavelComEsperado = useMemo(() => {
+    const linhas: Array<Record<string, number>> = [];
+    for (const p of projects) {
+      const member = p.members[0];
+      if (!member) continue;
+      const rowId = projectRowId(member.memberId);
+      linhas.push(realValuesByRow[rowId] ?? {}, suggestionsByRow[rowId] ?? {});
+    }
+    for (const at of myActivityTypes) linhas.push(realValuesByRow[activityRowId(at.id)] ?? {});
+    return totalParaComparar(linhas, diasDeFerias ?? new Set());
+  }, [projects, myActivityTypes, realValuesByRow, suggestionsByRow, diasDeFerias]);
 
   const activitiesWithHoursCount = useMemo(
     () => myActivityTypes.filter((at) => Object.keys(realValuesByRow[activityRowId(at.id)] ?? {}).length > 0).length,
@@ -897,6 +914,8 @@ export function WeeklyTimesheetGrid({
         weekStart={weekStart}
         weekEnd={weekEnd}
         totalHours={totalRealAllProjects + totalSuggested + totalRealAllActivities}
+        totalParaComparar={totalComparavelComEsperado}
+        esperadoHoras={esperadoDaSemana}
         onConfirm={handleSubmit}
         isSubmitting={submitAll.isPending}
       />
