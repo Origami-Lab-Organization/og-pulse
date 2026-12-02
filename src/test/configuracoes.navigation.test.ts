@@ -72,6 +72,8 @@ describe('cenários 6 e 7: o menu da página de Configurações', () => {
   it('os perfis de acesso e as exceções ficam no grupo "Permissões" (Victor, 02/12/2026)', () => {
     const grupo = CONFIG_NAV_ITEMS.find((item) => item.kind === 'group' && item.url === '/configuracoes/acesso');
     expect(grupo?.title).toBe('Permissões');
+    const filhos = grupo?.kind === 'group' ? grupo.children.map((c) => c.url) : [];
+    expect(filhos).toEqual(['/configuracoes/perfis', '/configuracoes/excecoes']);
   });
 
   it('quem não configura a empresa vê só Minha conta', () => {
