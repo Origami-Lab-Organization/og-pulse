@@ -285,6 +285,24 @@ describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
     expect(screen.queryByRole('checkbox', { name: 'Gerir perfis · Super-admin' })).not.toBeInTheDocument();
   });
 
+  it('sem gerir perfis, a falha ao ler as exceções não derruba a matriz (a coluna que as usa nem aparece)', async () => {
+    sessao.podeTrocarPerfil = false;
+    banco.falharLeitura.add('user_capability_overrides');
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    await screen.findByRole('heading', { name: 'Capacidades por perfil' });
+    expect(screen.queryByText('Não foi possível carregar os perfis.')).not.toBeInTheDocument();
+  });
+
+  it('quem gere perfis vê o erro quando as exceções não carregam (a coluna do super-admin mentiria)', async () => {
+    banco.falharLeitura.add('user_capability_overrides');
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    expect(await screen.findByText('Não foi possível carregar os perfis.')).toBeInTheDocument();
+  });
+
   it('"N pessoas" de um perfil abre Pessoas já filtrada; o voltar volta a Capacidades', async () => {
     abrir();
     await carregado();

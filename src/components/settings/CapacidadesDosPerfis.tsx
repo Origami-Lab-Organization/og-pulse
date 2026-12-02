@@ -146,9 +146,10 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
     [enabledByRole, openRoleId],
   );
 
-  // Pessoas e exceções decidem o que a coluna do super-admin marca: entram no carregamento e no erro.
-  const isLoading = loadingCaps || loadingRoles || loadingCells || loadingPeople || loadingExcecoes;
-  const isError = errorCaps || errorRoles || errorCells || errorPeople || errorExcecoes;
+  // Pessoas e exceções decidem o que a coluna do super-admin marca: entram no carregamento e no erro
+  // só quando a coluna existe — sem `pessoa:editar-papel` elas não alimentam nada.
+  const isLoading = loadingCaps || loadingRoles || loadingCells || (leQuemTemCadaPerfil && (loadingPeople || loadingExcecoes));
+  const isError = errorCaps || errorRoles || errorCells || (leQuemTemCadaPerfil && (errorPeople || errorExcecoes));
 
   /**
    * Erro precisa ser distinto de vazio. Sem isso, uma consulta recusada renderiza
