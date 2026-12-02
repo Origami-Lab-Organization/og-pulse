@@ -49,7 +49,8 @@ export function useDadosComerciaisDoOrcamento(salvo: OrcamentoSalvo | null | und
   const paraSalvar = () => (eModelo ? {} : {
     serviceId: dados.serviceId || null,
     revenueModelId: dados.revenueModelId || null,
-    validUntil: dados.validUntil || undefined,
+    // Vazia vai como '' (e o service grava nulo): undefined o update ignora, e a validade não sairia.
+    validUntil: dados.validUntil,
     parcelas: parcelasValidas(dados.parcelas),
   });
   // Orçamento da Oportunidade só anda com o modelo de receita escolhido.
