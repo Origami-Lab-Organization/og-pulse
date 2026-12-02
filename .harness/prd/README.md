@@ -313,8 +313,9 @@ membro e permissões por capacidade. Protótipo: `prototipos/portfolio-de-projet
 | [US-0045](stories/5-pronto/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | A empresa é o cadastro do cliente (pré-requisito da US-0043; épico 2 abaixo) | Pessoa do comercial ou GP | Pronto | Pronta |
 
 O modo planejamento foi aprovado pelo Victor em 23/11/2026 (protótipo versão 8) e virou a
-US-0039. O encerramento com renovação virou a US-0043 em 24/11/2026 e está em espera pelo
-refino "Do Pipeline ao fim do projeto" (abaixo). A US-0045, pré-requisito dela, saiu da espera em
+US-0039. O encerramento com renovação virou a US-0043 em 24/11/2026; pelo roadmap de 02/12 ela é
+refinada com o Portfólio (ordem 2), antes do restante do refino "Do Pipeline ao fim do projeto"
+(abaixo), de que era a história 5.4, e está pronta para desenvolver. A US-0045, pré-requisito dela, saiu da espera em
 25/11/2026: foi reescrita e está pronta para desenvolver, com o épico 2. As telas de visão do
 membro e permissões viraram a US-0086 e a US-0087 em 02/12/2026; as brechas de escrita achadas no
 comparativo viraram a US-0085, em Correções.
@@ -324,8 +325,9 @@ comparativo viraram a US-0085, em Correções.
 Refino do fluxo inteiro, da qualificação da empresa ao encerramento e à renovação: catálogo de
 2027 e formas de receita, empresa e cliente, orçamento composto, Ganho amarrado ao orçamento,
 portfólio de Projetos e Governo, portfólio de Fomento e projetos internos. Decisões e roadmap em
-[`refino-fluxo-comercial-a-projeto.md`](refino-fluxo-comercial-a-projeto.md). A US-0043 e a
-US-0045 aguardam os épicos anteriores do roadmap.
+[`refino-fluxo-comercial-a-projeto.md`](refino-fluxo-comercial-a-projeto.md). A ordem dos épicos
+segue o roadmap de 02/12 (acima): a US-0043 (5.4) sobe para o Portfólio e o Portfólio de Governo
+passa para o épico Governo.
 
 **Épico 1 — Catálogo e formas de receita**
 

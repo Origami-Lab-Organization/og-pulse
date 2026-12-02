@@ -37,8 +37,8 @@
 - **Dado** um membro alocado no projeto;
 - **Quando** abre o projeto, por "Meus Projetos" ou pelo endereço `/projects/:id`;
 - **Então** vê a mesma tela, com as abas Visão Geral, Objetivos, Roadmap, Equipe, Stakeholders,
-  Atividades, Arquivos e Reuniões, todas só de leitura (menos o que já é dele: as próprias horas e
-  atividades);
+  Atividades, Arquivos, E-mails (para quem tem `email-projeto:ler`) e Reuniões, todas só de leitura
+  (menos o que já é dele: as próprias horas e atividades);
 - **E** o caminho no topo leva a "Meus Projetos".
 
 **Cenário 2: a Visão Geral do membro**
@@ -75,6 +75,11 @@
   tabela própria. Decidir no desenvolvimento e registrar ADR (revisa a PUL-164).
 - `projectService.getById` embute `employees` com `total_monthly_cost_estimated` e lê
   `project_members.*` (com `hourly_rate`): a visão do membro não pode pedir esses campos.
-- RPCs de horas por membro: restringir ao próprio para quem não gerencia nem lê o financeiro.
+- RPCs de horas por membro (`get_member_planned_hours`, `get_member_actual_hours`): restringir ao
+  próprio para quem não gerencia nem lê o financeiro. O card de "Meus Projetos" hoje soma o
+  realizado por `get_project_actual_hours` (total do projeto, `useMyProjects.ts:116`): precisa de
+  uma fonte por pessoa no lugar dela.
 - **Provas:** ensaio em produção impersonando um membro (não lê custo/hora nem horas de colegas);
-  testes de tela da visão do membro; e2e do caminho por "Meus Projetos" e por `/projects/:id`.
+  testes de tela da visão do membro; e2e do caminho por "Meus Projetos" e por `/projects/:id`;
+  `capability-matrix.md` atualizada (`horas-projeto:ler` do Colab. passa de `alocado` para
+  `proprio`; custo/hora deixa de ter escopo `proprio`).

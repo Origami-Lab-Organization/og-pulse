@@ -63,8 +63,11 @@ A tela já esconde essas ações, mas o banco deixa passar:
 
 ## Contexto técnico
 
-- Policies a mudar: escrita de `project_costs`, `project_installments`, `project_commissions`,
-  fornecedores e materiais do projeto (`financeiro:editar` **e** `can_manage_project`); INSERT de
+- Policies a mudar: escrita de `project_financials` (onde está o valor do contrato),
+  `project_costs`, `project_cost_months`, `project_installments`, `project_commissions`,
+  `project_member_months`, `project_subscriptions`, fornecedores (`project_suppliers`,
+  `project_supplier_months`, `project_supplier_actuals`) e materiais do projeto
+  (`financeiro:editar` **e** `can_manage_project`); INSERT de
   `project_timesheets` por `financeiro:editar`; DELETE de `projects` (admin: confirmar a capacidade,
   hoje a tela usa `pessoa:editar-papel` e o código tem `projeto:gerir-qualquer`).
 - Arquivar: conferir se `projects` já tem coluna de arquivado ou status; o diálogo recebe `onArchive`

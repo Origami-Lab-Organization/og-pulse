@@ -10,8 +10,10 @@
 - **Relacionadas:** US-0022, US-0035, US-0037, US-0038, US-0039, US-0045, ADR-0019, ADR-0021, ADR-0027, ADR-0040, ADR-0049
 
 > **Revisada em 02/12/2026** como a história 5.4 do roadmap de 25/11
-> (`prd/refino-fluxo-comercial-a-projeto.md`): vale só para a linha Projetos; a renovação vira
-> projeto novo pela Oportunidade de expansão; Governo e Fomento têm épicos próprios.
+> (`prd/refino-fluxo-comercial-a-projeto.md`): a decisão de renovação e os entregáveis valem só
+> para a linha Projetos; a renovação vira projeto novo pela Oportunidade de expansão. Governo e
+> Fomento têm épicos próprios: Governo ganha portfólio e menu próprios, para onde migram os projetos
+> do Sebrae, e os de Lei do Bem migram para o Fomento (Victor, 02/12/2026).
 
 ## Descrição
 
@@ -59,8 +61,12 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - fim do arrasto para Concluído no quadro;
   - "Reabrir projeto" do admin, que devolve o projeto concluído ao Encerramento.
 - Não inclui:
-  - projetos das linhas Governo e Fomento, que têm épicos próprios (a Lei do Bem renova no card do
-    ano-base, no épico de Fomento);
+  - a decisão de renovação e os entregáveis dos projetos das linhas Governo e Fomento, que seguem
+    em épicos próprios (a Lei do Bem renova no card do ano-base, no épico de Fomento). Enquanto
+    esses projetos estão no Portfólio de projetos, até migrarem para os portfólios de Governo e
+    de Fomento, valem para eles o stepper (cenário 1), "Concluir projeto" sem exigir os
+    entregáveis (cenário 11), o fim do arrasto para Concluído (cenário 13) e "Reabrir projeto"
+    (cenário 14);
   - projeto contínuo, sem data de fim, que renova o contrato pela data de renovação;
   - projeto interno e produto interno (ADR-0049), que não têm cliente para renovar;
   - visão do membro e matriz de permissões do protótipo, que serão histórias próprias;
@@ -257,7 +263,11 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 ## Decisões (Victor Couto, 02/12/2026)
 
-- Vale só para a linha **Projetos**. Governo e Fomento ficam com os épicos próprios.
+- A decisão de renovação e os entregáveis valem só para a linha **Projetos**. Governo e Fomento
+  ficam com os épicos próprios; os projetos dessas linhas que ainda estão no Portfólio de projetos
+  concluem por "Concluir projeto", sem os entregáveis.
+- Governo terá portfólio próprio, num menu separado, com fluxo próprio: os projetos do Sebrae migram
+  para lá, e os de Lei do Bem migram para o Fomento.
 - Empresa com outra Oportunidade em andamento: a renovação abre mesmo assim, e o aviso ao comercial
   diz que já existe outra (cenário 4a).
 - A decisão de renovação é única para o GP; o admin pode desfazer (cenário 6a).
@@ -347,7 +357,7 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - projeto concluído editável só pelo admin.
   - renovação em Oportunidade qualificada sem o BANT, e o BANT continua exigido em qualquer
     outra entrada nessa etapa.
-- **Fora do escopo:** linhas Governo e Fomento; projeto contínuo, projeto interno e produto interno; visão do membro;
+- **Fora do escopo:** renovação e entregáveis das linhas Governo e Fomento; projeto contínuo, projeto interno e produto interno; visão do membro;
   matriz de permissões; gerar value book ou case; ferramenta nova no MCP.
 
 ## Implementação
