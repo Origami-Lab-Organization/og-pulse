@@ -20,17 +20,17 @@ globalThis.ResizeObserver ??= class {
 
 // ---------- dados e hooks falsos ----------
 const salvarVersao = vi.fn(async () => undefined);
-// Mesmo objeto a cada render, como o React Query entrega; um objeto novo por render faria o
-// efeito da tela regravar o formulário sem parar.
-const { perfilDeFolha, versoesDeFolha } = vi.hoisted(() => ({
-  versoesDeFolha: [{ effectiveFrom: '1900-01-01' }],
-  perfilDeFolha: {
+// Mesmo objeto a cada render, como o React Query entrega.
+const { perfilDeFolha, versoesDeFolha } = vi.hoisted(() => {
+  const perfilDeFolha = {
       fgtsRateClt: 0.08, fgtsRateApprentice: 0.02, inssPatronalRate: 0.2, ratRate: 0.02, terceirosRate: 0.058, outrosRate: 0,
       inssPatronalProlaboreRate: 0.2, fgtsProlaboreRate: 0,
       applyFgtsOn13th: true, applyInssOn13th: true, applyRatOn13th: true, applyTerceirosOn13th: true, applyOutrosOn13th: false,
       applyFgtsOnVacation: true, applyInssOnVacation: true, applyRatOnVacation: true, applyTerceirosOnVacation: true, applyOutrosOnVacation: false,
-  },
-}));
+  };
+  // A versão de 1900 é o perfil de hoje: a tela parte da versão vigente na data escolhida.
+  return { perfilDeFolha, versoesDeFolha: [{ ...perfilDeFolha, effectiveFrom: '1900-01-01' }] };
+});
 vi.mock('@/hooks/useRegimeTributario', () => ({ useRegimeTributario: () => ({ data: null }) }));
 vi.mock('@/hooks/useSuperAdmin', () => ({ useSuperAdmin: () => ({ superAdminId: null, souSuperAdmin: false }) }));
 vi.mock('@/hooks/usePayrollProfile', () => ({

@@ -2,7 +2,14 @@ import { addDays, format, parseISO } from 'date-fns';
 import type { Holiday } from '@/types/holiday';
 import { MONTH_NAMES } from '@/types/holiday';
 import { AcaoDoDia, TipoDoDia } from '@/types/feriadosCalendario';
-import type { DiaDoCalendario, MesDoCalendario, NovoAvulsoNoDia, TotaisDoAno } from '@/types/feriadosCalendario';
+import type {
+  DiaDoCalendario,
+  GrupoDeAcoesDoDia,
+  MesDoCalendario,
+  NovoAvulsoNoDia,
+  RegistroDoDia,
+  TotaisDoAno,
+} from '@/types/feriadosCalendario';
 import { countWorkingDays } from '@/lib/workingDays';
 import { pluralize } from '@/lib/pluralize';
 import { feriadosDoAno } from './feriadosDoAno';
@@ -47,7 +54,10 @@ const ACOES_POR_TIPO: Record<TipoDoDia, AcaoDoDia[]> = {
   [TipoDoDia.FIM_DE_SEMANA]: [AcaoDoDia.CRIAR_FERIADO_DA_CIDADE],
 };
 
-/** Dois feriados no mesmo dia: o nacional ligado aparece; depois o avulso; o desligado por último. */
+/**
+ * Dois feriados no mesmo dia: o nacional ligado marca o dia (a cor) e vem primeiro; depois o avulso;
+ * o desligado por último. Todos continuam no dia, cada um com as próprias ações.
+ */
 const PRIORIDADE: Record<TipoDoDia, number> = {
   [TipoDoDia.NACIONAL]: 0,
   [TipoDoDia.NACIONAL_TROCADO]: 0,
@@ -71,21 +81,32 @@ export function tipoDoFeriado(feriado: Holiday): TipoDoDia {
   return eraDoFeriado(feriado) ? TipoDoDia.NACIONAL_TROCADO : TipoDoDia.NACIONAL;
 }
 
-/** O feriado que marca cada dia do ano, pela prioridade quando há mais de um na mesma data. */
-export function marcasDoAno(holidays: readonly Holiday[], ano: number): Map<string, Holiday> {
-  const marcas = new Map<string, Holiday>();
+export const registroDoFeriado = (feriado: Holiday): RegistroDoDia => ({
+  feriado,
+  tipo: tipoDoFeriado(feriado),
+  era: eraDoFeriado(feriado),
+});
+
+const pelaPrioridade = (a: RegistroDoDia, b: RegistroDoDia) => PRIORIDADE[a.tipo] - PRIORIDADE[b.tipo];
+
+/**
+ * Os feriados e folgas de cada dia do ano, pela prioridade. Um dia pode ter mais de um (o nacional
+ * trocado para a data de uma folga, a folga criada no dia de um nacional): nenhum some da tela.
+ */
+export function registrosDoAno(holidays: readonly Holiday[], ano: number): Map<string, RegistroDoDia[]> {
+  const registros = new Map<string, RegistroDoDia[]>();
   for (const { feriado, data } of feriadosDoAno(holidays, ano)) {
     const iso = isoDoDia(data);
-    const atual = marcas.get(iso);
-    if (!atual || PRIORIDADE[tipoDoFeriado(feriado)] < PRIORIDADE[tipoDoFeriado(atual)]) marcas.set(iso, feriado);
+    registros.set(iso, [...(registros.get(iso) ?? []), registroDoFeriado(feriado)]);
   }
-  return marcas;
+  for (const doDia of registros.values()) doDia.sort(pelaPrioridade);
+  return registros;
 }
 
 const ehFimDeSemana = (data: Date) => data.getDay() % 6 === 0;
 
-function tipoDoDia(data: Date, feriado: Holiday | undefined): TipoDoDia {
-  if (feriado) return tipoDoFeriado(feriado);
+function tipoDoDia(data: Date, registros: readonly RegistroDoDia[]): TipoDoDia {
+  if (registros.length) return registros[0].tipo;
   return ehFimDeSemana(data) ? TipoDoDia.FIM_DE_SEMANA : TipoDoDia.UTIL;
 }
 
@@ -100,26 +121,38 @@ export function dataCurta(data: Date): string {
   return `${DIAS_DA_SEMANA[data.getDay()]}, ${format(data, 'dd/MM/yyyy')}`;
 }
 
-/** "quarta, 21 de abril de 2027, Tiradentes, feriado nacional" (+ ", era dd/MM", + ", hoje"). */
-export function rotuloDoDia(dia: Pick<DiaDoCalendario, 'data' | 'feriado' | 'tipo' | 'era' | 'hoje'>): string {
-  const partes = [dataPorExtenso(dia.data)];
-  if (dia.feriado) partes.push(dia.feriado.name);
-  partes.push(ROTULO_DO_TIPO[dia.tipo]);
-  if (dia.era) partes.push(`era ${dia.era}`);
+/** "Tiradentes, feriado nacional" (+ ", era dd/MM"): um registro no nome acessível do dia. */
+function rotuloDoRegistro(registro: RegistroDoDia): string {
+  const partes = [registro.feriado.name, ROTULO_DO_TIPO[registro.tipo]];
+  if (registro.era) partes.push(`era ${registro.era}`);
+  return partes.join(', ');
+}
+
+/**
+ * "quarta, 21 de abril de 2027, Tiradentes, feriado nacional" (+ ", hoje"). Com mais de um registro
+ * no dia, todos entram, separados por "; ".
+ */
+export function rotuloDoDia(dia: Pick<DiaDoCalendario, 'data' | 'registros' | 'tipo' | 'hoje'>): string {
+  const doDia = dia.registros.length ? dia.registros.map(rotuloDoRegistro).join('; ') : ROTULO_DO_TIPO[dia.tipo];
+  const partes = [dataPorExtenso(dia.data), doDia];
   if (dia.hoje) partes.push('hoje');
   return partes.join(', ');
 }
 
-export function montarDia(data: Date, marcas: Map<string, Holiday>, hojeIso: string): DiaDoCalendario {
+export function montarDia(data: Date, registrosDoAno: Map<string, RegistroDoDia[]>, hojeIso: string): DiaDoCalendario {
   const iso = isoDoDia(data);
-  const feriado = marcas.get(iso) ?? null;
-  const tipo = tipoDoDia(data, feriado ?? undefined);
-  const base = { iso, data, tipo, feriado, era: feriado ? eraDoFeriado(feriado) : null, hoje: iso === hojeIso };
+  const registros = registrosDoAno.get(iso) ?? [];
+  const base = { iso, data, tipo: tipoDoDia(data, registros), registros, hoje: iso === hojeIso };
   return { ...base, rotulo: rotuloDoDia(base) };
 }
 
 /** As semanas de um mês: o deslocamento do dia 1 vira casas vazias, e a última semana fecha em 7. */
-export function montarMes(ano: number, indice: number, marcas: Map<string, Holiday>, hojeIso: string): MesDoCalendario {
+export function montarMes(
+  ano: number,
+  indice: number,
+  marcas: Map<string, RegistroDoDia[]>,
+  hojeIso: string,
+): MesDoCalendario {
   const total = new Date(ano, indice + 1, 0).getDate();
   const casas: (DiaDoCalendario | null)[] = Array.from({ length: new Date(ano, indice, 1).getDay() }, () => null);
   for (let d = 1; d <= total; d++) casas.push(montarDia(new Date(ano, indice, d), marcas, hojeIso));
@@ -130,12 +163,19 @@ export function montarMes(ano: number, indice: number, marcas: Map<string, Holid
 }
 
 export function montarCalendarioDoAno(holidays: readonly Holiday[], ano: number, hoje: Date = new Date()): MesDoCalendario[] {
-  const marcas = marcasDoAno(holidays, ano);
+  const marcas = registrosDoAno(holidays, ano);
   const hojeIso = isoDoDia(hoje);
   return MONTH_NAMES.map((_, indice) => montarMes(ano, indice, marcas, hojeIso));
 }
 
-export const acoesDoDia = (dia: Pick<DiaDoCalendario, 'tipo'>): AcaoDoDia[] => ACOES_POR_TIPO[dia.tipo];
+/**
+ * As ações do dia, agrupadas por registro: cada feriado ou folga do dia tem as suas (o nacional,
+ * Trocar o dia e Desligar/Ligar; o avulso, Editar e Remover). Sem registro, as de criar no dia.
+ */
+export function gruposDeAcoes(dia: Pick<DiaDoCalendario, 'tipo' | 'registros'>): GrupoDeAcoesDoDia[] {
+  if (!dia.registros.length) return [{ registro: null, acoes: ACOES_POR_TIPO[dia.tipo] }];
+  return dia.registros.map((registro) => ({ registro, acoes: ACOES_POR_TIPO[registro.tipo] }));
+}
 
 /** Feriados (nacionais ligados), folgas (avulsos) e dias úteis do ano: seg–sex menos os feriados ligados. */
 export function totaisDoAno(holidays: readonly Holiday[], ano: number): TotaisDoAno {
@@ -195,23 +235,31 @@ export const SELO_DO_TIPO: Record<TipoDoDia, string> = {
   [TipoDoDia.UTIL]: 'Dia útil',
 };
 
-/** O tooltip do dia com feriado: o nome, a data de antes se trocado, e "desligado". */
-export function textoDoTooltip(dia: Pick<DiaDoCalendario, 'feriado' | 'era' | 'tipo'>): string | null {
-  if (!dia.feriado) return null;
-  const partes = [dia.feriado.name];
-  if (dia.era) partes.push(`era ${dia.era}`);
-  if (dia.tipo === TipoDoDia.DESLIGADO) partes.push('desligado');
+/** Um registro no tooltip: o nome, a data de antes se trocado, e "desligado". */
+export function textoDoRegistro(registro: RegistroDoDia): string {
+  const partes = [registro.feriado.name];
+  if (registro.era) partes.push(`era ${registro.era}`);
+  if (registro.tipo === TipoDoDia.DESLIGADO) partes.push('desligado');
   return partes.join(' · ');
 }
 
-/** O subtítulo das ações do dia: a data, e a data de antes se o nacional foi trocado. */
-export function subtituloDoDia(dia: Pick<DiaDoCalendario, 'data' | 'era' | 'feriado' | 'tipo'>): string {
-  if (!dia.feriado) return SELO_DO_TIPO[dia.tipo];
-  return dia.era ? `${dataCurta(dia.data)} · era ${dia.era}` : dataCurta(dia.data);
+/** O tooltip do dia: uma linha por feriado ou folga do dia; sem nenhum, vazio (sem tooltip). */
+export const linhasDoTooltip = (dia: Pick<DiaDoCalendario, 'registros'>): string[] => dia.registros.map(textoDoRegistro);
+
+/**
+ * O subtítulo das ações do dia: sem registro, o tipo do dia; com um, a data (e a de antes, se o
+ * nacional foi trocado); com mais de um, nenhum (a data já é o título e cada grupo tem o nome).
+ */
+export function subtituloDoDia(dia: Pick<DiaDoCalendario, 'data' | 'registros' | 'tipo'>): string | null {
+  const [unico, ...outros] = dia.registros;
+  if (!unico) return SELO_DO_TIPO[dia.tipo];
+  if (outros.length) return null;
+  return unico.era ? `${dataCurta(dia.data)} · era ${unico.era}` : dataCurta(dia.data);
 }
 
-/** O título das ações do dia: o nome do feriado, ou a data do dia sem feriado. */
-export const tituloDoDia = (dia: Pick<DiaDoCalendario, 'data' | 'feriado'>): string => dia.feriado?.name ?? dataCurta(dia.data);
+/** O título das ações do dia: o nome do feriado, se é o único do dia; senão, a data. */
+export const tituloDoDia = (dia: Pick<DiaDoCalendario, 'data' | 'registros'>): string =>
+  dia.registros.length === 1 ? dia.registros[0].feriado.name : dataCurta(dia.data);
 
 /** Desligar e Ligar resolvem ali mesmo; as outras ações abrem um diálogo, que fica com o foco. */
 export const acaoResolveNoLugar = (acao: AcaoDoDia): boolean => acao === AcaoDoDia.DESLIGAR || acao === AcaoDoDia.LIGAR;

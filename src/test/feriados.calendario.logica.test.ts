@@ -3,15 +3,15 @@ import type { Holiday } from '@/types/holiday';
 import { AcaoDoDia, TipoDoDia, type DiaDoCalendario, type MesDoCalendario } from '@/types/feriadosCalendario';
 import {
   acaoResolveNoLugar,
-  acoesDoDia,
   diaVizinho,
   focoInicial,
-  marcasDoAno,
+  gruposDeAcoes,
+  linhasDoTooltip,
   montarCalendarioDoAno,
   novoAvulsoNoDia,
+  registrosDoAno,
   rotuloDoDia,
   subtituloDoDia,
-  textoDoTooltip,
   textoDosTotais,
   tipoDoFeriado,
   tituloDoDia,
@@ -48,6 +48,9 @@ const dia = (iso: string, lista: Holiday[] = FERIADOS): DiaDoCalendario => {
   const [ano, mes] = iso.split('-').map(Number);
   return diasDo(montarCalendarioDoAno(lista, ano, HOJE)[mes - 1]).find((d) => d.iso === iso)!;
 };
+/** As ações do dia, sem os grupos: serve aos dias com um registro ou nenhum. */
+const acoesDoDia = (d: DiaDoCalendario) => gruposDeAcoes(d).flatMap((g) => g.acoes);
+const idsDoDia = (d: DiaDoCalendario) => d.registros.map((r) => r.feriado.id);
 
 describe('montagem do calendário do ano', () => {
   it('12 meses, de janeiro a dezembro, com todos os dias do mês', () => {
@@ -96,8 +99,8 @@ describe('montagem do calendário do ano', () => {
   });
 
   it('nacional com o dia trocado guarda "era dd/mm"; o do dia certo, não', () => {
-    expect(dia('2027-05-28').era).toBe('27/05');
-    expect(dia('2027-04-21').era).toBeNull();
+    expect(dia('2027-05-28').registros[0].era).toBe('27/05');
+    expect(dia('2027-04-21').registros[0].era).toBeNull();
     expect(dia('2027-05-27').tipo).toBe(TipoDoDia.UTIL);
   });
 
@@ -106,11 +109,13 @@ describe('montagem do calendário do ano', () => {
     expect(diasDo(meses()[6]).filter((d) => d.hoje)).toHaveLength(1);
   });
 
-  it('dois no mesmo dia: o nacional ligado aparece antes do avulso, e o avulso antes do desligado', () => {
+  it('dois no mesmo dia: o nacional ligado vem antes do avulso, e o avulso antes do desligado', () => {
     const avulsoNoTiradentes = feriado({ id: 'x', name: 'Folga', holiday_type: 'one_time', specific_date: '2027-04-21' });
-    expect(marcasDoAno([avulsoNoTiradentes, TIRADENTES], 2027).get('2027-04-21')?.id).toBe('tir');
+    const doTiradentes = registrosDoAno([avulsoNoTiradentes, TIRADENTES], 2027).get('2027-04-21')!;
+    expect(doTiradentes.map((r) => r.feriado.id)).toEqual(['tir', 'x']);
     const avulsoNoFinados = feriado({ id: 'y', name: 'Folga', holiday_type: 'one_time', specific_date: '2027-11-02' });
-    expect(marcasDoAno([FINADOS_DESLIGADO, avulsoNoFinados], 2027).get('2027-11-02')?.id).toBe('y');
+    const doFinados = registrosDoAno([FINADOS_DESLIGADO, avulsoNoFinados], 2027).get('2027-11-02')!;
+    expect(doFinados.map((r) => r.feriado.id)).toEqual(['y', 'fin']);
   });
 
   it('o tipo vem do feriado: sem chave é avulso; desligado vence o dia trocado', () => {
@@ -130,16 +135,16 @@ describe('nome acessível, tooltip e cabeçalho das ações', () => {
   });
 
   it('rotuloDoDia junta só as partes que existem', () => {
-    expect(rotuloDoDia({ data: new Date(2027, 0, 4), feriado: null, tipo: TipoDoDia.UTIL, era: null, hoje: false })).toBe(
+    expect(rotuloDoDia({ data: new Date(2027, 0, 4), registros: [], tipo: TipoDoDia.UTIL, hoje: false })).toBe(
       'segunda, 4 de janeiro de 2027, dia útil',
     );
   });
 
   it('tooltip: nome, "era dd/mm" e "desligado"; sem feriado, nenhum', () => {
-    expect(textoDoTooltip(dia('2027-04-21'))).toBe('Tiradentes');
-    expect(textoDoTooltip(dia('2027-05-28'))).toBe('Corpus Christi · era 27/05');
-    expect(textoDoTooltip(dia('2027-11-02'))).toBe('Finados · desligado');
-    expect(textoDoTooltip(dia('2027-07-15'))).toBeNull();
+    expect(linhasDoTooltip(dia('2027-04-21'))).toEqual(['Tiradentes']);
+    expect(linhasDoTooltip(dia('2027-05-28'))).toEqual(['Corpus Christi · era 27/05']);
+    expect(linhasDoTooltip(dia('2027-11-02'))).toEqual(['Finados · desligado']);
+    expect(linhasDoTooltip(dia('2027-07-15'))).toEqual([]);
   });
 
   it('título e subtítulo das ações do dia', () => {
@@ -183,6 +188,62 @@ describe('ações por tipo de dia', () => {
       titulo: 'Novo feriado da cidade',
       valores: { name: '', holiday_type: 'fixed', fixed_day: 15, fixed_month: 7 },
     });
+  });
+});
+
+describe('dois registros no mesmo dia: os dois ficam alcançáveis', () => {
+  // Folga pontual criada no dia do Tiradentes (ou o Tiradentes trocado para a data dela).
+  const FOLGA_NO_TIRADENTES = feriado({ id: 'fnt', name: 'Emenda', holiday_type: 'one_time', specific_date: '2027-04-21', reference_year: null });
+  // Feriado da cidade fixo que cai no dia de um nacional.
+  const CIDADE_NO_TIRADENTES = feriado({ id: 'cnt', name: 'Padroeiro', holiday_type: 'fixed', fixed_day: 21, fixed_month: 4, reference_year: null });
+  // Avulso no dia do Finados desligado.
+  const AVULSO_NO_FINADOS = feriado({ id: 'anf', name: 'Ponte', holiday_type: 'one_time', specific_date: '2027-11-02', reference_year: null });
+  const LISTA = [FOLGA_NO_TIRADENTES, TIRADENTES, FINADOS_DESLIGADO, AVULSO_NO_FINADOS];
+
+  it('o dia guarda os dois registros, e a cor continua pela prioridade', () => {
+    expect(idsDoDia(dia('2027-04-21', LISTA))).toEqual(['tir', 'fnt']);
+    expect(dia('2027-04-21', LISTA).tipo).toBe(TipoDoDia.NACIONAL);
+    expect(idsDoDia(dia('2027-11-02', LISTA))).toEqual(['anf', 'fin']);
+    expect(dia('2027-11-02', LISTA).tipo).toBe(TipoDoDia.AVULSO);
+  });
+
+  it('feriado da cidade fixo no dia de um nacional também fica no dia', () => {
+    expect(idsDoDia(dia('2027-04-21', [CIDADE_NO_TIRADENTES, TIRADENTES]))).toEqual(['tir', 'cnt']);
+  });
+
+  it('nacional com a folga: as ações de cada um, agrupadas pelo registro', () => {
+    const grupos = gruposDeAcoes(dia('2027-04-21', LISTA));
+    expect(grupos.map((g) => [g.registro?.feriado.id, g.acoes])).toEqual([
+      ['tir', [AcaoDoDia.TROCAR_O_DIA, AcaoDoDia.DESLIGAR]],
+      ['fnt', [AcaoDoDia.EDITAR, AcaoDoDia.REMOVER]],
+    ]);
+  });
+
+  it('nacional desligado com um avulso: o avulso não esconde Ligar e Trocar o dia do nacional', () => {
+    const grupos = gruposDeAcoes(dia('2027-11-02', LISTA));
+    expect(grupos.map((g) => [g.registro?.feriado.id, g.acoes])).toEqual([
+      ['anf', [AcaoDoDia.EDITAR, AcaoDoDia.REMOVER]],
+      ['fin', [AcaoDoDia.TROCAR_O_DIA, AcaoDoDia.LIGAR]],
+    ]);
+  });
+
+  it('sem registro, um grupo só, com as ações de criar no dia', () => {
+    expect(gruposDeAcoes(dia('2027-07-15', LISTA))).toEqual([
+      { registro: null, acoes: [AcaoDoDia.CRIAR_FOLGA, AcaoDoDia.CRIAR_FERIADO_DA_CIDADE] },
+    ]);
+  });
+
+  it('tooltip e nome acessível trazem os dois nomes; o título das ações é a data', () => {
+    const doDia = dia('2027-04-21', LISTA);
+    expect(linhasDoTooltip(doDia)).toEqual(['Tiradentes', 'Emenda']);
+    expect(linhasDoTooltip(dia('2027-11-02', LISTA))).toEqual(['Ponte', 'Finados · desligado']);
+    expect(doDia.rotulo).toBe('quarta, 21 de abril de 2027, Tiradentes, feriado nacional; Emenda, folga ou feriado da cidade');
+    expect(tituloDoDia(doDia)).toBe('quarta, 21/04/2027');
+    expect(subtituloDoDia(doDia)).toBeNull();
+  });
+
+  it('o total conta os dois, e os dois estão na tela', () => {
+    expect(totaisDoAno(LISTA, 2027)).toMatchObject({ feriados: 1, folgas: 2 });
   });
 });
 

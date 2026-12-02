@@ -1,7 +1,7 @@
 -- Rollback de 20261202180000_painel_da_conta (US-0068).
 -- Tira os gatilhos, as funções do painel e o registro de alterações (as linhas registradas se perdem).
 
-BEGIN;
+-- Sem BEGIN/COMMIT próprio (ver ai-review-checklist): rodar com psql --single-transaction.
 
 DO $do$
 DECLARE
@@ -60,4 +60,3 @@ DROP TABLE IF EXISTS public.alteracoes_de_configuracao;
 
 DELETE FROM supabase_migrations.schema_migrations WHERE version = '20261202180000';
 
-COMMIT;

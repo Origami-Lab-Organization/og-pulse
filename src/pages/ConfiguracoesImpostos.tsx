@@ -78,7 +78,7 @@ function ConteudoDosImpostos({ podeEditar, onEditar }: CartaoDaAliquotaProps) {
 
 export default function ConfiguracoesImpostos() {
   const { can } = useAuth();
-  const podeEditar = can('configuracao:editar') || can('financeiro:editar');
+  const podeEditar = can('impostos:editar');
   const { data: vigente } = useAliquotaVigente();
   const [editando, setEditando] = useState(false);
 
