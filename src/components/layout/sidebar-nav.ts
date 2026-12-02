@@ -184,7 +184,7 @@ export const CONFIG_NAV_ITEMS: SidebarNavItem[] = [
   { kind: 'link', title: 'Empresa', url: '/configuracoes/empresa', icon: Building2, requiresCapability: 'configuracao:editar' },
   {
     kind: 'group',
-    title: 'Pessoas e acesso',
+    title: 'Permissões',
     url: '/configuracoes/acesso',
     icon: ShieldCheck,
     children: [
