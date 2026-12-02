@@ -55,6 +55,10 @@ Toda tela de lista segue a mesma ordem, de cima para baixo:
    - Largura toda no celular e `sm:max-w-xs` no desktop.
    - Nunca muda a altura da linha em que está.
 
+**Botões:** variantes, tamanhos, lugar de cada botão, a confirmação única (`ConfirmarAcao`), o menu da
+linha (`MenuDaLinha`), os rótulos e o carregamento seguem `botoes.md` (aprovado pelo Victor em
+02/12/2026; entra no main com a US-0080).
+
 **Aplicação:**
 - As telas de Configurações adotam o padrão nos PRs da frente de Configurações.
 - As demais telas adotam quando forem tocadas. Não há varredura retroativa.
