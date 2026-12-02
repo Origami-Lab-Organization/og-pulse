@@ -86,7 +86,7 @@ describe('modelo de receita decide o formulário (US-0058)', () => {
 });
 
 describe('salvar o orçamento', () => {
-  const base = { abaixo: false, isAdmin: false, confirmado: false, formulario: 'fixed_scope', cargos: [], aoBater: null, indicacao: INDICACAO_VAZIA };
+  const base = { abaixo: false, isAdmin: false, confirmado: false, formulario: 'fixed_scope', cargos: [], aoBater: null, indicacao: INDICACAO_VAZIA, comissoes: [] };
   it('trava o admin sem confirmar a margem abaixo; o comercial salva e pede aprovação', () => {
     expect(salvarBloqueado({ ...base, abaixo: true, isAdmin: true })).toBe(true);
     expect(salvarBloqueado({ ...base, abaixo: true, isAdmin: true, confirmado: true })).toBe(false);

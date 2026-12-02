@@ -1,14 +1,22 @@
 import type { SalvarDoOrcamento } from '@/types/comissaoPorIndicacao';
 import { cobrancaPorHoraIncompleta } from './cobrancaPorHora';
 import { indicacaoIncompleta } from './comissaoPorIndicacao';
+import { comissaoIncompleta } from './custosDoOrcamento';
+
+/** Algum dado do formulário que o banco recusaria: hora, indicação ou comissão paga incompleta. */
+const formularioIncompleto = (e: SalvarDoOrcamento): boolean =>
+  cobrancaPorHoraIncompleta(e.formulario, e.cargos, e.aoBater) ||
+  indicacaoIncompleta(e.formulario, e.indicacao) ||
+  e.comissoes.some(comissaoIncompleta);
 
 /**
  * Salvar fica bloqueado com a margem abaixo do mínimo sem a confirmação do admin, com a cobrança por
- * hora incompleta (US-0061) ou com a comissão por indicação incompleta (US-0062).
+ * hora incompleta (US-0061), com a comissão por indicação incompleta (US-0062) ou com uma comissão
+ * paga sem beneficiário ou sem número (US-0063, que o banco recusa pelos CHECK de budget_comissoes).
  */
 export function salvarBloqueado(e: SalvarDoOrcamento): boolean {
   if (e.abaixo && e.isAdmin && !e.confirmado) return true;
-  return cobrancaPorHoraIncompleta(e.formulario, e.cargos, e.aoBater) || indicacaoIncompleta(e.formulario, e.indicacao);
+  return formularioIncompleto(e);
 }
 
 /**

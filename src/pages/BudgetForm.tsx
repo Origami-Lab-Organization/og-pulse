@@ -353,7 +353,7 @@ export default function BudgetForm() {
   // US-0061: a cobrança por hora só salva com o combinado do teto e nenhum piso acima do teto.
   const isSaveBlocked = salvarBloqueado({
     abaixo: isMarginBelowMinimum, isAdmin, confirmado: marginOverrideConfirmed, formulario: billingType, cargos: roles, aoBater: aoBaterOTeto,
-    indicacao: indicacao.dados,
+    indicacao: indicacao.dados, comissoes: comissoes.lista,
   });
 
   const sendMarginApprovalNotifications = async (budgetId: string, budgetTitle: string) => {

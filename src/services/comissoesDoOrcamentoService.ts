@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { linhaDaComissao } from '@/lib/budget/custosDoOrcamento';
+import { comissaoIncompleta, linhaDaComissao } from '@/lib/budget/custosDoOrcamento';
 import type { ComissaoPaga, ComissaoPagaDB } from '@/types/custosDoOrcamento';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -12,9 +12,17 @@ export async function listarComissoes(budgetId: string): Promise<ComissaoPagaDB[
   return (data ?? []) as unknown as ComissaoPagaDB[];
 }
 
-/** Grava a lista inteira: apaga a de antes e insere a nova. Sem lista na entrada, não mexe. */
+/** Mesmo sentido dos CHECK `budget_comissoes_beneficiario_valido` e `budget_comissoes_forma_valida`. */
+export const ERRO_COMISSAO_INCOMPLETA = 'Comissão paga sem beneficiário ou sem valor.';
+
+/**
+ * Grava a lista inteira: apaga a de antes e insere a nova. Sem lista na entrada, não mexe. Não há
+ * transação entre o delete e o insert: a lista é conferida antes, para uma comissão incompleta não
+ * apagar as gravadas.
+ */
 export async function gravarComissoes(budgetId: string, lista: ComissaoPaga[] | undefined): Promise<void> {
   if (!lista) return;
+  if (lista.some(comissaoIncompleta)) throw new Error(ERRO_COMISSAO_INCOMPLETA);
   const { error: apagar } = await comissoes().delete().eq('budget_id', budgetId);
   if (apagar) throw apagar;
   if (lista.length === 0) return;

@@ -1,4 +1,5 @@
 import type { AoBaterOTeto, CargoDaHora } from '@/types/cobrancaPorHora';
+import type { ComissaoPaga } from '@/types/custosDoOrcamento';
 
 /** Os dados da comissão por indicação no orçamento (US-0062). */
 export interface DadosDaIndicacao {
@@ -38,4 +39,6 @@ export interface SalvarDoOrcamento {
   cargos: readonly CargoDaHora[];
   aoBater: AoBaterOTeto | null;
   indicacao: DadosDaIndicacao;
+  /** US-0063: as comissões pagas da composição. */
+  comissoes: readonly ComissaoPaga[];
 }
