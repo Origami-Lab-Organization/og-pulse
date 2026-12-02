@@ -98,15 +98,50 @@ describe('US-0083 Cenário 3: a linha de projeto continua gravando depois da cor
     expect(result.current.totalHours).toBe(16);
   });
 
-  it('lançar, apagar e aceitar não voltam a redesenhar a linha sem parar', async () => {
-    const { result, renders } = abrirLinha(SALVO_SEG);
+  it('aceitar a sugestão e o servidor devolver o valor: a célula fica no lançamento, não volta à sugestão', async () => {
+    const persist = vi.fn(async () => undefined);
+    const { result, rerender } = renderHook(
+      ({ entry }: { entry: Record<string, number> }) =>
+        useCellAutosave({ id: 'membro-1', dates: DATAS, entryHours: entry, suggestions: SUGESTAO_TER, trackSuggestions: true, persist, isOnline: true }),
+      { initialProps: { entry: SALVO_SEG } },
+    );
+    act(() => result.current.handleHoursChange(TER, String(SUGESTOES.TER)));
+    await act(async () => result.current.handleBlur(TER));
+    // A releitura chega antes de refletir o que foi gravado: a célula mantém o que a pessoa lançou.
+    rerender({ entry: { ...SALVO_SEG } });
+    expect(result.current.hours[TER]).toBe(SUGESTOES.TER);
+    expect(result.current.isReal(TER)).toBe(true);
+    expect(result.current.isSuggested(TER)).toBe(false);
+    // A releitura com o valor gravado: vira lançamento do servidor e continua sem sugestão.
+    rerender({ entry: { ...SALVO_SEG, [TER]: SUGESTOES.TER } });
+    expect(result.current.hours[TER]).toBe(SUGESTOES.TER);
+    expect(result.current.isReal(TER)).toBe(true);
+    expect(result.current.isSuggested(TER)).toBe(false);
+  });
+
+  it('com datas e sugestões recriadas a cada render (como a tela fazia), a linha não entra em laço', async () => {
+    // Antes do #162 a linha recriava `dates` e `suggestions` a cada render; com o efeito gravando
+    // estado novo sempre, isso virava laço. O limite interrompe o teste em vez de travar.
+    let renders = 0;
+    const persist = vi.fn(async () => undefined);
+    const { result } = renderHook(() => {
+      renders += 1;
+      if (renders > 200) throw new Error('laço de render');
+      return useCellAutosave({
+        id: 'membro-1',
+        dates: [...DATAS],
+        entryHours: SALVO_SEG,
+        suggestions: { ...SUGESTAO_TER },
+        trackSuggestions: true,
+        persist,
+        isOnline: true,
+      });
+    });
     act(() => result.current.handleHoursChange(QUA, '4'));
-    act(() => result.current.handleHoursChange(SEG, ''));
-    act(() => result.current.handleHoursChange(TER, '6'));
+    await act(async () => result.current.handleBlur(QUA));
+    const depois = renders;
     await act(async () => vi.advanceTimersByTimeAsync(5000));
-    const depois = renders();
-    await act(async () => vi.advanceTimersByTimeAsync(5000));
-    expect(renders()).toBe(depois);
-    expect(depois).toBeLessThan(40);
+    expect(renders).toBe(depois);
+    expect(persist).toHaveBeenCalledWith(QUA, 4);
   });
 });
