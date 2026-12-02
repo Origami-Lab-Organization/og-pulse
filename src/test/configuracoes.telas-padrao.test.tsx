@@ -19,10 +19,11 @@ globalThis.ResizeObserver ??= class {
 } as unknown as typeof ResizeObserver;
 
 // ---------- dados e hooks falsos ----------
-const upsertPayroll = vi.fn(async () => undefined);
+const salvarVersao = vi.fn(async () => undefined);
 // Mesmo objeto a cada render, como o React Query entrega; um objeto novo por render faria o
 // efeito da tela regravar o formulário sem parar.
-const { perfilDeFolha } = vi.hoisted(() => ({
+const { perfilDeFolha, versoesDeFolha } = vi.hoisted(() => ({
+  versoesDeFolha: [{ effectiveFrom: '1900-01-01' }],
   perfilDeFolha: {
       fgtsRateClt: 0.08, fgtsRateApprentice: 0.02, inssPatronalRate: 0.2, ratRate: 0.02, terceirosRate: 0.058, outrosRate: 0,
       inssPatronalProlaboreRate: 0.2, fgtsProlaboreRate: 0,
@@ -34,7 +35,8 @@ vi.mock('@/hooks/useRegimeTributario', () => ({ useRegimeTributario: () => ({ da
 vi.mock('@/hooks/useSuperAdmin', () => ({ useSuperAdmin: () => ({ superAdminId: null, souSuperAdmin: false }) }));
 vi.mock('@/hooks/usePayrollProfile', () => ({
   usePayrollProfile: () => ({ isLoading: false, data: perfilDeFolha }),
-  useUpsertPayrollProfile: () => ({ mutateAsync: upsertPayroll, isPending: false }),
+  usePayrollProfileVersions: () => ({ data: versoesDeFolha }),
+  useSalvarVersaoDeEncargos: () => ({ mutateAsync: salvarVersao, isPending: false }),
 }));
 
 const rates = [
@@ -116,7 +118,7 @@ function comBarra(ui: ReactNode) {
 const barra = () => within(screen.getByTestId('barra'));
 
 beforeEach(() => {
-  upsertPayroll.mockClear();
+  salvarVersao.mockClear();
   updateRate.mockClear();
   saveProfile.mockClear();
 });
@@ -125,11 +127,13 @@ describe('Encargos e folha', () => {
   it('uma tabela, com total da CLT; Salvar só depois de alterar', async () => {
     comBarra(<PayrollProfileSettingsForm />);
     expect(await screen.findByText('35,8%')).toBeInTheDocument();
-    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(barra().getByRole('button', { name: 'Salvar nova versão' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('RAT CLT'), { target: { value: '3,5' } });
     expect(screen.getByText('37,3%')).toBeInTheDocument();
-    await act(async () => fireEvent.click(barra().getByRole('button', { name: 'Salvar' })));
-    expect(upsertPayroll).toHaveBeenCalledWith(expect.objectContaining({ ratRate: 0.035, inssPatronalRate: 0.2 }));
+    await act(async () => fireEvent.click(barra().getByRole('button', { name: 'Salvar nova versão' })));
+    expect(salvarVersao).toHaveBeenCalledWith(
+      expect.objectContaining({ valores: expect.objectContaining({ ratRate: 0.035, inssPatronalRate: 0.2 }) }),
+    );
   });
 
   it('Descartar volta ao salvo', async () => {
@@ -137,7 +141,7 @@ describe('Encargos e folha', () => {
     fireEvent.change(await screen.findByLabelText('RAT CLT'), { target: { value: '9' } });
     fireEvent.click(barra().getByRole('button', { name: 'Descartar' }));
     expect(screen.getByLabelText('RAT CLT')).toHaveValue('2,0');
-    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(barra().getByRole('button', { name: 'Salvar nova versão' })).toBeDisabled();
     expect(barra().queryByRole('button', { name: 'Descartar' })).toBeNull();
   });
 
