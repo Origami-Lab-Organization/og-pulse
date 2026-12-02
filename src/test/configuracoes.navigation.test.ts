@@ -64,7 +64,7 @@ describe('cenários 6 e 7: o menu da página de Configurações', () => {
       '/configuracoes/encargos',
       '/configuracoes/feriados',
       '/configuracoes/atividades',
-      '/configuracoes/lembretes',
+      '/configuracoes/alertas',
       '/configuracoes/integracoes',
     ]);
   });
@@ -104,12 +104,16 @@ describe('rotas: mesma capacidade de antes e links antigos', () => {
     feriados: 'configuracao:editar',
     'centros-de-custo': 'configuracao:editar',
     atividades: 'configuracao:editar',
-    lembretes: 'configuracao:editar',
+    alertas: 'configuracao:editar',
     integracoes: 'integracoes:gerir',
   };
 
   it.each(Object.entries(ANTES))('/configuracoes/%s exige %s', (sub, cap) => {
     expect(capacidadeDaRota(`/configuracoes/${sub}`)).toBe(cap);
+  });
+
+  it('o link antigo /configuracoes/lembretes leva a Alertas', () => {
+    expect(app).toContain('<Route path="/configuracoes/lembretes" element={<Navigate to="/configuracoes/alertas" replace />} />');
   });
 
   it('Visão geral exige configuracao:editar; Minha conta só login', () => {

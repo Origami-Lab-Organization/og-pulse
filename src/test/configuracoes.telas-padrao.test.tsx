@@ -144,7 +144,7 @@ describe('Lembretes', () => {
     const lembrete = await screen.findByLabelText('Horário do lembrete');
     expect(lembrete).toHaveValue('19:00');
     expect(screen.getByLabelText('Horário do alerta')).toHaveValue('12:00');
-    expect(barra().queryByRole('button', { name: 'Salvar' })).toBeNull();
+    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
 
     fireEvent.change(lembrete, { target: { value: '17:30' } });
     await act(async () => fireEvent.click(await barra().findByRole('button', { name: 'Salvar' })));
@@ -164,20 +164,21 @@ describe('Lembretes', () => {
 describe('Encargos e folha', () => {
   it('uma tabela, com total da CLT; Salvar só depois de alterar', async () => {
     comBarra(<PayrollProfileSettingsForm />);
-    expect(await screen.findByText('35.8%')).toBeInTheDocument();
-    expect(barra().queryByRole('button', { name: 'Salvar' })).toBeNull();
-    fireEvent.change(screen.getByLabelText('RAT CLT'), { target: { value: '3' } });
-    expect(screen.getByText('36.8%')).toBeInTheDocument();
+    expect(await screen.findByText('35,8%')).toBeInTheDocument();
+    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('RAT CLT'), { target: { value: '3,5' } });
+    expect(screen.getByText('37,3%')).toBeInTheDocument();
     await act(async () => fireEvent.click(barra().getByRole('button', { name: 'Salvar' })));
-    expect(upsertPayroll).toHaveBeenCalledWith(expect.objectContaining({ ratRate: 0.03, inssPatronalRate: 0.2 }));
+    expect(upsertPayroll).toHaveBeenCalledWith(expect.objectContaining({ ratRate: 0.035, inssPatronalRate: 0.2 }));
   });
 
   it('Descartar volta ao salvo', async () => {
     comBarra(<PayrollProfileSettingsForm />);
     fireEvent.change(await screen.findByLabelText('RAT CLT'), { target: { value: '9' } });
     fireEvent.click(barra().getByRole('button', { name: 'Descartar' }));
-    expect(screen.getByLabelText('RAT CLT')).toHaveValue('2.0');
-    expect(barra().queryByRole('button', { name: 'Salvar' })).toBeNull();
+    expect(screen.getByLabelText('RAT CLT')).toHaveValue('2,0');
+    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(barra().queryByRole('button', { name: 'Descartar' })).toBeNull();
   });
 
   it('sem o aviso amarelo de "valores estimativos"', () => {
@@ -201,7 +202,7 @@ describe('Tabela de preços', () => {
   it('valor igual ao gravado não pede salvar', () => {
     comBarra(<AdminPrecos />);
     fireEvent.change(screen.getByLabelText('Consultor Sênior valor por hora'), { target: { value: '220' } });
-    expect(barra().queryByRole('button', { name: 'Salvar' })).toBeNull();
+    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
   });
 });
 
