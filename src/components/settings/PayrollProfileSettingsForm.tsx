@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { usePayrollProfile, useUpsertPayrollProfile } from '@/hooks/usePayrollProfile';
+import { useMemo, useState } from 'react';
+import { usePayrollProfile, usePayrollProfileVersions, useSalvarVersaoDeEncargos } from '@/hooks/usePayrollProfile';
 import { useRegimeTributario } from '@/hooks/useRegimeTributario';
 import { rotuloDoRegime } from '@/lib/configuracoes/regimeTributario';
 import { Input } from '@/components/ui/input';
@@ -8,12 +8,22 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { VersoesDosEncargos } from '@/components/settings/VersoesDosEncargos';
+import { baseDosEncargos } from '@/lib/configuracoes/encargosDaVigencia';
+import { todayLocalDateString } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
 import type { CampoPercentualProps, LinhaDeEncargo } from '@/types/configuracaoTelas';
+import type { PayrollProfile } from '@/types/payrollProfile';
 
 /**
- * Encargos e folha (US-0069): uma tabela só — cada encargo numa linha, com o percentual da CLT e
- * do pró-labore e se incide no 13º e nas férias. Grava o mesmo perfil de antes
- * (`payroll_profiles`); Salvar fica na barra e só ativa com alteração.
+ * Encargos e folha (US-0069, US-0070): uma tabela só — cada encargo numa linha, com o percentual da
+ * CLT e do pró-labore e se incide no 13º e nas férias. Salvar grava uma versão com "Vale a partir
+ * de" (ADR-0036); a mesma data corrige a versão do dia. Ao lado, as versões com a data de início.
+ *
+ * O formulário parte da versão vigente NA data escolhida, não da de hoje: é ela que é gravada e é
+ * contra ela que os campos alterados são marcados. Trocar a data troca a base e mantém só o que a
+ * pessoa digitou (cada campo alterado segue marcado, contra a versão da nova data). Salvar ou
+ * descartar volta a data para hoje.
  */
 
 const ENCARGOS: LinhaDeEncargo[] = [
@@ -29,8 +39,50 @@ function numeroDoCampo(valor: string): number {
   return parseFloat(valor.replace(',', '.'));
 }
 
+const pct = (v: number) => (v * 100).toFixed(1).replace('.', ',');
+const fracao = (v: string) => numeroDoCampo(v) / 100 || 0;
+
+function doPerfil(profile: PayrollProfile) {
+  return {
+    fgtsRateClt: pct(profile.fgtsRateClt),
+    fgtsRateApprentice: pct(profile.fgtsRateApprentice),
+    inssPatronalRate: pct(profile.inssPatronalRate),
+    ratRate: pct(profile.ratRate),
+    terceirosRate: pct(profile.terceirosRate),
+    outrosRate: pct(profile.outrosRate),
+    inssPatronalProlaboreRate: pct(profile.inssPatronalProlaboreRate),
+    fgtsProlaboreRate: pct(profile.fgtsProlaboreRate),
+    applyFgtsOn13th: profile.applyFgtsOn13th,
+    applyInssOn13th: profile.applyInssOn13th,
+    applyRatOn13th: profile.applyRatOn13th,
+    applyTerceirosOn13th: profile.applyTerceirosOn13th,
+    applyOutrosOn13th: profile.applyOutrosOn13th,
+    applyFgtsOnVacation: profile.applyFgtsOnVacation,
+    applyInssOnVacation: profile.applyInssOnVacation,
+    applyRatOnVacation: profile.applyRatOnVacation,
+    applyTerceirosOnVacation: profile.applyTerceirosOnVacation,
+    applyOutrosOnVacation: profile.applyOutrosOnVacation,
+  };
+}
+
+type FormularioDeEncargos = ReturnType<typeof doPerfil>;
+
+function paraValores(f: FormularioDeEncargos) {
+  return {
+    ...f,
+    fgtsRateClt: fracao(f.fgtsRateClt),
+    fgtsRateApprentice: fracao(f.fgtsRateApprentice),
+    inssPatronalRate: fracao(f.inssPatronalRate),
+    ratRate: fracao(f.ratRate),
+    terceirosRate: fracao(f.terceirosRate),
+    outrosRate: fracao(f.outrosRate),
+    inssPatronalProlaboreRate: fracao(f.inssPatronalProlaboreRate),
+    fgtsProlaboreRate: fracao(f.fgtsProlaboreRate),
+  };
+}
+
 function CampoPercentual(props: CampoPercentualProps) {
-  const { id, rotulo, valor, onChange } = props;
+  const { id, rotulo, valor, onChange, mudou } = props;
   return (
     <div className="relative ml-auto w-28">
       <Input
@@ -39,7 +91,7 @@ function CampoPercentual(props: CampoPercentualProps) {
         value={valor}
         onChange={(e) => onChange(id, e.target.value)}
         inputMode="decimal"
-        className="h-8 pr-7 text-right font-mono tabular-nums"
+        className={cn('h-8 pr-7 text-right font-mono tabular-nums', mudou && 'border-warning-emphasis bg-warning-subtle/40')}
       />
       <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
     </div>
@@ -48,78 +100,45 @@ function CampoPercentual(props: CampoPercentualProps) {
 
 export function PayrollProfileSettingsForm() {
   const { data: profile, isLoading } = usePayrollProfile();
-  const upsertProfile = useUpsertPayrollProfile();
+  const { data: versoes = [] } = usePayrollProfileVersions();
+  const salvarVersao = useSalvarVersaoDeEncargos();
   const { data: regime } = useRegimeTributario();
 
-  // Form state with percentages (0-100 display)
-  const [formData, setFormData] = useState({
-    fgtsRateClt: '',
-    fgtsRateApprentice: '',
-    inssPatronalRate: '',
-    ratRate: '',
-    terceirosRate: '',
-    outrosRate: '',
-    inssPatronalProlaboreRate: '',
-    fgtsProlaboreRate: '',
-    applyFgtsOn13th: true,
-    applyInssOn13th: true,
-    applyRatOn13th: true,
-    applyTerceirosOn13th: true,
-    applyOutrosOn13th: false,
-    applyFgtsOnVacation: true,
-    applyInssOnVacation: true,
-    applyRatOnVacation: true,
-    applyTerceirosOnVacation: true,
-    applyOutrosOnVacation: false,
-  });
+  const [vigencia, setVigencia] = useState(todayLocalDateString());
+  const [edicoes, setEdicoes] = useState<Partial<FormularioDeEncargos>>({});
 
-  const [salvo, setSalvo] = useState(formData);
+  const base = baseDosEncargos(versoes, vigencia, profile);
+  const salvo = useMemo(() => (base ? doPerfil(base) : null), [base]);
+  const formData = salvo && { ...salvo, ...edicoes };
 
-  useEffect(() => {
-    if (profile) {
-      const doBanco = {
-        fgtsRateClt: (profile.fgtsRateClt * 100).toFixed(1).replace('.', ','),
-        fgtsRateApprentice: (profile.fgtsRateApprentice * 100).toFixed(1).replace('.', ','),
-        inssPatronalRate: (profile.inssPatronalRate * 100).toFixed(1).replace('.', ','),
-        ratRate: (profile.ratRate * 100).toFixed(1).replace('.', ','),
-        terceirosRate: (profile.terceirosRate * 100).toFixed(1).replace('.', ','),
-        outrosRate: (profile.outrosRate * 100).toFixed(1).replace('.', ','),
-        inssPatronalProlaboreRate: (profile.inssPatronalProlaboreRate * 100).toFixed(1).replace('.', ','),
-        fgtsProlaboreRate: (profile.fgtsProlaboreRate * 100).toFixed(1).replace('.', ','),
-        applyFgtsOn13th: profile.applyFgtsOn13th,
-        applyInssOn13th: profile.applyInssOn13th,
-        applyRatOn13th: profile.applyRatOn13th,
-        applyTerceirosOn13th: profile.applyTerceirosOn13th,
-        applyOutrosOn13th: profile.applyOutrosOn13th,
-        applyFgtsOnVacation: profile.applyFgtsOnVacation,
-        applyInssOnVacation: profile.applyInssOnVacation,
-        applyRatOnVacation: profile.applyRatOnVacation,
-        applyTerceirosOnVacation: profile.applyTerceirosOnVacation,
-        applyOutrosOnVacation: profile.applyOutrosOnVacation,
-      };
-      setFormData(doBanco);
-      setSalvo(doBanco);
-    }
-  }, [profile]);
-
-  const sujo = JSON.stringify(formData) !== JSON.stringify(salvo);
-  const somar = (campos: string[]) =>
+  const mudou = (campo: keyof FormularioDeEncargos) => !!salvo && campo in edicoes && edicoes[campo] !== salvo[campo];
+  const sujo = (Object.keys(edicoes) as (keyof FormularioDeEncargos)[]).some(mudou);
+  const somar = (campos: (keyof FormularioDeEncargos)[]) =>
     campos
-      .reduce((total, campo) => total + (numeroDoCampo(formData[campo as keyof typeof formData] as string) || 0), 0)
+      .reduce((total, campo) => total + (numeroDoCampo(String(formData?.[campo] ?? '')) || 0), 0)
       .toFixed(1)
       .replace('.', ',');
   const totalClt = somar(['inssPatronalRate', 'ratRate', 'terceirosRate', 'fgtsRateClt', 'outrosRate']);
   const totalProlabore = somar(['inssPatronalProlaboreRate', 'fgtsProlaboreRate']);
 
   const handleRateChange = (field: string, value: string) => {
-    // Only allow numbers with up to 2 decimal places
-    if (value === '' || /^\d*[.,]?\d{0,2}$/.test(value)) {
-      setFormData({ ...formData, [field]: value });
-    }
+    if (value === '' || /^\d*[.,]?\d{0,2}$/.test(value)) setEdicoes((atuais) => ({ ...atuais, [field]: value }));
   };
 
   const handleCheckboxChange = (field: string, checked: boolean) => {
-    setFormData({ ...formData, [field]: checked });
+    setEdicoes((atuais) => ({ ...atuais, [field]: checked }));
+  };
+
+  // Sem alteração a vigência some da barra; a tela volta a mostrar os encargos de hoje.
+  const voltarParaHoje = () => {
+    setEdicoes({});
+    setVigencia(todayLocalDateString());
+  };
+
+  const salvar = async () => {
+    if (!formData) return;
+    await salvarVersao.mutateAsync({ effectiveFrom: vigencia, valores: paraValores(formData) });
+    voltarParaHoje();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -127,31 +146,7 @@ export function PayrollProfileSettingsForm() {
     salvar().catch(() => undefined);
   };
 
-  const salvar = async () => {
-    await upsertProfile.mutateAsync({
-      fgtsRateClt: numeroDoCampo(formData.fgtsRateClt) / 100 || 0,
-      fgtsRateApprentice: numeroDoCampo(formData.fgtsRateApprentice) / 100 || 0,
-      inssPatronalRate: numeroDoCampo(formData.inssPatronalRate) / 100 || 0,
-      ratRate: numeroDoCampo(formData.ratRate) / 100 || 0,
-      terceirosRate: numeroDoCampo(formData.terceirosRate) / 100 || 0,
-      outrosRate: numeroDoCampo(formData.outrosRate) / 100 || 0,
-      inssPatronalProlaboreRate: numeroDoCampo(formData.inssPatronalProlaboreRate) / 100 || 0,
-      fgtsProlaboreRate: numeroDoCampo(formData.fgtsProlaboreRate) / 100 || 0,
-      applyFgtsOn13th: formData.applyFgtsOn13th,
-      applyInssOn13th: formData.applyInssOn13th,
-      applyRatOn13th: formData.applyRatOn13th,
-      applyTerceirosOn13th: formData.applyTerceirosOn13th,
-      applyOutrosOn13th: formData.applyOutrosOn13th,
-      applyFgtsOnVacation: formData.applyFgtsOnVacation,
-      applyInssOnVacation: formData.applyInssOnVacation,
-      applyRatOnVacation: formData.applyRatOnVacation,
-      applyTerceirosOnVacation: formData.applyTerceirosOnVacation,
-      applyOutrosOnVacation: formData.applyOutrosOnVacation,
-    });
-    setSalvo(formData);
-  };
-
-  if (isLoading) {
+  if (isLoading || !formData) {
     return <Skeleton className="h-80 w-full rounded-lg" />;
   }
 
@@ -159,11 +154,21 @@ export function PayrollProfileSettingsForm() {
     <form onSubmit={handleSubmit}>
       <BarraDeSalvar
         sujo={sujo}
-        salvando={upsertProfile.isPending}
+        salvando={salvarVersao.isPending}
+        bloqueado={!vigencia}
         onSalvar={() => salvar().catch(() => undefined)}
-        onDescartar={() => setFormData(salvo)}
+        onDescartar={voltarParaHoje}
+        rotuloSalvar="Salvar nova versão"
+        vigencia={
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
+            Vale a partir de
+            <Input type="date" className="h-8 w-40 font-mono" value={vigencia} onChange={(e) => setVigencia(e.target.value)} />
+          </label>
+        }
       />
+      <div className="flex flex-wrap items-start gap-4">
       <CartaoDeConfiguracao
+        className="flex-[999_1_560px]"
         titulo="Encargos sobre a folha"
         extra={
           rotuloDoRegime(regime ?? null) && (
@@ -172,6 +177,7 @@ export function PayrollProfileSettingsForm() {
         }
         semRecuo
       >
+        <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -187,25 +193,25 @@ export function PayrollProfileSettingsForm() {
               <TableRow key={e.rotulo}>
                 <TableCell className="font-medium">{e.rotulo}</TableCell>
                 <TableCell>
-                  <CampoPercentual id={e.clt} rotulo={`${e.rotulo} CLT`} valor={formData[e.clt] as string} onChange={handleRateChange} />
+                  <CampoPercentual id={e.clt} rotulo={`${e.rotulo} CLT`} valor={formData[e.clt as keyof FormularioDeEncargos] as string} onChange={handleRateChange} mudou={mudou(e.clt as keyof FormularioDeEncargos)} />
                 </TableCell>
                 <TableCell>
                   {e.prolabore ? (
-                    <CampoPercentual id={e.prolabore} rotulo={`${e.rotulo} pró-labore`} valor={formData[e.prolabore] as string} onChange={handleRateChange} />
+                    <CampoPercentual id={e.prolabore} rotulo={`${e.rotulo} pró-labore`} valor={formData[e.prolabore as keyof FormularioDeEncargos] as string} onChange={handleRateChange} mudou={mudou(e.prolabore as keyof FormularioDeEncargos)} />
                   ) : (
                     <span className="block pr-8 text-right text-muted-foreground">—</span>
                   )}
                 </TableCell>
                 <TableCell className="text-center">
                   <Checkbox
-                    checked={formData[e.no13] as boolean}
+                    checked={formData[e.no13 as keyof FormularioDeEncargos] as boolean}
                     onCheckedChange={(checked) => handleCheckboxChange(e.no13, !!checked)}
                     aria-label={`${e.rotulo} incide no 13º`}
                   />
                 </TableCell>
                 <TableCell className="text-center">
                   <Checkbox
-                    checked={formData[e.nasFerias] as boolean}
+                    checked={formData[e.nasFerias as keyof FormularioDeEncargos] as boolean}
                     onCheckedChange={(checked) => handleCheckboxChange(e.nasFerias, !!checked)}
                     aria-label={`${e.rotulo} incide nas férias`}
                   />
@@ -215,7 +221,7 @@ export function PayrollProfileSettingsForm() {
             <TableRow>
               <TableCell className="font-medium">FGTS do menor aprendiz</TableCell>
               <TableCell>
-                <CampoPercentual id="fgtsRateApprentice" rotulo="FGTS do menor aprendiz" valor={formData.fgtsRateApprentice} onChange={handleRateChange} />
+                <CampoPercentual id="fgtsRateApprentice" rotulo="FGTS do menor aprendiz" valor={formData.fgtsRateApprentice} onChange={handleRateChange} mudou={mudou('fgtsRateApprentice')} />
               </TableCell>
               <TableCell colSpan={3} />
             </TableRow>
@@ -227,7 +233,10 @@ export function PayrollProfileSettingsForm() {
             </TableRow>
           </TableBody>
         </Table>
+        </div>
       </CartaoDeConfiguracao>
+      <VersoesDosEncargos vigencias={versoes.map((v) => v.effectiveFrom)} aSalvar={sujo ? vigencia : null} />
+      </div>
     </form>
   );
 }

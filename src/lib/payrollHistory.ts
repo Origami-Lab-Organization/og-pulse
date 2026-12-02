@@ -135,14 +135,25 @@ function sumRows(rows: PayrollAnalysisRow[]) {
   );
 }
 
+/**
+ * Encargos da Folha (US-0070): um perfil só ou, com vigência, o resolvedor que dá os encargos
+ * vigentes no último dia de cada mês — o passado fica com os encargos que valiam nele.
+ */
+export type EncargosDaFolha = Partial<PayrollProfile> | ((month: PayrollMonth) => Partial<PayrollProfile>);
+
+function encargosDoMes(encargos: EncargosDaFolha, month: PayrollMonth): Partial<PayrollProfile> {
+  return typeof encargos === 'function' ? encargos(month) : encargos;
+}
+
 export function buildPayrollHistory(
   employees: PayrollHistoryEmployeeInput[],
-  payrollProfile: Partial<PayrollProfile>,
+  encargos: EncargosDaFolha,
   months: PayrollMonth[],
   holidays: Holiday[],
   versionsByEmployee: Map<string, EmployeeVersionInput[]> = new Map(),
 ): PayrollMonthPoint[] {
   return months.map((month) => {
+    const payrollProfile = encargosDoMes(encargos, month);
     // Mês atual/futuro: usa o status vigente além da janela de datas (evita projetar
     // bloqueados/aguardando confirmação); mês passado: só a janela, o status atual não
     // reflete o histórico. `terminationDate !== null` é exceção ao status — `terminationService`
@@ -575,13 +586,14 @@ function buildCashRows(
  */
 export function buildCashPayrollHistory(
   employees: PayrollHistoryEmployeeInput[],
-  payrollProfile: Partial<PayrollProfile>,
+  encargos: EncargosDaFolha,
   months: PayrollMonth[],
   holidays: Holiday[],
   referenceDate: Date,
   versionsByEmployee: Map<string, EmployeeVersionInput[]> = new Map(),
 ): PayrollMonthPoint[] {
   return months.map((month) => {
+    const payrollProfile = encargosDoMes(encargos, month);
     const prevMonth = previousMonth(month, referenceDate);
     const rows = employees
       .flatMap((e) => buildCashRows(e, payrollProfile, month, prevMonth, holidays, versionsByEmployee.get(e.id) ?? []))

@@ -49,6 +49,28 @@ export interface CampoPercentualProps {
   rotulo: string;
   valor: string;
   onChange: (campo: string, valor: string) => void;
+  /** Diferente da versão vigente: o campo fica marcado (US-0070). */
+  mudou?: boolean;
+}
+
+/** Situação de uma versão dos encargos na lista de versões (US-0070). */
+export enum SituacaoDaVersao {
+  AO_SALVAR = 'Ao salvar',
+  AGENDADA = 'Agendada',
+  VIGENTE = 'Vigente',
+  ANTERIOR = 'Anterior',
+}
+
+export interface LinhaDaVersaoDeEncargos {
+  effectiveFrom: string;
+  situacao: SituacaoDaVersao;
+}
+
+export interface VersoesDosEncargosProps {
+  /** Vigências gravadas, da mais recente para a mais antiga. */
+  vigencias: string[];
+  /** Vigência da alteração não salva; nula sem alteração. */
+  aSalvar: string | null;
 }
 
 /** Uma linha da grade de preços: o papel e a tarifa de cada senioridade. */

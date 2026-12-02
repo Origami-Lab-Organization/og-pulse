@@ -23,6 +23,8 @@ export interface PayrollProfile {
   applyRatOnVacation: boolean;
   applyTerceirosOnVacation: boolean;
   applyOutrosOnVacation: boolean;
+  /** Dia a partir do qual esta versão vale (US-0070, ADR-0036). */
+  effectiveFrom: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -48,6 +50,8 @@ export interface PayrollProfileDB {
   apply_rat_on_vacation: boolean;
   apply_terceiros_on_vacation: boolean;
   apply_outros_on_vacation: boolean;
+  effective_from: string;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -77,7 +81,7 @@ export interface CreatePayrollProfileInput {
 // Defaults for Simples Nacional regime (LC 123/2006)
 // INSS, RAT, Terceiros are included in the unified DAS tax
 // Only FGTS remains as a separate obligation
-export const DEFAULT_PAYROLL_PROFILE: Omit<PayrollProfile, 'id' | 'tenantId' | 'createdAt' | 'updatedAt'> = {
+export const DEFAULT_PAYROLL_PROFILE: Omit<PayrollProfile, 'id' | 'tenantId' | 'effectiveFrom' | 'createdAt' | 'updatedAt'> = {
   fgtsRateClt: 0.08,           // 8% - Lei 8.036/90
   fgtsRateApprentice: 0.02,    // 2% - Lei 10.097/2000
   inssPatronalRate: 0,         // 0% - Included in DAS (Simples Nacional)
@@ -97,3 +101,9 @@ export const DEFAULT_PAYROLL_PROFILE: Omit<PayrollProfile, 'id' | 'tenantId' | '
   applyTerceirosOnVacation: false, // Disabled for Simples Nacional
   applyOutrosOnVacation: false,
 };
+
+/** Salvar encargos é gravar uma versão com vigência (US-0070). */
+export interface SalvarVersaoDeEncargosInput {
+  effectiveFrom: string;
+  valores: Omit<CreatePayrollProfileInput, 'tenantId'>;
+}
