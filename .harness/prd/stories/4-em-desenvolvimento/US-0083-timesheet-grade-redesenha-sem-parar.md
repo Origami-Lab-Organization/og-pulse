@@ -1,6 +1,6 @@
 # US-0083 — Grade do timesheet se redesenha sem parar e a aba passa de 400 MB
 
-- **Status:** Pronto (corrigido pelo Lucas Ribeiro no PR #162, em produção desde 02/12/2026)
+- **Status:** Em desenvolvimento (correção no ar pelo PR #162; falta provar o Cenário 3)
 - **Tipo:** bug
 - **Prontidão:** Pronta
 - **Épico:** Correções
@@ -72,6 +72,11 @@ Corrigido no PR #162 (Lucas Ribeiro, 02/12/2026), com post-mortem em
 `.harness/incident-log/2026-12-02-timesheet-memoria-crescente.md`: `dates` memorizado em
 `WeeklyGridRow`, `EMPTY_HOURS_BY_DATE` no lugar dos `{}` padrão, e `setHours`/`setSuggestedDates`
 só gravam quando o conteúdo muda (em `useCellAutosave` e `TimesheetWeekRow`), com teste de
-regressão (`timesheet.autosave-sem-loop.test.tsx`). Ficou de fora, sem efeito no laço: memorizar
+regressão (`timesheet.autosave-sem-loop.test.tsx`), que prova os Cenários 1 e 2.
+
+**Falta provar o Cenário 3** (lançar, apagar e aceitar sugestão continuam gravando): o teste do #162
+monta as linhas sem sugestão e não exercita a gravação. Fica em desenvolvimento até um teste com
+uma linha de projeto com sugestão (`trackSuggestions` ligado, `suggestions` preenchida) e o
+`handleBlur` gravando, ou a conferência do Victor na tela. Ficou de fora, sem efeito no laço: memorizar
 `weekDays` pela data de início em `WeeklyTimesheetGrid` e `EmployeeTimesheetPage`.
 
