@@ -1,0 +1,287 @@
+import type { ReactNode } from 'react';
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Holiday } from '@/types/holiday';
+
+/**
+ * US-0078 — integração da tela /configuracoes/feriados com a visão Calendário.
+ *
+ * Tudo de verdade (página, calendário, diálogos, hooks, React Query, serviço), menos três
+ * fronteiras: o cliente do Supabase (PostgREST falso), a sessão (`useAuth`) e a moldura do
+ * `AppLayout` (só o título e a barra de ações). A data é presa em 15/07/2027 (só o `Date`).
+ */
+
+vi.mock('@/integrations/supabase/client', async () => ({ supabase: (await import('./supabaseFalso')).supabaseFalso.client }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'auth-rafael' }, employee: { tenant_id: 'tenant-origami' }, can: () => true }),
+}));
+vi.mock('@/components/layout/AppLayout', () => ({
+  AppLayout: ({ title, children }: { title: string; children: ReactNode }) => (
+    <div>
+      <header>
+        <h1>{title}</h1>
+        <div id="pulse-acoes-da-pagina" data-testid="barra" />
+      </header>
+      <main>{children}</main>
+    </div>
+  ),
+}));
+
+import AdminFeriados from '@/pages/AdminFeriados';
+import { chamadasDe, supabaseFalso } from './supabaseFalso';
+
+// O ano tem ~380 botões: buscar por papel e nome leva mais que o padrão quando a suíte roda inteira.
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 20_000 });
+
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+Element.prototype.scrollIntoView ??= () => {};
+
+const feriado = (f: Partial<Holiday> & Pick<Holiday, 'id' | 'name'>): Holiday => ({
+  tenant_id: 'tenant-origami',
+  holiday_type: 'floating',
+  fixed_day: null,
+  fixed_month: null,
+  specific_date: null,
+  reference_year: 2027,
+  is_active: true,
+  feriado_nacional: null,
+  created_at: '',
+  updated_at: '',
+  ...f,
+});
+
+const FERIADOS = [
+  feriado({ id: 'tir', name: 'Tiradentes', specific_date: '2027-04-21', feriado_nacional: 'tiradentes' }),
+  feriado({ id: 'cor', name: 'Corpus Christi', specific_date: '2027-05-28', feriado_nacional: 'corpus_christi' }),
+  feriado({ id: 'fin', name: 'Finados', specific_date: '2027-11-02', feriado_nacional: 'finados', is_active: false }),
+  feriado({ id: 'fol', name: 'Folga da equipe', holiday_type: 'one_time', specific_date: '2027-04-30', reference_year: null }),
+];
+
+const temChamada = (consulta: { chamadas: unknown[][] }, metodo: string) => consulta.chamadas.some((c) => c[0] === metodo);
+
+function OndeEstou() {
+  return <output data-testid="endereco">{useLocation().search}</output>;
+}
+
+function abrir(endereco = '/configuracoes/feriados') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[endereco]}>
+        <Routes>
+          <Route path="/configuracoes/feriados" element={<AdminFeriados />} />
+        </Routes>
+        <OndeEstou />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const diaDoCalendario = (rotulo: RegExp) => screen.findByRole('button', { name: rotulo });
+const acoesDoDia = (titulo: string) => within(screen.getByRole('dialog', { name: titulo }));
+const gravacoes = (metodo: string) => supabaseFalso.daTabela('company_holidays').filter((c) => temChamada(c, metodo));
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2027, 6, 15, 10));
+  supabaseFalso.limpar();
+  supabaseFalso.responder('company_holidays', (consulta) => {
+    if (temChamada(consulta, 'insert')) return { data: feriado({ id: 'novo', name: 'Nova' }) };
+    if (temChamada(consulta, 'update') || temChamada(consulta, 'delete')) return { data: null };
+    return { data: FERIADOS };
+  });
+});
+
+afterEach(() => vi.useRealTimers());
+
+describe('abre no calendário do ano', () => {
+  it('os 12 meses em grade, Calendário marcado, legenda e o total do ano na barra', async () => {
+    abrir();
+    expect(await screen.findByRole('grid', { name: 'Janeiro de 2027' })).toBeInTheDocument();
+    expect(screen.getAllByRole('grid')).toHaveLength(12);
+    expect(screen.getByRole('radio', { name: 'Calendário' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByRole('table')).toBeNull();
+    const legenda = within(screen.getByRole('list', { name: 'Legenda' }));
+    expect(legenda.getAllByRole('listitem').map((i) => i.textContent)).toEqual([
+      'Feriado nacional',
+      'Feriado com o dia trocado',
+      'Folga ou feriado da cidade',
+      'Desligado',
+    ]);
+    // Tiradentes e Corpus Christi ligados; a folga; 261 seg–sex menos 3.
+    expect(screen.getByText('2 feriados · 1 folga · 258 dias úteis')).toBeInTheDocument();
+    expect(within(screen.getByTestId('barra')).getByRole('button', { name: 'Feriado ou folga' })).toBeInTheDocument();
+  });
+
+  it('cada dia é um botão com o nome completo; hoje é a data corrente e o único no Tab', async () => {
+    abrir();
+    const hoje = await diaDoCalendario(/^quinta, 15 de julho de 2027, dia útil, hoje$/);
+    expect(hoje).toHaveAttribute('aria-current', 'date');
+    expect(hoje).toHaveAttribute('tabindex', '0');
+    expect(document.querySelectorAll('[data-dia][tabindex="0"]')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'quarta, 21 de abril de 2027, Tiradentes, feriado nacional' })).toBeInTheDocument();
+  });
+
+  it('o feriado movido mostra "era dd/mm"', async () => {
+    abrir();
+    expect(await diaDoCalendario(/28 de maio de 2027, Corpus Christi, feriado nacional com o dia trocado, era 27\/05/)).toBeInTheDocument();
+  });
+
+  it('trocar de ano refaz o calendário', async () => {
+    abrir();
+    await screen.findByRole('grid', { name: 'Janeiro de 2027' });
+    fireEvent.click(screen.getByRole('radio', { name: '2028' }));
+    expect(await screen.findByRole('grid', { name: 'Janeiro de 2028' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^terça, 29 de fevereiro de 2028/ })).toBeInTheDocument();
+    expect(screen.getByText('0 feriados · 0 folgas · 260 dias úteis')).toBeInTheDocument();
+  });
+});
+
+describe('ações do dia', () => {
+  it('clique num nacional: Trocar o dia e Desligar', async () => {
+    abrir();
+    fireEvent.click(await diaDoCalendario(/21 de abril de 2027, Tiradentes/));
+    const acoes = acoesDoDia('Tiradentes');
+    expect(acoes.getByText('Nacional')).toBeInTheDocument();
+    expect(acoes.getAllByRole('button').map((b) => b.textContent)).toEqual(['Trocar o dia', 'Desligar']);
+  });
+
+  it('Trocar o dia abre a data presa ao ano e grava só a data', async () => {
+    abrir();
+    fireEvent.click(await diaDoCalendario(/21 de abril de 2027, Tiradentes/));
+    fireEvent.click(acoesDoDia('Tiradentes').getByRole('button', { name: 'Trocar o dia' }));
+    const campo = await screen.findByLabelText('Data em 2027');
+    expect(campo).toHaveValue('2027-04-21');
+    expect(campo).toHaveAttribute('min', '2027-01-01');
+    expect(campo).toHaveAttribute('max', '2027-12-31');
+    fireEvent.change(campo, { target: { value: '2027-04-20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(gravacoes('update')).toHaveLength(1));
+    const [update] = gravacoes('update');
+    expect(chamadasDe(update, 'update')).toEqual([[{ specific_date: '2027-04-20' }]]);
+    expect(chamadasDe(update, 'eq')).toEqual([['id', 'tir']]);
+  });
+
+  it('Desligar grava só o ligado; o desligado oferece Ligar', async () => {
+    abrir();
+    fireEvent.click(await diaDoCalendario(/21 de abril de 2027, Tiradentes/));
+    fireEvent.click(acoesDoDia('Tiradentes').getByRole('button', { name: 'Desligar' }));
+    await waitFor(() => expect(gravacoes('update')).toHaveLength(1));
+    expect(chamadasDe(gravacoes('update')[0], 'update')).toEqual([[{ is_active: false }]]);
+    fireEvent.click(screen.getByRole('button', { name: /2 de novembro de 2027, Finados, feriado nacional desligado/ }));
+    expect(acoesDoDia('Finados').getAllByRole('button').map((b) => b.textContent)).toEqual(['Trocar o dia', 'Ligar']);
+  });
+
+  it('clique num dia útil: Criar folga abre o formulário com a data preenchida e grava a folga', async () => {
+    abrir();
+    fireEvent.click(await diaDoCalendario(/^quinta, 15 de julho de 2027/));
+    const acoes = acoesDoDia('quinta, 15/07/2027');
+    expect(acoes.getAllByRole('button').map((b) => b.textContent)).toEqual(['Criar folga', 'Criar feriado da cidade']);
+    fireEvent.click(acoes.getByRole('button', { name: 'Criar folga' }));
+    const formulario = within(await screen.findByRole('dialog', { name: 'Nova folga' }));
+    expect(formulario.getByLabelText('Data *')).toHaveValue('2027-07-15');
+    expect(formulario.getByRole('radio', { name: /Pontual/ })).toBeChecked();
+    fireEvent.change(formulario.getByLabelText('Nome do Feriado *'), { target: { value: 'Emenda' } });
+    fireEvent.click(formulario.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(gravacoes('insert')).toHaveLength(1));
+    expect(chamadasDe(gravacoes('insert')[0], 'insert')).toEqual([
+      [{ tenant_id: 'tenant-origami', name: 'Emenda', holiday_type: 'one_time', specific_date: '2027-07-15' }],
+    ]);
+  });
+
+  it('Criar feriado da cidade abre o formulário fixo, no dia e mês do clique', async () => {
+    abrir();
+    fireEvent.click(await diaDoCalendario(/^quinta, 15 de julho de 2027/));
+    fireEvent.click(acoesDoDia('quinta, 15/07/2027').getByRole('button', { name: 'Criar feriado da cidade' }));
+    const formulario = within(await screen.findByRole('dialog', { name: 'Novo feriado da cidade' }));
+    expect(formulario.getByRole('radio', { name: /Fixo/ })).toBeChecked();
+    expect(formulario.getByLabelText('Dia *')).toHaveValue(15);
+    expect(formulario.getByRole('combobox')).toHaveTextContent('Julho');
+  });
+
+  it('clique numa folga: Editar e Remover; Remover pede confirmação com o botão vermelho', async () => {
+    abrir();
+    fireEvent.click(await diaDoCalendario(/30 de abril de 2027, Folga da equipe/));
+    const acoes = acoesDoDia('Folga da equipe');
+    expect(acoes.getAllByRole('button').map((b) => b.textContent)).toEqual(['Editar', 'Remover']);
+    fireEvent.click(acoes.getByRole('button', { name: 'Remover' }));
+    const confirmacao = within(await screen.findByRole('alertdialog', { name: 'Remover Folga da equipe?' }));
+    expect(gravacoes('delete')).toHaveLength(0);
+    const remover = confirmacao.getByRole('button', { name: 'Remover' });
+    expect(remover).toHaveClass('bg-destructive');
+    expect(remover).not.toHaveClass('bg-primary');
+    fireEvent.click(remover);
+    await waitFor(() => expect(gravacoes('delete')).toHaveLength(1));
+    expect(chamadasDe(gravacoes('delete')[0], 'eq')).toEqual([['id', 'fol']]);
+  });
+
+  it('Editar abre o formulário da folga', async () => {
+    abrir();
+    fireEvent.click(await diaDoCalendario(/30 de abril de 2027, Folga da equipe/));
+    fireEvent.click(acoesDoDia('Folga da equipe').getByRole('button', { name: 'Editar' }));
+    const formulario = within(await screen.findByRole('dialog', { name: 'Editar Feriado' }));
+    expect(formulario.getByLabelText('Nome do Feriado *')).toHaveValue('Folga da equipe');
+    expect(formulario.getByLabelText('Data *')).toHaveValue('2027-04-30');
+  });
+});
+
+describe('tooltip e teclado', () => {
+  it('o foco num feriado mostra o tooltip com o nome', async () => {
+    abrir();
+    const tiradentes = await diaDoCalendario(/21 de abril de 2027, Tiradentes/);
+    act(() => tiradentes.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Tiradentes');
+  });
+
+  it('setas andam entre os dias e entre os meses; Esc fecha as ações e devolve o foco ao dia', async () => {
+    abrir();
+    const hoje = await diaDoCalendario(/^quinta, 15 de julho de 2027/);
+    act(() => hoje.focus());
+    fireEvent.keyDown(hoje, { key: 'ArrowRight' });
+    expect(document.activeElement).toHaveAccessibleName(/^sexta, 16 de julho de 2027/);
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(document.activeElement).toHaveAccessibleName(/^sexta, 23 de julho de 2027/);
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(document.activeElement).toHaveAccessibleName(/^sexta, 6 de agosto de 2027/);
+    expect(document.activeElement).toHaveAttribute('tabindex', '0');
+    expect(hoje).toHaveAttribute('tabindex', '-1');
+
+    const dia = document.activeElement as HTMLElement;
+    fireEvent.click(dia);
+    expect(screen.getByRole('dialog', { name: 'sexta, 06/08/2027' })).toBeInTheDocument();
+    expect(dia).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(dia));
+  });
+});
+
+describe('Lista', () => {
+  it('a troca para Lista mostra a tabela e grava a visão na URL', async () => {
+    abrir();
+    await screen.findByRole('grid', { name: 'Janeiro de 2027' });
+    fireEvent.click(screen.getByRole('radio', { name: 'Lista' }));
+    const tabela = await screen.findByRole('table');
+    expect(within(tabela).getByText('Tiradentes')).toBeInTheDocument();
+    expect(within(tabela).getByText('Folga da equipe')).toBeInTheDocument();
+    expect(screen.queryByRole('grid')).toBeNull();
+    expect(screen.getByTestId('endereco')).toHaveTextContent('?visao=lista');
+    fireEvent.click(screen.getByRole('radio', { name: 'Calendário' }));
+    expect(await screen.findByRole('grid', { name: 'Janeiro de 2027' })).toBeInTheDocument();
+    expect(screen.getByTestId('endereco')).toBeEmptyDOMElement();
+  });
+
+  it('o endereço com ?visao=lista abre direto na Lista', async () => {
+    abrir('/configuracoes/feriados?visao=lista');
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Lista' })).toHaveAttribute('aria-checked', 'true');
+  });
+});

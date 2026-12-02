@@ -37,6 +37,28 @@ function pessoa(auth_id: string, nome: string, cargo: string, extra: Linha = {})
   return { id: `emp-${auth_id}`, tenant_id: TENANT, auth_id, nome, cargo, email: `${auth_id}@e2e.test`, status: 'ativo', must_change_password: false, jornada_diaria: 8, ...JA_VIU_AS_BOAS_VINDAS, ...extra };
 }
 
+/** O ano de hoje, no relógio de quem roda o teste: a tela de Feriados abre nele (US-0078). */
+export const ANO_DOS_FERIADOS = new Date().getFullYear();
+
+function feriadoDoAno(id: string, name: string, extra: Linha): Linha {
+  return {
+    id, tenant_id: TENANT, name, holiday_type: 'floating', fixed_day: null, fixed_month: null, specific_date: null,
+    reference_year: ANO_DOS_FERIADOS, is_active: true, feriado_nacional: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
+    ...extra,
+  };
+}
+
+/** Três nacionais do ano corrente e um feriado da cidade (fixo, avulso da conta). */
+function feriadosDaConta(): Linha[] {
+  const ano = ANO_DOS_FERIADOS;
+  return [
+    feriadoDoAno('fer-confraternizacao', 'Confraternização Universal', { specific_date: `${ano}-01-01`, feriado_nacional: 'confraternizacao' }),
+    feriadoDoAno('fer-tiradentes', 'Tiradentes', { specific_date: `${ano}-04-21`, feriado_nacional: 'tiradentes' }),
+    feriadoDoAno('fer-natal', 'Natal', { specific_date: `${ano}-12-25`, feriado_nacional: 'natal' }),
+    feriadoDoAno('fer-cidade', 'Aniversário da cidade', { holiday_type: 'fixed', fixed_day: 13, fixed_month: 6, reference_year: null }),
+  ];
+}
+
 /** Os dados de uma conta fictícia, recriados a cada teste. */
 export function contaFicticia() {
   return {
@@ -74,6 +96,7 @@ export function contaFicticia() {
       { user_id: 'auth-bruno', tenant_id: TENANT, capability: 'financeiro:ver-margem', enabled: true, reason: 'Projeto X', valid_until: '2099-12-06', updated_at: '', updated_by: EU },
     ] as Linha[],
     tenants: [{ id: TENANT, super_admin_user_id: SUPER_ADMIN, plan: 'active', trial_ends_at: null, name: 'Conta E2E' }] as Linha[],
+    company_holidays: feriadosDaConta(),
   };
 }
 
