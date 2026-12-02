@@ -1,6 +1,6 @@
 # US-0029 — Ver o total dos custos lançados
 
-- **Status:** Pronto (em produção desde novembro de 2026)
+- **Status:** Em desenvolvimento
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Custos do projeto

@@ -1,6 +1,6 @@
 # US-0027 — A seção Mão de Obra mostra as horas lançadas
 
-- **Status:** Pronto (em produção desde novembro de 2026)
+- **Status:** Em desenvolvimento
 - **Tipo:** bug
 - **Prontidão:** PRONTA COM RESSALVAS
 - **Épico:** Custos do projeto

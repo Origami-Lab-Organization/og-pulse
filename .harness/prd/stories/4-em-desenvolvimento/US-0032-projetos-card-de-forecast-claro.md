@@ -1,6 +1,6 @@
 # US-0032 — O card de forecast diz o que significa
 
-- **Status:** Pronto (em produção desde novembro de 2026)
+- **Status:** Em desenvolvimento
 - **Tipo:** bug
 - **Prontidão:** PRONTA
 - **Épico:** Custos do projeto
