@@ -1,6 +1,6 @@
 # US-0073 — Alertas configuráveis
 
-- **Status:** Desenvolvida, aguardando teste do Victor
+- **Status:** Pronto (PR aberto em 02/12/2026)
 - **Tipo:** história
 - **Prontidão:** PRONTA (refino de 01/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058)

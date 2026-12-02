@@ -414,7 +414,7 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 | [US-0070](stories/3-pronta-para-desenvolver/03-US-0070-configuracoes-encargos-com-vigencia.md) | Encargos com vigência | Admin | Pronta para desenvolver | Pronta |
 | [US-0071](stories/3-pronta-para-desenvolver/02-US-0071-timesheet-jornada-como-regra.md) | Jornada como regra do timesheet e alerta de envio fora do esperado | Gestor | Pronta para desenvolver | Pronta |
 | [US-0072](stories/5-pronto/US-0072-tributacao-aliquota-do-simples-por-mes.md) | Alíquota do Simples por mês | Admin | Pronto | Pronta |
-| [US-0073](stories/4-em-desenvolvimento/01-US-0073-configuracoes-alertas-configuraveis.md) | Alertas configuráveis | Admin | Desenvolvida, aguardando teste | Pronta |
+| [US-0073](stories/5-pronto/US-0073-configuracoes-alertas-configuraveis.md) | Alertas configuráveis | Admin | Pronto | Pronta |
 
 **Decisões do Victor (30/11/2026)**
 - Configurações sai do menu lateral; entra pelo avatar; página própria com menu igual ao do Pulse.
