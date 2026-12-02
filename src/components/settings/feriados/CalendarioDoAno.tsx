@@ -3,6 +3,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { acaoResolveNoLugar, diaVizinho, focoInicial, tituloDoDia } from '@/lib/configuracoes/calendarioDoAno';
+import type { Holiday } from '@/types/holiday';
 import type { AcaoDoDia, CalendarioDoAnoProps, DiaDoCalendario } from '@/types/feriadosCalendario';
 import { AcoesDoDia } from './AcoesDoDia';
 import { MesDoCalendario } from './MesDoCalendario';
@@ -71,11 +72,11 @@ export function CalendarioDoAno(props: CalendarioDoAnoProps) {
     [setFoco],
   );
 
-  const agir = (acao: AcaoDoDia) => {
+  const agir = (acao: AcaoDoDia, feriado: Holiday | null) => {
     if (!aberto) return;
     devolverFoco.current = acaoResolveNoLugar(acao);
     setAberto(null);
-    onAcao(acao, aberto);
+    onAcao(acao, aberto, feriado);
   };
 
   const aoFecharFoco = (evento: Event) => {

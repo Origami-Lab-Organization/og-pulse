@@ -10,6 +10,7 @@ import { useSalvarDas } from '@/hooks/useImpostos';
 import {
   aliquotaDoLancamento,
   aliquotaEfetiva,
+  comCampo,
   comDadosLidos,
   lancamentoDoDas,
   lancamentoValido,
@@ -183,7 +184,7 @@ export function LancarDasDialog(props: LancarDasDialogProps) {
     if (novo) void ler(novo);
   };
 
-  const alterar = (campo: keyof LancamentoDoDas, valor: string) => setLancamento((atual) => ({ ...atual, [campo]: valor }));
+  const alterar = (campo: keyof LancamentoDoDas, valor: string) => setLancamento((atual) => comCampo(atual, campo, valor));
   const aliquota = aliquotaDoLancamento(lancamento);
   const ocupado = lendo || salvar.isPending;
 
@@ -212,7 +213,7 @@ export function LancarDasDialog(props: LancarDasDialogProps) {
           <Button
             disabled={ocupado || !lancamentoValido(lancamento)}
             onClick={() =>
-              salvar.mutate({ lancamento, arquivo, pdfAtual: das?.pdfPath ?? null }, { onSuccess: () => onOpenChange(false) })
+              salvar.mutate({ lancamento, arquivo, original: das }, { onSuccess: () => onOpenChange(false) })
             }
           >
             {salvar.isPending && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}

@@ -11,6 +11,7 @@ import { PassoDaConfiguracaoInicial } from '@/types/configuracaoInicial';
 import { FusoHorario, type DadosDaEmpresa } from '@/types/empresa';
 import { RegimeTributario } from '@/types/regimeTributario';
 import type { ContagensDeConfiguracao, EstadoDaConfiguracao } from '@/types/configuracao';
+import type { EmployeeDB } from '@/services/employeeService';
 
 /**
  * US-0067: na primeira entrada do super-admin de uma conta nova, o diálogo de configuração inicial
@@ -57,7 +58,8 @@ vi.mock('@/hooks/useConfiguracaoMinima', () => ({
   CONFIGURACAO_MINIMA_KEY: 'configuracao-minima',
   useConfiguracaoMinima: () => ({ estado: dados.estado }),
 }));
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/prospeccao/CnpjLookupField', () => ({
   CnpjLookupField: (p: { id: string; value: string; onChange: (v: string) => void }) => (
     <input id={p.id} value={p.value} onChange={(e) => p.onChange(e.target.value)} />
@@ -67,8 +69,20 @@ vi.mock('@/components/configuracoes/LogoDaEmpresaDialog', () => ({ LogoDaEmpresa
 vi.mock('@/services/catalogoService', () => ({ catalogoService: { salvarServico: vi.fn() } }));
 vi.mock('@/services/serviceService', () => ({ serviceService: { delete: vi.fn(async () => undefined) } }));
 vi.mock('@/services/employeeService', () => ({
-  employeeService: { update: vi.fn(async () => undefined), refreshEmployeeCostFields: vi.fn(async () => undefined) },
+  employeeService: {
+    update: vi.fn(async () => undefined),
+    refreshEmployeeCostFields: vi.fn(async () => undefined),
+    getById: vi.fn(async () => null),
+  },
 }));
+vi.mock('@/services/employeeVersionService', () => ({
+  employeeVersionService: {
+    getVersions: vi.fn(async () => []),
+    createInitialVersion: vi.fn(async () => ({})),
+    createVersionFromEmployee: vi.fn(async () => ({})),
+  },
+}));
+vi.mock('@/services/projectService', () => ({ projectService: { recalculateMemberCosts: vi.fn(async () => undefined) } }));
 vi.mock('@/integrations/supabase/client', async () => ({ supabase: (await import('./supabaseFalso')).supabaseFalso.client }));
 
 import { ConfiguracaoInicial, ConfiguracaoInicialDialog } from '@/components/configuracoes/inicial/ConfiguracaoInicialDialog';
@@ -77,6 +91,10 @@ import { configuracaoInicialService } from '@/services/configuracaoInicialServic
 import { catalogoService } from '@/services/catalogoService';
 import { serviceService } from '@/services/serviceService';
 import { employeeService } from '@/services/employeeService';
+import { employeeVersionService } from '@/services/employeeVersionService';
+import { projectService } from '@/services/projectService';
+import { VersaoDoCustoNaoGravadaError } from '@/services/configuracaoInicialService';
+import { todayLocalDateString } from '@/lib/formatters';
 import { chamadasDe, supabaseFalso } from './supabaseFalso';
 
 const TUDO: ContagensDeConfiguracao = {
@@ -84,6 +102,12 @@ const TUDO: ContagensDeConfiguracao = {
   regimeTributario: RegimeTributario.SIMPLES, impostosInformados: true, centrosAtivos: 3, feriadosDoAno: 12, atividadesAtivas: 5,
   contaAzulConectada: false, empresaFaltando: 0, empresaObrigatorios: 9, cadastroCompleto: false, cadastroComecado: true,
 };
+
+/** O super-admin depois do recálculo: register-tenant não cria versão para ele. */
+const DONO_COM_CUSTO = {
+  id: 'e-dono', tenant_id: 't-1', data_admissao: '2026-12-01', tipo_contratacao: 'SOCIO', pro_labore: 15000,
+  jornada_diaria: 8, total_monthly_cost_estimated: 16650,
+} as unknown as EmployeeDB;
 
 function novoCliente() {
   return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -124,6 +148,12 @@ beforeEach(() => {
   vi.mocked(serviceService.delete).mockClear();
   vi.mocked(employeeService.update).mockClear();
   vi.mocked(employeeService.refreshEmployeeCostFields).mockClear();
+  vi.mocked(employeeService.getById).mockReset().mockResolvedValue(DONO_COM_CUSTO);
+  vi.mocked(employeeVersionService.getVersions).mockReset().mockResolvedValue([]);
+  vi.mocked(employeeVersionService.createInitialVersion).mockReset().mockResolvedValue({} as never);
+  vi.mocked(employeeVersionService.createVersionFromEmployee).mockReset().mockResolvedValue({} as never);
+  vi.mocked(projectService.recalculateMemberCosts).mockClear();
+  toast.mockClear();
   supabaseFalso.limpar();
 });
 
@@ -290,6 +320,47 @@ describe('cenários 3 e 4: alíquota e você no time gravam ou pulam', () => {
     await configuracaoInicialService.salvarMeuCadastro('e-dono', { cargo: '  Sócia  ', vinculo: 'SOCIO', valorMensal: 15000 });
     expect(employeeService.update).toHaveBeenCalledWith('e-dono', { cargo: 'Sócia', tipoContratacao: 'SOCIO', proLabore: 15000 });
     expect(employeeService.refreshEmployeeCostFields).toHaveBeenCalledWith('e-dono');
+  });
+
+  it('sem versão, cria a de abertura com o custo já recalculado e refaz o custo dos projetos', async () => {
+    await configuracaoInicialService.salvarMeuCadastro('e-dono', { cargo: 'Sócia', vinculo: 'SOCIO', valorMensal: 15000 });
+    expect(employeeVersionService.createInitialVersion).toHaveBeenCalledWith('e-dono', DONO_COM_CUSTO);
+    expect(employeeVersionService.createVersionFromEmployee).not.toHaveBeenCalled();
+    const ordem = (f: unknown) => vi.mocked(f as () => void).mock.invocationCallOrder[0];
+    expect(ordem(employeeService.refreshEmployeeCostFields)).toBeLessThan(ordem(employeeVersionService.createInitialVersion));
+    expect(ordem(employeeVersionService.createInitialVersion)).toBeLessThan(ordem(projectService.recalculateMemberCosts));
+    expect(projectService.recalculateMemberCosts).toHaveBeenCalledWith('e-dono');
+  });
+
+  it('com versão, grava um marco a partir de hoje sem reescrever o que veio antes', async () => {
+    vi.mocked(employeeVersionService.getVersions).mockResolvedValue([{ id: 'v-1' }] as never);
+    await configuracaoInicialService.salvarMeuCadastro('e-dono', { cargo: 'Sócia', vinculo: 'SOCIO', valorMensal: 18000 });
+    expect(employeeVersionService.createVersionFromEmployee).toHaveBeenCalledWith('e-dono', DONO_COM_CUSTO, todayLocalDateString());
+    expect(employeeVersionService.createInitialVersion).not.toHaveBeenCalled();
+  });
+
+  it('se a versão não grava, o erro sobe e o custo dos projetos não é refeito', async () => {
+    vi.mocked(employeeVersionService.createInitialVersion).mockRejectedValue(new Error('insert negado'));
+    const silencio = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const salvar = configuracaoInicialService.salvarMeuCadastro('e-dono', { cargo: 'Sócia', vinculo: 'SOCIO', valorMensal: 15000 });
+    await expect(salvar).rejects.toBeInstanceOf(VersaoDoCustoNaoGravadaError);
+    expect(projectService.recalculateMemberCosts).not.toHaveBeenCalled();
+    silencio.mockRestore();
+  });
+
+  it('a falha da versão chega à tela e o passo não avança', async () => {
+    vi.mocked(employeeVersionService.createInitialVersion).mockRejectedValue(new Error('insert negado'));
+    const silencio = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await irParaAliquota();
+    await clicar('Pular');
+    fireEvent.change(screen.getByLabelText('Cargo'), { target: { value: 'Sócia' } });
+    fireEvent.change(screen.getByLabelText('Pró-labore mensal'), { target: { value: '1500000' } });
+    await clicar('Confirmar');
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: new VersaoDoCustoNaoGravadaError(null).message, variant: 'destructive' })),
+    );
+    expect(screen.getByRole('heading', { name: 'Você no time' })).toBeInTheDocument();
+    silencio.mockRestore();
   });
 
   it('cada vínculo grava o valor no campo dele', async () => {

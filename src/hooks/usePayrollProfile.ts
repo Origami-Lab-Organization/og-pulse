@@ -53,9 +53,7 @@ export const useSalvarVersaoDeEncargos = () => {
       await payrollProfileService.saveVersion(tenantId, employee?.id ?? null, input);
       return recalculoDeEncargosService.recalcular(tenantId, input.effectiveFrom);
     },
-    onSuccess: (resultado) => {
-      queryClient.invalidateQueries({ queryKey: [PERFIL_KEY] });
-      queryClient.invalidateQueries({ queryKey: [VERSOES_KEY] });
+    onSuccess: async (resultado) => {
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['project-member-months'] });
       queryClient.invalidateQueries({ queryKey: ['payroll-history-versions'] });
@@ -64,6 +62,11 @@ export const useSalvarVersaoDeEncargos = () => {
         description: resultado.falhas > 0 ? `${resultado.falhas} pessoa(s) sem recálculo; salve de novo para tentar outra vez.` : undefined,
         variant: resultado.falhas > 0 ? 'destructive' : undefined,
       });
+      // Esperar as versões relidas: a tela de Encargos parte da versão gravada logo depois de salvar.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [PERFIL_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [VERSOES_KEY] }),
+      ]);
     },
     onError: (error: Error) => {
       toast({ title: 'Não foi possível salvar', description: error.message, variant: 'destructive' });
