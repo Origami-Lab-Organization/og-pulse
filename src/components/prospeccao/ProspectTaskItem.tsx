@@ -3,6 +3,7 @@ import { Loader2, Pencil, Trash2 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/AuthContext';
@@ -79,17 +80,23 @@ export function ProspectTaskItem({ task, responsavelNome, podeEditar }: Prospect
             >
               <Pencil className="h-3 w-3" aria-hidden="true" />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 text-muted-foreground hover:text-destructive"
-              aria-label="Excluir tarefa"
-              disabled={excluir.isPending}
-              onClick={() => excluir.mutate({ id: task.id, prospect_id: task.prospect_id })}
-            >
-              <Trash2 className="h-3 w-3" aria-hidden="true" />
-            </Button>
+            <ConfirmarAcao
+              titulo={`Excluir “${task.description}”?`}
+              rotuloConfirmar="Excluir"
+              onConfirmar={() => excluir.mutateAsync({ id: task.id, prospect_id: task.prospect_id })}
+              gatilho={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                  aria-label="Excluir tarefa"
+                  disabled={excluir.isPending}
+                >
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                </Button>
+              }
+            />
           </div>
         )}
       </div>

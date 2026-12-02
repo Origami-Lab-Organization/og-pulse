@@ -100,7 +100,7 @@ function FormularioDoDescarte(props: FormularioProps) {
         )}
       </fieldset>
       <DialogFooter>
-        <Button onClick={confirmar} disabled={!pronto || decisoes.descartar.isPending}>
+        <Button variant="destructive" onClick={confirmar} disabled={!pronto || decisoes.descartar.isPending}>
           {decisoes.descartar.isPending ? 'Descartando…' : 'Descartar'}
         </Button>
       </DialogFooter>
