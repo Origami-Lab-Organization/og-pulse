@@ -56,3 +56,6 @@ export interface MenuDaLinhaProps {
   perigo?: ItemPerigoDoMenuDaLinha;
   className?: string;
 }
+
+/** Uma ação que espera a confirmação: o que `useConfirmarAcao().pedir` recebe. */
+export type AcaoAConfirmar = Omit<ConfirmarAcaoProps, 'aberto' | 'onAbertoChange' | 'gatilho'>;
