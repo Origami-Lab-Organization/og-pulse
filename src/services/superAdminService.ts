@@ -3,7 +3,9 @@ import type { CandidatoASuperAdmin } from '@/types/superAdmin';
 
 /**
  * Super-admin da conta (US-0066, ADR-0058). A trava mora no banco: `has_capability` responde
- * "sim" para ele em tudo, e só `transferir_super_admin` muda quem é. Aqui só se lê e se chama a RPC.
+ * "sim" para ele em tudo, menos nas capacidades que nunca vão a cliente (`plataforma:ler-uso` e
+ * `prospeccao:gerar-insights`, 20261202215000), e só `transferir_super_admin` muda quem é. Aqui só
+ * se lê e se chama a RPC.
  */
 // A coluna e a RPC são novas e ainda não estão nos tipos gerados do Supabase.
 const db = supabase as unknown as {

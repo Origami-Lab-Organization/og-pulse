@@ -23,17 +23,34 @@ export enum AcaoDoDia {
   REMOVER = 'remover',
 }
 
+/** Um feriado ou folga que cai num dia do calendário, com o tipo dele. */
+export interface RegistroDoDia {
+  feriado: Holiday;
+  tipo: TipoDoDia;
+  /** "dd/MM" da data original do nacional com o dia trocado. */
+  era: string | null;
+}
+
 export interface DiaDoCalendario {
   /** "yyyy-MM-dd". */
   iso: string;
   data: Date;
+  /** O tipo que marca o dia (a cor): o do primeiro registro, ou fim de semana ou dia útil. */
   tipo: TipoDoDia;
-  feriado: Holiday | null;
-  /** "dd/MM" da data original do nacional com o dia trocado. */
-  era: string | null;
+  /**
+   * Todos os feriados e folgas do dia, pela prioridade (o nacional ligado, o avulso, o desligado).
+   * Cada um tem as próprias ações: um registro que divide a data com outro continua alcançável.
+   */
+  registros: RegistroDoDia[];
   hoje: boolean;
   /** Nome acessível completo: "quarta, 21 de abril de 2027, Tiradentes, feriado nacional". */
   rotulo: string;
+}
+
+/** As ações de um registro do dia; sem registro (`null`), as de criar no dia. */
+export interface GrupoDeAcoesDoDia {
+  registro: RegistroDoDia | null;
+  acoes: AcaoDoDia[];
 }
 
 export interface MesDoCalendario {
@@ -61,7 +78,8 @@ export interface NovoAvulsoNoDia {
 export interface CalendarioDoAnoProps {
   ano: number;
   meses: MesDoCalendario[];
-  onAcao: (acao: AcaoDoDia, dia: DiaDoCalendario) => void;
+  /** `feriado` é o registro em que se age; `null` nas ações de criar no dia. */
+  onAcao: (acao: AcaoDoDia, dia: DiaDoCalendario, feriado: Holiday | null) => void;
 }
 
 export interface DiaDoCalendarioProps {
@@ -83,5 +101,12 @@ export interface MesDoCalendarioProps {
 
 export interface AcoesDoDiaProps {
   dia: DiaDoCalendario;
-  onAcao: (acao: AcaoDoDia) => void;
+  onAcao: (acao: AcaoDoDia, feriado: Holiday | null) => void;
+}
+
+export interface GrupoDeAcoesProps {
+  grupo: GrupoDeAcoesDoDia;
+  /** Com mais de um registro no dia, cada grupo mostra o nome e o selo do registro dele. */
+  comCabecalho: boolean;
+  onAcao: AcoesDoDiaProps['onAcao'];
 }

@@ -37,6 +37,10 @@ export function PassoTime(props: PassoInicialProps) {
       queryClient.invalidateQueries({ queryKey: [CONFIGURACAO_MINIMA_KEY] });
       queryClient.invalidateQueries({ queryKey: [MEU_CADASTRO_KEY] });
       queryClient.invalidateQueries({ queryKey: ['employees'] });
+      // A versão nova muda o custo/hora: mesmas chaves que a edição da ficha renova após um marco.
+      for (const chave of ['employee-versions', 'payroll-history-versions', 'project-member-months', 'timesheets-by-members', 'project']) {
+        queryClient.invalidateQueries({ queryKey: [chave] });
+      }
       onConcluir();
     },
     onError: (e: Error) => toast({ title: 'Não foi possível salvar', description: e.message, variant: 'destructive' }),

@@ -99,6 +99,8 @@ export interface SubmitAllProjectsDialogProps {
   weekStart: Date;
   weekEnd: Date;
   totalHours: number;
+  /** Total que se compara com o esperado: sem as horas de dias de férias aprovadas. Padrão: totalHours. */
+  totalParaComparar?: number;
   /** Jornada × dias úteis da semana, sem feriados e férias aprovadas; nulo enquanto carrega. */
   esperadoHoras?: number | null;
   onConfirm: () => void;

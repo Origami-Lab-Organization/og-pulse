@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
 import { calculateEmployeeCost } from '@/lib/employeeCostCalculator';
 import { linhasDasVersoes, rotuloDaVigencia, VIGENCIA_DESDE_O_INICIO } from '@/lib/configuracoes/versoesDosEncargos';
+import { baseDosEncargos, encargosVigentesEm } from '@/lib/configuracoes/encargosDaVigencia';
 import { SituacaoDaVersao } from '@/types/configuracaoTelas';
 import { DEFAULT_PAYROLL_PROFILE, type PayrollProfile } from '@/types/payrollProfile';
 import type { EmployeeVersionDB } from '@/services/employeeVersionService';
@@ -38,6 +39,8 @@ const perfil = (effectiveFrom: string, inssPatronalRate: number): PayrollProfile
 });
 const DESDE_O_INICIO = perfil(VIGENCIA_DESDE_O_INICIO, 0);
 const EM_2027 = perfil('2027-01-01', 0.2);
+/** Correção retroativa: Simples desde o início e Presumido a partir de 01/10/2026 (vigente hoje). */
+const PRESUMIDO = { ...perfil('2026-10-01', 0.2), ratRate: 0.02, terceirosRate: 0.058 };
 
 // ---------- dados e módulos falsos ----------
 const dados = vi.hoisted(() => ({
@@ -138,6 +141,26 @@ describe('lista de versões dos encargos (cenário 5)', () => {
     const linhas = linhasDasVersoes(['2027-01-01', VIGENCIA_DESDE_O_INICIO], '2027-01-01', '2026-12-02');
     expect(linhas).toHaveLength(2);
     expect(linhas[0]).toEqual({ effectiveFrom: '2027-01-01', situacao: SituacaoDaVersao.AO_SALVAR });
+  });
+});
+
+describe('versão dos encargos vigente numa data', () => {
+  it('cenário 2: em 01/01/2027 vale a versão de 2027, não a de hoje', () => {
+    expect(encargosVigentesEm([EM_2027, DESDE_O_INICIO], '2027-01-01')).toBe(EM_2027);
+    expect(encargosVigentesEm([EM_2027, DESDE_O_INICIO], '2027-06-30')).toBe(EM_2027);
+    expect(encargosVigentesEm([EM_2027, DESDE_O_INICIO], '2026-12-31')).toBe(DESDE_O_INICIO);
+  });
+
+  it('correção retroativa: setembro de 2026 é do Simples, mesmo com o Presumido vigente hoje', () => {
+    expect(encargosVigentesEm([PRESUMIDO, DESDE_O_INICIO], '2026-09-01')).toBe(DESDE_O_INICIO);
+    expect(encargosVigentesEm([DESDE_O_INICIO, PRESUMIDO], '2026-10-01')).toBe(PRESUMIDO);
+  });
+
+  it('antes da primeira versão, nada; a base do formulário cai nos encargos de hoje', () => {
+    expect(encargosVigentesEm([EM_2027], '2026-12-31')).toBeNull();
+    expect(baseDosEncargos([], '2027-01-01', DESDE_O_INICIO)).toBe(DESDE_O_INICIO);
+    expect(baseDosEncargos([EM_2027, DESDE_O_INICIO], '2027-01-01', DESDE_O_INICIO)).toBe(EM_2027);
+    expect(baseDosEncargos([], '2027-01-01', undefined)).toBeNull();
   });
 });
 
@@ -391,5 +414,64 @@ describe('tela de Encargos com vigência', () => {
     expect(barra().getByLabelText('Vale a partir de')).toHaveValue('2026-12-02');
     fireEvent.change(barra().getByLabelText('Vale a partir de'), { target: { value: '' } });
     expect(barra().getByRole('button', { name: 'Salvar nova versão' })).toBeDisabled();
+  });
+
+  const marcado = (rotulo: string) => screen.getByLabelText(rotulo).classList.contains('border-warning-emphasis');
+  const vigenciaEm = (data: string) => fireEvent.change(barra().getByLabelText('Vale a partir de'), { target: { value: data } });
+  const salvar = () => act(async () => fireEvent.click(barra().getByRole('button', { name: 'Salvar nova versão' })));
+
+  // A data só aparece na barra depois de alterar algum campo: altera-se primeiro, escolhe-se a data depois.
+  it('cenário 2: corrigir a versão de 2027 parte dela; o INSS de 20% não vira o 0% de hoje', async () => {
+    abrirEncargos();
+    expect(screen.getByLabelText('INSS patronal CLT')).toHaveValue('0,0');
+    fireEvent.change(screen.getByLabelText('RAT CLT'), { target: { value: '3' } });
+    vigenciaEm('2027-01-01');
+    expect(screen.getByLabelText('INSS patronal CLT')).toHaveValue('20,0');
+    expect(marcado('INSS patronal CLT')).toBe(false);
+    expect(screen.getByLabelText('RAT CLT')).toHaveValue('3');
+    expect(marcado('RAT CLT')).toBe(true);
+    await salvar();
+    expect(salvarVersao).toHaveBeenCalledWith({
+      effectiveFrom: '2027-01-01',
+      valores: expect.objectContaining({ inssPatronalRate: 0.2, ratRate: 0.03, fgtsRateClt: 0.08 }),
+    });
+    // Salvo, a tela volta aos encargos de hoje.
+    expect(screen.getByLabelText('INSS patronal CLT')).toHaveValue('0,0');
+  });
+
+  it('correção retroativa: salvar em 01/09/2026 parte do Simples, não do Presumido de hoje', async () => {
+    dados.hoje = PRESUMIDO;
+    dados.versoes = [PRESUMIDO, DESDE_O_INICIO];
+    abrirEncargos();
+    expect(screen.getByLabelText('Terceiros CLT')).toHaveValue('5,8');
+    fireEvent.change(screen.getByLabelText('Outros CLT'), { target: { value: '1' } });
+    vigenciaEm('2026-09-01');
+    expect(screen.getByLabelText('Terceiros CLT')).toHaveValue('0,0');
+    expect(marcado('Terceiros CLT')).toBe(false);
+    await salvar();
+    expect(salvarVersao).toHaveBeenCalledWith({
+      effectiveFrom: '2026-09-01',
+      valores: expect.objectContaining({ inssPatronalRate: 0, ratRate: 0, terceirosRate: 0, outrosRate: 0.01 }),
+    });
+  });
+
+  it('o campo alterado é marcado contra a versão da data escolhida', () => {
+    abrirEncargos();
+    fireEvent.change(screen.getByLabelText('INSS patronal CLT'), { target: { value: '20,0' } });
+    fireEvent.change(screen.getByLabelText('RAT CLT'), { target: { value: '3' } });
+    expect(marcado('INSS patronal CLT')).toBe(true);
+    vigenciaEm('2027-01-01');
+    expect(marcado('INSS patronal CLT')).toBe(false);
+    expect(marcado('RAT CLT')).toBe(true);
+  });
+
+  it('Descartar volta aos encargos e à data de hoje', () => {
+    abrirEncargos();
+    fireEvent.change(screen.getByLabelText('RAT CLT'), { target: { value: '3' } });
+    vigenciaEm('2027-01-01');
+    fireEvent.click(barra().getByRole('button', { name: 'Descartar' }));
+    expect(screen.getByLabelText('INSS patronal CLT')).toHaveValue('0,0');
+    fireEvent.change(screen.getByLabelText('RAT CLT'), { target: { value: '3' } });
+    expect(barra().getByLabelText('Vale a partir de')).toHaveValue('2026-12-02');
   });
 });
