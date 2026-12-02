@@ -14,6 +14,9 @@
 -- 4. A chance sai do orçamento (decisão do Victor, 30/11/2026): ela só pondera a parte em percentual,
 --    com a chance padrão do serviço (catálogo). A coluna `chance_percent` não chegou a ser usada.
 --
+-- 5. Sai o índice de um orçamento por Oportunidade (20260929120000): a Oportunidade tem várias
+--    versões, com no máximo uma Aceita.
+--
 -- Rollback: supabase/rollback/20261202230000_orcamento_de_para_e_trava_rollback.sql
 
 -- 1. De-para -----------------------------------------------------------------------------------------
@@ -69,6 +72,14 @@ DROP TRIGGER IF EXISTS budgets_nasce_na_oportunidade ON public.budgets;
 CREATE TRIGGER budgets_nasce_na_oportunidade
   BEFORE INSERT ON public.budgets
   FOR EACH ROW EXECUTE FUNCTION public.budgets_nasce_na_oportunidade();
+
+-- 5. Vários orçamentos por Oportunidade -----------------------------------------------------------
+-- A US-0058 (Cenário 4: um aceito por Oportunidade; versão nova a partir da enviada) prevê vários
+-- orçamentos na mesma Oportunidade, com no máximo um Aceito (budgets_um_aceito_por_oportunidade, de
+-- 20261130100000). O índice único de 20260929120000 (um orçamento por Oportunidade) ficou e recusava o
+-- segundo orçamento com 23505. O front e o MCP já leem a lista e escolhem o vigente.
+
+DROP INDEX IF EXISTS public.budgets_prospect_id_key;
 
 -- 4. Sem chance no orçamento ------------------------------------------------------------------------
 

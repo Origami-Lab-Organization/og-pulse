@@ -30,3 +30,8 @@ $$;
 
 ALTER TABLE public.budgets
   ADD COLUMN IF NOT EXISTS chance_percent numeric(5,2) CHECK (chance_percent IS NULL OR chance_percent BETWEEN 0 AND 100);
+
+-- Volta o índice de um orçamento por Oportunidade (20260929120000). Falha se alguma Oportunidade já
+-- tiver mais de um orçamento: nesse caso, decidir à mão quais ficam ligados antes de reverter.
+CREATE UNIQUE INDEX IF NOT EXISTS budgets_prospect_id_key
+  ON public.budgets (prospect_id) WHERE prospect_id IS NOT NULL;
