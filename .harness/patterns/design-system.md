@@ -37,6 +37,11 @@ Toda tela de lista segue a mesma ordem, de cima para baixo:
      - Tela que começa pela barra da lista: as ações ficam à direita da barra, depois do total.
      - Tela que começa por um cartão: as ações ficam à direita do cabeçalho do primeiro cartão.
      - No celular, as ações quebram dentro da mesma linha.
+     - Para posicionar as ações, a tela põe o `EncaixeDasAcoes` (`src/components/layout/AcoesDaPagina.tsx`)
+       na sua primeira linha. As ações chegam pelo `AcoesDaPagina` de sempre (`BotaoNovo`,
+       `BarraDeSalvar`). Sem encaixe, o `AppLayout` usa uma linha de reserva alinhada à direita.
+       Hoje vale em /configuracoes (flag `acoesNoCorpo` do `AppLayout`); as outras telas entram
+       quando forem tocadas.
    - Busca, filtros, toggles e seletores de período ou visão também não ficam no topo.
 2. **Abas:** em linha própria, sem busca nem filtros. Um botão de criar aba, como "+ Linha", pode
    fechar a linha, antes das ações da página.
