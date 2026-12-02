@@ -58,14 +58,20 @@ export function useDadosComerciaisDoOrcamento(salvo: OrcamentoSalvo | null | und
 
 /**
  * O modelo de receita escolhido decide o formulário do orçamento (30/11/2026), no lugar do antigo
- * "Tipo de orçamento": avisa o formulário cada vez que o modelo muda.
+ * "Tipo de orçamento": avisa o formulário cada vez que o formulário do modelo muda. O primeiro
+ * aplicado é o do carregamento (ou a primeira escolha, num orçamento novo) e vai com `trocou = false`:
+ * quem recebe não desfaz o que o carregamento marcou, como a Cortesia contínua.
  */
-export function useFormularioPeloModelo(revenueModelId: string, aplicar: (tipo: BillingType) => void) {
+export function useFormularioPeloModelo(revenueModelId: string, aplicar: (tipo: BillingType, trocou: boolean) => void) {
   const { data: modelos = [] } = useServiceRevenueModels();
   const modelo = modelos.find((m) => m.id === revenueModelId);
   const tipo = modelo ? formularioDoModelo(modelo) : null;
+  const aplicado = useRef<BillingType | null>(null);
   useEffect(() => {
-    if (tipo) aplicar(tipo);
+    if (!tipo || tipo === aplicado.current) return;
+    const trocou = aplicado.current !== null;
+    aplicado.current = tipo;
+    aplicar(tipo, trocou);
   }, [tipo, aplicar]);
 }
 

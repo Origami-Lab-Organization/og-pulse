@@ -167,7 +167,11 @@ export default function BudgetForm() {
   // Whether the budget uses continuous (monthly) mode — relevant for no_revenue budgets
   const [isContinuous, setIsContinuous] = useState(false);
   // US-0058: o modelo de receita decide o formulário (no lugar do "Tipo de orçamento").
-  const aplicarFormulario = useCallback((tipo: BillingType) => { setOverrideBillingType(tipo); setIsContinuous(false); }, []);
+  // Contínua ou pontual só se zera quando a pessoa troca o modelo; no carregamento vale o gravado.
+  const aplicarFormulario = useCallback((tipo: BillingType, trocou: boolean) => {
+    setOverrideBillingType(tipo);
+    if (trocou) setIsContinuous(false);
+  }, []);
   useFormularioPeloModelo(comercial.dados.revenueModelId, aplicarFormulario);
 
   const billingType = useMemo<BillingType>(() => {
