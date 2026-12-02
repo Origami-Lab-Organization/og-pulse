@@ -95,6 +95,13 @@ Tres coisas que a tornam diferente de todas as outras:
   Nunca nome de projeto, nome de cliente final, valor, margem, custo ou salario, e nunca a
   lista de funcionarios do cliente.
 
+**Super-admin (US-0066) nao alcanca as capacidades que nunca vao a cliente.** O super-admin da
+conta tem todas as capacidades em `has_capability`, menos `plataforma:ler-uso` e
+`prospeccao:gerar-insights`: nessas ele segue a resolucao comum (excecao, depois perfil), como
+qualquer pessoa. Sem isso, quem cria conta de cliente enxergava "Uso dos clientes" e "Gerar com IA",
+e o banco recusava as duas. A lista e explicita em `has_capability` (20261202215000); capacidade
+nova que nunca va a cliente entra nela na mesma migration que a cria.
+
 ## 3. Pessoas
 
 | Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |

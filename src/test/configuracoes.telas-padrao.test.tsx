@@ -150,6 +150,26 @@ describe('Lembretes', () => {
     );
   });
 
+  it('sexta 22:00 em Brasília é sábado 01:00 em UTC, na leitura e na gravação', async () => {
+    const salvo = reminder.data;
+    reminder.data = { ...salvo, employee_reminder_day: 6, employee_reminder_time: '01:00:00' };
+    try {
+      comBarra(<TimesheetReminderSettings />);
+      const lembrete = await screen.findByLabelText('Horário do lembrete');
+      expect(lembrete).toHaveValue('22:00');
+      expect(screen.getByRole('radio', { name: 'Sex' })).toHaveAttribute('data-state', 'on');
+
+      fireEvent.change(lembrete, { target: { value: '22:30' } });
+      await act(async () => fireEvent.click(await barra().findByRole('button', { name: 'Salvar' })));
+      expect(updateReminder).toHaveBeenCalledWith(
+        expect.objectContaining({ employee_reminder_day: 6, employee_reminder_time: '01:30' }),
+        expect.anything(),
+      );
+    } finally {
+      reminder.data = salvo;
+    }
+  });
+
   it('não mostra mais UTC nem canais "em breve"', () => {
     comBarra(<TimesheetReminderSettings />);
     expect(screen.queryByText(/UTC/)).toBeNull();
