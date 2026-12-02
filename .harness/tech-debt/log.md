@@ -8,6 +8,21 @@
 
 ## Aberto
 
+- TD-0036 (aberto na revisão do PR #151, orçamento composto, 02/12/2026): o seed do tenant de
+  demonstração (`supabase/functions/seed-demo-tenant/index.ts`, seção 12) insere os dois orçamentos
+  dos projetos de exemplo sem `prospect_id` e ignora o erro. Depois da migration 20261202230000, o
+  gatilho `budgets_nasce_na_oportunidade` recusa esses inserts: a conta de demonstração nasce sem
+  orçamento (`budget1`/`budget2` nulos, projetos sem `budget_id`), sem derrubar o seed. Não é uma
+  troca simples: (1) os orçamentos são do cliente Tech e do Meridian, e as Oportunidades do seed
+  (seção 13, criadas depois) são de outras empresas; (2) o gatilho força Rascunho no insert, e o
+  seed quer um Aceito (projeto em andamento) e um Enviado, estados que só mudam pelas funções do
+  banco (`enviar_orcamento`, `registrar_resposta_do_orcamento`), que exigem `auth.uid()` com a
+  capacidade, e o seed roda com a service role. Próximo passo: criar no seed as Oportunidades
+  (Oportunidade qualificada e Ganho) das empresas desses clientes antes dos orçamentos, gravar
+  `prospect_id` e levar os estados por uma função de seed `security definer` que ligue
+  `pulse.orcamento_estado` na transação (ou aceitar os dois como Rascunho), e passar a checar o
+  erro do insert.
+
 - TD-0035 (aberto no teste de ponta a ponta das US-0058 a US-0064, 01/12/2026; **decisão do
   Victor em 02/12/2026: corrigir antes de lançar o Pulse como produto para outras empresas**):
   a aprovação do orçamento fora da regra é garantida pela **tela**, não pelo banco. Fora da regra
