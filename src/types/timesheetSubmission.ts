@@ -78,3 +78,40 @@ export interface AdminBatchEditInput {
   changes: BatchEditChange[];
   justification: string;
 }
+
+/** Diferença entre o total enviado e o esperado da semana (US-0071). */
+export enum SentidoDaDiferenca {
+  ABAIXO = 'abaixo',
+  ACIMA = 'acima',
+}
+
+export interface DiferencaDaSemana {
+  sentido: SentidoDaDiferenca;
+  horas: number;
+}
+
+export interface SubmitAllProjectsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  pendingCount: number;
+  /** Quantidade de atividades internas com horas lançadas nesta semana (opcional). */
+  activityCount?: number;
+  weekStart: Date;
+  weekEnd: Date;
+  totalHours: number;
+  /** Jornada × dias úteis da semana, sem feriados e férias aprovadas; nulo enquanto carrega. */
+  esperadoHoras?: number | null;
+  onConfirm: () => void;
+  isSubmitting: boolean;
+}
+
+export interface LinhaDoResumoProps {
+  rotulo: string;
+  valor: string;
+  forte?: boolean;
+}
+
+export interface AvisoDeDiferencaProps {
+  total: number;
+  esperado: number | null | undefined;
+}

@@ -91,6 +91,12 @@ export interface DiaHoraLigadoProps {
   rotulo: string;
 }
 
+export interface CampoDeToleranciaProps {
+  nome: 'tolerancia_abaixo_horas' | 'tolerancia_acima_horas';
+  rotulo: string;
+  disabled: boolean;
+}
+
 export interface CartaoDeTimesheetProps {
   fuso: string;
 }
@@ -103,6 +109,9 @@ export interface AjustesDoTimesheet {
   manager_alert_enabled: boolean;
   manager_alert_day: number;
   manager_alert_time: string;
+  fora_do_esperado_enabled: boolean;
+  tolerancia_abaixo_horas: number;
+  tolerancia_acima_horas: number;
 }
 
 export interface FormularioDeAlertas {

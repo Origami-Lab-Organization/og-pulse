@@ -1,6 +1,6 @@
 # US-0071 — Jornada como regra do timesheet e alerta de envio fora do esperado
 
-- **Status:** Pronta para desenvolver
+- **Status:** Desenvolvida, aguardando teste do Victor
 - **Tipo:** história
 - **Prontidão:** PRONTA (refino de 01/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058)
@@ -89,3 +89,45 @@ acima da jornada pede "Tem certeza?"; o limite rígido é 12h por dia. "Enviar s
 - **Restrições:** horas de outra pessoa só para quem gere o projeto (RLS atual); sem custo na
   notificação; complexidade ≤ 7.
 - **Provas esperadas:** cenários 1 a 5; função do alerta ensaiada em transação desfeita.
+
+## Decisões tomadas no desenvolvimento
+
+- **"Não enviou" passa a ser "nada enviado na semana".** Antes, `semana_pendente` era "enviado menor
+  que o esperado"; com o envio abaixo do esperado permitido, quem enviou 32 de 40 h entra no alerta do
+  gestor como "8h abaixo", e não como "não enviou". Pelo mesmo motivo, o lembrete diário da própria
+  pessoa para quando ela envia a semana (as horas travadas ela não consegue mais mexer; a história não
+  inclui alerta para a própria pessoa).
+- **Ligado do alerta "fora do esperado"**, como no protótipo: um interruptor na linha da tolerância;
+  sai junto com o alerta de segunda, então só vale com o "Alerta ao gestor do projeto" ligado.
+- **Diferença conta quando passa da tolerância** (abaixo: esperado − enviado > tolerância; acima:
+  enviado − esperado > tolerância). Tolerância 0 = qualquer diferença.
+- O diálogo de envio segue o protótipo e perdeu a frase "Após o envio, os valores ficarão travados…"
+  (sem texto explicativo na tela).
+
+## Implementação
+
+Branch `feat/us-0071-jornada`. Migration `20261202110000_jornada_como_regra` (aplicada em produção em
+02/12/2026; rollback em `supabase/rollback/20261202110000_jornada_como_regra_rollback.sql`).
+
+- **Banco:** `timesheet_reminder_settings.fora_do_esperado_enabled`, `tolerancia_abaixo_horas` e
+  `tolerancia_acima_horas` (padrão 0, não negativas). `alertar_gestores_da_conta` monta, por gestor, quem
+  não enviou e quem enviou fora do esperado com a diferença em horas (texto por
+  `texto_do_alerta_ao_gestor`; `metadata.fora_do_esperado` com nome e diferença; sem custo); continua uma
+  notificação por gestor por semana. RPC `horas_esperadas_na_minha_semana` (só a própria pessoa) para o
+  diálogo, sobre `horas_esperadas_na_semana`.
+- **Diálogo de envio** (`/my-timesheet` › Enviar semana): "Enviar semana de 23 a 27/11", Projetos,
+  Atividades internas, Total e, quando difere, a faixa "8h abaixo do esperado · esperado 40h"; "Enviar
+  semana" segue ativo.
+- **Configurações › Alertas:** linha "Semana enviada fora do esperado" no cartão Timesheet, com
+  "Abaixo de _ h", "Acima de _ h" e o interruptor.
+- **Provas** (ensaio em produção numa transação desfeita, Origami, alerta da segunda 07/12 para a semana
+  de 30/11, Aline no projeto Lei do Bem Avante):
+  - C1/C2 (diálogo): a diferença é `total − esperado` arredondada; 40 h de 40 → sem faixa (conferir na tela).
+  - C3: 32 h → gestor recebe "… Fora do esperado na semana de 30/11: Aline Ferreira Almeida 8h abaixo.",
+    na mesma notificação de quem não enviou; rodar de novo na semana → 0 novas; 1 notificação do gestor.
+  - 44 h → "4h acima".
+  - C4: tolerância 2 h: 39 h → Aline fora da lista; 37 h → "3h abaixo".
+  - Interruptor desligado, 32 h → Aline fora da lista.
+  - C5: feriado da empresa em 04/12 → esperado 32 h; 32 h enviadas → sem diferença.
+  - Nada enviado → Aline em "não enviou". `semana_pendente`: sem nada → true; com 8 h → false.
+  - RPC: a própria pessoa lê o esperado (32 h com o feriado); outra pessoa → 42501.

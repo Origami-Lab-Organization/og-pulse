@@ -145,6 +145,10 @@ sources:
 #  pedidos e auth.users: uma versão por geração, temas em jsonb só com itens com fonte) e
 #  prospect_porte_propostas (FK tenants, prospect_companies, insights e employees: faixa proposta,
 #  aceita ou recusada pela pessoa). Conferidas contra src/types/insights.ts.
+# 02/12/2026: 20261202110000 — US-0071: timesheet_reminder_settings ganha fora_do_esperado_enabled,
+#  tolerancia_abaixo_horas e tolerancia_acima_horas (padrão 0); semana_pendente passa a ser "nada
+#  enviado"; alertar_gestores_da_conta inclui quem enviou fora do esperado; RPC
+#  horas_esperadas_na_minha_semana.
 # 02/12/2026: 20261202100000 — US-0073: novas tabelas alertas_da_conta (PK tenant_id+aviso, FK
 #  tenants; ligado, horário no fuso da empresa, responsável e perfis uuid[] de tenant_roles; RLS
 #  configuracao:editar) e alertas_rodados (PK tenant_id+aviso+dia, FK tenants; RLS sem policy, só

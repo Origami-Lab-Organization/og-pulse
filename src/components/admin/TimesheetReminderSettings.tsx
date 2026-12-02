@@ -5,12 +5,19 @@ import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfigu
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
 import { PilulaNeutra } from '@/components/configuracoes/alertas/PilulaNeutra';
 import { cn } from '@/lib/utils';
-import type { CartaoDeTimesheetProps, DiaHoraLigadoProps, FormularioDeAlertas, LinhaDoTimesheetProps } from '@/types/alertas';
+import type {
+  CampoDeToleranciaProps,
+  CartaoDeTimesheetProps,
+  DiaHoraLigadoProps,
+  FormularioDeAlertas,
+  LinhaDoTimesheetProps,
+} from '@/types/alertas';
 
 /**
  * Timesheet em Configurações › Alertas (US-0066, US-0073). O horário é o do fuso da empresa. A
  * partir do dia e hora do lembrete, a pessoa é lembrada a cada dia útil às 9h e nessa hora até
- * enviar a semana; o alerta ao gestor sai no dia e hora escolhidos.
+ * enviar a semana; o alerta ao gestor sai no dia e hora escolhidos e traz também quem enviou a
+ * semana fora do esperado, além da tolerância (US-0071).
  */
 
 const DIAS = [
@@ -67,6 +74,47 @@ function DiaHoraLigado(props: DiaHoraLigadoProps) {
   );
 }
 
+function CampoDeTolerancia(props: CampoDeToleranciaProps) {
+  const { nome, rotulo, disabled } = props;
+  const { control, setValue } = useFormContext<FormularioDeAlertas>();
+  const valor = useWatch({ control, name: `timesheet.${nome}` });
+  return (
+    <label className="inline-flex items-center gap-2 text-[13px] text-muted-foreground">
+      {rotulo}
+      <span className="relative w-[84px]">
+        <Input
+          type="number"
+          min={0}
+          step={0.5}
+          inputMode="decimal"
+          className="h-[34px] pr-6 text-right font-mono text-[13px]"
+          aria-label={`Tolerância ${rotulo.toLowerCase()}, em horas`}
+          disabled={disabled}
+          value={valor}
+          onChange={(e) => setValue(`timesheet.${nome}`, Math.max(0, Number(e.target.value) || 0), { shouldDirty: true })}
+        />
+        <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[13px]">h</span>
+      </span>
+    </label>
+  );
+}
+
+function ForaDoEsperado() {
+  const { control, setValue } = useFormContext<FormularioDeAlertas>();
+  const ligado = useWatch({ control, name: 'timesheet.fora_do_esperado_enabled' });
+  return (
+    <LinhaDoTimesheet rotulo="Semana enviada fora do esperado" desligado={!ligado} destaque>
+      <CampoDeTolerancia nome="tolerancia_abaixo_horas" rotulo="Abaixo de" disabled={!ligado} />
+      <CampoDeTolerancia nome="tolerancia_acima_horas" rotulo="Acima de" disabled={!ligado} />
+      <Switch
+        checked={ligado}
+        onCheckedChange={(v) => setValue('timesheet.fora_do_esperado_enabled', v, { shouldDirty: true })}
+        aria-label="Alerta de semana fora do esperado ligado"
+      />
+    </LinhaDoTimesheet>
+  );
+}
+
 export function TimesheetReminderSettings(props: CartaoDeTimesheetProps) {
   const { fuso } = props;
   const { control } = useFormContext<FormularioDeAlertas>();
@@ -81,6 +129,7 @@ export function TimesheetReminderSettings(props: CartaoDeTimesheetProps) {
         </span>
       </LinhaDoTimesheet>
       <DiaHoraLigado prefixo="manager_alert" rotulo="Alerta ao gestor do projeto" />
+      <ForaDoEsperado />
     </CartaoDeConfiguracao>
   );
 }

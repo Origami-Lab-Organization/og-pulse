@@ -49,6 +49,7 @@ import {
 } from '@/hooks/useActivityTimesheets';
 import { useMyActivityTypes, type MyActivityType } from '@/hooks/useMyActivityTypes';
 import { useSubmitAllProjects } from '@/hooks/useTimesheetSubmissions';
+import { useHorasEsperadasNaSemana } from '@/hooks/useHorasEsperadasNaSemana';
 import { useHolidays, isHoliday } from '@/hooks/useHolidays';
 import { useTimesheetPrefill } from '@/hooks/useTimesheetPrefill';
 import { computeAdaptiveHints, AdaptiveRow } from '@/lib/timesheetDistribution';
@@ -208,6 +209,7 @@ export function WeeklyTimesheetGrid({
   const [internasAbertas, setInternasAbertas] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+  const { data: esperadoDaSemana } = useHorasEsperadasNaSemana(employee?.id, startDate, showSubmitDialog);
 
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
 
@@ -897,6 +899,7 @@ export function WeeklyTimesheetGrid({
         weekStart={weekStart}
         weekEnd={weekEnd}
         totalHours={totalRealAllProjects + totalSuggested + totalRealAllActivities}
+        esperadoHoras={esperadoDaSemana}
         onConfirm={handleSubmit}
         isSubmitting={submitAll.isPending}
       />

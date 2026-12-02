@@ -13,6 +13,10 @@ export interface TimesheetReminderSettingsDB {
   manager_alert_day: number;
   manager_alert_time: string;
   notification_channels: string[];
+  /** US-0071: alerta de semana enviada fora do esperado e a tolerância, em horas por semana. */
+  fora_do_esperado_enabled: boolean;
+  tolerancia_abaixo_horas: number | string;
+  tolerancia_acima_horas: number | string;
 }
 
 export interface UpdateTimesheetReminderSettingsInput {
@@ -22,6 +26,9 @@ export interface UpdateTimesheetReminderSettingsInput {
   manager_alert_enabled: boolean;
   manager_alert_day: number;
   manager_alert_time: string;
+  fora_do_esperado_enabled: boolean;
+  tolerancia_abaixo_horas: number;
+  tolerancia_acima_horas: number;
 }
 
 export const useTimesheetReminderSettings = () => {

@@ -20,6 +20,9 @@ const TIMESHEET_PADRAO: AjustesDoTimesheet = {
   manager_alert_enabled: true,
   manager_alert_day: 1,
   manager_alert_time: '09:00',
+  fora_do_esperado_enabled: true,
+  tolerancia_abaixo_horas: 0,
+  tolerancia_acima_horas: 0,
 };
 
 function doBanco(s: TimesheetReminderSettingsDB | null | undefined): AjustesDoTimesheet {
@@ -31,6 +34,9 @@ function doBanco(s: TimesheetReminderSettingsDB | null | undefined): AjustesDoTi
     manager_alert_enabled: s.manager_alert_enabled,
     manager_alert_day: s.manager_alert_day ?? 1,
     manager_alert_time: s.manager_alert_time.slice(0, 5),
+    fora_do_esperado_enabled: s.fora_do_esperado_enabled ?? true,
+    tolerancia_abaixo_horas: Number(s.tolerancia_abaixo_horas ?? 0),
+    tolerancia_acima_horas: Number(s.tolerancia_acima_horas ?? 0),
   };
 }
 
