@@ -80,3 +80,34 @@ export interface CartaoDaPessoaProps {
   foto: string | undefined;
   superAdmin: boolean;
 }
+
+/**
+ * Uma parte de uma tela com um Salvar só (Financeiro, 02/12/2026): cada parte diz se tem
+ * alteração e sabe gravar e descartar a si mesma. `salvar` rejeita quando falha, e a parte continua
+ * com a alteração na tela.
+ */
+export interface ParteDoSalvarJunto {
+  sujo: boolean;
+  bloqueado?: boolean;
+  salvar: () => Promise<void>;
+  descartar: () => void;
+}
+
+export interface EstadoDaParteDoSalvarJunto {
+  sujo: boolean;
+  bloqueado: boolean;
+}
+
+/** O Salvar da tela: soma das partes. */
+export interface SalvarJuntoAgregado {
+  sujo: boolean;
+  bloqueado: boolean;
+  salvando: boolean;
+  salvar: () => Promise<void>;
+  descartar: () => void;
+}
+
+export interface SalvarJuntoContexto extends SalvarJuntoAgregado {
+  registrar: (id: string, parte: { current: ParteDoSalvarJunto }) => () => void;
+  marcar: (id: string, estado: EstadoDaParteDoSalvarJunto) => void;
+}

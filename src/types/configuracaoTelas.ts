@@ -138,8 +138,24 @@ export interface ComposicaoDoPrecoProps {
 }
 
 export interface FinancialSettingsFormProps {
-  /** Cartões que ficam na coluna da direita, abaixo da meta de projeto (metas do portfólio). */
+  /**
+   * Cartões que ficam na coluna da direita, abaixo da meta de projeto (metas do portfólio). Entram
+   * no Salvar único da tela com `useParteDoSalvarJunto`.
+   */
   children?: import('react').ReactNode;
+}
+
+/** O Salvar único do Financeiro; a vigência só aparece quando a política tem alteração. */
+export interface BarraDoFinanceiroProps {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  control: import('react-hook-form').Control<any>;
+  comVigencia: boolean;
+}
+
+/** À direita do título "Política de preço": desde quando vale e o histórico de versões. */
+export interface CabecalhoDaPoliticaProps {
+  vigenteDesde?: string;
+  versoes: readonly import('@/types/financialSettings').FinancialSettingsVersion[];
 }
 
 /** Estado da aba Capacidades que mora na página, para sobreviver à troca de aba (US-0075). */

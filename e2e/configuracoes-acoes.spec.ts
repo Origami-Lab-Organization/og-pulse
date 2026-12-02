@@ -4,7 +4,8 @@ import { ligarSupabaseFalso } from './fakes/supabaseFalso';
 /**
  * Victor, 02/12/2026: nas Configurações o topo leva só o título; as ações da página ficam à direita
  * da primeira linha que a tela já tem, nunca numa linha só delas. Aqui, a barra da lista (Custo da
- * Hora) e o cabeçalho do primeiro cartão (Alertas). As abas (Perfis) estão em `perfis-de-acesso`.
+ * Hora), o cabeçalho do primeiro cartão (Alertas) e o do primeiro cartão da coluna da direita
+ * (Financeiro). As abas (Perfis) estão em `perfis-de-acesso`.
  */
 
 const ALVO = '#pulse-acoes-da-pagina';
@@ -57,4 +58,29 @@ test('Alertas: Salvar à direita do cabeçalho do primeiro cartão, não no topo
   await topoSemAcoes(page, ['Salvar']);
   await aDireitaNaMesmaLinha(titulo, salvar);
   await expect(page.locator('[data-acoes-da-pagina="reserva"]')).toBeHidden();
+});
+
+test('Financeiro: um Salvar só, à direita do cabeçalho de "Meta de projeto"; vigência só com a política alterada', async ({ page }) => {
+  await ligarSupabaseFalso(page);
+  await page.goto('/configuracoes/financeiro');
+  const titulo = page.getByRole('heading', { name: 'Meta de projeto', exact: true });
+  await expect(titulo).toBeVisible();
+
+  const salvar = page.getByRole('button', { name: 'Salvar', exact: true });
+  await expect(salvar).toBeVisible();
+  await expect(salvar).toBeDisabled();
+  await expect(page.getByRole('button', { name: /salvar/i })).toHaveCount(1);
+  await topoSemAcoes(page, ['Salvar']);
+  await aDireitaNaMesmaLinha(titulo, salvar);
+  await expect(page.locator('[data-acoes-da-pagina="reserva"]')).toBeHidden();
+
+  // Só a meta do portfólio: sem vigência.
+  await page.getByLabel('Margem bruta do portfólio').fill('40');
+  await expect(salvar).toBeEnabled();
+  await expect(page.getByLabel('Vale a partir de')).toHaveCount(0);
+
+  // A política mudou: a vigência aparece junto do Salvar, no mesmo cabeçalho.
+  await page.getByLabel('Comissão máxima').fill('7');
+  await expect(page.getByLabel('Vale a partir de')).toBeVisible();
+  await expect(page.locator(ALVO).getByLabel('Vale a partir de')).toBeVisible();
 });
