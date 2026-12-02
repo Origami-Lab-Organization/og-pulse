@@ -81,6 +81,13 @@ function paraValores(f: FormularioDeEncargos) {
   };
 }
 
+function PilulaDoRegime() {
+  const { data: regime } = useRegimeTributario();
+  const rotulo = rotuloDoRegime(regime ?? null);
+  if (!rotulo) return null;
+  return <span className="rounded-full bg-success-subtle px-2.5 py-0.5 text-xs font-semibold text-success-emphasis">{rotulo}</span>;
+}
+
 function CampoPercentual(props: CampoPercentualProps) {
   const { id, rotulo, valor, onChange, mudou } = props;
   return (
@@ -102,7 +109,6 @@ export function PayrollProfileSettingsForm() {
   const { data: profile, isLoading } = usePayrollProfile();
   const { data: versoes = [] } = usePayrollProfileVersions();
   const salvarVersao = useSalvarVersaoDeEncargos();
-  const { data: regime } = useRegimeTributario();
 
   const [vigencia, setVigencia] = useState(todayLocalDateString());
   const [edicoes, setEdicoes] = useState<Partial<FormularioDeEncargos>>({});
@@ -170,11 +176,7 @@ export function PayrollProfileSettingsForm() {
       <CartaoDeConfiguracao
         className="flex-[999_1_560px]"
         titulo="Encargos sobre a folha"
-        extra={
-          rotuloDoRegime(regime ?? null) && (
-            <span className="rounded-full bg-success-subtle px-2.5 py-0.5 text-xs font-semibold text-success-emphasis">{rotuloDoRegime(regime ?? null)}</span>
-          )
-        }
+        extra={<PilulaDoRegime />}
         semRecuo
       >
         <div className="overflow-x-auto">

@@ -37,6 +37,13 @@ export interface CampoDeTextoDaEmpresaProps {
   falta?: boolean;
 }
 
+export interface FormularioDaEmpresaProps {
+  dados: DadosDaEmpresa;
+  setDados: import('react').Dispatch<import('react').SetStateAction<DadosDaEmpresa>>;
+  daReceita: boolean;
+  setDaReceita: (daReceita: boolean) => void;
+}
+
 /** O logo no cartão da prévia: clicar abre o modal de envio. */
 export interface LogoDaEmpresaProps {
   logoUrl: string | null;

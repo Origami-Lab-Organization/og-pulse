@@ -392,9 +392,21 @@ export const employeeVersionService = {
    * segurança para colaboradores cadastrados antes desta versão inicial existir).
    */
   async createInitialVersion(employeeId: string, employee: EmployeeDBLike): Promise<EmployeeVersionDB> {
+    return this.createVersionFromEmployee(employeeId, employee, employee.data_admissao);
+  },
+
+  /**
+   * Marco com o cadastro inteiro como está agora (já com o custo recalculado), vigente a partir
+   * de `effectiveFrom` — mesmo retrato da versão de abertura, em outra data.
+   */
+  async createVersionFromEmployee(
+    employeeId: string,
+    employee: EmployeeDBLike,
+    effectiveFrom: string,
+  ): Promise<EmployeeVersionDB> {
     return this.createVersion({
       employeeId,
-      effectiveFrom: employee.data_admissao,
+      effectiveFrom,
       salarioMensal: Number(employee.salario_mensal),
       salarioLiquido: Number(employee.salario_liquido),
       beneficios: Number(employee.beneficios),
