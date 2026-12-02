@@ -415,6 +415,7 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 | [US-0071](stories/5-pronto/US-0071-timesheet-jornada-como-regra.md) | Jornada como regra do timesheet e alerta de envio fora do esperado | Gestor | Pronto | Pronta |
 | [US-0072](stories/5-pronto/US-0072-tributacao-aliquota-do-simples-por-mes.md) | Alíquota do Simples por mês | Admin | Pronto | Pronta |
 | [US-0073](stories/5-pronto/US-0073-configuracoes-alertas-configuraveis.md) | Alertas configuráveis | Admin | Pronto | Pronta |
+| [US-0075](stories/4-em-desenvolvimento/06-US-0075-configuracoes-perfis-quem-tem-cada-perfil.md) | Perfis de acesso: ver e trocar quem tem cada perfil | Admin | Desenvolvida, aguardando teste | Pronta |
 
 **Decisões do Victor (30/11/2026)**
 - Configurações sai do menu lateral; entra pelo avatar; página própria com menu igual ao do Pulse.

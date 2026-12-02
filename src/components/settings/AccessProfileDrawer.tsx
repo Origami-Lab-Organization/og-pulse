@@ -1,5 +1,5 @@
 /**
- * Edição de um perfil de acesso — o que ele permite e quem o tem (ADR-0027).
+ * Edição de um perfil de acesso — nome, o que ele permite e remoção (ADR-0027).
  *
  * Segue o padrão de `apps/equipe` do projete.app: entra-se no perfil e edita ali, em vez
  * de operar uma matriz de todos os papéis ao mesmo tempo. Editar é uma tarefa sobre UM
@@ -10,11 +10,11 @@
  * cada toggle, mover a gestão de perfis de um papel para outro passaria por um instante
  * sem nenhum administrador no tenant.
  *
- * O vínculo com pessoas, ao contrário, aplica na hora — é uma ação sobre um registro, não
- * a edição de um formulário.
+ * US-0075: quem tem o perfil e a troca de perfil de uma pessoa saíram daqui para a aba Pessoas
+ * de Perfis de acesso, onde dá para ver todo mundo de uma vez.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Search, ShieldAlert, Trash2, UserPlus, Users } from 'lucide-react';
+import { Loader2, ShieldAlert, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,13 +29,11 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   DOMAIN_LABELS,
   PROFILE_ADMIN_CAPABILITY,
   type CapabilityGroup,
-  type PersonWithRole,
   type TenantRoleWithUsage,
 } from '@/types/accessProfile';
 
@@ -46,15 +44,7 @@ interface AccessProfileDrawerProps {
   enabledKeys: Set<string>;
   /** Quantos perfis do tenant concedem a gestão de perfis, incluindo este. */
   profileAdminRoleCount: number;
-  /** Todas as pessoas do tenant que têm conta, e o perfil de cada uma. */
-  people: PersonWithRole[];
-  /** `auth.uid()` de quem está mexendo — não pode alterar o próprio vínculo. */
-  currentUserId: string | null;
-  /** Super-admin da conta (US-0066): o perfil dele não muda por aqui. */
-  superAdminId: string | null;
   saving: boolean;
-  assigning: boolean;
-  onAssign: (userId: string, roleId: string) => void;
   onClose: () => void;
   onSave: (input: {
     name: string;
@@ -69,19 +59,13 @@ export function AccessProfileDrawer({
   groups,
   enabledKeys,
   profileAdminRoleCount,
-  people,
-  currentUserId,
-  superAdminId,
   saving,
-  assigning,
-  onAssign,
   onClose,
   onSave,
   onDelete,
 }: AccessProfileDrawerProps) {
   const [name, setName] = useState('');
   const [draft, setDraft] = useState<Record<string, boolean>>({});
-  const [peopleQuery, setPeopleQuery] = useState('');
 
   // Rascunho reinicia a cada perfil aberto: o estado do formulário é do perfil, não da tela.
   useEffect(() => {
@@ -92,7 +76,6 @@ export function AccessProfileDrawer({
       for (const cap of group.capabilities) next[cap.key] = enabledKeys.has(cap.key);
     }
     setDraft(next);
-    setPeopleQuery('');
   }, [role, groups, enabledKeys]);
 
   const totalCapabilities = useMemo(
@@ -100,18 +83,6 @@ export function AccessProfileDrawer({
     [groups],
   );
   const activeCount = useMemo(() => Object.values(draft).filter(Boolean).length, [draft]);
-
-  const membersOfRole = useMemo(
-    () => (role ? people.filter((p) => p.roleId === role.id) : []),
-    [people, role],
-  );
-  const candidates = useMemo(() => {
-    if (!role) return [];
-    const q = peopleQuery.trim().toLowerCase();
-    return people
-      .filter((p) => p.roleId !== role.id)
-      .filter((p) => !q || p.nome.toLowerCase().includes(q) || p.cargo.toLowerCase().includes(q));
-  }, [people, role, peopleQuery]);
 
   /**
    * Este perfil é a única fonte da gestão de perfis? Nesse caso desligar a capacidade aqui
@@ -158,241 +129,97 @@ export function AccessProfileDrawer({
 
         <Separator />
 
-        <Tabs defaultValue="capacidades" className="flex min-h-0 flex-1 flex-col">
-          <div className="px-6 pt-4">
-            <TabsList>
-              <TabsTrigger value="capacidades">O que pode</TabsTrigger>
-              <TabsTrigger value="pessoas" className="gap-1.5">
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                Pessoas
-                <span className="tabular-nums text-muted-foreground">({membersOfRole.length})</span>
-              </TabsTrigger>
-            </TabsList>
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
+          <div className="space-y-2">
+            <Label htmlFor="profile-name">Nome do perfil</Label>
+            <Input
+              id="profile-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Diretor, Comercial, Financeiro…"
+            />
           </div>
 
-          <TabsContent value="capacidades" className="mt-0 min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
-            <div className="space-y-2">
-              <Label htmlFor="profile-name">Nome do perfil</Label>
-              <Input
-                id="profile-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Diretor, Comercial, Financeiro…"
-              />
-            </div>
+          {isOnlyProfileAdminRole && (
+            <p className="flex gap-2 rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Este é o único perfil que permite gerir perfis de acesso. Para desligar essa
+                capacidade aqui, conceda-a antes a outro perfil — senão o tenant fica sem
+                administração.
+              </span>
+            </p>
+          )}
 
-            {isOnlyProfileAdminRole && (
-              <p className="flex gap-2 rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Este é o único perfil que permite gerir perfis de acesso. Para desligar essa
-                  capacidade aqui, conceda-a antes a outro perfil — senão o tenant fica sem
-                  administração.
-                </span>
-              </p>
-            )}
+          {groups.map((group) => {
+            const activeInGroup = group.capabilities.filter((c) => draft[c.key]).length;
 
-            {groups.map((group) => {
-              const activeInGroup = group.capabilities.filter((c) => draft[c.key]).length;
-
-              return (
-                <div key={group.domain} className="space-y-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {DOMAIN_LABELS[group.domain] ?? group.domain}
-                    </h3>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {activeInGroup}/{group.capabilities.length}
-                    </span>
-                  </div>
-
-                  <div className="space-y-4">
-                    {group.capabilities.map((cap) => {
-                      const lockedOn =
-                        cap.key === PROFILE_ADMIN_CAPABILITY && isOnlyProfileAdminRole && draft[cap.key];
-
-                      const control = (
-                        <Switch
-                          checked={!!draft[cap.key]}
-                          disabled={lockedOn}
-                          onCheckedChange={(next) => setDraft((d) => ({ ...d, [cap.key]: next }))}
-                          aria-label={cap.label}
-                        />
-                      );
-
-                      return (
-                        <div key={cap.key} className="flex items-start justify-between gap-4">
-                          <div className="min-w-0 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="text-sm text-foreground">{cap.label}</p>
-                              {cap.is_sensitive && (
-                                <Badge variant="outline" className="text-xs font-normal">
-                                  dado sensível
-                                </Badge>
-                              )}
-                            </div>
-                            {cap.description && (
-                              <p className="text-xs leading-relaxed text-muted-foreground">
-                                {cap.description}
-                              </p>
-                            )}
-                          </div>
-
-                          {lockedOn ? (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                {/* span porque Switch desabilitado não emite eventos de ponteiro. */}
-                                <span className="inline-flex shrink-0">{control}</span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p className="max-w-xs">
-                                  Conceda a gestão de perfis a outro perfil antes de desligar aqui.
-                                </p>
-                              </TooltipContent>
-                            </Tooltip>
-                          ) : (
-                            <div className="shrink-0">{control}</div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+            return (
+              <div key={group.domain} className="space-y-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {DOMAIN_LABELS[group.domain] ?? group.domain}
+                  </h3>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {activeInGroup}/{group.capabilities.length}
+                  </span>
                 </div>
-              );
-            })}
-          </TabsContent>
 
-          <TabsContent value="pessoas" className="mt-0 min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
-            <section className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Com este perfil
-              </h3>
+                <div className="space-y-4">
+                  {group.capabilities.map((cap) => {
+                    const lockedOn =
+                      cap.key === PROFILE_ADMIN_CAPABILITY && isOnlyProfileAdminRole && draft[cap.key];
 
-              {membersOfRole.length === 0 ? (
-                <p className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
-                  Ninguém tem este perfil ainda. Use a busca abaixo para mover alguém para cá.
-                </p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {membersOfRole.map((person) => (
-                    <li key={person.userId} className="flex items-center justify-between gap-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm text-foreground">
-                          {person.nome}
-                          {person.userId === currentUserId && (
-                            <span className="ml-2 text-xs text-muted-foreground">(você)</span>
-                          )}
-                          {person.userId === superAdminId && (
-                            <span className="ml-2 text-xs text-muted-foreground">Super-admin</span>
-                          )}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">{person.cargo}</p>
-                      </div>
-                      {person.status !== 'ativo' && (
-                        <Badge variant="outline" className="shrink-0 text-xs font-normal">
-                          {person.status}
-                        </Badge>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Cada pessoa tem exatamente um perfil, então não existe remover daqui: para tirar
-                alguém deste perfil, mova-a para outro. Ninguém altera o próprio vínculo, nem sendo
-                admin.
-              </p>
-            </section>
-
-            <Separator />
-
-            <section className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Mover alguém para este perfil
-              </h3>
-
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  value={peopleQuery}
-                  onChange={(e) => setPeopleQuery(e.target.value)}
-                  placeholder="Buscar por nome ou cargo"
-                  className="pl-9"
-                  aria-label="Buscar pessoa para mover para este perfil"
-                />
-              </div>
-
-              {candidates.length === 0 ? (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                  {peopleQuery.trim()
-                    ? 'Ninguém encontrado com esse termo.'
-                    : 'Todas as pessoas com conta já estão neste perfil.'}
-                </p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {candidates.slice(0, 40).map((person) => {
-                    const isSelf = person.userId === currentUserId;
-                    const ehSuperAdmin = person.userId === superAdminId;
+                    const control = (
+                      <Switch
+                        checked={!!draft[cap.key]}
+                        disabled={lockedOn}
+                        onCheckedChange={(next) => setDraft((d) => ({ ...d, [cap.key]: next }))}
+                        aria-label={cap.label}
+                      />
+                    );
 
                     return (
-                      <li key={person.userId} className="flex items-center justify-between gap-3 py-2.5">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm text-foreground">
-                            {person.nome}
-                            {isSelf && <span className="ml-2 text-xs text-muted-foreground">(você)</span>}
-                            {ehSuperAdmin && <span className="ml-2 text-xs text-muted-foreground">Super-admin</span>}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground">{person.cargo}</p>
+                      <div key={cap.key} className="flex items-start justify-between gap-4">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm text-foreground">{cap.label}</p>
+                            {cap.is_sensitive && (
+                              <Badge variant="outline" className="text-xs font-normal">
+                                dado sensível
+                              </Badge>
+                            )}
+                          </div>
+                          {cap.description && (
+                            <p className="text-xs leading-relaxed text-muted-foreground">
+                              {cap.description}
+                            </p>
+                          )}
                         </div>
 
-                        {isSelf || ehSuperAdmin ? (
+                        {lockedOn ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <span className="inline-flex shrink-0">
-                                <Button variant="outline" size="sm" disabled>
-                                  <UserPlus className="mr-2 h-4 w-4" />
-                                  Mover
-                                </Button>
-                              </span>
+                              {/* span porque Switch desabilitado não emite eventos de ponteiro. */}
+                              <span className="inline-flex shrink-0">{control}</span>
                             </TooltipTrigger>
                             <TooltipContent>
                               <p className="max-w-xs">
-                                {ehSuperAdmin
-                                  ? 'O perfil do super-admin não muda.'
-                                  : 'Ninguém altera o próprio perfil. Pedir a outro admin é o caminho.'}
+                                Conceda a gestão de perfis a outro perfil antes de desligar aqui.
                               </p>
                             </TooltipContent>
                           </Tooltip>
                         ) : (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="shrink-0"
-                            disabled={assigning}
-                            onClick={() => role && onAssign(person.userId, role.id)}
-                          >
-                            <UserPlus className="mr-2 h-4 w-4" />
-                            Mover
-                          </Button>
+                          <div className="shrink-0">{control}</div>
                         )}
-                      </li>
+                      </div>
                     );
                   })}
-                </ul>
-              )}
-
-              {candidates.length > 40 && (
-                <p className="text-xs text-muted-foreground">
-                  Mostrando 40 de {candidates.length}. Refine a busca para encontrar quem procura.
-                </p>
-              )}
-            </section>
-          </TabsContent>
-        </Tabs>
+                </div>
+              </div>
+            );
+          })}
+        </div>
 
         <Separator />
 
