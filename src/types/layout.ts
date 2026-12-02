@@ -51,3 +51,37 @@ export interface AlvoDasAcoesContexto {
   /** Registra um lugar; devolve a função que o tira. */
   registrar: (lugar: LugarDasAcoes, elemento: HTMLElement) => () => void;
 }
+
+/** O intervalo de anos que um `SeletorDeAno` deixa escolher, dos dois lados inclusive. */
+export interface IntervaloDeAnos {
+  min: number;
+  max: number;
+}
+
+/** O primeiro e o último ano em que a tela tem dado; `null` quando não há nenhum. */
+export interface AnosComDado {
+  primeiro: number | null;
+  ultimo: number | null;
+}
+
+/**
+ * A regra única do seletor de ano (US-0081, Victor, 02/12/2026), igual em todas as telas: do
+ * primeiro ano com dado (ou do atual) até o atual + 3, ou até o último ano com dado, se for depois.
+ */
+export interface ParametrosDoIntervalo {
+  primeiroComDado: number | null | undefined;
+  ultimoComDado?: number | null;
+  atual: number;
+}
+
+/** O seletor de ano único do sistema (US-0081): um Select com o ano, que abre a lista dos anos. */
+export interface SeletorDeAnoProps {
+  valor: number;
+  onChange: (ano: number) => void;
+  min: number;
+  max: number;
+  /** Nome acessível da lista ("Ano", "Ano das metas"). */
+  rotuloAcessivel: string;
+  desativado?: boolean;
+  className?: string;
+}
