@@ -40,7 +40,7 @@ const DeleteSupplierDialog = ({
           <AlertDialogAction
             onClick={onConfirm}
             disabled={isLoading}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
           >
             {isLoading ? 'Excluindo...' : 'Excluir'}
           </AlertDialogAction>

@@ -220,7 +220,7 @@ export default function AdminPrecos() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleteMutation.isPending}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void excluir()} disabled={deleteMutation.isPending}>
+            <AlertDialogAction variant="destructive" onClick={() => void excluir()} disabled={deleteMutation.isPending}>
               Excluir
             </AlertDialogAction>
           </AlertDialogFooter>

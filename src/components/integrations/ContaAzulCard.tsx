@@ -70,7 +70,7 @@ function DisconnectButton() {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={() => disconnect.mutate()}>Desconectar</AlertDialogAction>
+          <AlertDialogAction variant="destructive" onClick={() => disconnect.mutate()}>Desconectar</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

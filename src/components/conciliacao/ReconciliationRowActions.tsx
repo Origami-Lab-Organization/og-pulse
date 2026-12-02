@@ -60,7 +60,7 @@ function UndoButton(props: ActionProps) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={() => run(ReconciliationAction.Undo)}>Desfazer</AlertDialogAction>
+          <AlertDialogAction variant="destructive" onClick={() => run(ReconciliationAction.Undo)}>Desfazer</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

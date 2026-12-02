@@ -268,6 +268,7 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={() => {
                 if (roleToDelete) deleteRole.mutate(roleToDelete.id);
                 setRoleToDelete(null);

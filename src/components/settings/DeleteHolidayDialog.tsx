@@ -40,7 +40,7 @@ export function DeleteHolidayDialog({ open, onOpenChange, holiday }: DeleteHolid
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction 
             onClick={handleDelete}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
             disabled={deleteHoliday.isPending}
           >
             {deleteHoliday.isPending ? 'Excluindo...' : 'Excluir'}
