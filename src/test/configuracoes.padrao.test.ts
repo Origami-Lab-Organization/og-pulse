@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { anosDoCalendario, feriadosDoAno } from '@/lib/configuracoes/feriadosDoAno';
-import { brasiliaParaUtc, utcParaBrasilia } from '@/lib/configuracoes/horarioDeBrasilia';
+import {
+  brasiliaParaUtc,
+  diaEHorarioBrasiliaParaUtc,
+  diaEHorarioUtcParaBrasilia,
+  utcParaBrasilia,
+} from '@/lib/configuracoes/horarioDeBrasilia';
 import { formatarValorHora, lerValorHora, montarGradeDePrecos } from '@/lib/configuracoes/gradeDePrecos';
 import { alternar, entradasPorPerfil, marcado, perfisCom } from '@/lib/configuracoes/matrizDePerfis';
 import type { Holiday } from '@/types/holiday';
 import { RoleRateStatus, type RoleRateDB } from '@/types/roleRate';
+import { DiaDaSemana } from '@/types/horarioSemanal';
 
 /** US-0069: regras das telas de Configurações redesenhadas. */
 
@@ -47,6 +53,32 @@ describe('horário de Brasília', () => {
   ])('UTC %s = Brasília %s, e volta', (utc, bra) => {
     expect(utcParaBrasilia(utc)).toBe(bra);
     expect(brasiliaParaUtc(bra)).toBe(utc);
+  });
+
+  it.each([
+    // Brasília → UTC, e o UTC volta para o mesmo Brasília.
+    [DiaDaSemana.SEXTA, '22:00', DiaDaSemana.SABADO, '01:00'],
+    [DiaDaSemana.SEXTA, '20:59', DiaDaSemana.SEXTA, '23:59'],
+    [DiaDaSemana.SEXTA, '21:00', DiaDaSemana.SABADO, '00:00'],
+    [DiaDaSemana.SABADO, '23:30', DiaDaSemana.DOMINGO, '02:30'],
+    [DiaDaSemana.DOMINGO, '21:15', DiaDaSemana.SEGUNDA, '00:15'],
+    [DiaDaSemana.SEGUNDA, '08:00', DiaDaSemana.SEGUNDA, '11:00'],
+  ])('Brasília dia %i %s = UTC dia %i %s, e volta', (diaBra, horaBra, diaUtc, horaUtc) => {
+    const brasilia = { dia: diaBra, horario: horaBra };
+    const utc = { dia: diaUtc, horario: horaUtc };
+    expect(diaEHorarioBrasiliaParaUtc(brasilia)).toEqual(utc);
+    expect(diaEHorarioUtcParaBrasilia(utc)).toEqual(brasilia);
+  });
+
+  it('UTC de madrugada volta um dia em Brasília, de domingo para sábado inclusive', () => {
+    expect(diaEHorarioUtcParaBrasilia({ dia: DiaDaSemana.DOMINGO, horario: '02:00' })).toEqual({
+      dia: DiaDaSemana.SABADO,
+      horario: '23:00',
+    });
+    expect(diaEHorarioUtcParaBrasilia({ dia: DiaDaSemana.SEGUNDA, horario: '00:00' })).toEqual({
+      dia: DiaDaSemana.DOMINGO,
+      horario: '21:00',
+    });
   });
 });
 

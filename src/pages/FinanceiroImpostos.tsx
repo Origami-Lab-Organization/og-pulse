@@ -14,11 +14,11 @@ import type { DasDoMes } from '@/types/impostos';
 /**
  * Financeiro › Impostos (US-0072). Só Simples Nacional. A alíquota do mês vale nos orçamentos; o
  * DAS do mês, enviado em PDF ou informado, atualiza a alíquota para os próximos. Lê quem tem
- * `financeiro:ler`; lança e muda a alíquota quem tem `financeiro:editar`.
+ * `financeiro:ler`; lança e muda a alíquota quem tem `impostos:editar` (20261202217000).
  */
 export default function FinanceiroImpostos() {
   const { can } = useAuth();
-  const podeEditar = can('financeiro:editar');
+  const podeEditar = can('impostos:editar');
   const { data: vigente } = useAliquotaVigente();
   const [lancando, setLancando] = useState(false);
   const [corrigindo, setCorrigindo] = useState<DasDoMes | null>(null);

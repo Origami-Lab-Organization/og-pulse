@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { EMPRESA_VAZIA, nomeDeExibicao } from '@/lib/configuracoes/empresa';
+import { formatCNPJ, unformatCNPJ } from '@/lib/masks';
 import type { DadosDaEmpresa, MeuCadastroNoTime } from '@/types/empresa';
 
 /**
@@ -23,12 +24,22 @@ function deLinha(linha: LinhaDaEmpresa | null): DadosDaEmpresa {
     const valor = linha[chave];
     if (valor !== null && valor !== undefined) (dados as Record<string, unknown>)[chave] = valor;
   }
+  dados.cnpj = formatCNPJ(dados.cnpj);
   return dados;
 }
 
 function vazioViraNulo(valor: string): string | null {
   const limpo = valor.trim();
   return limpo ? limpo : null;
+}
+
+/**
+ * O CNPJ da conta vai ao banco só com dígitos: é assim que o autocadastro (`register-tenant`) grava
+ * e procura conta repetida. Gravado com máscara, o CNPJ deixava de ser achado e abria a porta para
+ * uma segunda conta com o mesmo CNPJ. A máscara volta na leitura, só para a tela.
+ */
+function cnpjParaGravar(valor: string): string | null {
+  return vazioViraNulo(unformatCNPJ(valor));
 }
 
 export const empresaService = {
@@ -44,7 +55,7 @@ export const empresaService = {
     const { error } = await db
       .from('tenants')
       .update({
-        cnpj: vazioViraNulo(dados.cnpj),
+        cnpj: cnpjParaGravar(dados.cnpj),
         razao_social: vazioViraNulo(dados.razao_social),
         nome_fantasia: vazioViraNulo(dados.nome_fantasia),
         cep: vazioViraNulo(dados.cep),
