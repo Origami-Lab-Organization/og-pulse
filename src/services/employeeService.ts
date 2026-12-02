@@ -9,7 +9,12 @@ import {
   PixKeyType,
   BankAccountType,
 } from "@/types/employee";
-import { employeeVersionService, type EmployeeVersionDB } from "./employeeVersionService";
+import {
+  employeeVersionService,
+  EmployeeVersionFreezeError,
+  EmployeeVersionNotSavedError,
+  type EmployeeVersionDB,
+} from "./employeeVersionService";
 import {
   CostBreakdown,
   calculateEmployeeCost,
@@ -122,6 +127,24 @@ export interface CreateEmployeeInput {
   experienciaPeriodo1Fim?: string | null;
   experienciaProrrogado?: boolean;
   experienciaPeriodo2Fim?: string | null;
+}
+
+/** Totais do período substituído, gravados na versão antiga depois que a nova grava. */
+interface PendingFreeze {
+  versionId: string;
+  payload: Record<string, unknown>;
+}
+
+/**
+ * Congela a versão substituída. Roda depois do `createVersion`: se rodasse antes e o INSERT
+ * falhasse, a reabertura devolveria só `effective_until` e a versão voltaria aberta com totais
+ * congelados, escondendo da folha uma mudança posterior de benefício (review do #143).
+ */
+async function freezeSupersededVersion({ versionId, payload }: PendingFreeze): Promise<void> {
+  const { error } = await supabase.from("employee_versions").update(payload).eq("id", versionId);
+  if (!error) return;
+  console.error("Error freezing superseded employee version:", error);
+  throw new EmployeeVersionFreezeError(error);
 }
 
 export const employeeService = {
@@ -411,6 +434,7 @@ export const employeeService = {
 
     // Create a new version if requested (for financial/charge changes)
     if (createNewVersion && oldEmployee) {
+      let pendingFreeze: PendingFreeze | null = null;
       try {
         const effectiveFromDate = effectiveFrom || todayStr;
 
@@ -478,11 +502,12 @@ export const employeeService = {
           .maybeSingle();
 
         // Congela o custo/benefícios/ferramentas do período que está sendo substituído —
-        // não necessariamente "a versão aberta" (idem acima).
+        // não necessariamente "a versão aberta" (idem acima). Só depois que a versão nova
+        // grava: se o INSERT falhar, a substituída volta aberta sem totais congelados.
         if (supersededVersion) {
-          await supabase
-            .from("employee_versions")
-            .update({
+          pendingFreeze = {
+            versionId: supersededVersion.id,
+            payload: {
               total_monthly_cost_estimated: oldEmployee.total_monthly_cost_estimated,
               total_benefits_cost: oldBenefitsTotal,
               total_tools_cost: oldToolsTotal,
@@ -505,8 +530,8 @@ export const employeeService = {
               dividendos: oldEmployee.dividendos,
               total_annual_cost_estimated: oldEmployee.total_annual_cost_estimated,
               breakdown_json: oldEmployee.breakdown_json,
-            })
-            .eq("id", supersededVersion.id);
+            },
+          };
         }
 
         // Futuro: parte da versão substituída (pode já não ser o cadastro atual — ex.: reajuste
@@ -563,8 +588,10 @@ export const employeeService = {
         });
       } catch (versionError) {
         console.error("Error creating employee version:", versionError);
-        // Don't throw - the employee was updated successfully
+        // A ficha já foi salva; a versão não. Sobe para a tela mostrar (US-0074).
+        throw new EmployeeVersionNotSavedError(versionError);
       }
+      if (pendingFreeze) await freezeSupersededVersion(pendingFreeze);
     }
 
     return updatedEmployee;
@@ -867,6 +894,7 @@ export const employeeService = {
     const { benefitsTotal: oldBenefitsTotal, toolsTotal: oldToolsTotal } =
       await this.getBenefitsToolsTotals(employeeId);
 
+    let pendingFreeze: PendingFreeze | null = null;
     try {
       const { data: anyVersion } = await supabase
         .from("employee_versions")
@@ -926,9 +954,9 @@ export const employeeService = {
         .maybeSingle();
 
       if (supersededVersion) {
-        await supabase
-          .from("employee_versions")
-          .update({
+        pendingFreeze = {
+          versionId: supersededVersion.id,
+          payload: {
             total_monthly_cost_estimated: employee.total_monthly_cost_estimated,
             total_benefits_cost: oldBenefitsTotal,
             total_tools_cost: oldToolsTotal,
@@ -951,8 +979,8 @@ export const employeeService = {
             bank_account_type: employee.bank_account_type,
             bank_agency: employee.bank_agency,
             bank_account: employee.bank_account,
-          })
-          .eq("id", supersededVersion.id);
+          },
+        };
       }
 
       await employeeVersionService.createVersion({
@@ -995,7 +1023,11 @@ export const employeeService = {
       });
     } catch (versionError) {
       console.error("Error snapshotting employee version:", versionError);
+      // Chamado ANTES da mudança em benefício/ferramenta: falhar aqui impede a mudança sem
+      // marco, e a mutation mostra o erro (US-0074).
+      throw new EmployeeVersionNotSavedError(versionError);
     }
+    if (pendingFreeze) await freezeSupersededVersion(pendingFreeze);
   },
 
   /**
