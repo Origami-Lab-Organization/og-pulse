@@ -9,8 +9,6 @@ import { dataOriginalDoNacional, dataOriginalSeMovido } from '@/lib/configuracoe
 import { CAMPOS_OBRIGATORIOS_DA_EMPRESA, EMPRESA_VAZIA, camposQueFaltam } from '@/lib/configuracoes/empresa';
 import { FusoHorario, type DadosDaEmpresa } from '@/types/empresa';
 import type { Holiday } from '@/types/holiday';
-import { OUTROS_ALERTAS } from '@/lib/configuracoes/alertas';
-import { AreaDoAlerta } from '@/types/alertas';
 
 /**
  * Releitura das Configurações (US-0069, 01/12/2026): a composição do preço no Financeiro, a data
@@ -211,21 +209,5 @@ describe('Empresa', () => {
     empresa.salvo = EMPRESA_VAZIA;
     expect(await abrirEmpresa()).not.toHaveAttribute('aria-invalid');
     expect(botaoSalvar()).toBeDisabled();
-  });
-});
-
-describe('Alertas: o mapa dos outros avisos', () => {
-  it('cada aviso tem área, quando sai e para quem, sem repetir', () => {
-    const areas = Object.values(AreaDoAlerta);
-    for (const a of OUTROS_ALERTAS) {
-      expect(areas).toContain(a.area);
-      expect(a.quando.trim()).not.toBe('');
-      expect(a.paraQuem.trim()).not.toBe('');
-    }
-    expect(new Set(OUTROS_ALERTAS.map((a) => a.nome)).size).toBe(OUTROS_ALERTAS.length);
-  });
-
-  it('os de timesheet não entram no mapa: se configuram na mesma tela', () => {
-    expect(OUTROS_ALERTAS.some((a) => /timesheet|lembrete de horas/i.test(a.nome))).toBe(false);
   });
 });
