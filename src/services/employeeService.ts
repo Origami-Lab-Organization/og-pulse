@@ -9,7 +9,11 @@ import {
   PixKeyType,
   BankAccountType,
 } from "@/types/employee";
-import { employeeVersionService, type EmployeeVersionDB } from "./employeeVersionService";
+import {
+  employeeVersionService,
+  EmployeeVersionNotSavedError,
+  type EmployeeVersionDB,
+} from "./employeeVersionService";
 import {
   CostBreakdown,
   calculateEmployeeCost,
@@ -480,7 +484,7 @@ export const employeeService = {
         // Congela o custo/benefícios/ferramentas do período que está sendo substituído —
         // não necessariamente "a versão aberta" (idem acima).
         if (supersededVersion) {
-          await supabase
+          const { error: freezeError } = await supabase
             .from("employee_versions")
             .update({
               total_monthly_cost_estimated: oldEmployee.total_monthly_cost_estimated,
@@ -507,6 +511,7 @@ export const employeeService = {
               breakdown_json: oldEmployee.breakdown_json,
             })
             .eq("id", supersededVersion.id);
+          if (freezeError) throw freezeError;
         }
 
         // Futuro: parte da versão substituída (pode já não ser o cadastro atual — ex.: reajuste
@@ -563,7 +568,8 @@ export const employeeService = {
         });
       } catch (versionError) {
         console.error("Error creating employee version:", versionError);
-        // Don't throw - the employee was updated successfully
+        // A ficha já foi salva; a versão não. Sobe para a tela mostrar (US-0074).
+        throw new EmployeeVersionNotSavedError(versionError);
       }
     }
 
@@ -926,7 +932,7 @@ export const employeeService = {
         .maybeSingle();
 
       if (supersededVersion) {
-        await supabase
+        const { error: freezeError } = await supabase
           .from("employee_versions")
           .update({
             total_monthly_cost_estimated: employee.total_monthly_cost_estimated,
@@ -953,6 +959,7 @@ export const employeeService = {
             bank_account: employee.bank_account,
           })
           .eq("id", supersededVersion.id);
+        if (freezeError) throw freezeError;
       }
 
       await employeeVersionService.createVersion({
@@ -995,6 +1002,9 @@ export const employeeService = {
       });
     } catch (versionError) {
       console.error("Error snapshotting employee version:", versionError);
+      // Chamado ANTES da mudança em benefício/ferramenta: falhar aqui impede a mudança sem
+      // marco, e a mutation mostra o erro (US-0074).
+      throw new EmployeeVersionNotSavedError(versionError);
     }
   },
 

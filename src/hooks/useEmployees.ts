@@ -1,12 +1,15 @@
 import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { employeeService, CreateEmployeeInput, EmployeeDB } from '@/services/employeeService';
-import { employeeVersionService, EmployeeVersionDB } from '@/services/employeeVersionService';
+import { employeeVersionService, EmployeeVersionDB, EmployeeVersionNotSavedError } from '@/services/employeeVersionService';
 import { projectService } from '@/services/projectService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { CreateEmployeeToolInput, CreateEmployeeBenefitInput, ContractType, SystemRole, PixKeyType, BankAccountType } from '@/types/employee';
 import { CostBreakdown } from '@/lib/employeeCostCalculator';
 import { todayLocalDateString } from '@/lib/formatters';
+
+/** Título do toast quando a ficha salva mas o marco financeiro não (US-0074). */
+export const VERSION_NOT_SAVED_TITLE = 'Marco financeiro não salvo';
 
 // Custo/hora de projeto (project_member_months/project_role_allocations/project_timesheets)
 // é um snapshot congelado, não recalculado automaticamente — qualquer edição que mude
@@ -64,7 +67,7 @@ export const dbToEmployee = (db: EmployeeWithRelations) => {
     encargos: Number(db.encargos),
     tipoContratacao: (db.tipo_contratacao || 'CLT') as ContractType,
     jornadaMensal: Number(db.jornada_mensal) || 168,
-    jornadaDiaria: Number((db as any).jornada_diaria) || 8,
+    jornadaDiaria: Number(db.jornada_diaria) || 8,
     salarioLiquido: Number(db.salario_liquido) || 0,
     fgts: Number(db.fgts) || 0,
     inssEmpresa: Number(db.inss_empresa) || 0,
@@ -216,9 +219,17 @@ export const useUpdateEmployee = () => {
           : `${data.nome} foi atualizado com sucesso.`,
       });
     },
-    onError: (error: Error) => {
+    onError: (error: Error, variables) => {
+      if (error instanceof EmployeeVersionNotSavedError) {
+        // A ficha foi salva; só o marco financeiro falhou — a tela precisa mostrar a ficha nova.
+        queryClient.invalidateQueries({ queryKey: ['employees'] });
+        queryClient.invalidateQueries({ queryKey: ['employee', variables.id] });
+        queryClient.invalidateQueries({ queryKey: ['employee-versions', variables.id] });
+      }
       toast({
-        title: 'Erro ao atualizar funcionário',
+        title: error instanceof EmployeeVersionNotSavedError
+          ? VERSION_NOT_SAVED_TITLE
+          : 'Erro ao atualizar funcionário',
         description: error.message,
         variant: 'destructive',
       });

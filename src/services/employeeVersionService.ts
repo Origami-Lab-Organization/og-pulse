@@ -110,6 +110,106 @@ const VERSIONED_FIELDS = [
   'cargo',
 ] as const;
 
+/**
+ * A ficha foi salva, mas o marco financeiro (employee_versions) não. Sobe até a tela em vez
+ * de ser engolida: sem a versão, o custo/hora dos projetos fica defasado sem ninguém saber
+ * (US-0074).
+ */
+export class EmployeeVersionNotSavedError extends Error {
+  readonly original: unknown;
+
+  constructor(original: unknown) {
+    super(errorMessageOf(original));
+    this.name = 'EmployeeVersionNotSavedError';
+    this.original = original;
+  }
+}
+
+function errorMessageOf(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === 'string' ? message : String(error);
+}
+
+interface ClosedVersion {
+  id: string;
+  effective_until: string | null;
+}
+
+/** Fecha em `date` as versões cujo intervalo contém `date`, devolvendo o estado anterior. */
+async function closeVersionsContaining(employeeId: string, date: string): Promise<ClosedVersion[]> {
+  const { data, error } = await supabase
+    .from('employee_versions')
+    .select('id, effective_until')
+    .eq('employee_id', employeeId)
+    .lte('effective_from', date)
+    .or(`effective_until.is.null,effective_until.gt.${date}`);
+  if (error) throw error;
+
+  const closed = (data ?? []) as ClosedVersion[];
+  if (closed.length === 0) return closed;
+
+  const { error: closeError } = await supabase
+    .from('employee_versions')
+    .update({ effective_until: date })
+    .in('id', closed.map((v) => v.id));
+  if (closeError) throw closeError;
+
+  return closed;
+}
+
+/** Desfaz `closeVersionsContaining` quando a versão nova não chega a ser gravada. */
+async function reopenVersions(closed: ClosedVersion[]): Promise<void> {
+  await Promise.all(
+    closed.map((v) =>
+      supabase.from('employee_versions').update({ effective_until: v.effective_until }).eq('id', v.id),
+    ),
+  );
+}
+
+function toVersionRow(input: CreateVersionInput, effectiveFrom: string, effectiveUntil: string | null) {
+  return {
+    employee_id: input.employeeId,
+    effective_from: effectiveFrom,
+    effective_until: effectiveUntil,
+    salario_mensal: input.salarioMensal,
+    salario_liquido: input.salarioLiquido,
+    beneficios: input.beneficios,
+    encargos: input.encargos,
+    fgts: input.fgts,
+    inss_empresa: input.inssEmpresa,
+    decimo_terceiro: input.decimoTerceiro,
+    ferias: input.ferias,
+    pro_labore: input.proLabore,
+    jornada_mensal: input.jornadaMensal,
+    jornada_diaria: input.jornadaDiaria,
+    tipo_contratacao: input.tipoContratacao,
+    cargo: input.cargo,
+    total_monthly_cost_estimated: input.totalMonthlyCostEstimated ?? null,
+    bolsa_auxilio: input.bolsaAuxilio ?? null,
+    total_benefits_cost: input.totalBenefitsCost ?? null,
+    total_tools_cost: input.totalToolsCost ?? null,
+    nome: input.nome ?? null,
+    telefone: input.telefone ?? null,
+    cpf: input.cpf ?? null,
+    data_nascimento: input.dataNascimento ?? null,
+    data_admissao: input.dataAdmissao ?? null,
+    foto_url: input.fotoUrl ?? null,
+    system_role: input.systemRole ?? null,
+    is_gerente: input.isGerente ?? null,
+    pix_key_type: input.pixKeyType ?? null,
+    pix_key: input.pixKey ?? null,
+    bank_name: input.bankName ?? null,
+    bank_account_type: input.bankAccountType ?? null,
+    bank_agency: input.bankAgency ?? null,
+    bank_account: input.bankAccount ?? null,
+    valor_contrato_pj: input.valorContratoPj ?? null,
+    dividendos: input.dividendos ?? null,
+    total_annual_cost_estimated: input.totalAnnualCostEstimated ?? null,
+    breakdown_json: input.breakdownJson ?? null,
+  };
+}
+
 export const employeeVersionService = {
   /**
    * Todas as versões de todos os colaboradores do tenant (RLS escopa via employees,
@@ -192,12 +292,7 @@ export const employeeVersionService = {
   async createVersion(input: CreateVersionInput): Promise<EmployeeVersionDB> {
     const effectiveFrom = input.effectiveFrom || todayLocalDateString();
 
-    await supabase
-      .from('employee_versions')
-      .update({ effective_until: effectiveFrom })
-      .eq('employee_id', input.employeeId)
-      .lte('effective_from', effectiveFrom)
-      .or(`effective_until.is.null,effective_until.gt.${effectiveFrom}`);
+    const closed = await closeVersionsContaining(input.employeeId, effectiveFrom);
 
     const { data: nextVersion } = await supabase
       .from('employee_versions')
@@ -208,54 +303,17 @@ export const employeeVersionService = {
       .limit(1)
       .maybeSingle();
 
-    // Create the new version
     const { data, error } = await supabase
       .from('employee_versions')
-      .insert({
-        employee_id: input.employeeId,
-        effective_from: effectiveFrom,
-        effective_until: nextVersion?.effective_from ?? null,
-        salario_mensal: input.salarioMensal,
-        salario_liquido: input.salarioLiquido,
-        beneficios: input.beneficios,
-        encargos: input.encargos,
-        fgts: input.fgts,
-        inss_empresa: input.inssEmpresa,
-        decimo_terceiro: input.decimoTerceiro,
-        ferias: input.ferias,
-        pro_labore: input.proLabore,
-        jornada_mensal: input.jornadaMensal,
-        jornada_diaria: input.jornadaDiaria,
-        tipo_contratacao: input.tipoContratacao,
-        cargo: input.cargo,
-        total_monthly_cost_estimated: input.totalMonthlyCostEstimated ?? null,
-        bolsa_auxilio: input.bolsaAuxilio ?? null,
-        total_benefits_cost: input.totalBenefitsCost ?? null,
-        total_tools_cost: input.totalToolsCost ?? null,
-        nome: input.nome ?? null,
-        telefone: input.telefone ?? null,
-        cpf: input.cpf ?? null,
-        data_nascimento: input.dataNascimento ?? null,
-        data_admissao: input.dataAdmissao ?? null,
-        foto_url: input.fotoUrl ?? null,
-        system_role: input.systemRole ?? null,
-        is_gerente: input.isGerente ?? null,
-        pix_key_type: input.pixKeyType ?? null,
-        pix_key: input.pixKey ?? null,
-        bank_name: input.bankName ?? null,
-        bank_account_type: input.bankAccountType ?? null,
-        bank_agency: input.bankAgency ?? null,
-        bank_account: input.bankAccount ?? null,
-        valor_contrato_pj: input.valorContratoPj ?? null,
-        dividendos: input.dividendos ?? null,
-        total_annual_cost_estimated: input.totalAnnualCostEstimated ?? null,
-        breakdown_json: input.breakdownJson ?? null,
-      })
+      .insert(toVersionRow(input, effectiveFrom, nextVersion?.effective_from ?? null))
       .select()
       .single();
 
     if (error) {
       console.error('Error creating employee version:', error);
+      // Sem a nova versão, a fechada acima deixaria a linha do tempo sem versão vigente
+      // a partir de `effectiveFrom` — e o custo/hora desses meses cai para zero (US-0074).
+      await reopenVersions(closed);
       throw error;
     }
 
