@@ -110,6 +110,11 @@ vi.mock('@/hooks/usePortfolioProjects', async () => {
   };
 });
 
+// O card mostra linha e serviço pelo catálogo (US-0048), lido do banco: fora deste teste.
+vi.mock('@/components/catalogo/ServicoDoProjeto', () => ({
+  ServicoDoProjeto: () => null,
+}));
+
 vi.mock('@/hooks/useProjectPlanningReadiness', () => ({
   useProjectPlanningReadiness: () => ({
     checkCompletionReadiness,
@@ -141,11 +146,17 @@ const baseProject: PortfolioProject = {
   installments: [],
 };
 
+// Data fixa: a coluna Encerramento segue a data de fim (US-0035). Em 02/03/2026 o projeto base,
+// que termina em 31/05/2026, está em Entrega de Valor (a mais de 20 dias do fim).
+const BOARD_TODAY = '2026-03-02';
+
 function renderBoard(
   project: PortfolioProject = baseProject,
   canEditProject: (project: PortfolioProject) => boolean = () => true,
 ) {
-  return render(<PortfolioKanbanBoard projects={[project]} canEditProject={canEditProject} />);
+  return render(
+    <PortfolioKanbanBoard projects={[project]} year={2026} today={BOARD_TODAY} canEditProject={canEditProject} />,
+  );
 }
 
 function todayInputValue() {
@@ -179,21 +190,23 @@ describe('PortfolioKanbanBoard', () => {
     });
   });
 
-  it('permite mover direto de Entrega de Valor para Apresentacao de Resultados', async () => {
+  // US-0035 (27/11/2026): o quadro tem quatro colunas. Apresentação de Resultados e Aprendizado e
+  // Case viraram Encerramento, que segue a data de fim: soltar ali avisa e não grava etapa.
+  it('soltar em Encerramento avisa que a coluna segue a data de fim e nao grava etapa', async () => {
     renderBoard();
 
-    await dropProject('results_presentation');
+    await dropProject('closing');
 
-    expect(updateStageMutate).toHaveBeenCalledWith({
-      projectId: 'project-1',
-      newStage: 'results_presentation',
-    });
+    expect(updateStageMutate).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Encerramento segue a data de fim',
+    }));
   });
 
   it('bloqueia movimento quando gerente nao e PM do projeto', async () => {
     renderBoard({ ...baseProject, manager_id: 'manager-2' }, () => false);
 
-    await dropProject('results_presentation');
+    await dropProject('completed');
 
     expect(updateStageMutate).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({
@@ -212,14 +225,16 @@ describe('PortfolioKanbanBoard', () => {
     }));
   });
 
-  it('permite mover direto de Entrega de Valor para Aprendizado e Case', async () => {
-    renderBoard();
+  // US-0035, Cenários 1 e 6: etapa antiga aparece em Encerramento e o arrasto para Entrega de
+  // Valor continua valendo.
+  it('projeto em Aprendizado e Case volta de Encerramento para Entrega de Valor', async () => {
+    renderBoard({ ...baseProject, portfolio_stage: 'learning_case' });
 
-    await dropProject('learning_case');
+    await dropProject('value_delivery');
 
     expect(updateStageMutate).toHaveBeenCalledWith({
       projectId: 'project-1',
-      newStage: 'learning_case',
+      newStage: 'value_delivery',
     });
   });
 
@@ -235,7 +250,9 @@ describe('PortfolioKanbanBoard', () => {
   });
 
   it('bloqueia conclusao com etapa do cronograma pendente', async () => {
-    checkCompletionReadiness.mockResolvedValueOnce({
+    // ADR-0038 (855328c2): a prontidão é lida ao abrir o diálogo (avisos) e de novo ao confirmar
+    // (bloqueio). Com `Once`, a abertura consumia o cenário pendente e a confirmação via "pronto".
+    checkCompletionReadiness.mockResolvedValue({
       ready: false,
       missing: ['Todas as etapas do cronograma concluídas (1 de 2 pendentes)'],
       warnings: [],
@@ -308,7 +325,8 @@ describe('PortfolioKanbanBoard', () => {
   });
 
   it('considera projeto sem parcelas como quitado quando o cronograma esta concluido', async () => {
-    checkCompletionReadiness.mockResolvedValueOnce({
+    // Sem `Once`: a abertura do diálogo também lê a prontidão (ADR-0038).
+    checkCompletionReadiness.mockResolvedValue({
       ready: true,
       missing: [],
       warnings: [],
