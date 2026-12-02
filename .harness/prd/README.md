@@ -433,3 +433,12 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 - Impostos por regime: Simples 6%, Presumido 11,33%, Real 14,25% (decidido em 01/12/2026, US-0066).
 - Ordem entre o tour e o diálogo da configuração inicial: diálogo primeiro (decidido em 01/12/2026, US-0067).
 - Ordem de desenvolvimento do fechamento do épico: US-0073 → US-0071 → US-0070 → US-0067 → US-0068 (01/12/2026).
+
+### Correções (aberto em 2026-12-02)
+
+Bugs de produção, um por história, fora dos épicos de produto.
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0074](stories/5-pronto/US-0074-pessoas-versoes-do-funcionario-nao-gravam.md) | Toda mudança na ficha do funcionário volta a gravar o marco financeiro | Admin ou DP | Pronto | Pronta |
+| [US-0077](stories/5-pronto/US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Pronto | Pronta |
