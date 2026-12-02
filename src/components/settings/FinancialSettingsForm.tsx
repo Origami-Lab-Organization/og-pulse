@@ -165,6 +165,9 @@ function Financeiro({ children }: FinancialSettingsFormProps) {
   return (
     <Form {...form}>
       <BarraDoFinanceiro control={form.control} comVigencia={sujo} />
+      {/* O único encaixe da tela: Salvar no canto de cima, à direita, fora dos cartões; as duas
+          colunas começam alinhadas logo abaixo dele (Victor, 02/12/2026). */}
+      <EncaixeDasAcoes className="mb-4" />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <CartaoDeConfiguracao
           titulo="Política de preço"
@@ -177,9 +180,6 @@ function Financeiro({ children }: FinancialSettingsFormProps) {
           <ComposicaoDoPreco partes={partesDoPreco(valores)} fator={fator} />
         </CartaoDeConfiguracao>
         <div className="grid gap-4">
-          {/* O único encaixe da tela: Salvar no canto de cima, à direita, fora dos cartões; a coluna
-              da direita começa um degrau abaixo da Política de preço (Victor, 02/12/2026). */}
-          <EncaixeDasAcoes />
           <CartaoDeConfiguracao titulo="Meta de projeto" semRecuo>
             <LinhaDoPercentual control={form.control} nome="gross_margin_target_percent" rotulo="Margem bruta mínima por projeto" />
           </CartaoDeConfiguracao>

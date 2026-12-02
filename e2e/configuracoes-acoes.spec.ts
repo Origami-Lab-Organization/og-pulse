@@ -60,7 +60,7 @@ test('Alertas: Salvar à direita do cabeçalho do primeiro cartão, não no topo
   await expect(page.locator('[data-acoes-da-pagina="reserva"]')).toBeHidden();
 });
 
-test('Financeiro: um Salvar só, fora dos cartões e acima de "Meta de projeto" (degrau); vigência só com a política alterada', async ({ page }) => {
+test('Financeiro: um Salvar só, acima das duas colunas, que começam alinhadas; vigência só com a política alterada', async ({ page }) => {
   await ligarSupabaseFalso(page);
   await page.goto('/configuracoes/financeiro');
   const titulo = page.getByRole('heading', { name: 'Meta de projeto', exact: true });
@@ -71,13 +71,13 @@ test('Financeiro: um Salvar só, fora dos cartões e acima de "Meta de projeto" 
   await expect(salvar).toBeDisabled();
   await expect(page.getByRole('button', { name: /salvar/i })).toHaveCount(1);
   await topoSemAcoes(page, ['Salvar']);
-  // Degrau: o Salvar fica acima do título "Meta de projeto", alinhado à direita da coluna, e esse
-  // cartão começa mais abaixo que a Política de preço.
+  // O Salvar fica acima das duas colunas, e os títulos dos dois cartões de cima ficam na mesma altura.
   const bSalvar = await caixa(salvar);
   const bMeta = await caixa(titulo);
   const bPolitica = await caixa(page.getByRole('heading', { name: 'Política de preço', exact: true }));
-  expect(bSalvar.y + bSalvar.height).toBeLessThanOrEqual(bMeta.y);
-  expect(bMeta.y).toBeGreaterThan(bPolitica.y);
+  expect(bSalvar.y + bSalvar.height).toBeLessThanOrEqual(bPolitica.y);
+  expect(Math.abs(bMeta.y - bPolitica.y)).toBeLessThanOrEqual(2);
+  expect(bSalvar.x).toBeGreaterThan(bMeta.x);
   await expect(page.locator('[data-acoes-da-pagina="reserva"]')).toBeHidden();
 
   // Só a meta do portfólio: sem vigência.

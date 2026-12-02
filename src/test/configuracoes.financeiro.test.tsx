@@ -96,12 +96,14 @@ describe('Financeiro: um Salvar só', () => {
     expect(screen.queryByLabelText('Vale a partir de')).not.toBeInTheDocument();
   });
 
-  it('o Salvar fica fora dos cartões, logo acima de "Meta de projeto" (o degrau da coluna da direita)', () => {
+  it('o Salvar fica fora dos cartões, numa linha acima das duas colunas', () => {
     abrir();
     const encaixe = document.querySelector('[data-acoes-da-pagina="encaixe"]') as HTMLElement;
     expect(within(encaixe).getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
     expect(cabecalhoDo('Meta de projeto').queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument();
     expect(cabecalhoDo('Política de preço').queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument();
+    // A linha do Salvar vem antes da grade: as duas colunas começam abaixo dela.
+    expect(encaixe.nextElementSibling).toHaveTextContent('Política de preço');
     expect(encaixe.nextElementSibling).toHaveTextContent('Meta de projeto');
     expect(document.querySelector('[data-acoes-da-pagina="reserva"]')).toBeEmptyDOMElement();
   });
