@@ -1,6 +1,6 @@
 # US-0068 — Painel da conta para o admin e o super-admin
 
-- **Status:** Pronta para desenvolver
+- **Status:** Em desenvolvimento (implementada em 02/12/2026; aguarda o teste local do Victor)
 - **Tipo:** história
 - **Prontidão:** PRONTA (refino de 02/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058)
@@ -137,3 +137,106 @@ Victor, 02/12/2026).
 - **Restrições:** leitura só do próprio tenant; sem salário, custo ou valor no painel; sem texto
   explicativo; consultas agregadas no banco; complexidade ≤ 7.
 - **Provas esperadas:** cenários 1 a 8 em transação desfeita em produção.
+
+## Decisões tomadas no desenvolvimento
+
+Tomadas sem consulta, pela regra "a mais conservadora e fiel à história" (02/12/2026):
+
+- **Plano da conta:** o banco não tem limite de pessoas nem data de renovação. O cartão mostra as
+  pessoas ativas sem barra de limite, "Fim do teste" no plano em teste e "Ativo desde"
+  (`plan_changed_at`) no plano ativo.
+- **Quem administra:** a pílula de cada pessoa é o nome do perfil dela; o super-admin leva
+  "Super-admin".
+- **Pendências:**
+  - DAS: só no Simples Nacional e para conta criada antes do mês corrente; vencimento no dia 20;
+  - alíquota: a última versão do Financeiro com impostos acima de zero foi criada ou alterada há
+    mais de um mês;
+  - feriados do ano seguinte: de novembro em diante, até alguém mexer em Feriados (o registro de
+    alterações diz) ou cadastrar um feriado próprio daquele ano;
+  - preços: linhas ativas da tabela (papel × senioridade) com valor por hora zero ou vazio;
+  - ponto: o mês anterior teve marcação e não foi fechado;
+  - exceções: vencem em até 7 dias.
+- **Acesso:**
+  - "desligado com login ativo" é quem está como `desligado`, ou `em_desligamento` com a data de
+    desligamento já passada, e tem usuário não bloqueado no Supabase;
+  - **"Bloquear acesso" leva à ficha da pessoa.** O bloqueio que existe (`employeeService.block`)
+    troca o status para `bloqueado` e apagaria o `desligado`, que folha e análises usam;
+  - "Desativar" (sem entrar há 30 dias ou mais) usa esse bloqueio, com confirmação, e só aparece
+    para quem tem `pessoa:editar`. O super-admin e quem está na tela não entram na lista;
+  - convite: `invited_at`, ou a criação do cadastro quando não houver.
+- **Avisos automáticos:**
+  - "parado" nos diários (NF, pagamento, ponto) olha os crons de anteontem e ontem (UTC, como os
+    crons): parcela com NF no dia ou em 3 dias, ou pagamento previsto, ainda não recebida;
+  - o cron do ponto atualiza o lembrete em aberto em vez de criar outro. Ele só fica destacado com
+    ajuste pendente há 5 dias ou mais e nenhum lembrete em aberto;
+  - timesheet: só a partir da sexta 04/12/2026 (os lembretes começaram em 30/11), com o lembrete à
+    pessoa ligado e havendo alguém com jornada;
+  - "Empresa para retomar" e "Mudança em empresa acompanhada" nunca ficam destacados: não há regra
+    para saber se deveriam ter saído;
+  - "Desligado" só aparece no timesheet, o único que se liga e desliga por conta sem a US-0073.
+- **Últimas alterações:**
+  - mudança sem usuário (cron, service role, cadastro da conta) não entra;
+  - a transferência de super-admin também leva o selo "Permissão";
+  - o gatilho em `alertas_da_conta` só é criado se a tabela já existir (ela nasce na US-0073; em
+    produção já existe).
+- **Integrações:**
+  - o OneDrive mostra a última pasta do caminho;
+  - o Conta Azul com status `reconectar` aparece como "Reconectar".
+
+## Implementação
+
+**Banco:** migration `supabase/migrations/20261202180000_painel_da_conta.sql`, aplicada em produção
+em 02/12/2026 e registrada em `supabase_migrations.schema_migrations`. O rollback está em
+`supabase/rollback/20261202180000_painel_da_conta_rollback.sql`.
+
+- `alteracoes_de_configuracao`, com RLS: SELECT com `configuracao:editar`, sem escrita pela API.
+- O gatilho `trg_alteracao_de_configuracao` (AFTER, por linha, definer) está nas 12 tabelas da
+  história; em `tenants`, só no UPDATE. Ele ignora mudança sem `auth.uid()` e mudança só de
+  `updated_at`. Um erro no registro vira `RAISE WARNING`.
+- RPCs `painel_da_conta(tenant)`, que exige `configuracao:editar`, e
+  `painel_da_conta_do_super_admin(tenant)`, só do super-admin. As duas são definer, com
+  `assert_tenant_access`, `search_path = public` e funções internas revogadas de
+  `PUBLIC`/`anon`/`authenticated`.
+
+**Front:**
+
+- `src/pages/ConfiguracoesVisaoGeral.tsx`: com a conta pronta, mostra o painel e "Ver itens · N de
+  N"; o kanban tem "Ver painel";
+- `src/components/configuracoes/painel/`: `PainelDaConta`, `PrimeiraLinhaDoSuperAdmin`,
+  `CartoesDeAcesso`, `CartoesDaRotina`, `BlocosDoPainel`;
+- `src/hooks/usePainelDaConta.ts`;
+- `src/services/painelDaContaService.ts`;
+- `src/lib/configuracoes/painelDaConta.ts`: os textos das linhas;
+- `src/types/painelDaConta.ts`.
+
+**Provas** (em produção, numa transação desfeita, conta Origami):
+
+- Cenário 3: o super-admin recebe o plano (`active`, 11 pessoas, 5 administradores, ele primeiro).
+  O admin comum recebe `42501` ("Só o super-admin vê o plano…"), mas vê o painel. Uma pessoa sem
+  `configuracao:editar` recebe `42501` no painel e lê 0 alterações.
+- Cenário 4: com "DAS de novembro" pendente, um lançamento do DAS de 11/2026 tira a pendência; fica
+  só "feriados de 2027".
+- Cenário 5: 8 desligados com login ativo (o mais recente desde 14/10/2026). O convite de 1 dia não
+  aparece; o de 5 dias aparece.
+- Cenário 6: uma reunião do Teams com `last_error` devolve o erro legível e a data da verificação.
+- Cenário 7: um pagamento previsto para ontem, sem envio desde 26/05, deixa "pagamento" com
+  `parado = true`. NF, ponto e timesheet ficam `false`.
+- Cenário 8: o super-admin tira "Ver margem" do Gerente. O admin comum lê "Perfis · Gerente deixou
+  de poder: Ver margem", com o autor Victor Couto e `permissao = true`. O insert direto pelo usuário
+  é negado com `42501`.
+- Um UPDATE em `cost_centers` com o gatilho grava 1 linha e o registro ("Centro de custo … alterado").
+  Com o registro forçado a falhar (CHECK falso), o UPDATE grava 1 linha do mesmo jeito.
+- Nenhuma função interna é executável por `authenticated`, e os gatilhos estão nas 12 tabelas.
+
+**Verificação:**
+
+- `npx tsc --noEmit -p tsconfig.app.json` não tem erro novo. Restam os 15 de `src/test/*` e
+  `JornadaConfiguracoes`, mais o `pdfjs-dist` de `leituraDoDas.ts`, que falta no `node_modules` da
+  pasta principal;
+- `npx eslint` nos arquivos tocados passa sem erro;
+- testes automatizados estão desativados nesta rodada.
+
+**Pendente:**
+
+- Quando a US-0073 entrar, ler `alertas_da_conta` para "Desligado" e o horário dos outros avisos.
+- O destaque de "parado" dos avisos de Prospecção ainda não tem regra.

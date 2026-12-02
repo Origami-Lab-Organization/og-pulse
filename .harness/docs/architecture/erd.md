@@ -145,6 +145,10 @@ sources:
 #  pedidos e auth.users: uma versão por geração, temas em jsonb só com itens com fonte) e
 #  prospect_porte_propostas (FK tenants, prospect_companies, insights e employees: faixa proposta,
 #  aceita ou recusada pela pessoa). Conferidas contra src/types/insights.ts.
+# 02/12/2026: 20261202180000 — US-0068: nova tabela alteracoes_de_configuracao (FK tenants e
+#  employees; RLS só SELECT com configuracao:editar; escrita só pelos gatilhos AFTER
+#  trg_alteracao_de_configuracao nas tabelas de configuração); RPCs definer painel_da_conta e
+#  painel_da_conta_do_super_admin (leem auth.users.last_sign_in_at e notifications por type).
 # 02/12/2026: 20261202130000 — US-0067: tenants.configuracao_inicial_vista_em (contas existentes
 #  marcadas); RPC marcar_configuracao_inicial_vista; seed_tenant_activity_types volta a gravar o centro
 #  de custo (obrigatório desde 20260921120000; sem ele a conta nova não era criada).
@@ -734,6 +738,12 @@ marca o produto, sempre não faturável (CHECK `projects_internal_product_not_bi
 `shared_with_company`, `is_pinned`), `note_shares` (PK `note_id, employee_id`, tenant herdado
 da nota) e `note_attachments` (arquivo no bucket `note-attachments`, em `{tenant}/{nota}/`).
 Leitura por `readable_note_ids()`, escrita por `is_note_author()`.
+
+**Alterações de configuração** (`alteracoes_de_configuracao`, 20261202180000, US-0068): uma
+linha por mudança feita por usuário nas tabelas de configuração (autor por `auth.uid()` e
+`employees`, área, resumo em pt-BR sem valor, `permissao` em perfis, exceções e super-admin).
+Escrita só pelos gatilhos AFTER `trg_alteracao_de_configuracao`; erro no registro vira WARNING e
+não quebra a escrita original. Leitura com `configuracao:editar`.
 
 **Novidades do produto** (`product_news_reads`, 20261021130000, ADR-0048): uma linha por
 conta (`auth.users`) e versão de edição. Sem `tenant_id` de propósito: a leitura é da

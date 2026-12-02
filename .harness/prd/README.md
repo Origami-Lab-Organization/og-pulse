@@ -409,7 +409,7 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 | [US-0065](stories/5-pronto/US-0065-configuracoes-pagina-propria-e-minimo-para-funcionar.md) | Configurações em página própria, com o mínimo para a conta funcionar | Admin | Pronto | Pronta |
 | [US-0066](stories/5-pronto/US-0066-configuracoes-regras-da-conta.md) | Regras da conta: super-admin, dados da empresa e padrões da conta nova | Dono da conta | Pronto | Pronta |
 | [US-0067](stories/5-pronto/US-0067-configuracoes-configuracao-inicial-da-conta-nova.md) | Configuração inicial da conta nova, num diálogo sobre o Pulse | Dono da conta | Pronto | Pronta |
-| [US-0068](stories/3-pronta-para-desenvolver/05-US-0068-configuracoes-painel-do-admin.md) | Painel da conta para o admin e o super-admin | Admin | Pronta para desenvolver | Pronta |
+| [US-0068](stories/4-em-desenvolvimento/05-US-0068-configuracoes-painel-do-admin.md) | Painel da conta para o admin e o super-admin | Admin | Desenvolvida, aguardando teste | Pronta |
 | [US-0069](stories/5-pronto/US-0069-configuracoes-telas-no-padrao.md) | Telas de configuração no mesmo padrão, como no protótipo | Admin | Pronto | Pronta |
 | [US-0070](stories/5-pronto/US-0070-configuracoes-encargos-com-vigencia.md) | Encargos com vigência | Admin | Pronto | Pronta |
 | [US-0071](stories/5-pronto/US-0071-timesheet-jornada-como-regra.md) | Jornada como regra do timesheet e alerta de envio fora do esperado | Gestor | Pronto | Pronta |
