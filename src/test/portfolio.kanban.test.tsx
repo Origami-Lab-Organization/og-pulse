@@ -330,8 +330,16 @@ describe('PortfolioKanbanBoard', () => {
   });
 
   it('considera projeto sem parcelas como quitado quando o cronograma esta concluido', async () => {
-    // A prontidão do beforeEach já é "pronto, sem parcelas"; a abertura do diálogo e a confirmação
-    // leem a mesma resposta (ADR-0038).
+    // Sem parcelas (ADR-0038): a prontidão é lida ao abrir o diálogo e de novo ao confirmar.
+    checkCompletionReadiness.mockResolvedValue({
+      ready: true,
+      missing: [],
+      warnings: [],
+      pendingInstallmentsCount: 0,
+      totalInstallmentsCount: 0,
+      pendingMilestonesCount: 0,
+      totalMilestonesCount: 1,
+    });
     renderBoard();
     await dropProject('completed');
     const completionDate = todayInputValue();
