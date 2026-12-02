@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { usePayrollProfile, usePayrollProfileVersions, useSalvarVersaoDeEncargos } from '@/hooks/usePayrollProfile';
 import { useRegimeTributario } from '@/hooks/useRegimeTributario';
 import { rotuloDoRegime } from '@/lib/configuracoes/regimeTributario';
@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { VersoesDosEncargos } from '@/components/settings/VersoesDosEncargos';
+import { baseDosEncargos } from '@/lib/configuracoes/encargosDaVigencia';
 import { todayLocalDateString } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import type { CampoPercentualProps, LinhaDeEncargo } from '@/types/configuracaoTelas';
@@ -18,6 +19,11 @@ import type { PayrollProfile } from '@/types/payrollProfile';
  * Encargos e folha (US-0069, US-0070): uma tabela só — cada encargo numa linha, com o percentual da
  * CLT e do pró-labore e se incide no 13º e nas férias. Salvar grava uma versão com "Vale a partir
  * de" (ADR-0036); a mesma data corrige a versão do dia. Ao lado, as versões com a data de início.
+ *
+ * O formulário parte da versão vigente NA data escolhida, não da de hoje: é ela que é gravada e é
+ * contra ela que os campos alterados são marcados. Trocar a data troca a base e mantém só o que a
+ * pessoa digitou (cada campo alterado segue marcado, contra a versão da nova data). Salvar ou
+ * descartar volta a data para hoje.
  */
 
 const ENCARGOS: LinhaDeEncargo[] = [
@@ -98,19 +104,15 @@ export function PayrollProfileSettingsForm() {
   const salvarVersao = useSalvarVersaoDeEncargos();
   const { data: regime } = useRegimeTributario();
 
-  const [formData, setFormData] = useState<FormularioDeEncargos | null>(null);
-  const [salvo, setSalvo] = useState<FormularioDeEncargos | null>(null);
   const [vigencia, setVigencia] = useState(todayLocalDateString());
+  const [edicoes, setEdicoes] = useState<Partial<FormularioDeEncargos>>({});
 
-  useEffect(() => {
-    if (!profile) return;
-    const doBanco = doPerfil(profile);
-    setFormData(doBanco);
-    setSalvo(doBanco);
-  }, [profile]);
+  const base = baseDosEncargos(versoes, vigencia, profile);
+  const salvo = useMemo(() => (base ? doPerfil(base) : null), [base]);
+  const formData = salvo && { ...salvo, ...edicoes };
 
-  const sujo = !!formData && JSON.stringify(formData) !== JSON.stringify(salvo);
-  const mudou = (campo: keyof FormularioDeEncargos) => !!salvo && formData?.[campo] !== salvo[campo];
+  const mudou = (campo: keyof FormularioDeEncargos) => !!salvo && campo in edicoes && edicoes[campo] !== salvo[campo];
+  const sujo = (Object.keys(edicoes) as (keyof FormularioDeEncargos)[]).some(mudou);
   const somar = (campos: (keyof FormularioDeEncargos)[]) =>
     campos
       .reduce((total, campo) => total + (numeroDoCampo(String(formData?.[campo] ?? '')) || 0), 0)
@@ -120,17 +122,23 @@ export function PayrollProfileSettingsForm() {
   const totalProlabore = somar(['inssPatronalProlaboreRate', 'fgtsProlaboreRate']);
 
   const handleRateChange = (field: string, value: string) => {
-    if (formData && (value === '' || /^\d*[.,]?\d{0,2}$/.test(value))) setFormData({ ...formData, [field]: value });
+    if (value === '' || /^\d*[.,]?\d{0,2}$/.test(value)) setEdicoes((atuais) => ({ ...atuais, [field]: value }));
   };
 
   const handleCheckboxChange = (field: string, checked: boolean) => {
-    if (formData) setFormData({ ...formData, [field]: checked });
+    setEdicoes((atuais) => ({ ...atuais, [field]: checked }));
+  };
+
+  // Sem alteração a vigência some da barra; a tela volta a mostrar os encargos de hoje.
+  const voltarParaHoje = () => {
+    setEdicoes({});
+    setVigencia(todayLocalDateString());
   };
 
   const salvar = async () => {
     if (!formData) return;
     await salvarVersao.mutateAsync({ effectiveFrom: vigencia, valores: paraValores(formData) });
-    setSalvo(formData);
+    voltarParaHoje();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -149,7 +157,7 @@ export function PayrollProfileSettingsForm() {
         salvando={salvarVersao.isPending}
         bloqueado={!vigencia}
         onSalvar={() => salvar().catch(() => undefined)}
-        onDescartar={() => setFormData(salvo)}
+        onDescartar={voltarParaHoje}
         rotuloSalvar="Salvar nova versão"
         vigencia={
           <label className="flex items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
