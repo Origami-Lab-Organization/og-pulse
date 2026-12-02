@@ -250,7 +250,7 @@ describe('Configurações: excluir papel do Custo da Hora', () => {
   });
 });
 
-describe('Projetos: OKR sem confirm() do navegador', () => {
+describe('Projetos: OKR sem a confirmação nativa do navegador', () => {
   const projeto = { id: 'p1', portfolio_stage: 'execution' } as unknown as ProjectWithRelations;
 
   it('excluir o objetivo usa a confirmação do sistema, em vermelho', async () => {
