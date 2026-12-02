@@ -208,9 +208,12 @@ describe('Perfis de acesso › Capacidades (US-0075: Pessoas abre primeiro)', ()
   });
 });
 
+/** A tabela é a visão Lista desde a US-0078 (o Calendário é a padrão). */
+const LISTA_DE_FERIADOS = '/configuracoes/feriados?visao=lista';
+
 describe('Feriados', () => {
   it('um ano por vez: fixo nos dois, móvel só no ano dele', () => {
-    comBarra(<HolidaysSettingsForm />);
+    comBarra(<HolidaysSettingsForm />, LISTA_DE_FERIADOS);
     const ano = new Date().getFullYear();
     expect(screen.getByText(`Calendário de ${ano}`)).toBeInTheDocument();
     expect(screen.getByText('Natal')).toBeInTheDocument();
@@ -223,7 +226,7 @@ describe('Feriados', () => {
   });
 
   it('ações com nome acessível e "+ Feriado ou folga" na barra', () => {
-    comBarra(<HolidaysSettingsForm />);
+    comBarra(<HolidaysSettingsForm />, LISTA_DE_FERIADOS);
     expect(screen.getByRole('button', { name: 'Editar Natal' })).toBeInTheDocument();
     expect(barra().getByRole('button', { name: 'Feriado ou folga' })).toBeInTheDocument();
   });

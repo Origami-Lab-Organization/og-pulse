@@ -64,9 +64,9 @@ const ORIGAMI: DadosDaEmpresa = {
   logo_url: null,
 };
 
-function comBarra(ui: ReactNode) {
+function comBarra(ui: ReactNode, endereco = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[endereco]}>
       <div id={ALVO_DAS_ACOES_ID} data-testid="barra" />
       {ui}
     </MemoryRouter>,
@@ -166,7 +166,7 @@ describe('data original do feriado nacional', () => {
         specific_date: `${ano}-04-20`, reference_year: ano, is_active: true, feriado_nacional: 'tiradentes', created_at: '', updated_at: '',
       },
     ];
-    comBarra(<HolidaysSettingsForm />);
+    comBarra(<HolidaysSettingsForm />, '/configuracoes/feriados?visao=lista');
     expect(screen.getByText(`era ${original.slice(8, 10)}/${original.slice(5, 7)}`)).toBeInTheDocument();
   });
 });
