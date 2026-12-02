@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Pencil, Trash2, Users, Globe, Power, PowerOff } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Pencil, Trash2 } from 'lucide-react';
+import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
+import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
 import {
   useActivityTypes,
   useCreateActivityType,
@@ -68,105 +71,67 @@ export function ActivityTypesSettings() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-6 w-48" />
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
     <>
-      <Card>
-        {/* Nome e explicação da tela vivem no cabeçalho da página, como no resto do sistema. */}
-        <CardHeader className="flex flex-row items-center justify-end">
-          <Button onClick={handleCreate} size="sm">
-            <Plus className="h-4 w-4 mr-1.5" />
-            Nova atividade
-          </Button>
-        </CardHeader>
-
-        <CardContent>
-          {activityTypes.length === 0 ? (
-            <div className="text-center py-10 text-muted-foreground">
-              <p className="text-sm">Nenhuma atividade interna criada ainda.</p>
-              <p className="text-xs mt-1">Clique em "Nova atividade" para começar.</p>
-            </div>
-          ) : (
-            <div className="divide-y rounded-md border">
-              {activityTypes.map(at => (
-                <div key={at.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30">
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium ${!at.is_active ? 'line-through text-muted-foreground' : ''}`}>
-                      {at.name}
-                    </p>
-                    {/* O centro de custo aparece na linha: é por ele que a hora é lida (PUL-219). */}
-                    <p className="text-xs text-muted-foreground truncate">
-                      {at.cost_center_name ?? 'Sem centro de custo'}
-                      {at.description ? ` · ${at.description}` : ''}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    {at.applies_to_all ? (
-                      <Badge variant="secondary" className="gap-1 text-xs">
-                        <Globe className="h-3 w-3" />
-                        Todos
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary" className="gap-1 text-xs">
-                        <Users className="h-3 w-3" />
-                        {at.employee_count} func.
-                      </Badge>
-                    )}
-
-                    <Badge
-                      variant={at.is_active ? 'default' : 'outline'}
-                      className="text-xs"
-                    >
-                      {at.is_active ? 'Ativo' : 'Inativo'}
-                    </Badge>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      title={at.is_active ? 'Desativar' : 'Ativar'}
-                      onClick={() => toggleStatusMutation.mutate({ id: at.id, is_active: !at.is_active })}
-                    >
-                      {at.is_active ? <PowerOff className="h-3.5 w-3.5" /> : <Power className="h-3.5 w-3.5" />}
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => handleEdit(at)}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-destructive hover:text-destructive"
-                      onClick={() => handleDelete(at)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
+      <BotaoNovo rotulo="Atividade" onClick={handleCreate} />
+      <CartaoDeConfiguracao
+        titulo="Atividades internas"
+        extra={<span className="font-mono text-xs text-muted-foreground">{activityTypes.length}</span>}
+        semRecuo
+      >
+        {isLoading ? (
+          <div className="space-y-2 p-4">
+            {[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Atividade</TableHead>
+                {/* O centro de custo aparece na linha: é por ele que a hora é lida (PUL-219). */}
+                <TableHead>Centro de custo</TableHead>
+                <TableHead className="w-32">Quem lança</TableHead>
+                <TableHead className="w-20">Ativa</TableHead>
+                <TableHead className="w-24" aria-label="Ações" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {activityTypes.length === 0 && <LinhaVazia colunas={5} texto="Nenhuma atividade interna" />}
+              {activityTypes.map((at) => (
+                <TableRow key={at.id}>
+                  <TableCell>
+                    <p className={at.is_active ? 'font-medium' : 'font-medium text-muted-foreground'}>{at.name}</p>
+                    {at.description && <p className="truncate text-xs text-muted-foreground">{at.description}</p>}
+                  </TableCell>
+                  <TableCell className={at.cost_center_name ? '' : 'text-muted-foreground'}>
+                    {at.cost_center_name ?? 'Sem centro de custo'}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{at.applies_to_all ? 'Todos' : `${at.employee_count} pessoas`}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={at.is_active}
+                      onCheckedChange={(ativo) => toggleStatusMutation.mutate({ id: at.id, is_active: ativo })}
+                      aria-label={`${at.name} ativa`}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(at)} aria-label={`Editar ${at.name}`}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDelete(at)} aria-label={`Excluir ${at.name}`}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
               ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            </TableBody>
+          </Table>
+        )}
+      </CartaoDeConfiguracao>
 
       <ActivityTypeFormDialog
         open={formOpen}

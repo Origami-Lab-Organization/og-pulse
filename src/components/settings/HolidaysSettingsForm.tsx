@@ -1,138 +1,111 @@
-import { useState } from 'react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { useMemo, useState } from 'react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { PartyPopper, Plus, Pencil, Trash2 } from 'lucide-react';
-import { useHolidays, formatHolidayDate } from '@/hooks/useHolidays';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useHolidays } from '@/hooks/useHolidays';
 import { Holiday, HOLIDAY_TYPE_LABELS } from '@/types/holiday';
 import { HolidayFormDialog } from './HolidayFormDialog';
 import { DeleteHolidayDialog } from './DeleteHolidayDialog';
-import { Badge } from '@/components/ui/badge';
+import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
+import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
+import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
+import { anosDoCalendario, feriadosDoAno } from '@/lib/configuracoes/feriadosDoAno';
 
+/**
+ * Feriados e folgas (US-0069): o calendário de um ano por vez, como o admin pensa nele. Fixo
+ * aparece em todo ano; móvel e pontual, só no ano da data.
+ */
 export function HolidaysSettingsForm() {
   const { data: holidays, isLoading } = useHolidays();
+  const anos = useMemo(() => anosDoCalendario(new Date()), []);
+  const [ano, setAno] = useState(anos[0]);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedHoliday, setSelectedHoliday] = useState<Holiday | null>(null);
 
-  const handleEdit = (holiday: Holiday) => {
+  const linhas = useMemo(() => feriadosDoAno(holidays ?? [], ano), [holidays, ano]);
+
+  const editar = (holiday: Holiday) => {
     setSelectedHoliday(holiday);
     setFormDialogOpen(true);
   };
-
-  const handleDelete = (holiday: Holiday) => {
+  const remover = (holiday: Holiday) => {
     setSelectedHoliday(holiday);
     setDeleteDialogOpen(true);
   };
-
-  const handleAddNew = () => {
+  const novo = () => {
     setSelectedHoliday(null);
     setFormDialogOpen(true);
   };
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-4 w-64 mt-2" />
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
     <>
-      <Card>
-        {/* Nome e explicação da tela vivem no cabeçalho da página, como no resto do sistema. */}
-        <CardHeader className="flex flex-row items-center justify-end space-y-0 pb-4">
-          <Button onClick={handleAddNew} size="sm">
-            <Plus className="h-4 w-4 mr-1" />
-            Adicionar Feriado
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {!holidays || holidays.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <PartyPopper className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>Nenhum feriado cadastrado.</p>
-              <p className="text-sm">Clique em "Adicionar Feriado" para começar.</p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Data</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+      <AcoesDaPagina>
+        <ControleSegmentado
+          valor={String(ano)}
+          opcoes={anos.map((a) => ({ valor: String(a), rotulo: String(a) }))}
+          onChange={(v) => setAno(Number(v))}
+          rotuloAcessivel="Ano"
+        />
+      </AcoesDaPagina>
+      <BotaoNovo rotulo="Feriado ou folga" onClick={novo} />
+
+      <CartaoDeConfiguracao
+        titulo={`Calendário de ${ano}`}
+        extra={<span className="font-mono text-xs text-muted-foreground">{linhas.length}</span>}
+        semRecuo
+      >
+        {isLoading ? (
+          <div className="space-y-2 p-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-28">Data</TableHead>
+                <TableHead className="w-20">Dia</TableHead>
+                <TableHead>Nome</TableHead>
+                <TableHead className="w-32">Tipo</TableHead>
+                <TableHead className="w-24" aria-label="Ações" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {linhas.length === 0 && <LinhaVazia colunas={5} texto={`Nenhum feriado em ${ano}`} />}
+              {linhas.map(({ feriado, data }) => (
+                <TableRow key={feriado.id}>
+                  <TableCell className="font-mono tabular-nums">{format(data, 'dd/MM')}</TableCell>
+                  <TableCell className="text-muted-foreground">{format(data, 'EEE', { locale: ptBR })}</TableCell>
+                  <TableCell className="font-medium">{feriado.name}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{HOLIDAY_TYPE_LABELS[feriado.holiday_type]}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => editar(feriado)} aria-label={`Editar ${feriado.name}`}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => remover(feriado)} aria-label={`Remover ${feriado.name}`}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {holidays.map((holiday) => (
-                  <TableRow key={holiday.id}>
-                    <TableCell className="font-medium">{holiday.name}</TableCell>
-                    <TableCell>{formatHolidayDate(holiday)}</TableCell>
-                    <TableCell>
-                      <Badge variant={
-                        holiday.holiday_type === 'fixed' ? 'default' :
-                        holiday.holiday_type === 'floating' ? 'secondary' : 'outline'
-                      }>
-                        {HOLIDAY_TYPE_LABELS[holiday.holiday_type]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(holiday)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(holiday)}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CartaoDeConfiguracao>
 
-      <HolidayFormDialog
-        open={formDialogOpen}
-        onOpenChange={setFormDialogOpen}
-        holiday={selectedHoliday}
-      />
-
-      <DeleteHolidayDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        holiday={selectedHoliday}
-      />
+      <HolidayFormDialog open={formDialogOpen} onOpenChange={setFormDialogOpen} holiday={selectedHoliday} />
+      <DeleteHolidayDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} holiday={selectedHoliday} />
     </>
   );
 }

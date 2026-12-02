@@ -1,6 +1,5 @@
-import { History } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -30,15 +29,8 @@ export function FinancialSettingsHistory({ versoes }: Props) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <History className="h-5 w-5" />
-          Histórico de alterações
-        </CardTitle>
-        <CardDescription>
-          Cada linha é uma política que valeu num período. Nada aqui é apagado: corrigir é
-          gravar outra versão.
-        </CardDescription>
+      <CardHeader className="border-b px-4 py-3">
+        <CardTitle className="text-sm font-semibold">Histórico de alterações</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">

@@ -4,20 +4,25 @@
  * É aqui que "liberar custo para tal perfil" deixa de ser deploy e passa a ser um clique:
  * a mesma linha que o drawer grava é lida por `has_capability` nas policies.
  *
- * A navegação é card → drawer, seguindo `apps/equipe` do projete.app. A primeira versão
- * desta tela era uma matriz papel × capacidade única: boa para auditar tudo de uma vez,
- * ruim para a tarefa real, que é mexer em UM perfil. Com 48 capacidades, a grade também
- * obrigava rolagem nos dois eixos.
+ * US-0069 (30/11/2026, protótipo aprovado pelo Victor): a tela volta a ser uma matriz
+ * capacidade × perfil, agora com a primeira coluna fixa e as capacidades agrupadas por área.
+ * A versão de cards → drawer (projete.app) foi trocada por ser difícil comparar perfis; o drawer
+ * continua, aberto pelo nome do perfil, para pessoas, nome e remoção. Histórico: a primeira
+ * matriz foi abandonada por obrigar rolagem nos dois eixos com 48 capacidades.
  *
  * A tela não é a barreira. Toda alteração é conferida pelo banco — pela policy (só admin
  * do tenant) e pela invariante do último administrador (20260902170000). Onde a interface
  * desabilita, é para evitar erro previsível, não para proteger.
  */
 import { useMemo, useState } from 'react';
-import { Loader2, Plus, RefreshCw, Shield, ShieldAlert, Users } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
+import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
+import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { MatrizDePerfis } from './MatrizDePerfis';
+import { alternar, entradasPorPerfil } from '@/lib/configuracoes/matrizDePerfis';
+import type { AlteracoesDaMatriz } from '@/types/configuracaoTelas';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,7 +36,6 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -87,6 +91,8 @@ export function AccessProfilesSettings() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [roleToDelete, setRoleToDelete] = useState<TenantRoleWithUsage | null>(null);
+  const [alteracoes, setAlteracoes] = useState<AlteracoesDaMatriz>({});
+  const [salvandoMatriz, setSalvandoMatriz] = useState(false);
 
   /** Ausência de linha significa negado — só as habilitadas entram. */
   const enabledByRole = useMemo(() => {
@@ -119,52 +125,20 @@ export function AccessProfilesSettings() {
    * "nenhum perfil cadastrado" — o que é falso, e levaria o admin a criar de novo perfis
    * que já existem.
    */
-  if (isError) {
-    return (
-      <Card>
-        <CardHeader className="space-y-1.5">
-          <CardTitle>Perfis de acesso</CardTitle>
-          <CardDescription>Não foi possível carregar os perfis deste tenant.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Isso costuma ser conexão ou sessão expirada. Se persistir, verifique se sua conta
-            ainda tem perfil de administrador — a leitura dos perfis exige isso.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void refetchCaps();
-              void refetchRoles();
-              void refetchCells();
-            }}
-          >
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Tentar de novo
-          </Button>
-        </CardContent>
-      </Card>
+  const salvarMatriz = async () => {
+    setSalvandoMatriz(true);
+    const resultados = await Promise.allSettled(
+      entradasPorPerfil(alteracoes).map(({ roleId, entries }) => {
+        const role = roles.find((r) => r.id === roleId);
+        return saveProfile.mutateAsync({ roleId, name: role?.name ?? '', nameChanged: false, entries });
+      }),
     );
-  }
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader className="space-y-2">
-          <Skeleton className="h-5 w-44" />
-          <Skeleton className="h-4 w-80" />
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-32 w-full" />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+    // Perfil que o banco recusou continua com as alterações na tela; o que gravou sai.
+    const perfis = entradasPorPerfil(alteracoes).map((e) => e.roleId);
+    const recusados = new Set(perfis.filter((_, i) => resultados[i].status === 'rejected')); // harness-ok: estado do Promise.allSettled
+    setAlteracoes((atual) => Object.fromEntries(Object.entries(atual).filter(([id]) => recusados.has(id))));
+    setSalvandoMatriz(false);
+  };
 
   const submitCreate = () => {
     const name = newName.trim();
@@ -176,80 +150,57 @@ export function AccessProfilesSettings() {
 
   return (
     <TooltipProvider>
-      <Card>
-        {/* Nome e explicação da tela vivem no cabeçalho da página, como no resto do sistema. */}
-        <CardHeader className="flex flex-row items-center justify-end gap-4 space-y-0">
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Novo perfil
-          </Button>
-        </CardHeader>
-
-        <CardContent>
-          {roles.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              Nenhum perfil cadastrado neste tenant.
-            </p>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {roles.map((role) => {
-                const active = enabledByRole.get(role.id)?.size ?? 0;
-                const grantsAdmin = !!enabledByRole.get(role.id)?.has(PROFILE_ADMIN_CAPABILITY);
-                const pct = capabilities.length > 0 ? Math.round((active / capabilities.length) * 100) : 0;
-
-                return (
-                  <button
-                    key={role.id}
-                    type="button"
-                    onClick={() => setOpenRoleId(role.id)}
-                    aria-label={`Abrir o perfil ${role.name}`}
-                    className="rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <div className="mb-3 flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                          <Shield className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-foreground">{role.name}</p>
-                          <p className="text-xs tabular-nums text-muted-foreground">
-                            {active} de {capabilities.length} capacidades
-                          </p>
-                        </div>
-                      </div>
-                      {role.is_default && <Badge variant="secondary">Padrão</Badge>}
-                    </div>
-
-                    {/* Proporção de capacidades ativas — leitura rápida de "quão amplo é este perfil". */}
-                    <div
-                      className="mb-3 h-1 overflow-hidden rounded-full bg-muted"
-                      role="img"
-                      aria-label={`${pct}% das capacidades ativas`}
-                    >
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                        {role.people_count === 0
-                          ? 'ninguém'
-                          : `${role.people_count} ${role.people_count === 1 ? 'pessoa' : 'pessoas'}`}
-                      </span>
-                      {grantsAdmin && (
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                          gere perfis
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <BotaoNovo rotulo="Perfil" onClick={() => setCreateOpen(true)} disabled={isLoading || isError} />
+      <BarraDeSalvar
+        sujo={Object.keys(alteracoes).length > 0}
+        salvando={salvandoMatriz}
+        onSalvar={() => void salvarMatriz()}
+        onDescartar={() => setAlteracoes({})}
+      />
+      <CartaoDeConfiguracao
+        titulo="Capacidades por perfil"
+        extra={<span className="font-mono text-xs text-muted-foreground">{roles.length} perfis</span>}
+        semRecuo
+      >
+        {isLoading && (
+          <div className="space-y-2 p-4">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-9 w-full" />
+            ))}
+          </div>
+        )}
+        {isError && (
+          <div role="alert" className="flex items-center justify-between gap-3 p-4 text-sm text-destructive">
+            <p>Não foi possível carregar os perfis.</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void refetchCaps();
+                void refetchRoles();
+                void refetchCells();
+              }}
+            >
+              <RefreshCw className="h-4 w-4" />
+              Tentar de novo
+            </Button>
+          </div>
+        )}
+        {!isLoading && !isError && roles.length === 0 && (
+          <p className="py-8 text-center text-sm text-muted-foreground">Nenhum perfil</p>
+        )}
+        {!isLoading && !isError && roles.length > 0 && (
+          <MatrizDePerfis
+            roles={roles}
+            groups={groups}
+            gravado={enabledByRole}
+            alteracoes={alteracoes}
+            onAlternar={(roleId, capability) => setAlteracoes((atual) => alternar(enabledByRole, atual, roleId, capability))}
+            onAbrirPerfil={setOpenRoleId}
+            bloquearGaveta={Object.keys(alteracoes).length > 0}
+          />
+        )}
+      </CartaoDeConfiguracao>
 
       <AccessProfileDrawer
         role={openRole}
@@ -277,10 +228,6 @@ export function AccessProfilesSettings() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Novo perfil</DialogTitle>
-            <DialogDescription>
-              O perfil nasce sem nenhuma capacidade. Depois de criar, abra-o para escolher o que
-              ele permite.
-            </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="new-profile-name">Nome do perfil</Label>

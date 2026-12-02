@@ -1,93 +1,100 @@
 import { useMemo, useState } from 'react';
-import { Layers, Pencil, Plus, Power, PowerOff } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCostCenters, useCreateCostCenter, useSetCostCenterActive, useUpdateCostCenter } from '@/hooks/useCostCenters';
 import type { CostCenter, CostCenterFormData, CostCenterRowProps } from '@/types/costCenter';
+import type { ConteudoDosCentrosProps } from '@/types/configuracaoTelas';
 import { CostCenterFilter } from '@/types/costCenter';
 import { CostCenterFormDialog } from './CostCenterFormDialog';
+import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
+import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
 
 /**
- * Aba "Centros de custo" do Portal do Admin (PUL-217). Todo membro do tenant lê; só quem
- * tem `configuracao:editar` cria, edita e inativa (a RLS é quem garante; a tela só esconde
- * as ações). Não existe excluir: inativar preserva o histórico.
+ * Centros de custo (PUL-217, US-0069). Todo membro do tenant lê; só quem tem
+ * `configuracao:editar` cria, edita e inativa (a RLS é quem garante; a tela só esconde as ações).
+ * Não existe excluir: inativar preserva o histórico.
  */
 
 const EDIT_CAPABILITY = 'configuracao:editar';
 
 function CostCenterRow(props: CostCenterRowProps) {
   const { costCenter, canEdit, onEdit, onToggleActive } = props;
-  const toggleLabel = costCenter.is_active ? `Inativar ${costCenter.name}` : `Reativar ${costCenter.name}`;
   return (
-    <li className="flex items-start justify-between gap-4 rounded-lg border border-border p-3">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-foreground">{costCenter.name}</span>
-          {costCenter.is_active ? (
-            <Badge className="border-transparent bg-success-subtle text-success-emphasis hover:bg-success-subtle">Ativo</Badge>
-          ) : (
-            <Badge variant="secondary">Inativo</Badge>
-          )}
-        </div>
-        {costCenter.description && <p className="mt-1 text-sm text-muted-foreground">{costCenter.description}</p>}
-      </div>
-      {canEdit && (
-        <div className="flex shrink-0 items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label={`Editar ${costCenter.name}`} onClick={() => onEdit(costCenter)}>
+    <TableRow>
+      <TableCell className={costCenter.is_active ? 'font-medium' : 'font-medium text-muted-foreground'}>
+        {costCenter.name}
+      </TableCell>
+      <TableCell className="text-muted-foreground">{costCenter.description}</TableCell>
+      <TableCell>
+        <Switch
+          checked={costCenter.is_active}
+          disabled={!canEdit}
+          onCheckedChange={() => onToggleActive(costCenter)}
+          aria-label={`${costCenter.name} ativo`}
+        />
+      </TableCell>
+      <TableCell className="text-right">
+        {canEdit && (
+          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Editar ${costCenter.name}`} onClick={() => onEdit(costCenter)}>
             <Pencil className="h-4 w-4" aria-hidden="true" />
           </Button>
-          <Button variant="ghost" size="icon" aria-label={toggleLabel} onClick={() => onToggleActive(costCenter)}>
-            {costCenter.is_active ? <PowerOff className="h-4 w-4" aria-hidden="true" /> : <Power className="h-4 w-4" aria-hidden="true" />}
-          </Button>
-        </div>
-      )}
-    </li>
+        )}
+      </TableCell>
+    </TableRow>
   );
 }
 
-function LoadingState() {
-  return (
-    <Card>
-      <CardHeader>
-        <Skeleton className="h-6 w-48" />
-      </CardHeader>
-      <CardContent className="space-y-2">
+function ConteudoDosCentros(props: ConteudoDosCentrosProps) {
+  const { isLoading, isError, onRetry, visible, canEdit, onEdit, onToggleActive } = props;
+  if (isLoading) {
+    return (
+      <div className="space-y-2 p-4">
         {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
+          <Skeleton key={i} className="h-10 w-full" />
         ))}
-      </CardContent>
-    </Card>
-  );
-}
-
-function EmptyState(props: { canEdit: boolean; onCreate: () => void }) {
-  const { canEdit, onCreate } = props;
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-10 text-center">
-      <Layers className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-      <p className="max-w-md text-sm text-muted-foreground">
-        Nenhum centro de custo cadastrado. Cadastre os centros da empresa (por exemplo, Consultoria, Produto e
-        Administrativo) para cada hora e cada item do catálogo terem onde ser lidos.
-      </p>
-      {canEdit && (
-        <Button onClick={onCreate}>
-          <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-          Cadastrar o primeiro centro
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <div role="alert" className="flex items-center justify-between gap-3 p-4 text-sm text-destructive">
+        <p>Não foi possível carregar os centros de custo.</p>
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          Tentar de novo
         </Button>
-      )}
-    </div>
+      </div>
+    );
+  }
+  return (
+    <Table aria-label="Centros de custo">
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-64">Centro</TableHead>
+          <TableHead>Descrição</TableHead>
+          <TableHead className="w-20">Ativo</TableHead>
+          <TableHead className="w-16" aria-label="Ações" />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {visible.length === 0 && <LinhaVazia colunas={4} texto="Nenhum centro de custo" />}
+        {visible.map((costCenter) => (
+          <CostCenterRow key={costCenter.id} costCenter={costCenter} canEdit={canEdit} onEdit={onEdit} onToggleActive={onToggleActive} />
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
 export function CostCentersSettings() {
   const { can } = useAuth();
   const canEdit = can(EDIT_CAPABILITY);
-  const { data: costCenters = [], isLoading, isError, error, refetch } = useCostCenters();
+  const { data: costCenters = [], isLoading, isError, refetch } = useCostCenters();
   const createMutation = useCreateCostCenter();
   const updateMutation = useUpdateCostCenter();
   const setActiveMutation = useSetCostCenterActive();
@@ -118,51 +125,40 @@ export function CostCentersSettings() {
   const toggleActive = (costCenter: CostCenter) =>
     setActiveMutation.mutate({ id: costCenter.id, isActive: !costCenter.is_active });
 
-  if (isLoading) return <LoadingState />;
-
   return (
-    <Card>
-      {/* Nome e explicação da tela vivem no cabeçalho da página, como no resto do sistema. */}
-      <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
-        <div className="flex flex-wrap items-center gap-4">
-          {inactiveCount > 0 && (
-            <div className="flex items-center gap-2">
-              <Switch
-                id="cost-centers-show-inactive"
-                checked={filter === CostCenterFilter.ALL}
-                onCheckedChange={(checked) => setFilter(checked ? CostCenterFilter.ALL : CostCenterFilter.ACTIVE)}
-              />
-              <Label htmlFor="cost-centers-show-inactive" className="text-sm text-muted-foreground">
-                Mostrar inativos ({inactiveCount})
-              </Label>
-            </div>
-          )}
-          {canEdit && costCenters.length > 0 && (
-            <Button onClick={openCreate}>
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-              Novo centro
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent>
-        {isError ? (
-          <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-destructive/40 bg-destructive-subtle p-4 text-sm text-destructive">
-            <p>Não foi possível carregar os centros de custo. {error instanceof Error ? error.message : ''}</p>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              Tentar de novo
-            </Button>
+    <>
+      {inactiveCount > 0 && (
+        <AcoesDaPagina>
+          <div className="flex items-center gap-2">
+            <Switch
+              id="cost-centers-show-inactive"
+              checked={filter === CostCenterFilter.ALL}
+              onCheckedChange={(checked) => setFilter(checked ? CostCenterFilter.ALL : CostCenterFilter.ACTIVE)}
+            />
+            <Label htmlFor="cost-centers-show-inactive" className="text-sm text-muted-foreground">
+              Inativos ({inactiveCount})
+            </Label>
           </div>
-        ) : costCenters.length === 0 ? (
-          <EmptyState canEdit={canEdit} onCreate={openCreate} />
-        ) : (
-          <ul className="space-y-2" aria-label="Centros de custo">
-            {visible.map((costCenter) => (
-              <CostCenterRow key={costCenter.id} costCenter={costCenter} canEdit={canEdit} onEdit={openEdit} onToggleActive={toggleActive} />
-            ))}
-          </ul>
-        )}
-      </CardContent>
+        </AcoesDaPagina>
+      )}
+      {canEdit && <BotaoNovo rotulo="Centro de custo" onClick={openCreate} />}
+
+      <CartaoDeConfiguracao
+        titulo="Centros de custo"
+        extra={<span className="font-mono text-xs text-muted-foreground">{visible.length}</span>}
+        semRecuo
+      >
+        <ConteudoDosCentros
+          isLoading={isLoading}
+          isError={isError}
+          onRetry={() => refetch()}
+          visible={visible}
+          canEdit={canEdit}
+          onEdit={openEdit}
+          onToggleActive={toggleActive}
+        />
+      </CartaoDeConfiguracao>
+
       <CostCenterFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
@@ -171,6 +167,6 @@ export function CostCentersSettings() {
         onSubmit={submit}
         isSubmitting={createMutation.isPending || updateMutation.isPending}
       />
-    </Card>
+    </>
   );
 }

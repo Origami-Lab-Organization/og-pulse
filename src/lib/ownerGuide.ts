@@ -56,9 +56,11 @@ export const OWNER_GUIDE_STEPS: readonly OwnerGuideStep[] = [
     title: 'O que você vende',
     why: 'O serviço é o que liga o projeto ao centro de custo. Sem ele, a hora lançada não tem onde ser lida.',
     cta: 'Criar o primeiro serviço',
-    route: '/admin/servicos',
-    selectors: ['[data-tour="nav-/admin/servicos"]', '[data-tour="nav-group-/admin"]'],
-    fallback: 'Abra Configurações e depois Serviços para criar o primeiro.',
+    route: '/configuracoes/servicos',
+    // Configurações saiu do menu lateral (US-0065): o alvo só existe dentro da página de
+    // Configurações; fora dela, o passo cai no caminho escrito.
+    selectors: ['[data-tour="nav-/configuracoes/servicos"]', '[data-tour="nav-group-/configuracoes/vendas"]'],
+    fallback: 'Abra Configurações pelo seu avatar e depois Serviços para criar o primeiro.',
     isDone: (c) => c.services > 0,
   },
   {

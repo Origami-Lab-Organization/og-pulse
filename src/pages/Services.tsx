@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Ban, ChevronRight, MoreVertical, Pencil, Plus, Search } from 'lucide-react';
+import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -236,7 +237,7 @@ function LinhaDoServico(props: LinhaDoServicoProps) {
           {status !== STATUS_DO_SERVICO.ATIVO && <StatusDoServicoPill status={status} />}
         </div>
         <ModelosNaLista modelos={modelosAtivos(service.id, models)} />
-        <div className="mt-1 flex flex-wrap gap-x-3.5 text-[13px] text-muted-foreground">
+        <div className="mt-1 flex flex-wrap gap-x-3.5 text-ui-body-sm text-muted-foreground">
           {detalhesDoServico(props).map((d) => <span key={d}>{d}</span>)}
         </div>
       </div>
@@ -408,15 +409,9 @@ const Services = () => {
 
   return (
     <AppLayout
-      title="Catálogo de serviços"
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Catálogo de serviços' }]}
-      actions={
-        <Button variant="outline" size="sm" onClick={() => setLinhaEmEdicao(null)}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          Nova linha
-        </Button>
-      }
+      title="Serviços"
     >
+      <BotaoNovo rotulo="Linha" onClick={() => setLinhaEmEdicao(null)} />
       {carregandoLinhas || carregandoServicos ? (
         <Carregando />
       ) : (

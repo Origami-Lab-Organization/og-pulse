@@ -400,6 +400,35 @@ refinar.
 - O custo de férias entra no custo dos projetos em que a pessoa está alocada ou fica só no
   centro Férias?
 
+### Configurações do admin e conta nova (aberto em 2026-11-30)
+
+Refino do Victor Couto em 30/11/2026, sobre o protótipo
+https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na ADR-0058.
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0065](stories/5-pronto/US-0065-configuracoes-pagina-propria-e-minimo-para-funcionar.md) | Configurações em página própria, com o mínimo para a conta funcionar | Admin | Pronto | Pronta |
+| [US-0066](stories/3-pronta-para-desenvolver/08-US-0066-configuracoes-regras-da-conta.md) | Regras da conta: super-admin, dados da empresa e padrões da conta nova | Dono da conta | Pronta para desenvolver | Pronta com ressalvas |
+| [US-0067](stories/3-pronta-para-desenvolver/09-US-0067-configuracoes-configuracao-inicial-da-conta-nova.md) | Configuração inicial da conta nova, num diálogo sobre o Pulse | Dono da conta | Pronta para desenvolver | Pronta com ressalvas |
+| [US-0068](stories/2-em-refinamento/10-US-0068-configuracoes-painel-do-admin.md) | Painel do admin quando a conta fica pronta | Admin | Em refinamento | Não pronta |
+| [US-0069](stories/5-pronto/US-0069-configuracoes-telas-no-padrao.md) | Telas de configuração no mesmo padrão, como no protótipo | Admin | Pronto | Pronta |
+
+**Decisões do Victor (30/11/2026)**
+- Configurações sai do menu lateral; entra pelo avatar; página própria com menu igual ao do Pulse.
+- Visão geral é a página inicial, em kanban (A configurar, Em andamento, Pronto); com a conta pronta,
+  vira o painel de uso do admin (US-0068).
+- Obrigatórios: Minha conta (o admin no time), Empresa, Perfis, Serviços, Tabela de preços,
+  Financeiro, Encargos, Centros de custo, Feriados, Atividades, Lembretes. Opcionais: Exceções e
+  Integrações.
+- Super-admin = quem criou a conta, acesso total travado, só ele transfere.
+- Feriados nacionais automáticos; os da cidade o admin cadastra.
+- Regime tributário escolhido pelo admin.
+
+**Decisões pendentes do épico**
+- Super-admin da Origami: Victor Couto (decidido em 30/11/2026). Outras contas: nome informado por conta (US-0066).
+- Valores de partida dos impostos por regime (US-0066).
+- Ordem entre o tour da ADR-0032 e o diálogo da configuração inicial (US-0067).
+
 ### Correções (aberto em 2026-12-02)
 
 Bugs de produção, um por história, fora dos épicos de produto.

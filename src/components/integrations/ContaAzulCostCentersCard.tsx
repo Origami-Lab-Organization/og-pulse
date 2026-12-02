@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCostCenters } from '@/hooks/useCostCenters';
@@ -81,7 +81,7 @@ function CentersList() {
     );
   }
   if (centers.length === 0) {
-    return <p className="text-sm text-muted-foreground">Os centros de custo do Conta Azul aparecem aqui depois da primeira sincronização.</p>;
+    return <p className="text-sm text-muted-foreground">Nenhum centro sincronizado</p>;
   }
   return (
     <div className="space-y-3">
@@ -104,12 +104,8 @@ export function ContaAzulCostCentersCard() {
   if (!connection) return null;
   return (
     <Card>
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-base">Centros de custo do Conta Azul</CardTitle>
-        <CardDescription>
-          Ligue cada centro de lá a um centro do Pulse. É assim que a conciliação compara o custo pago com o custo do
-          Pulse, centro por centro.
-        </CardDescription>
+      <CardHeader className="border-b px-4 py-3">
+        <CardTitle className="text-sm font-semibold">Centros de custo do Conta Azul</CardTitle>
       </CardHeader>
       <CardContent>
         <CentersList />
