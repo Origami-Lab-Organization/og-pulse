@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,6 +10,7 @@ import { planningApprovalKey, useProjectPlanning } from '@/hooks/useProjectPlann
 import { mensagemParaUsuario } from '@/lib/errors/userMessage';
 import { planningCta, returnedReason } from '@/lib/projectPlanning';
 import { PLANNING_APPROVAL_STATUS, PLANNING_TABS } from '@/lib/projectPlanning.constants';
+import { abasDoPlanejamento, checklistVisivel } from '@/lib/acessoAoProjeto';
 import {
   concludePlanning,
   decidePlanningApproval,
@@ -31,6 +32,8 @@ interface ProjectPlanningViewProps {
   project: ProjectWithRelations;
   /** GP do projeto ou quem gere qualquer projeto, com `projeto:editar` (mesma regra da RLS). */
   canEdit: boolean;
+  /** `financeiro:ler`: sem ela, sem a aba Custos e sem o resultado planejado em R$ (US-0087). */
+  podeVerValores?: boolean;
 }
 
 const tabClass =
@@ -91,7 +94,7 @@ function usePlanningActions(project: ProjectWithRelations) {
  * Os dados que vieram da venda ficam no cabeçalho (`PlanningHeaderMeta`).
  */
 export function ProjectPlanningView(props: ProjectPlanningViewProps) {
-  const { project, canEdit } = props;
+  const { project, canEdit, podeVerValores = true } = props;
   const { employee, can } = useAuth();
   const planning = useProjectPlanning(project);
   const actions = usePlanningActions(project);
@@ -99,7 +102,10 @@ export function ProjectPlanningView(props: ProjectPlanningViewProps) {
   const [finish, setFinish] = useState<{ open: boolean; asApproval: boolean }>({ open: false, asApproval: false });
   const [returnOpen, setReturnOpen] = useState(false);
   const [widgetOpen, setWidgetOpen] = useState(false);
-  const { checklist, comparison, approval } = planning;
+  const { comparison, approval } = planning;
+  // Memo: o checklist entra em efeito (`usePlanningJustDone`); objeto novo a cada render cancelaria o timer.
+  const checklist = useMemo(() => checklistVisivel(planning.checklist, podeVerValores), [planning.checklist, podeVerValores]);
+  const abas = abasDoPlanejamento(podeVerValores);
   const ready = !planning.isLoading;
 
   const justDone = usePlanningJustDone(checklist, ready);
@@ -170,7 +176,7 @@ export function ProjectPlanningView(props: ProjectPlanningViewProps) {
       <Tabs value={tab} onValueChange={(value) => setTab(value as PlanningItemKey)} className="min-w-0">
         <div className="overflow-x-auto border-b">
           <TabsList aria-label="O que planejar" className="h-auto w-max gap-6 rounded-none bg-transparent p-0">
-            {PLANNING_TABS.map((item) => (
+            {abas.map((item) => (
               <TabsTrigger key={item.key} value={item.key} className={tabClass}>
                 {item.label}
                 {doneByKey.get(item.key) && (
@@ -194,9 +200,11 @@ export function ProjectPlanningView(props: ProjectPlanningViewProps) {
         <TabsContent value="stakeholders" className="mt-5">
           <PlanningStakeholdersPanel project={project} canEdit={canEdit} />
         </TabsContent>
-        <TabsContent value="costs" className="mt-5">
-          <PlanningCostsPanel project={project} canEdit={canEdit} budgetedCosts={comparison.budgeted?.costs ?? null} />
-        </TabsContent>
+        {podeVerValores && (
+          <TabsContent value="costs" className="mt-5">
+            <PlanningCostsPanel project={project} canEdit={canEdit} budgetedCosts={comparison.budgeted?.costs ?? null} />
+          </TabsContent>
+        )}
       </Tabs>
       <PlanningChecklistWidget checklist={checklist} justDone={justDone} open={widgetOpen} onOpenChange={setWidgetOpen}>
         <PlanningChecklistPanel
@@ -206,6 +214,7 @@ export function ProjectPlanningView(props: ProjectPlanningViewProps) {
           activeTab={tab}
           onSelect={goToTab}
           justDone={justDone}
+          mostrarResultado={podeVerValores}
           returnReason={returnedReason(approval)}
           isBusy={actions.isBusy}
           onConclude={fromWidget(() => setFinish({ open: true, asApproval: false }))}

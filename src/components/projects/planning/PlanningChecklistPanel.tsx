@@ -18,6 +18,8 @@ interface PlanningChecklistPanelProps {
   onSelect: (tab: PlanningItemKey) => void;
   /** Item que acabou de ficar pronto: ganha o "Pronto ·" por alguns segundos. */
   justDone: PlanningItemKey | null;
+  /** O resultado planejado em R$, só com `financeiro:ler` (US-0087). */
+  mostrarResultado?: boolean;
   /** Motivo da última devolução do admin, mostrado ao GP (cenário 14). */
   returnReason: string | null;
   isBusy: boolean;
@@ -222,7 +224,7 @@ function CtaBlock(props: PlanningChecklistPanelProps) {
  * Derivado do que está salvo nas abas — nada se marca à mão (US-0039, cenários 2, 3 e 9).
  */
 export function PlanningChecklistPanel(props: PlanningChecklistPanelProps) {
-  const { checklist, comparison, activeTab, onSelect, justDone } = props;
+  const { checklist, comparison, activeTab, onSelect, justDone, mostrarResultado = true } = props;
   const required = checklist.items.filter((item) => item.required);
   const optional = checklist.items.filter((item) => !item.required);
   const share = checklist.requiredTotal > 0 ? (checklist.requiredDone / checklist.requiredTotal) * 100 : 0;
@@ -258,10 +260,12 @@ export function PlanningChecklistPanel(props: PlanningChecklistPanelProps) {
           {group(optional)}
         </div>
         <div className="flex flex-col gap-3 border-t px-4 py-3 md:border-t-0">
-          <div className="space-y-2">
-            <span className="ol-label text-muted-foreground">Resultado planejado</span>
-            <ResultTable comparison={comparison} />
-          </div>
+          {mostrarResultado && (
+            <div className="space-y-2">
+              <span className="ol-label text-muted-foreground">Resultado planejado</span>
+              <ResultTable comparison={comparison} />
+            </div>
+          )}
           <div className="mt-auto space-y-2">
             <CtaBlock {...props} />
           </div>

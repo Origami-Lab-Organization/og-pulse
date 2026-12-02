@@ -15,6 +15,7 @@ import { alertsOf } from '@/lib/portfolioBoard';
 import { buildProjectForecast } from '@/lib/projectForecast';
 import { useHideValues } from '@/contexts/HideValuesContext';
 import { format } from 'date-fns';
+import { VisaoGeralSemValores } from './VisaoGeralSemValores';
 
 interface ProjectOverviewTabProps {
   project: ProjectWithRelations;
@@ -22,6 +23,8 @@ interface ProjectOverviewTabProps {
   onNavigateToTab?: (tab: string) => void;
   /** Quem gere este projeto: registra aditivo (US-0064). */
   podeGerir: boolean;
+  /** `financeiro:ler`: sem ela, nenhum cartão de valor nem leitura do financeiro (US-0087). */
+  mostrarValores?: boolean;
 }
 
 const executedPercent = (actual: number, planned: number) => (planned > 0 ? (actual / planned) * 100 : 0);
@@ -51,7 +54,16 @@ function computeOverviewKpis(input: {
   };
 }
 
-export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir }: ProjectOverviewTabProps) {
+/**
+ * Visão Geral da tela completa. Quem não lê o financeiro vê o projeto e a equipe do mês, sem os
+ * indicadores, o contrato, as condições de pagamento e as pendências (que são de NF e margem).
+ */
+export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir, mostrarValores = true }: ProjectOverviewTabProps) {
+  if (!mostrarValores) return <VisaoGeralSemValores project={project} onNavigateToTab={onNavigateToTab} />;
+  return <VisaoGeralComValores project={project} onNavigateToTab={onNavigateToTab} podeGerir={podeGerir} />;
+}
+
+function VisaoGeralComValores({ project, onNavigateToTab, podeGerir }: ProjectOverviewTabProps) {
   const formatCurrency = useMaskedCurrency();
   const formatPercent = useMaskedPercent();
   // Custo, comissão e margem PLANEJADOS e custo REALIZADO: regra única do custo do
@@ -118,9 +130,9 @@ export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir }: Proj
     }, hideValues), ...nfDue];
   }, [project, metrics.contractValue, plannedMargin.costSummary, plannedMargin.commissionPlanned, financialSettings, hideValues]);
 
-  const getPaymentMethodLabel = (method: string) => {
+  const getPaymentMethodLabel = (method: string | null) => {
     const found = PAYMENT_METHOD_OPTIONS.find((m) => m.value === method);
-    return found?.label || method;
+    return found?.label || method || '—';
   };
 
   return (
