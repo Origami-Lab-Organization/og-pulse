@@ -416,8 +416,8 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 | [US-0072](stories/5-pronto/US-0072-tributacao-aliquota-do-simples-por-mes.md) | Alíquota do Simples por mês | Admin | Pronto | Pronta |
 | [US-0073](stories/5-pronto/US-0073-configuracoes-alertas-configuraveis.md) | Alertas configuráveis | Admin | Pronto | Pronta |
 | [US-0075](stories/4-em-desenvolvimento/06-US-0075-configuracoes-perfis-quem-tem-cada-perfil.md) | Perfis de acesso: ver e trocar quem tem cada perfil | Admin | Desenvolvida, aguardando teste | Pronta |
-| [US-0078](stories/4-em-desenvolvimento/09-US-0078-configuracoes-feriados-no-calendario.md) | Feriados e folgas no calendário do ano | Admin | Desenvolvida, aguardando teste | Pronta |
-| [US-0079](stories/4-em-desenvolvimento/10-US-0079-configuracoes-atividades-padrao-e-da-empresa.md) | Atividades internas padrão do Pulse e personalizadas da conta | Admin | Desenvolvida, aguardando teste | Pronta |
+| [US-0078](stories/5-pronto/US-0078-configuracoes-feriados-no-calendario.md) | Feriados e folgas no calendário do ano | Admin | Pronto | Pronta |
+| [US-0079](stories/5-pronto/US-0079-configuracoes-atividades-padrao-e-da-empresa.md) | Atividades internas padrão do Pulse e personalizadas da conta | Admin | Pronto | Pronta |
 
 **Decisões do Victor (30/11/2026)**
 - Configurações sai do menu lateral; entra pelo avatar; página própria com menu igual ao do Pulse.
@@ -445,6 +445,10 @@ https://claude.ai/artifact/2Xx8NVxzp5c3xLhcKHRhGS#artboard-PadraoBotoes. A regra
 
 | ID | História | Persona | Status | Prontidão |
 |---|---|---|---|---|
+<<<<<<< HEAD
 | [US-0080](stories/4-em-desenvolvimento/11-US-0080-padrao-de-botoes-pecas-base-e-riscos.md) | Padrão de botões: peças base e o fim das exclusões sem confirmação | Todos | Desenvolvida, aguardando teste | Pronta |
-| [US-0081](stories/4-em-desenvolvimento/12-US-0081-seletor-de-ano-unico.md) | Seletor de ano único: só a lista, do primeiro ano com dado até o atual + 3, em todas as telas | Todos | Desenvolvida, aguardando teste | Pronta |
+| [US-0081](stories/5-pronto/US-0081-seletor-de-ano-unico.md) | Seletor de ano único: só a lista, do primeiro ano com dado até o atual + 3, em todas as telas | Todos | Pronto | Pronta |
+=======
+| [US-0080](stories/5-pronto/US-0080-padrao-de-botoes-pecas-base-e-riscos.md) | Padrão de botões: peças base e o fim das exclusões sem confirmação | Todos | Pronto | Pronta |
+>>>>>>> feat/us-0080-botoes-risco
 

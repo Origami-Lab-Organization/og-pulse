@@ -1,6 +1,6 @@
 # US-0081 — Seletor de ano único
 
-- **Status:** Em desenvolvimento (implementada em 02/12/2026; aguarda o teste local do Victor)
+- **Status:** Pronto (testada pelo Victor; PR aberto em 02/12/2026)
 - **Tipo:** técnica
 - **Prontidão:** PRONTA
 - **Épico:** Padrão de botões (`.harness/patterns/botoes.md`)
