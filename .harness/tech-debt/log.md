@@ -8,6 +8,13 @@
 
 ## Aberto
 
+- TD-0034 (aberto em 02/12/2026, fila de Configurações): o app sai num pacote só
+  (`assets/app-*.js`), já com cerca de 5 MiB, e o service worker do PWA (ADR-0043) pré-carrega
+  esse arquivo inteiro. O limite do pré-carregamento subiu de 5 para 8 MiB em `vite.config.ts`
+  porque, acima dele, o `vite-plugin-pwa` derruba o build de produção. Próximo passo: carregar
+  as rotas sob demanda (`React.lazy` por página, começando por Configurações, Orçamento e
+  Analytics) e voltar o limite para 5 MiB; conferir que o PWA continua abrindo as telas sem rede.
+
 - TD-0032 (aberto na US-0039, 24/11/2026): "abaixo do orçado, o planejamento só conclui com
   aprovação do admin" é garantido pela **tela**, não pelo banco. O resultado planejado depende
   da regra de custo em TS (`computeProjectCosts`, US-0025) e do orçamento; o banco não sabe
