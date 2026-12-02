@@ -34,7 +34,7 @@ Perfis de sistema vem do enum `app_role` (`user_roles.role`):
 |---|---|---|
 | **Admin** | `admin` | Responsavel pela operacao e pelos numeros da empresa |
 | **Gerente** | `manager` | Conduz projetos e time; ve o portfolio inteiro |
-| **RH** | `rh` | Recrutamento, ponto e pessoas |
+| **DP** | `rh` | Recrutamento, ponto e pessoas (o perfil se chamava RH) |
 | **Colab.** | `user` | Colaborador sem perfil de gestao |
 
 **PM nao e coluna.** PM e relacao com o registro (`projects.manager_id`), nao perfil
@@ -56,7 +56,7 @@ decisao pendente **P2**.
 
 ## 1. Financeiro de projeto
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `financeiro:ler` — custo, comissao, parcela, fornecedor | sim | sim | — | — | `is_admin_or_manager` (ADR-0022) |
 | `financeiro:editar` | sim | PM | — | — | `can_manage_project` (ADR-0002) |
@@ -68,7 +68,7 @@ decisao pendente **P2**.
 
 ## 2. Folha e remuneracao
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `folha:ler` — tela `/analises/folha-pagamento` | sim | — | — | — | rota `requireAdmin` |
 | `remuneracao-pessoa:ler` — `salario_mensal`, `pro_labore`, `dividendos` | sim | **sim** `!` | — | proprio | policy de linha em `employees` — **D1**, ver **P3** |
@@ -80,7 +80,7 @@ decisao pendente **P2**.
 Dominio novo, e o unico que nao pertence ao produto que o cliente usa: e a Origami operando
 o Pulse. Uma capacidade, uma tela, e a UNICA leitura entre tenants que existe (ADR-0033).
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `plataforma:ler-uso` — tela `/uso` | sim, **so no tenant dono** | — | — | — | `platform_tenant_usage()` exige `tenants.is_platform_owner` + a capacidade nesse tenant |
 
@@ -96,7 +96,7 @@ Tres coisas que a tornam diferente de todas as outras:
 
 ## 3. Pessoas
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `pessoa:ler-identidade` — nome, cargo, foto | sim | sim | sim | sim | `get_employee_directory()` (ADR-0020) |
 | `pessoa:ler-ficha-completa` — CPF, nascimento, banco/PIX | sim | sim `!` | — `!` | proprio | policy de linha — **D1**, **D4** |
@@ -108,7 +108,7 @@ Tres coisas que a tornam diferente de todas as outras:
 
 ## 4. Comercial (Prospecção)
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `orcamento:ler` | sim | sim | — | — | `is_admin_or_manager` (ADR-0023) |
 | `orcamento:editar` | sim | sim | — | — | `is_admin_or_manager` (ADR-0023) |
@@ -132,7 +132,7 @@ tinha `pipeline:ler`/`pipeline:editar`.
 
 ## 5. Projeto, portfolio e alocacao
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `projeto:ler` | sim | sim | — | alocado `!` | `/projects/:id` sem guard de perfil — **D7** |
 | `projeto:editar` | sim | PM | — | — | `can_manage_project` (ADR-0002) |
@@ -169,7 +169,7 @@ transcrever aquela reuniao ali. Se virar problema, vira capacidade propria, nao 
 
 ## 6. Timesheet, ponto e ferias
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `timesheet-proprio:apontar` | sim | sim | sim | sim | `/my-timesheet` sem guard |
 | `timesheet-terceiro:ler` — `/analises/meu-time`, `/analises/horas-por-projeto` (planejado × lançado por projeto e pessoa, só horas; cada projeto ainda passa por `can_read_project_hours`, ADR-0025) | sim | sim | — | — | rota `requireManager` |
@@ -187,7 +187,7 @@ transcrever aquela reuniao ali. Se virar problema, vira capacidade propria, nao 
 
 ## 7. Recrutamento
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `vaga:editar` | sim | sim | sim `!` | — | RLS concede a `rh`; rota `/rh/vagas` e `requireManager` — **D5** |
 | `candidatura:ler` | sim | sim | sim `!` | — | RLS concede a `rh`; rota `/rh/candidatos` e `requireManager` — **D5** |
@@ -195,7 +195,7 @@ transcrever aquela reuniao ali. Se virar problema, vira capacidade propria, nao 
 
 ## 8. Estrategia
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `okr:editar` | sim | — | — | — | `canManageOkrs = isAdmin` |
 | `iniciativa:editar` | sim | sim | — | — | `canManageInitiatives` (ADR-0001) |
@@ -208,7 +208,7 @@ e quase muda em ESCRITA: 37 policies `has_role('admin')` nao tinham capacidade q
 representasse sem alargar acesso, porque `pessoa:editar` e `catalogo:editar` sao
 Admin + Gerente. Faltava vocabulario, nao mecanismo.
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `configuracao:editar` — encargos e perfil de folha, tabela de precos por cargo, config. financeira, metas do portfolio (`portfolio_goals`, US-0036), feriados, beneficios e ferramentas do catalogo, modelos de receita, dados da empresa, **centros de custo** (PUL-217) | sim | — | — | — | `has_role('admin')` em `payroll_profiles`, `role_rates`, `financial_settings`, `company_holidays`, `benefits`, `tools`, `service_revenue_models`, `tenants` UPDATE; `has_capability` direto em `cost_centers` INSERT/UPDATE (leitura tenant-wide por `user_belongs_to_tenant`; sem DELETE) |
 
@@ -233,6 +233,11 @@ redireciona). A **Visao geral** (`/configuracoes`) e o contador de pendencias do
 banco) e passam pela RLS de cada tabela. **Minha conta** (`/configuracoes/minha-conta`) e de todo
 membro autenticado: mostra so os dados da propria pessoa e as preferencias dela.
 
+**Perfil RH vira DP (30/11/2026, migration 20261201100000).** O perfil padrao "RH" passa a se
+chamar "DP" (departamento pessoal), no padrao das contas novas e nas contas existentes, com as
+mesmas capacidades; as tabelas ja usam "DP" (o papel de app continua `rh`); no texto corrido, onde diz "RH", leia "DP". O perfil "TESTE" da conta da Origami saiu
+(estava vazio). Conta bloqueada pelo plano (teste vencido) fica com "RH" ate ser reativada.
+
 ---
 
 ## 10. Integracoes e conciliacao
@@ -241,7 +246,7 @@ Criado em 01/10/2026 com a integracao Conta Azul (ADR-0044, migration
 `20261001120000_conta_azul_conexao`). Cada capacidade nasceu espelhando uma vizinha, entao o
 seed reproduz quem ja via aquele tipo de dado.
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `integracoes:gerir` — conectar, desconectar e sincronizar o Conta Azul; mapear centros de custo; escolher a pasta do Comercial no OneDrive (`onedrive_do_comercial`, US-0053, 20261126100000: gravar só com esta capacidade; ler com ela ou com `prospeccao:ler`) | sim | — | — | — | `has_capability` nas Edge Functions `conta-azul-*`; espelha `configuracao:editar` |
 | `conciliacao:receber` — parcelas de projeto x contas a receber do Conta Azul; tela Financeiro › Conciliação | sim | — | — | — | nasceu espelhando `financeiro:ler` (parte 1) e saiu do Gerente em `20261001140000`: Gerente vê recebimento pelo projeto (Italo, 01/10). RLS da receita no espelho e de `conta_azul_matches`; RPCs de ação conferem com `assert_tenant_access` + `has_capability` |
