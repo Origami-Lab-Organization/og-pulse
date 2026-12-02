@@ -414,14 +414,14 @@ const Services = () => {
         <Carregando />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
-          <div className="flex flex-wrap items-end gap-1 border-b px-4">
+          <div className="flex flex-wrap items-end gap-1 border-b px-4 pt-2">
             <AbasDoCatalogo lines={lines} services={services} aba={aba} onAba={irPara} />
-            <Button type="button" variant="ghost" size="sm" className="mb-1 text-primary hover:text-primary" onClick={() => setLinhaEmEdicao(null)}>
+            <Button type="button" variant="ghost" size="sm" className="mb-0.5 text-primary hover:text-primary" onClick={() => setLinhaEmEdicao(null)}>
               <Plus className="h-4 w-4" />
               Linha
             </Button>
             {/* Depois do "+ Linha", à direita da linha das abas: o "+ Novo serviço" da página. */}
-            <EncaixeDasAcoes className="mb-1 ml-auto" />
+            <EncaixeDasAcoes className="mb-0.5 ml-auto" />
           </div>
 
           <BarraDaLista
