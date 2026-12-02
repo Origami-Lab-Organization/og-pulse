@@ -155,5 +155,10 @@ etapa B (fora do repositório, por ser custo).
 - **Etapa B (não aplicada):** `supabase/pending/20261202191000_employee_versions_backfill_das_versoes_que_faltaram.sql`.
   Fica fora de `supabase/migrations` porque o build de produção roda `db push`: mesclar seria
   aplicar. Aprovada, move-se para `supabase/migrations`.
-- **Commits / PR:** branch `fix/us-0074-versoes-do-funcionario`.
+- **Commits / PR:** branch `fix/us-0074-versoes-do-funcionario`: c86bfc11 (registro), 1ff85f14
+  (etapa A e front), 72f3cb61 (etapa B preparada), mais o commit de docs. PR ainda não aberto.
+- **Verificação:** `npx vitest run` com as mesmas 8 suítes falhando que no `main` (ambiente sem
+  Supabase e testes de navegação); 14 testes novos passam e 7 deles falham no código antigo.
+  `tsc` só com o erro preexistente do TD-0030; `eslint` sem problema novo (um `any` antigo de
+  `useEmployees.ts` saiu; o de `cancelScheduledVersion` fica com o TD-0033).
 - **Implantada em:** etapa A no banco em 02/12/2026; front aguarda PR.
