@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { MatrizDePerfis } from '@/components/settings/MatrizDePerfis';
+import { capacidadesDoSuperAdmin } from '@/lib/configuracoes/matrizDePerfis';
 import type { CapabilityDB } from '@/types/accessProfile';
 
 /**
@@ -11,7 +12,7 @@ import type { CapabilityDB } from '@/types/accessProfile';
 
 const cap = (key: string, label: string, domain = 'configuracao'): CapabilityDB => ({ key, label, domain, description: null, is_sensitive: false });
 
-function abrir() {
+function abrir(foraDoAtalho: ReadonlySet<string> = new Set()) {
   render(
     <MemoryRouter>
       <MatrizDePerfis
@@ -27,7 +28,7 @@ function abrir() {
         onAbrirPerfil={vi.fn()}
         bloquearGaveta={false}
         linkDasPessoas={() => '/'}
-        superAdmin={{ rotulo: 'você' }}
+        superAdmin={{ rotulo: 'você', foraDoAtalho }}
       />
     </MemoryRouter>,
   );
@@ -43,4 +44,35 @@ describe('Matriz de perfis: coluna do super-admin', () => {
     expect(celula('Gerar insights de IA')).not.toBeChecked();
     for (const nome of ['Configurar a conta', 'Ler uso da plataforma', 'Gerar insights de IA']) expect(celula(nome)).toBeDisabled();
   });
+
+  it('marca a capacidade da plataforma que ele tem pelo perfil ou por exceção', () => {
+    abrir(new Set(['plataforma:ler-uso']));
+    expect(celula('Ler uso da plataforma')).toBeChecked();
+    expect(celula('Gerar insights de IA')).not.toBeChecked();
+  });
 });
+
+describe('capacidadesDoSuperAdmin: perfil e exceções, como has_capability', () => {
+  const perfil = new Set(['plataforma:ler-uso']);
+  const hoje = '2026-12-02';
+
+  it('sem exceção, vale o perfil', () => {
+    expect([...capacidadesDoSuperAdmin(perfil, [], hoje)]).toEqual(['plataforma:ler-uso']);
+  });
+
+  it('exceção dentro do prazo dá ou tira; vencida não conta', () => {
+    const r = capacidadesDoSuperAdmin(
+      perfil,
+      [
+        { capability: 'prospeccao:gerar-insights', enabled: true, valid_until: null },
+        { capability: 'plataforma:ler-uso', enabled: false, valid_until: '2026-12-01' },
+      ],
+      hoje,
+    );
+    expect(r.has('prospeccao:gerar-insights')).toBe(true);
+    expect(r.has('plataforma:ler-uso')).toBe(true);
+    const tirada = capacidadesDoSuperAdmin(perfil, [{ capability: 'plataforma:ler-uso', enabled: false, valid_until: hoje }], hoje);
+    expect(tirada.has('plataforma:ler-uso')).toBe(false);
+  });
+});
+

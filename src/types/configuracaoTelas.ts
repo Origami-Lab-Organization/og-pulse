@@ -106,6 +106,8 @@ export interface MatrizDePerfisProps {
 export interface SuperAdminNaMatriz {
   /** "você" quando é quem está na tela; senão o nome da pessoa. */
   rotulo: string;
+  /** O que ele tem pelo perfil e pelas exceções, para as capacidades que o atalho não dá. */
+  foraDoAtalho: ReadonlySet<string>;
 }
 
 export type CampoPercentualFinanceiro =

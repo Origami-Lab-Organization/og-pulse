@@ -25,7 +25,8 @@ import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { MatrizDePerfis } from './MatrizDePerfis';
-import { alternar, entradasPorPerfil } from '@/lib/configuracoes/matrizDePerfis';
+import { alternar, capacidadesDoSuperAdmin, entradasPorPerfil } from '@/lib/configuracoes/matrizDePerfis';
+import { todayLocalDateString } from '@/lib/formatters';
 import { linkDasPessoasDoPerfil } from '@/lib/configuracoes/pessoasDosPerfis';
 import type { CapacidadesDosPerfisProps } from '@/types/configuracaoTelas';
 import {
@@ -53,6 +54,7 @@ import {
   useCapabilityGroups,
   useCreateTenantRole,
   useDeleteTenantRole,
+  useCapabilityOverrides,
   usePeopleWithRole,
   useRoleCapabilities,
   useSaveRoleProfile,
@@ -84,10 +86,8 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
   } = useRoleCapabilities();
   const { data: people = [] } = usePeopleWithRole();
   const { superAdminId, souSuperAdmin } = useSuperAdmin();
-  const nomeDoSuperAdmin = people.find((p) => p.userId === superAdminId)?.nome;
-  const superAdminNaMatriz = superAdminId
-    ? { rotulo: souSuperAdmin ? 'você' : (nomeDoSuperAdmin ?? '') }
-    : null;
+  const { data: excecoes = [] } = useCapabilityOverrides();
+  const pessoaSuperAdmin = people.find((p) => p.userId === superAdminId);
 
   const groups = useCapabilityGroups(capabilities);
   const saveProfile = useSaveRoleProfile();
@@ -111,6 +111,16 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
     }
     return map;
   }, [cells]);
+
+  const superAdminNaMatriz = useMemo(() => {
+    if (!superAdminId) return null;
+    const doPerfil = enabledByRole.get(pessoaSuperAdmin?.roleId ?? '') ?? new Set<string>();
+    const dele = excecoes.filter((e) => e.user_id === superAdminId);
+    return {
+      rotulo: souSuperAdmin ? 'você' : (pessoaSuperAdmin?.nome ?? ''),
+      foraDoAtalho: capacidadesDoSuperAdmin(doPerfil, dele, todayLocalDateString()),
+    };
+  }, [superAdminId, souSuperAdmin, pessoaSuperAdmin, enabledByRole, excecoes]);
 
   const profileAdminRoleCount = useMemo(
     () => roles.filter((r) => enabledByRole.get(r.id)?.has(PROFILE_ADMIN_CAPABILITY)).length,

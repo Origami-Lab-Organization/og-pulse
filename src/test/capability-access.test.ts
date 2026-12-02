@@ -54,7 +54,7 @@ describe('CAPACIDADES_SO_DA_PLATAFORMA espelha o atalho do super-admin no banco'
     .filter((f) => f.endsWith('.sql'))
     .sort()
     .map((f) => readFileSync(join(dir, f), 'utf8'))
-    .filter((sql) => /FUNCTION public\.has_capability\s*\(/.test(sql))
+    .filter((sql) => /CREATE OR REPLACE FUNCTION public\.has_capability\s*\(/.test(sql))
     .pop() ?? '';
   const naoVaoACliente = [...(ultima.match(/_capability\s+NOT IN\s*\(([^)]*)\)/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
 

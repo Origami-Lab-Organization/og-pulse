@@ -75,7 +75,7 @@ export function MatrizDePerfis(props: MatrizDePerfisProps) {
                     </TableCell>
                     {superAdmin && (
                       <TableCell className="bg-muted/50 py-2 text-center">
-                        <Checkbox checked={superAdminTemPeloAtalho(cap.key)} disabled aria-label={`${cap.label} · Super-admin`} />
+                        <Checkbox checked={superAdminTemPeloAtalho(cap.key) || superAdmin.foraDoAtalho.has(cap.key)} disabled aria-label={`${cap.label} · Super-admin`} />
                       </TableCell>
                     )}
                     {roles.map((role) => {
