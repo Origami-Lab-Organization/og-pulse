@@ -30,6 +30,7 @@ vi.mock('@/components/access/CapabilitiesUnavailableBanner', () => ({ Capabiliti
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ConfiguracoesSidebar } from '@/components/layout/ConfiguracoesSidebar';
 import { avaliarConfiguracao } from '@/lib/configuracoes/minimoParaFuncionar';
+import { RegimeTributario } from '@/types/regimeTributario';
 
 function emRota(path: string, ui: React.ReactNode, client = new QueryClient()) {
   return render(
@@ -53,12 +54,16 @@ describe('moldura das Configurações', () => {
 
   it('passa ao menu as urls pendentes', () => {
     hook.estado = avaliarConfiguracao(
-      { perfis: 1, excecoes: 0, servicosCompletos: 1, servicosCadastrados: 1, precosComValor: 0, precosCadastrados: 0, financeiroVigente: 1, encargos: 1, centrosAtivos: 1, feriadosDoAno: 1, atividadesAtivas: 1, contaAzulConectada: false },
+      {
+        perfis: 1, excecoes: 0, servicosCompletos: 1, servicosCadastrados: 1, precosComValor: 0, precosCadastrados: 0, financeiroVigente: 1,
+        regimeTributario: RegimeTributario.SIMPLES, impostosInformados: true, centrosAtivos: 1, feriadosDoAno: 1, atividadesAtivas: 1,
+        contaAzulConectada: false, empresaFaltando: 0, empresaObrigatorios: 9, cadastroCompleto: true, cadastroComecado: true,
+      },
       () => true,
       2026,
     );
     emRota('/configuracoes', <ConfiguracoesSidebar />);
-    expect(screen.getByTestId('menu')).toHaveTextContent('/configuracoes/precos');
+    expect(screen.getByTestId('menu')).toHaveTextContent(/\|\/configuracoes\/precos$/);
   });
 
   it('gravação bem-sucedida reconta; gravação que falha não', async () => {

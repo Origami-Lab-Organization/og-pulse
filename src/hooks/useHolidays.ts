@@ -12,6 +12,23 @@ export const useHolidays = () => {
   });
 };
 
+export const useFeriadosDaConfiguracao = () => {
+  return useQuery({
+    queryKey: ['holidays', 'configuracao'],
+    queryFn: holidayService.getDaConfiguracao,
+  });
+};
+
+export const useAjustarFeriadoNacional = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, mudanca }: { id: string; mudanca: { specific_date?: string; is_active?: boolean } }) =>
+      holidayService.ajustarNacional(id, mudanca),
+    onSuccess: () => invalidateAllocationCaches(queryClient),
+    onError: (error) => toast.error((error as { message?: string })?.message ?? 'Erro ao ajustar o feriado'),
+  });
+};
+
 function invalidateAllocationCaches(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ['holidays'] });
   queryClient.invalidateQueries({ queryKey: ['allocation-employee-month-summary'] });

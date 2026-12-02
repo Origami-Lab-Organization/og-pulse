@@ -9,24 +9,17 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/
 import {
   useTimesheetReminderSettings,
   useUpdateTimesheetReminderSettings,
-  TimesheetReminderSettingsDB,
   UpdateTimesheetReminderSettingsInput,
 } from '@/hooks/useTimesheetReminderSettings';
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { LinhaDeAjuste } from '@/components/configuracoes/LinhaDeAjuste';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
-import {
-  brasiliaParaUtc,
-  diaEHorarioBrasiliaParaUtc,
-  diaEHorarioUtcParaBrasilia,
-  utcParaBrasilia,
-} from '@/lib/configuracoes/horarioDeBrasilia';
 
 /**
- * Lembretes de timesheet (US-0069). O banco guarda dia e horário em UTC; a tela mostra e recebe
- * os de Brasília, e converte ao salvar. Dia e horário convertem juntos: sexta 22:00 em Brasília é
- * sábado 01:00 em UTC. Salvar aparece na barra só com alteração.
+ * Lembretes de timesheet (US-0069, US-0066). O horário é o do fuso da empresa (tela Empresa): o
+ * banco guarda como a tela mostra. A partir do dia e hora do lembrete, a pessoa é lembrada a cada
+ * dia útil às 9h e nessa hora até enviar a semana; o alerta sai no dia e hora escolhidos.
  */
 
 const DIAS = [
@@ -42,6 +35,7 @@ const schema = z.object({
   employee_reminder_day: z.coerce.number().min(1).max(7),
   employee_reminder_time: z.string().min(1),
   manager_alert_enabled: z.boolean(),
+  manager_alert_day: z.coerce.number().min(1).max(7),
   manager_alert_time: z.string().min(1),
 });
 
@@ -50,43 +44,30 @@ type FormValues = z.infer<typeof schema>;
 const PADRAO: FormValues = {
   employee_reminder_enabled: true,
   employee_reminder_day: 5,
-  employee_reminder_time: utcParaBrasilia('08:00'),
+  employee_reminder_time: '16:00',
   manager_alert_enabled: true,
-  manager_alert_time: utcParaBrasilia('15:00'),
+  manager_alert_day: 1,
+  manager_alert_time: '09:00',
 };
-
-function paraBrasilia(settings: TimesheetReminderSettingsDB): FormValues {
-  const lembrete = diaEHorarioUtcParaBrasilia({
-    dia: settings.employee_reminder_day,
-    horario: settings.employee_reminder_time.slice(0, 5),
-  });
-  return {
-    employee_reminder_enabled: settings.employee_reminder_enabled,
-    employee_reminder_day: lembrete.dia,
-    employee_reminder_time: lembrete.horario,
-    manager_alert_enabled: settings.manager_alert_enabled,
-    manager_alert_time: utcParaBrasilia(settings.manager_alert_time.slice(0, 5)),
-  };
-}
-
-function paraUtc(values: FormValues): UpdateTimesheetReminderSettingsInput {
-  const lembrete = diaEHorarioBrasiliaParaUtc({
-    dia: values.employee_reminder_day,
-    horario: values.employee_reminder_time,
-  });
-  return {
-    ...values,
-    employee_reminder_day: lembrete.dia,
-    employee_reminder_time: lembrete.horario,
-    manager_alert_time: brasiliaParaUtc(values.manager_alert_time),
-  } as UpdateTimesheetReminderSettingsInput;
-}
 
 export function TimesheetReminderSettings() {
   const { data: settings, isLoading } = useTimesheetReminderSettings();
   const updateMutation = useUpdateTimesheetReminderSettings();
 
-  const salvos = useMemo<FormValues>(() => (settings ? paraBrasilia(settings) : PADRAO), [settings]);
+  const salvos = useMemo<FormValues>(
+    () =>
+      settings
+        ? {
+            employee_reminder_enabled: settings.employee_reminder_enabled,
+            employee_reminder_day: settings.employee_reminder_day,
+            employee_reminder_time: settings.employee_reminder_time.slice(0, 5),
+            manager_alert_enabled: settings.manager_alert_enabled,
+            manager_alert_day: settings.manager_alert_day ?? 1,
+            manager_alert_time: settings.manager_alert_time.slice(0, 5),
+          }
+        : PADRAO,
+    [settings],
+  );
 
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: PADRAO });
   useEffect(() => form.reset(salvos), [salvos, form]);
@@ -94,7 +75,7 @@ export function TimesheetReminderSettings() {
   const alertaLigado = useWatch({ control: form.control, name: 'manager_alert_enabled' });
 
   const salvar = form.handleSubmit((values) => {
-    updateMutation.mutate(paraUtc(values), { onSuccess: () => form.reset(values) });
+    updateMutation.mutate(values as UpdateTimesheetReminderSettingsInput, { onSuccess: () => form.reset(values) });
   });
 
   if (isLoading) {
@@ -148,7 +129,7 @@ export function TimesheetReminderSettings() {
             name="employee_reminder_time"
             render={({ field }) => (
               <FormItem className="space-y-0">
-                <LinhaDeAjuste rotulo="Horário de Brasília" desligado={!lembreteLigado}>
+                <LinhaDeAjuste rotulo="Horário" desligado={!lembreteLigado}>
                   <FormLabel className="sr-only">Horário do lembrete</FormLabel>
                   <FormControl>
                     <Input type="time" className="w-28 font-mono" {...field} disabled={!lembreteLigado} />
@@ -172,12 +153,27 @@ export function TimesheetReminderSettings() {
             />
           }
         >
+          <LinhaDeAjuste rotulo="Dia" desligado={!alertaLigado}>
+            <FormField
+              control={form.control}
+              name="manager_alert_day"
+              render={({ field }) => (
+                <ControleSegmentado
+                  valor={String(field.value)}
+                  opcoes={DIAS}
+                  onChange={(v) => field.onChange(Number(v))}
+                  rotuloAcessivel="Dia do alerta"
+                  disabled={!alertaLigado}
+                />
+              )}
+            />
+          </LinhaDeAjuste>
           <FormField
             control={form.control}
             name="manager_alert_time"
             render={({ field }) => (
               <FormItem className="space-y-0">
-                <LinhaDeAjuste rotulo="Horário de Brasília" desligado={!alertaLigado}>
+                <LinhaDeAjuste rotulo="Horário" desligado={!alertaLigado}>
                   <FormLabel className="sr-only">Horário do alerta</FormLabel>
                   <FormControl>
                     <Input type="time" className="w-28 font-mono" {...field} disabled={!alertaLigado} />

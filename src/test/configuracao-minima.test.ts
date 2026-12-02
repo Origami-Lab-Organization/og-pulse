@@ -3,6 +3,7 @@ import { avaliarConfiguracao, ITENS_DE_CONFIGURACAO, montarKanban, urlsPendentes
 import { EtapaDoItem } from '@/types/configuracao';
 import { hasAnyCapability } from '@/lib/access/capabilities';
 import type { ContagensDeConfiguracao } from '@/types/configuracao';
+import { RegimeTributario } from '@/types/regimeTributario';
 
 /** US-0065: o mínimo para a conta funcionar é derivado do dado, nunca gravado. */
 
@@ -18,18 +19,26 @@ const TUDO_PRONTO: ContagensDeConfiguracao = {
   precosComValor: 2,
   precosCadastrados: 2,
   financeiroVigente: 1,
-  encargos: 1,
+  regimeTributario: RegimeTributario.SIMPLES,
+  impostosInformados: true,
   centrosAtivos: 3,
   feriadosDoAno: 12,
   atividadesAtivas: 5,
   contaAzulConectada: false,
+  empresaFaltando: 0,
+  empresaObrigatorios: 9,
+  cadastroCompleto: true,
+  cadastroComecado: true,
 };
 
+const OBRIGATORIOS = [
+  'cadastro', 'empresa', 'perfis', 'servicos', 'precos', 'financeiro', 'impostos', 'encargos', 'centros', 'feriados', 'atividades',
+  'lembretes',
+];
+
 describe('mínimo para a conta funcionar', () => {
-  it('lista fechada: 9 obrigatórios e 2 opcionais nesta história', () => {
-    expect(ITENS_DE_CONFIGURACAO.filter((i) => i.obrigatorio).map((i) => i.id)).toEqual([
-      'perfis', 'servicos', 'precos', 'financeiro', 'encargos', 'centros', 'feriados', 'atividades', 'lembretes',
-    ]);
+  it('lista fechada: 12 obrigatórios e 2 opcionais', () => {
+    expect(ITENS_DE_CONFIGURACAO.filter((i) => i.obrigatorio).map((i) => i.id)).toEqual(OBRIGATORIOS);
     expect(ITENS_DE_CONFIGURACAO.filter((i) => !i.obrigatorio).map((i) => i.id)).toEqual(['excecoes', 'integracoes']);
   });
 
@@ -40,8 +49,8 @@ describe('mínimo para a conta funcionar', () => {
   it('com tudo cadastrado, a conta está pronta e nada falta', () => {
     const estado = avaliarConfiguracao(TUDO_PRONTO, podeVer(ADMIN), ANO);
     expect(estado.contaPronta).toBe(true);
-    expect(estado.prontos).toBe(9);
-    expect(estado.obrigatorios).toBe(9);
+    expect(estado.prontos).toBe(12);
+    expect(estado.obrigatorios).toBe(12);
     expect(estado.pendentes).toEqual([]);
   });
 
@@ -55,7 +64,7 @@ describe('mínimo para a conta funcionar', () => {
   it('cenário 4: sem valor na tabela de preços, o item falta; com valor, passa a pronto', () => {
     const sem = avaliarConfiguracao({ ...TUDO_PRONTO, precosComValor: 0, precosCadastrados: 0 }, podeVer(ADMIN), ANO);
     expect(sem.pendentes.map((e) => e.item.id)).toEqual(['precos']);
-    expect(sem.prontos).toBe(8);
+    expect(sem.prontos).toBe(11);
     expect(sem.pendentes[0].resumo).toBe('Nenhum papel com valor/hora');
 
     const com = avaliarConfiguracao({ ...TUDO_PRONTO, precosComValor: 1 }, podeVer(ADMIN), ANO);
@@ -72,7 +81,7 @@ describe('mínimo para a conta funcionar', () => {
 
   it('as pendências seguem a ordem do menu, e a primeira é o "Continuar"', () => {
     const estado = avaliarConfiguracao(
-      { ...TUDO_PRONTO, feriadosDoAno: 0, financeiroVigente: 0, encargos: 0 },
+      { ...TUDO_PRONTO, feriadosDoAno: 0, financeiroVigente: 0, regimeTributario: null },
       podeVer(ADMIN),
       ANO,
     );
@@ -95,7 +104,7 @@ describe('mínimo para a conta funcionar', () => {
     const semCatalogo = avaliarConfiguracao({ ...TUDO_PRONTO, servicosCompletos: 0 }, podeVer(['configuracao:editar']), ANO);
     expect(semCatalogo.itens.some((e) => e.item.id === 'servicos')).toBe(false);
     expect(semCatalogo.itens.some((e) => e.item.id === 'integracoes')).toBe(false);
-    expect(semCatalogo.obrigatorios).toBe(8);
+    expect(semCatalogo.obrigatorios).toBe(11);
     expect(semCatalogo.contaPronta).toBe(true);
   });
 
@@ -116,13 +125,13 @@ describe('mínimo para a conta funcionar', () => {
   it('kanban: três colunas na ordem A configurar, Em andamento, Pronto, só com os obrigatórios', () => {
     const colunas = montarKanban(avaliarConfiguracao(TUDO_PRONTO, podeVer(ADMIN), ANO));
     expect(colunas.map((c) => c.titulo)).toEqual(['A configurar', 'Em andamento', 'Pronto']);
-    expect(colunas[2].itens).toHaveLength(9);
+    expect(colunas[2].itens).toHaveLength(12);
     expect(colunas.flatMap((c) => c.itens).some((e) => !e.item.obrigatorio)).toBe(false);
   });
 
   it('em andamento = começado sem chegar ao pronto: papel sem valor e serviço sem centro', () => {
     const estado = avaliarConfiguracao(
-      { ...TUDO_PRONTO, precosComValor: 0, precosCadastrados: 2, servicosCompletos: 0, servicosCadastrados: 1, encargos: 0 },
+      { ...TUDO_PRONTO, precosComValor: 0, precosCadastrados: 2, servicosCompletos: 0, servicosCadastrados: 1, regimeTributario: null },
       podeVer(ADMIN),
       ANO,
     );
@@ -143,5 +152,36 @@ describe('mínimo para a conta funcionar', () => {
     const estado = avaliarConfiguracao(TUDO_PRONTO, podeVer(ADMIN), ANO);
     const padrao = estado.itens.filter((e) => e.padrao).map((e) => e.item.id);
     expect(padrao).toEqual(['perfis', 'centros', 'feriados', 'atividades', 'lembretes']);
+  });
+
+  it('empresa: pronta sem campo faltando; começada com parte preenchida; vazia pede CNPJ e endereço', () => {
+    const item = (c: Partial<ContagensDeConfiguracao>) =>
+      avaliarConfiguracao({ ...TUDO_PRONTO, ...c }, podeVer(ADMIN), ANO).itens.find((e) => e.item.id === 'empresa')!;
+    expect(item({}).resumo).toBe('Dados e endereço completos');
+    expect(item({ empresaFaltando: 9 })).toMatchObject({ pronto: false, etapa: EtapaDoItem.A_CONFIGURAR, resumo: 'CNPJ e endereço' });
+    expect(item({ empresaFaltando: 2 })).toMatchObject({ pronto: false, etapa: EtapaDoItem.EM_ANDAMENTO, resumo: '2 campos a preencher' });
+    expect(item({ empresaFaltando: 1 }).resumo).toBe('1 campo a preencher');
+  });
+
+  it('cadastro no time: vínculo sem cargo ou valor fica em andamento', () => {
+    const item = (c: Partial<ContagensDeConfiguracao>) =>
+      avaliarConfiguracao({ ...TUDO_PRONTO, ...c }, podeVer(ADMIN), ANO).itens.find((e) => e.item.id === 'cadastro')!;
+    expect(item({}).resumo).toBe('Cargo, vínculo e valor mensal');
+    expect(item({ cadastroCompleto: false, cadastroComecado: true })).toMatchObject({
+      etapa: EtapaDoItem.EM_ANDAMENTO,
+      resumo: 'Falta cargo ou valor mensal',
+    });
+    expect(item({ cadastroCompleto: false, cadastroComecado: false })).toMatchObject({
+      etapa: EtapaDoItem.A_CONFIGURAR,
+      resumo: 'Vínculo e valor mensal',
+    });
+  });
+
+  it('encargos e impostos: sem regime ou sem alíquota, o item falta', () => {
+    const estado = avaliarConfiguracao({ ...TUDO_PRONTO, regimeTributario: null, impostosInformados: false }, podeVer(ADMIN), ANO);
+    const resumo = (id: string) => estado.itens.find((e) => e.item.id === id)?.resumo;
+    expect(estado.pendentes.map((e) => e.item.id)).toEqual(['impostos', 'encargos']);
+    expect(resumo('encargos')).toBe('Escolha o regime tributário');
+    expect(resumo('impostos')).toBe('Informe a alíquota do mês');
   });
 });

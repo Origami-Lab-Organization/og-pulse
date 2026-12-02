@@ -1,0 +1,212 @@
+import type { ReactNode } from 'react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
+import type { Holiday } from '@/types/holiday';
+
+/**
+ * US-0066 parte 3b (cenários 6, 7 e 7b): feriado nacional muda a data dentro do ano ou desliga,
+ * nunca se apaga; os lembretes nascem ligados (sexta 16h, alerta segunda 9h) e gravam no fuso da
+ * empresa, como a tela mostra.
+ */
+
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+const ANO = new Date().getFullYear();
+
+const feriado = (f: Partial<Holiday> & Pick<Holiday, 'id' | 'name'>): Holiday => ({
+  tenant_id: 't',
+  holiday_type: 'floating',
+  fixed_day: null,
+  fixed_month: null,
+  specific_date: null,
+  reference_year: ANO,
+  is_active: true,
+  feriado_nacional: null,
+  created_at: '',
+  updated_at: '',
+  ...f,
+});
+
+const dados = vi.hoisted(() => ({ feriados: [] as Holiday[], lembretes: null as Record<string, unknown> | null }));
+const ajustar = vi.fn((_v: unknown, opts?: { onSuccess?: () => void }) => opts?.onSuccess?.());
+vi.mock('@/hooks/useHolidays', () => ({
+  useFeriadosDaConfiguracao: () => ({ data: dados.feriados, isLoading: false }),
+  useAjustarFeriadoNacional: () => ({ mutate: ajustar, isPending: false }),
+}));
+vi.mock('@/components/settings/HolidayFormDialog', () => ({ HolidayFormDialog: () => null }));
+vi.mock('@/components/settings/DeleteHolidayDialog', () => ({ DeleteHolidayDialog: () => null }));
+
+const gravarLembretes = vi.fn();
+vi.mock('@/hooks/useTimesheetReminderSettings', () => ({
+  useTimesheetReminderSettings: () => ({ data: dados.lembretes, isLoading: false }),
+  useUpdateTimesheetReminderSettings: () => ({ mutate: gravarLembretes, isPending: false }),
+}));
+
+vi.mock('@/integrations/supabase/client', async () => ({ supabase: (await import('./supabaseFalso')).supabaseFalso.client }));
+
+import { HolidaysSettingsForm } from '@/components/settings/HolidaysSettingsForm';
+import { MudarDataDoFeriadoDialog } from '@/components/settings/MudarDataDoFeriadoDialog';
+import { TimesheetReminderSettings } from '@/components/admin/TimesheetReminderSettings';
+import { holidayService } from '@/services/holidayService';
+import { chamadasDe, supabaseFalso } from './supabaseFalso';
+
+const TIRADENTES = feriado({ id: 'tir', name: 'Tiradentes', specific_date: `${ANO}-04-21`, feriado_nacional: 'tiradentes' });
+const CARNAVAL_DESLIGADO = feriado({ id: 'car', name: 'Carnaval', specific_date: `${ANO}-02-16`, feriado_nacional: 'carnaval', is_active: false });
+const ANIVERSARIO = feriado({ id: 'cid', name: 'Aniversário da cidade', specific_date: `${ANO}-08-15` });
+
+function comBarra(ui: ReactNode) {
+  return render(
+    <MemoryRouter>
+      <div id={ALVO_DAS_ACOES_ID} data-testid="barra" />
+      {ui}
+    </MemoryRouter>,
+  );
+}
+const linha = (nome: string) => screen.getByText(nome).closest('tr') as HTMLElement;
+
+beforeEach(() => {
+  dados.feriados = [TIRADENTES, CARNAVAL_DESLIGADO, ANIVERSARIO];
+  dados.lembretes = null;
+  ajustar.mockClear();
+  gravarLembretes.mockClear();
+  supabaseFalso.limpar();
+});
+
+describe('cenário 6: feriado nacional na tela', () => {
+  it('nacional tem selo, mudar a data e chave de ligar; não tem editar nem remover', () => {
+    comBarra(<HolidaysSettingsForm />);
+    const tiradentes = within(linha('Tiradentes'));
+    expect(tiradentes.getByText('Nacional')).toBeInTheDocument();
+    expect(tiradentes.getByRole('button', { name: 'Mudar a data de Tiradentes' })).toBeInTheDocument();
+    expect(tiradentes.getByRole('switch', { name: 'Tiradentes ligado' })).toBeChecked();
+    expect(tiradentes.queryByRole('button', { name: /Editar|Remover/ })).toBeNull();
+  });
+
+  it('nacional desligado continua na lista, riscado e com o selo Desligado, para religar', () => {
+    comBarra(<HolidaysSettingsForm />);
+    const carnaval = within(linha('Carnaval'));
+    expect(carnaval.getByText('Desligado')).toBeInTheDocument();
+    expect(screen.getByText('Carnaval')).toHaveClass('line-through');
+    fireEvent.click(carnaval.getByRole('switch', { name: 'Carnaval ligado' }));
+    expect(ajustar).toHaveBeenCalledWith({ id: 'car', mudanca: { is_active: true } });
+  });
+
+  it('desligar um nacional grava só o ligado, sem apagar', () => {
+    comBarra(<HolidaysSettingsForm />);
+    fireEvent.click(within(linha('Tiradentes')).getByRole('switch', { name: 'Tiradentes ligado' }));
+    expect(ajustar).toHaveBeenCalledWith({ id: 'tir', mudanca: { is_active: false } });
+  });
+
+  it('o da cidade e a folga continuam com editar e remover, sem chave', () => {
+    comBarra(<HolidaysSettingsForm />);
+    const cidade = within(linha('Aniversário da cidade'));
+    expect(cidade.getByRole('button', { name: 'Editar Aniversário da cidade' })).toBeInTheDocument();
+    expect(cidade.getByRole('button', { name: 'Remover Aniversário da cidade' })).toBeInTheDocument();
+    expect(cidade.queryByRole('switch')).toBeNull();
+  });
+
+  it('mudar a data abre o diálogo do feriado', () => {
+    comBarra(<HolidaysSettingsForm />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mudar a data de Tiradentes' }));
+    expect(screen.getByRole('dialog', { name: 'Tiradentes' })).toBeInTheDocument();
+    expect(screen.getByLabelText(`Data em ${ANO}`)).toHaveValue(`${ANO}-04-21`);
+  });
+});
+
+describe('cenário 6: mudar a data de um nacional', () => {
+  const abrir = (f: Holiday | null = TIRADENTES) => {
+    const fechar = vi.fn();
+    render(<MudarDataDoFeriadoDialog feriado={f} onOpenChange={fechar} />);
+    return fechar;
+  };
+  const salvar = () => screen.getByRole('button', { name: 'Salvar' });
+  const data = () => screen.getByLabelText(`Data em ${ANO}`);
+
+  it('a data fica presa ao ano do feriado', () => {
+    abrir();
+    expect(data()).toHaveAttribute('min', `${ANO}-01-01`);
+    expect(data()).toHaveAttribute('max', `${ANO}-12-31`);
+  });
+
+  it('sem mudar a data, não salva', () => {
+    abrir();
+    expect(salvar()).toBeDisabled();
+  });
+
+  it('data em outro ano não salva', () => {
+    abrir();
+    fireEvent.change(data(), { target: { value: `${ANO + 1}-04-20` } });
+    expect(salvar()).toBeDisabled();
+  });
+
+  it('data nova dentro do ano grava só a data e fecha', () => {
+    const fechar = abrir();
+    fireEvent.change(data(), { target: { value: `${ANO}-04-20` } });
+    fireEvent.click(salvar());
+    expect(ajustar).toHaveBeenCalledWith({ id: 'tir', mudanca: { specific_date: `${ANO}-04-20` } }, expect.anything());
+    expect(fechar).toHaveBeenCalledWith(false);
+  });
+
+  it('sem feriado, o diálogo fica fechado', () => {
+    abrir(null);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('holidayService (US-0066)', () => {
+  it('a configuração lista os ligados e também os nacionais desligados', async () => {
+    supabaseFalso.responder('company_holidays', { data: [TIRADENTES] });
+    await expect(holidayService.getDaConfiguracao()).resolves.toEqual([TIRADENTES]);
+    const [consulta] = supabaseFalso.daTabela('company_holidays');
+    expect(chamadasDe(consulta, 'or')).toEqual([['is_active.eq.true,feriado_nacional.not.is.null']]);
+  });
+
+  it('ajustar um nacional atualiza só o que mudou, pelo id', async () => {
+    await holidayService.ajustarNacional('tir', { is_active: false });
+    const [consulta] = supabaseFalso.daTabela('company_holidays');
+    expect(chamadasDe(consulta, 'update')).toEqual([[{ is_active: false }]]);
+    expect(chamadasDe(consulta, 'eq')).toEqual([['id', 'tir']]);
+    expect(chamadasDe(consulta, 'delete')).toEqual([]);
+  });
+
+  it('a recusa do banco (data fora do ano, nome trocado) chega à tela como erro', async () => {
+    supabaseFalso.responder('company_holidays', { error: { message: 'feriado nacional: só a data, dentro do ano' } });
+    await expect(holidayService.ajustarNacional('tir', { specific_date: `${ANO + 1}-01-01` })).rejects.toMatchObject({
+      message: 'feriado nacional: só a data, dentro do ano',
+    });
+  });
+});
+
+describe('cenário 7 e 7b: lembretes no fuso da empresa', () => {
+  it('conta nova: lembrete na sexta às 16h e alerta na segunda às 9h, ligados', () => {
+    comBarra(<TimesheetReminderSettings />);
+    expect(screen.getByLabelText('Horário do lembrete')).toHaveValue('16:00');
+    expect(screen.getByLabelText('Horário do alerta')).toHaveValue('09:00');
+    expect(within(screen.getByRole('group', { name: 'Dia do lembrete' })).getByRole('radio', { name: 'Sex' })).toBeChecked();
+    expect(within(screen.getByRole('group', { name: 'Dia do alerta' })).getByRole('radio', { name: 'Seg' })).toBeChecked();
+  });
+
+  it('o dia do alerta é escolhido na tela e gravado', async () => {
+    dados.lembretes = {
+      employee_reminder_enabled: true,
+      employee_reminder_day: 5,
+      employee_reminder_time: '16:00:00',
+      manager_alert_enabled: true,
+      manager_alert_day: 1,
+      manager_alert_time: '09:00:00',
+    };
+    comBarra(<TimesheetReminderSettings />);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Dia do alerta' })).getByRole('radio', { name: 'Ter' }));
+    await act(async () => fireEvent.click(await within(screen.getByTestId('barra')).findByRole('button', { name: 'Salvar' })));
+    expect(gravarLembretes).toHaveBeenCalledWith(
+      expect.objectContaining({ manager_alert_day: 2, manager_alert_time: '09:00', employee_reminder_time: '16:00' }),
+      expect.anything(),
+    );
+  });
+});

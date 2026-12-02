@@ -168,6 +168,12 @@ sources:
 #  pedidos e auth.users: uma versão por geração, temas em jsonb só com itens com fonte) e
 #  prospect_porte_propostas (FK tenants, prospect_companies, insights e employees: faixa proposta,
 #  aceita ou recusada pela pessoa). Conferidas contra src/types/insights.ts.
+# 01/12/2026: 20261201170000 — US-0066 parte 3b: company_holidays.feriado_nacional (chave do nacional,
+#  um registro por ano, índice único por conta, chave e ano; trigger trava apagar e renomear); os fixos
+#  nacionais viram registros por ano (2024 em diante); timesheet_reminder_settings.manager_alert_day e
+#  horários no fuso da empresa; nova tabela lembretes_de_timesheet_enviados (FK tenants e employees;
+#  RLS sem policy, só funções definer); crons enviar-lembretes-de-timesheet e
+#  garantir-feriados-nacionais-mensal.
 # 01/12/2026: 20261201160000 — US-0072: nova tabela das_do_mes (FK tenants e auth.users; uma por
 #  apuração; RLS financeiro:ler/financeiro:editar), bucket privado das-guias, RPC
 #  definir_aliquota_dos_orcamentos e tenants.regime_tributario com padrão 'simples'.

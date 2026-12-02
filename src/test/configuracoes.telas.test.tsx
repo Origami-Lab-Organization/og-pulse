@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { avaliarConfiguracao } from '@/lib/configuracoes/minimoParaFuncionar';
 import { hasAnyCapability, type CapabilityRequirement } from '@/lib/access/capabilities';
 import type { ContagensDeConfiguracao, EstadoDaConfiguracao } from '@/types/configuracao';
+import { RegimeTributario } from '@/types/regimeTributario';
 
 /** US-0065: avatar (cenários 1, 2, 5 e 7), Visão geral (3, 4, 5) e Minha conta (7). */
 
@@ -31,12 +32,12 @@ vi.mock('@/hooks/useConfiguracaoMinima', () => ({
   useConfiguracaoMinima: () => ({ ...hook, podeConfigurar: hasAnyCapability(auth.capabilities, 'configuracao:editar') }),
 }));
 
+vi.mock('@/hooks/useSuperAdmin', () => ({ useSuperAdmin: () => ({ superAdminId: null, souSuperAdmin: false }) }));
+vi.mock('@/hooks/useEmpresa', () => ({ useMeuCadastroNoTime: () => ({ data: null }) }));
 vi.mock('@/hooks/useEmployeeDirectory', () => ({ useEmployeeDirectoryMap: () => ({ byId: new Map() }) }));
 vi.mock('@/hooks/useAccessProfiles', () => ({ useProfileNameForUser: () => ({ data: 'Admin' }) }));
 const openOnboarding = vi.fn();
 vi.mock('@/components/onboarding/OnboardingProvider', () => ({ useOnboardingModal: () => ({ openOnboarding }) }));
-const setTheme = vi.fn();
-vi.mock('next-themes', () => ({ useTheme: () => ({ theme: 'light', resolvedTheme: 'light', setTheme }) }));
 vi.mock('@/components/layout/AppLayout', () => ({
   AppLayout: ({ title, children }: { title: string; children: ReactNode }) => (
     <div>
@@ -52,7 +53,8 @@ import MinhaConta from '@/pages/MinhaConta';
 
 const TUDO: ContagensDeConfiguracao = {
   perfis: 4, excecoes: 0, servicosCompletos: 3, servicosCadastrados: 3, precosComValor: 2, precosCadastrados: 2, financeiroVigente: 1,
-  encargos: 1, centrosAtivos: 3, feriadosDoAno: 12, atividadesAtivas: 5, contaAzulConectada: false,
+  regimeTributario: RegimeTributario.SIMPLES, impostosInformados: true, centrosAtivos: 3, feriadosDoAno: 12, atividadesAtivas: 5,
+  contaAzulConectada: false, empresaFaltando: 0, empresaObrigatorios: 9, cadastroCompleto: true, cadastroComecado: true,
 };
 const estadoCom = (c: Partial<ContagensDeConfiguracao>) =>
   avaliarConfiguracao({ ...TUDO, ...c }, (r) => hasAnyCapability(auth.capabilities, r), 2026);
@@ -131,13 +133,13 @@ describe('Visão geral (kanban)', () => {
   it('cenário 3: mostra N de M e as três colunas, com o atalho para a primeira pendência', () => {
     hook.estado = estadoCom({ financeiroVigente: 0, precosComValor: 0, precosCadastrados: 0 });
     abrir(<ConfiguracoesVisaoGeral />);
-    expect(screen.getByText('7 de 9')).toBeInTheDocument();
+    expect(screen.getByText('10 de 12')).toBeInTheDocument();
     expect(screen.getByText('para a conta funcionar')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Continuar · Tabela de preços/ })).toHaveAttribute('href', '/configuracoes/precos');
     expect(within(coluna('A configurar')).getByRole('link', { name: /Tabela de preços/ })).toHaveAttribute('href', '/configuracoes/precos');
     expect(within(coluna('A configurar')).getByRole('link', { name: /Financeiro.*Percentuais de orçamento não salvos/ })).toBeInTheDocument();
     expect(within(coluna('Em andamento')).getByText('Nada aqui')).toBeInTheDocument();
-    expect(within(coluna('Pronto')).getAllByRole('link')).toHaveLength(7);
+    expect(within(coluna('Pronto')).getAllByRole('link')).toHaveLength(10);
   });
 
   it('começado sem chegar ao pronto vai para Em andamento', () => {
@@ -207,20 +209,17 @@ describe('Minha conta', () => {
     auth.employee.jornada_diaria = jornada;
   });
 
-  it('tema escolhido por cartão, com o atual marcado', () => {
+  it('senha e tour funcionam daqui', () => {
     abrir(<MinhaConta />);
-    expect(screen.getByRole('radio', { name: 'Claro' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('radio', { name: 'Escuro' })).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Refazer o tour' }));
+    expect(openOnboarding).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    expect(screen.getByTestId('onde')).toHaveTextContent('/change-password');
   });
 
-  it('senha, tour e tema funcionam daqui', () => {
+  it('transferir super-admin só aparece para o super-admin', () => {
     abrir(<MinhaConta />);
-    fireEvent.click(screen.getByRole('button', { name: 'Refazer' }));
-    expect(openOnboarding).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('radio', { name: 'Escuro' }));
-    expect(setTheme).toHaveBeenCalledWith('dark');
-    fireEvent.click(screen.getByRole('button', { name: 'Alterar' }));
-    expect(screen.getByTestId('onde')).toHaveTextContent('/change-password');
+    expect(screen.queryByRole('button', { name: 'Transferir super-admin' })).toBeNull();
   });
 
   it('primeiros passos só para quem configura a empresa', () => {

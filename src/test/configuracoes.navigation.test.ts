@@ -53,13 +53,15 @@ describe('cenários 6 e 7: o menu da página de Configurações', () => {
     expect(urls(CONFIG_NAV_ITEMS, ADMIN)).toEqual([
       '/configuracoes',
       '/configuracoes/minha-conta',
+      '/configuracoes/empresa',
       '/configuracoes/perfis',
       '/configuracoes/excecoes',
       '/configuracoes/servicos',
       '/configuracoes/precos',
       '/configuracoes/financeiro',
-      '/configuracoes/encargos',
       '/configuracoes/centros-de-custo',
+      '/configuracoes/impostos',
+      '/configuracoes/encargos',
       '/configuracoes/feriados',
       '/configuracoes/atividades',
       '/configuracoes/lembretes',
@@ -81,10 +83,12 @@ describe('cenários 6 e 7: o menu da página de Configurações', () => {
       if (item.kind === 'group') item.children.forEach((c) => doMenu.set(c.url, c.requiresCapability));
       else doMenu.set(item.url, item.requiresCapability);
     }
-    for (const item of ITENS_DE_CONFIGURACAO) {
+    // Minha conta é de todo mundo; o item "Seu cadastro no time" só aparece para quem configura.
+    for (const item of ITENS_DE_CONFIGURACAO.filter((i) => i.id !== 'cadastro')) {
       expect(doMenu.has(item.url)).toBe(true);
       expect(doMenu.get(item.url)).toBe(item.capacidade);
     }
+    expect(doMenu.get('/configuracoes/minha-conta')).toBeUndefined();
   });
 });
 
