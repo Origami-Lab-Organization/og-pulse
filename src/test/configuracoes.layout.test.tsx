@@ -26,6 +26,9 @@ vi.mock('@/components/onboarding/OnboardingBanner', () => ({ OnboardingBanner: (
 vi.mock('@/components/product-news/ProductNews', () => ({ ProductNews: () => null }));
 vi.mock('@/components/pwa/OfflineBanner', () => ({ OfflineBanner: () => null }));
 vi.mock('@/components/access/CapabilitiesUnavailableBanner', () => ({ CapabilitiesUnavailableBanner: () => null }));
+vi.mock('@/components/configuracoes/inicial/ConfiguracaoInicialDialog', () => ({
+  ConfiguracaoInicial: () => <div data-testid="configuracao-inicial" />,
+}));
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ConfiguracoesSidebar } from '@/components/layout/ConfiguracoesSidebar';
@@ -50,6 +53,11 @@ describe('moldura das Configurações', () => {
   it('fora de /configuracoes o menu é o do Pulse', () => {
     emRota('/dashboard', <AppLayout title="Dashboard">conteúdo</AppLayout>);
     expect(screen.getByTestId('menu').textContent?.startsWith('Pulse')).toBe(true);
+  });
+
+  it('toda página monta a configuração inicial da conta nova (US-0067)', () => {
+    emRota('/dashboard', <AppLayout title="Dashboard">conteúdo</AppLayout>);
+    expect(screen.getByTestId('configuracao-inicial')).toBeInTheDocument();
   });
 
   it('passa ao menu as urls pendentes', () => {
