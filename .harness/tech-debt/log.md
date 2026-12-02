@@ -8,6 +8,19 @@
 
 ## Aberto
 
+- TD-0033 (aberto no teste de ponta a ponta das US-0058 a US-0064, 01/12/2026; **decisão do
+  Victor em 02/12/2026: corrigir antes de lançar o Pulse como produto para outras empresas**):
+  a aprovação do orçamento fora da regra é garantida pela **tela**, não pelo banco. Fora da regra
+  significa margem abaixo do mínimo ou comissões acima do máximo. Quem tem `orcamento:editar`
+  consegue, com um UPDATE direto pela API, limpar `budgets.margin_override_pending` (e marcar
+  `margin_override_approved`) e depois enviar e aceitar o orçamento sem a decisão do admin. O
+  banco não sabe calcular a margem: a regra está em TS (BudgetForm, custos e comissões da
+  US-0063). O aceite com a pendência marcada já é recusado (`registrar_resposta_do_orcamento`,
+  20261201120000), mas a marca pode ser apagada antes. Hoje o risco é aceito porque só o time
+  interno usa o sistema e o contorno exige chamar a API. Próximo passo: calcular a margem no banco
+  a cada gravação, ou travar as colunas da aprovação para que só o admin as altere por uma função
+  definer. É uma história própria; a garantia no banco pede ADR. Mesmo tipo de dívida da TD-0032.
+
 - TD-0032 (aberto na US-0039, 24/11/2026): "abaixo do orçado, o planejamento só conclui com
   aprovação do admin" é garantido pela **tela**, não pelo banco. O resultado planejado depende
   da regra de custo em TS (`computeProjectCosts`, US-0025) e do orçamento; o banco não sabe

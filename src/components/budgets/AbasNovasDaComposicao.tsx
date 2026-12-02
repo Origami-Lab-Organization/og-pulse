@@ -1,9 +1,10 @@
 import { ComissoesPagas } from '@/components/budgets/ComissoesPagas';
 import { ViagemEOutros } from '@/components/budgets/ViagemEOutros';
-import { ABA_COMISSOES, ABA_VIAGEM_E_OUTROS, CATEGORIAS_DE_VIAGEM_E_OUTROS } from '@/lib/budget/custosDoOrcamento.constants';
+import { ABA_COMISSOES, ABA_VIAGEM_E_OUTROS, CATEGORIAS_DE_VIAGEM_E_OUTROS, GRADE_DAS_COLUNAS } from '@/lib/budget/custosDoOrcamento.constants';
 import { custosDaCategoria, totalDaCategoria, trocarCustos } from '@/lib/budget/custosDoOrcamento';
 import { formatCurrency } from '@/lib/formatters';
-import type { PropsDasAbasNovasDaComposicao, PropsDosNovosCustosNoResumo } from '@/types/custosDoOrcamento';
+import { cn } from '@/lib/utils';
+import type { PropsDasAbasNovasDaComposicao, PropsDasColunasDosCustos, PropsDosNovosCustosNoResumo } from '@/types/custosDoOrcamento';
 
 /** As abas que a US-0063 acrescenta à composição: viagem e outros, e comissões pagas. */
 export function AbasNovasDaComposicao(props: PropsDasAbasNovasDaComposicao) {
@@ -39,5 +40,31 @@ export function NovosCustosNoResumo(props: PropsDosNovosCustosNoResumo) {
       <Linha rotulo="Viagem e outros" valor={totalDaCategoria(materiais, CATEGORIAS_DE_VIAGEM_E_OUTROS)} />
       <Linha rotulo="Comissões pagas" valor={comissoesEmValor} />
     </>
+  );
+}
+
+/**
+ * "Custos totais" da precificação: as colunas somam o custo total. Viagem e outros, e as comissões em
+ * valor, aparecem quando existem (antes ficavam no total sem coluna).
+ */
+export function ColunasDosCustos(props: PropsDasColunasDosCustos) {
+  const { maoDeObra, fornecedores, totalDosMateriais, materiais, comissoesEmValor } = props;
+  const viagem = totalDaCategoria(materiais, CATEGORIAS_DE_VIAGEM_E_OUTROS);
+  const colunas = [
+    { rotulo: 'Mão de Obra', valor: maoDeObra, fixa: true },
+    { rotulo: 'Fornecedores', valor: fornecedores, fixa: true },
+    { rotulo: 'Materiais', valor: totalDosMateriais - viagem, fixa: true },
+    { rotulo: 'Viagem e outros', valor: viagem, fixa: false },
+    { rotulo: 'Comissões pagas', valor: comissoesEmValor, fixa: false },
+  ].filter((c) => c.fixa || c.valor > 0);
+  return (
+    <div className={cn('grid gap-4 text-center', GRADE_DAS_COLUNAS[colunas.length])}>
+      {colunas.map((c) => (
+        <div key={c.rotulo}>
+          <span className="text-xs text-muted-foreground">{c.rotulo}</span>
+          <p className="text-base font-semibold mt-1">{formatCurrency(c.valor)}</p>
+        </div>
+      ))}
+    </div>
   );
 }

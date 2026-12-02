@@ -46,7 +46,7 @@ import { camposDoPercentual, margemDaRegra } from '@/lib/budget/percentual';
 import { calculoForaDoMarkup } from '@/lib/budget/calculoDoFormulario';
 import { camposDaCobrancaPorHora, cargoDaHoraGravado, eCobrancaPorHora } from '@/lib/budget/cobrancaPorHora';
 import { camposDaIndicacao, eComissaoPorIndicacao } from '@/lib/budget/comissaoPorIndicacao';
-import { oportunidadeDoOrcamento, salvarBloqueado } from '@/lib/budget/salvarOrcamento';
+import { nomeSemCliente, oportunidadeDoOrcamento, salvarBloqueado } from '@/lib/budget/salvarOrcamento';
 import { useComissaoPorIndicacao } from '@/hooks/useComissaoPorIndicacao';
 import { useComissoesPagas } from '@/hooks/useComissoesPagas';
 import {
@@ -54,7 +54,7 @@ import {
   separarComissoes, somaDosValores, totalDaCategoria, trocarCustos, type AbaDaComposicao,
 } from '@/lib/budget/custosDoOrcamento';
 import { CATEGORIAS_DE_MATERIAIS } from '@/lib/budget/custosDoOrcamento.constants';
-import { AbasNovasDaComposicao, NovosCustosNoResumo } from '@/components/budgets/AbasNovasDaComposicao';
+import { AbasNovasDaComposicao, ColunasDosCustos, NovosCustosNoResumo } from '@/components/budgets/AbasNovasDaComposicao';
 import { ComissaoPorIndicacao } from '@/components/budgets/ComissaoPorIndicacao';
 import { useAoBaterOTeto } from '@/hooks/useCobrancaPorHora';
 import { CobrancaPorHora } from '@/components/budgets/CobrancaPorHora';
@@ -374,41 +374,25 @@ export default function BudgetForm() {
 
   const sendMarginApprovalNotifications = async (budgetId: string, budgetTitle: string) => {
     try {
-      // Quem aprova margem abaixo do mínimo é quem edita orçamento com alçada de admin —
-      // a capacidade responde isso, e sobrevive a papel customizado (PUL-206).
-      const { data: adminRoles } = await supabase.rpc('users_with_capability' as any, {
-        _tenant_id: employee!.tenant_id,
-        _capability: 'orcamento:editar',
-      } as any);
-      if (!adminRoles || (adminRoles as any[]).length === 0) return;
-      const adminUserIds = (adminRoles as any[]).map((a: any) => a.user_id);
-      const { data: adminEmps } = await supabase
-        .from('employees').select('id').in('auth_id', adminUserIds);
-      if (!adminEmps || adminEmps.length === 0) return;
+      // Quem aprova é o admin (a mesma alçada da caixa de entrada). O banco escolhe os destinatários:
+      // o comercial sem ficha completa não lê `employees` dos colegas.
       const fmtCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(truncateToCents(v));
       const effectiveMargin = calculation.effectiveMarginPercent.toFixed(1);
       const discountDisplay = isMonthlyMode ? fmtCurrency(discountValue) + '/mês' : fmtCurrency(discountValue);
-      await supabase.from('notifications' as any).insert(
-        (adminEmps as any[]).map((emp: any) => ({
-          tenant_id: employee!.tenant_id,
-          recipient_id: emp.id,
-          type: 'budget_margin_pending',
-          category: 'budget',
-          priority: 'high',
-          action_type: 'approve_reject',
-          title: `Orçamento fora da regra — ${budgetTitle}`,
-          message: `${employee!.nome} configurou o orçamento "${budgetTitle}" com margem líquida efetiva de ${effectiveMargin}% (mínimo: ${minNetMarginPercent}%) e comissões em percentual de ${commissionPercent}% (máximo: ${maxCommissionPercent}% da receita).${discountValue > 0 ? ` Desconto aplicado: ${discountDisplay}.` : ''} Aprovação necessária.`,
-          reference_id: budgetId,
-          metadata: {
-            budget_title: budgetTitle,
-            requester_id: employee!.id,
-            requester_name: employee!.nome,
-            effective_margin: calculation.effectiveMarginPercent,
-            min_margin: minNetMarginPercent,
-            discount_value: discountValue,
-          },
-        })) as any
-      );
+      const { error } = await supabase.rpc('avisar_aprovadores_do_orcamento' as any, {
+        p_budget_id: budgetId,
+        p_titulo: `Orçamento fora da regra — ${budgetTitle}`,
+        p_mensagem: `${employee!.nome} configurou o orçamento "${budgetTitle}" com margem líquida efetiva de ${effectiveMargin}% (mínimo: ${minNetMarginPercent}%) e comissões de ${fmtCurrency(calculation.commission + custoComissoes)} (máximo: ${maxCommissionPercent}% da receita).${discountValue > 0 ? ` Desconto aplicado: ${discountDisplay}.` : ''} Aprovação necessária.`,
+        p_metadata: {
+          budget_title: budgetTitle,
+          requester_id: employee!.id,
+          requester_name: employee!.nome,
+          effective_margin: calculation.effectiveMarginPercent,
+          min_margin: minNetMarginPercent,
+          discount_value: discountValue,
+        },
+      } as any);
+      if (error) throw error;
     } catch (e) {
       console.error('Erro ao enviar notificações de aprovação de margem:', e);
     }
@@ -437,6 +421,7 @@ export default function BudgetForm() {
     const input: CreateBudgetInput = {
       title: values.title,
       clientId: values.clientId,
+      leadName: nomeSemCliente(values.clientId, prospect),
       startDate: values.startDate || format(new Date(), 'yyyy-MM-dd'),
       durationMonths: values.durationMonths,
       adminExpensesPercent: isNoRevenue ? 0 : adminExpensesPercent,
@@ -1103,20 +1088,7 @@ export default function BudgetForm() {
                 {/* Block 1: Support team costs */}
                 <div>
                   <p className="text-sm font-medium mb-3">Custos do projeto</p>
-                  <div className="grid grid-cols-3 gap-4 text-center">
-                    <div>
-                      <span className="text-xs text-muted-foreground">Mão de Obra</span>
-                      <p className="text-base font-semibold mt-1">{formatCurrency(sf.laborCost)}</p>
-                    </div>
-                    <div>
-                      <span className="text-xs text-muted-foreground">Fornecedores</span>
-                      <p className="text-base font-semibold mt-1">{formatCurrency(sf.suppliersTotal)}</p>
-                    </div>
-                    <div>
-                      <span className="text-xs text-muted-foreground">Materiais</span>
-                      <p className="text-base font-semibold mt-1">{formatCurrency(sf.materialsTotal)}</p>
-                    </div>
-                  </div>
+                  <ColunasDosCustos maoDeObra={sf.laborCost} fornecedores={sf.suppliersTotal} totalDosMateriais={sf.materialsTotal} materiais={materials} comissoesEmValor={custoComissoes} />
                   <div className="flex justify-between items-center mt-4 pt-4 border-t">
                     <span className="text-sm font-medium">Subtotal custos</span>
                     <span className="text-base font-semibold">{formatCurrency(teamCost)}</span>
@@ -1287,20 +1259,7 @@ export default function BudgetForm() {
               {/* Block 1: Total costs */}
               <div>
                 <p className="text-sm font-medium mb-3">Custos totais</p>
-                <div className="grid grid-cols-3 gap-4 text-center">
-                  <div>
-                    <span className="text-xs text-muted-foreground">Mão de Obra</span>
-                    <p className="text-base font-semibold mt-1">{formatCurrency(calculation.laborCost)}</p>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground">Fornecedores</span>
-                    <p className="text-base font-semibold mt-1">{formatCurrency(calculation.suppliersTotal)}</p>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground">Materiais</span>
-                    <p className="text-base font-semibold mt-1">{formatCurrency(calculation.materialsTotal)}</p>
-                  </div>
-                </div>
+                <ColunasDosCustos maoDeObra={calculation.laborCost} fornecedores={calculation.suppliersTotal} totalDosMateriais={calculation.materialsTotal} materiais={materials} comissoesEmValor={custoComissoes} />
                 <div className="flex justify-between items-center mt-4 pt-4 border-t">
                   <span className="text-sm font-medium">Custo Total</span>
                   <span className="text-lg font-bold">{formatCurrency(calculation.totalCost)}</span>

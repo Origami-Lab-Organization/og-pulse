@@ -68,3 +68,12 @@ export interface EntradaDoMaximoDeComissao {
   receita: number;
   maximo: number;
 }
+
+export interface PropsDasColunasDosCustos {
+  maoDeObra: number;
+  fornecedores: number;
+  /** Materiais do cálculo, já sem as comissões em valor (inclui viagem e outros). */
+  totalDosMateriais: number;
+  materiais: BudgetMaterialInput[];
+  comissoesEmValor: number;
+}
