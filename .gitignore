@@ -43,3 +43,9 @@ public/mcp/manifest.json
 
 # Listas geradas por scripts/montar-lista-alvos.mjs (dado de terceiros, não versionar)
 listas-alvo/
+
+# Playwright (US-0075)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

@@ -1,4 +1,4 @@
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useEffect } from 'react';
@@ -9,13 +9,18 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
-import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
+import { ProvedorDoSalvarJunto } from '@/components/configuracoes/SalvarJunto';
+import { useParteDoSalvarJunto, useSalvarJunto } from '@/hooks/useSalvarJunto';
 import type {
+  BarraDoFinanceiroProps,
+  CabecalhoDaPoliticaProps,
   CampoPercentualDoFormProps,
   CampoPercentualFinanceiro,
   ComposicaoDoPrecoProps,
   FinancialSettingsFormProps,
 } from '@/types/configuracaoTelas';
+import type { FinancialSettings, FinancialSettingsFormData } from '@/types/financialSettings';
 import { formatarData, partesDoPreco, percentualBr } from '@/lib/configuracoes/composicaoDoPreco';
 import {
   useFinancialSettings,
@@ -26,7 +31,6 @@ import { FinancialSettingsHistory } from '@/components/settings/FinancialSetting
 import { todayLocalDateString } from '@/lib/formatters';
 import { History } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   admin_expenses_percent: z.coerce
@@ -58,11 +62,6 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-/**
- * Financeiro (US-0069): percentuais do orçamento e a meta de projeto, com um "Salvar nova
- * versão" só, na barra, junto da data de vigência (ADR-0036), e só com alteração. O histórico de
- * versões abre a um clique, na lateral.
- */
 /** Impostos: a alíquota vem de Financeiro › Impostos (US-0072); o Financeiro só mostra. */
 const CAMPO_DE_IMPOSTOS: CampoPercentualFinanceiro = 'taxes_percent';
 
@@ -73,11 +72,66 @@ const PERCENTUAIS: { nome: CampoPercentualFinanceiro; rotulo: string }[] = [
   { nome: 'net_margin_percent', rotulo: 'Margem líquida' },
 ];
 
+/** O que é a política de preço (ADR-0036): mudar qualquer um destes gera versão. */
+const CAMPOS_DA_POLITICA: CampoPercentualFinanceiro[] = [...PERCENTUAIS.map((c) => c.nome), 'gross_margin_target_percent'];
+
+function valoresDaPolitica(settings: FinancialSettings): FormData {
+  return {
+    admin_expenses_percent: settings.admin_expenses_percent,
+    taxes_percent: settings.taxes_percent,
+    commission_percent: settings.commission_percent,
+    net_margin_percent: settings.net_margin_percent ?? 0,
+    gross_margin_target_percent: settings.gross_margin_target_percent ?? 0,
+    // A vigência NÃO herda a da versão aberta: salvar é decidir uma política nova, e
+    // repetir a data antiga sobrescreveria silenciosamente a versão que já valia.
+    effective_from: todayLocalDateString(),
+  };
+}
+
+/** Algum percentual difere do gravado. A vigência sozinha não é alteração da política. */
+function politicaMudou(valores: Partial<Record<string, unknown>>, gravado: Partial<Record<string, unknown>> | undefined): boolean {
+  return CAMPOS_DA_POLITICA.some((c) => Number(valores[c]) !== Number(gravado?.[c]));
+}
+
+/**
+ * A política de preço como parte do Salvar da tela: gera versão (ou atualiza a do mesmo dia, como
+ * `saveVersion` faz) só quando um percentual mudou. Se a gravação falha, a alteração fica na tela.
+ */
+function usePoliticaDePreco(form: UseFormReturn<FormData>) {
+  const saveMutation = useSaveFinancialSettings();
+  const valores = useWatch({ control: form.control });
+  const sujo = politicaMudou(valores, form.formState.defaultValues);
+
+  const salvar = async () => {
+    if (!(await form.trigger())) throw new Error('Política de preço com valor inválido');
+    // O esquema garante todos os campos; o `z.infer` sem strict os deixa opcionais.
+    const dados = formSchema.parse(form.getValues()) as FinancialSettingsFormData;
+    await saveMutation.mutateAsync(dados);
+    form.reset({ ...dados, effective_from: todayLocalDateString() });
+  };
+
+  useParteDoSalvarJunto({ sujo, bloqueado: !valores.effective_from, salvar, descartar: () => form.reset() });
+  return { valores, sujo };
+}
+
+/**
+ * Financeiro (US-0069; Victor, 02/12/2026): a política de preço, a meta de projeto e as metas do
+ * portfólio com um Salvar só, no cabeçalho do primeiro cartão da coluna da direita. A vigência
+ * (ADR-0036) aparece ao lado dele só quando a política mudou; mudar só as metas não gera versão. O
+ * histórico de versões abre a um clique, no cabeçalho da política.
+ */
 export function FinancialSettingsForm({ children }: FinancialSettingsFormProps) {
+  return (
+    <ProvedorDoSalvarJunto>
+      <Financeiro>{children}</Financeiro>
+    </ProvedorDoSalvarJunto>
+  );
+}
+
+function Financeiro({ children }: FinancialSettingsFormProps) {
   // O formulário abre com o que vale HOJE — é a configuração que a pessoa quer mudar.
   const { data: settings, isLoading } = useFinancialSettings();
   const { data: historico = [] } = useFinancialSettingsHistory();
-  const saveMutation = useSaveFinancialSettings();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -92,35 +146,12 @@ export function FinancialSettingsForm({ children }: FinancialSettingsFormProps) 
   });
 
   useEffect(() => {
-    if (settings) {
-      form.reset({
-        admin_expenses_percent: settings.admin_expenses_percent,
-        taxes_percent: settings.taxes_percent,
-        commission_percent: settings.commission_percent,
-        net_margin_percent: settings.net_margin_percent ?? 0,
-        gross_margin_target_percent: settings.gross_margin_target_percent ?? 0,
-        // A vigência NÃO herda a da versão aberta: salvar é decidir uma política nova, e
-        // repetir a data antiga sobrescreveria silenciosamente a versão que já valia.
-        effective_from: todayLocalDateString(),
-      });
-    }
+    if (settings) form.reset(valoresDaPolitica(settings));
   }, [settings, form]);
 
-  const onSubmit = (data: FormData) => {
-    saveMutation.mutate({
-      admin_expenses_percent: data.admin_expenses_percent,
-      taxes_percent: data.taxes_percent,
-      commission_percent: data.commission_percent,
-      net_margin_percent: data.net_margin_percent,
-      gross_margin_target_percent: data.gross_margin_target_percent,
-      effective_from: data.effective_from,
-    });
-  };
-
-  const valores = useWatch({ control: form.control });
+  const { valores, sujo } = usePoliticaDePreco(form);
   const soma = PERCENTUAIS.reduce((total, c) => total + (Number(valores[c.nome]) || 0), 0);
   const fator = soma < 100 ? (1 / (1 - soma / 100)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
-  const salvar = form.handleSubmit(onSubmit);
 
   if (isLoading) {
     return (
@@ -133,57 +164,14 @@ export function FinancialSettingsForm({ children }: FinancialSettingsFormProps) 
 
   return (
     <Form {...form}>
-      <BarraDeSalvar
-        sujo={form.formState.isDirty}
-        salvando={saveMutation.isPending}
-        onSalvar={() => void salvar()}
-        onDescartar={() => form.reset()}
-        rotuloSalvar="Salvar nova versão"
-        vigencia={
-          <FormField
-            control={form.control}
-            name="effective_from"
-            render={({ field }) => (
-              <FormItem className="flex items-center gap-2 space-y-0">
-                <FormLabel className="whitespace-nowrap text-sm font-normal text-muted-foreground">Vale a partir de</FormLabel>
-                <FormControl>
-                  <Input type="date" className="h-8 w-40 font-mono" {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-        }
-      />
-      {historico.length > 0 && (
-        <AcoesDaPagina>
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="sm">
-                <History className="h-4 w-4" />
-                Versões ({historico.length})
-              </Button>
-            </SheetTrigger>
-            <SheetContent className="w-full sm:max-w-3xl">
-              <SheetHeader>
-                <SheetTitle>Versões do financeiro</SheetTitle>
-              </SheetHeader>
-              <div className="mt-4">
-                <FinancialSettingsHistory versoes={historico} />
-              </div>
-            </SheetContent>
-          </Sheet>
-        </AcoesDaPagina>
-      )}
+      <BarraDoFinanceiro control={form.control} comVigencia={sujo} />
+      {/* O único encaixe da tela: Salvar no canto de cima, à direita, fora dos cartões; as duas
+          colunas começam alinhadas logo abaixo dele (Victor, 02/12/2026). */}
+      <EncaixeDasAcoes className="mb-4" />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <CartaoDeConfiguracao
           titulo="Política de preço"
-          extra={
-            settings ? (
-              <span className="text-xs text-muted-foreground">
-                vigente desde <span className="font-mono">{formatarData(settings.effective_from)}</span>
-              </span>
-            ) : undefined
-          }
+          extra={<CabecalhoDaPolitica vigenteDesde={settings?.effective_from} versoes={historico} />}
           semRecuo
         >
           {PERCENTUAIS.map((c) => (
@@ -199,6 +187,73 @@ export function FinancialSettingsForm({ children }: FinancialSettingsFormProps) 
         </div>
       </div>
     </Form>
+  );
+}
+
+function BarraDoFinanceiro(props: BarraDoFinanceiroProps) {
+  const { control, comVigencia } = props;
+  const tela = useSalvarJunto();
+  return (
+    <BarraDeSalvar
+      sujo={tela.sujo}
+      salvando={tela.salvando}
+      bloqueado={tela.bloqueado}
+      onSalvar={() => void tela.salvar()}
+      onDescartar={tela.descartar}
+      vigencia={comVigencia ? <CampoDaVigencia control={control} /> : undefined}
+    />
+  );
+}
+
+function CampoDaVigencia({ control }: Pick<BarraDoFinanceiroProps, 'control'>) {
+  return (
+    <FormField
+      control={control}
+      name="effective_from"
+      render={({ field }) => (
+        <FormItem className="flex items-center gap-2 space-y-0">
+          <FormLabel className="whitespace-nowrap text-sm font-normal text-muted-foreground">Vale a partir de</FormLabel>
+          <FormControl>
+            <Input type="date" className="h-8 w-40 font-mono" {...field} />
+          </FormControl>
+        </FormItem>
+      )}
+    />
+  );
+}
+
+function CabecalhoDaPolitica(props: CabecalhoDaPoliticaProps) {
+  const { vigenteDesde, versoes } = props;
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+      {vigenteDesde && (
+        <span className="text-xs text-muted-foreground">
+          vigente desde <span className="font-mono">{formatarData(vigenteDesde)}</span>
+        </span>
+      )}
+      {versoes.length > 0 && <VersoesDaPolitica versoes={versoes} />}
+    </div>
+  );
+}
+
+function VersoesDaPolitica({ versoes }: Pick<CabecalhoDaPoliticaProps, 'versoes'>) {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button type="button" variant="ghost" size="sm">
+          <History className="h-4 w-4" />
+          Versões ({versoes.length})
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="w-full sm:max-w-3xl">
+        <SheetHeader>
+          <SheetTitle>Versões do financeiro</SheetTitle>
+        </SheetHeader>
+        <div className="mt-4">
+          <FinancialSettingsHistory versoes={versoes} />
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -220,12 +275,12 @@ function LinhaDoPercentual(props: CampoPercentualDoFormProps) {
             </span>
           ) : (
             <div className="grid justify-items-end gap-1">
-              <FormControl>
-                <div className="relative w-28">
+              <div className="relative w-28">
+                <FormControl>
                   <Input type="number" step="0.01" min="0" max="100" className="h-9 pr-7 text-right font-mono tabular-nums" {...field} />
-                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
-                </div>
-              </FormControl>
+                </FormControl>
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+              </div>
               <FormMessage />
             </div>
           )}

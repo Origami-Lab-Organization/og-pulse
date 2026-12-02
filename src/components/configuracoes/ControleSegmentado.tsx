@@ -1,4 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { cn } from '@/lib/utils';
 import type { ControleSegmentadoProps } from '@/types/configuracaoUi';
 
 /**
@@ -6,7 +7,7 @@ import type { ControleSegmentadoProps } from '@/types/configuracaoUi';
  * escolhida sobe como um botão; as outras ficam no trilho e continuam com cara de opção.
  */
 export function ControleSegmentado(props: ControleSegmentadoProps) {
-  const { valor, opcoes, onChange, rotuloAcessivel, disabled } = props;
+  const { valor, opcoes, onChange, rotuloAcessivel, disabled, naBarraDaLista } = props;
   return (
     <ToggleGroup
       type="single"
@@ -14,13 +15,16 @@ export function ControleSegmentado(props: ControleSegmentadoProps) {
       onValueChange={(v) => v && onChange(v)}
       aria-label={rotuloAcessivel}
       disabled={disabled}
-      className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5"
+      className={cn('inline-flex gap-0.5 rounded-lg bg-muted p-0.5', naBarraDaLista && 'h-9')}
     >
       {opcoes.map((o) => (
         <ToggleGroupItem
           key={o.valor}
           value={o.valor}
-          className="h-7 rounded-md px-3 text-[13px] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+          className={cn(
+            'rounded-md px-3 text-[13px] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm',
+            naBarraDaLista ? 'h-8' : 'h-7',
+          )}
         >
           {o.rotulo}
         </ToggleGroupItem>

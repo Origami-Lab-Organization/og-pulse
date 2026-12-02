@@ -13,7 +13,7 @@ import { CostCenterFilter } from '@/types/costCenter';
 import { CostCenterFormDialog } from './CostCenterFormDialog';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
-import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
+import { BarraDaLista } from '@/components/layout/BarraDaLista';
 
 /**
  * Centros de custo (PUL-217, US-0069). Todo membro do tenant lê; só quem tem
@@ -141,9 +141,10 @@ export function CostCentersSettings() {
 
   return (
     <>
+      {canEdit && <BotaoNovo rotulo="Novo centro de custo" onClick={openCreate} />}
       {inactiveCount > 0 && (
-        <AcoesDaPagina>
-          <div className="flex items-center gap-2">
+        <BarraDaLista className="mb-3" comAcoesDaPagina>
+          <div className="flex h-9 items-center gap-2">
             <Switch
               id="cost-centers-show-inactive"
               checked={filter === CostCenterFilter.ALL}
@@ -153,14 +154,15 @@ export function CostCentersSettings() {
               Inativos ({inactiveCount})
             </Label>
           </div>
-        </AcoesDaPagina>
+        </BarraDaLista>
       )}
-      {canEdit && <BotaoNovo rotulo="Novo centro de custo" onClick={openCreate} />}
 
+      {/* Sem a barra dos inativos, a primeira linha é o cabeçalho do cartão: as ações vão para lá. */}
       <CartaoDeConfiguracao
         titulo="Centros de custo"
         extra={<span className="font-mono text-xs text-muted-foreground">{visible.length}</span>}
         semRecuo
+        comAcoesDaPagina
       >
         <ConteudoDosCentros
           isLoading={isLoading}

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
 import type { BotaoNovoProps } from '@/types/configuracaoUi';
 
-/** "+ Novo …" sempre no mesmo lugar e do mesmo jeito: a barra do topo, verde, com o rótulo inteiro (US-0069, releitura). */
+/** "+ Novo …" sempre no mesmo lugar e do mesmo jeito: à direita da primeira linha da tela, verde, com o rótulo inteiro (US-0069, releitura; 02/12/2026). */
 export function BotaoNovo(props: BotaoNovoProps) {
   const { rotulo, onClick, disabled } = props;
   return (

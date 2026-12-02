@@ -199,7 +199,7 @@ export const CONFIG_NAV_ITEMS: SidebarNavItem[] = [
     icon: Tag,
     children: [
       { title: 'Serviços', url: '/configuracoes/servicos', requiresCapability: 'catalogo:editar' },
-      { title: 'Tabela de preços', url: '/configuracoes/precos', requiresCapability: 'configuracao:editar' },
+      { title: 'Custo da Hora', url: '/configuracoes/precos', requiresCapability: 'configuracao:editar' },
     ],
   },
   {

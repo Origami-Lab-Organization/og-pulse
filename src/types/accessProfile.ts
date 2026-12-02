@@ -123,4 +123,66 @@ export interface PersonWithRole {
   cargo: string;
   status: string;
   roleId: string | null;
+  /** Ainda não aceitou o convite: primeiro acesso pendente ou cadastro aguardando confirmação (US-0075). */
+  convitePendente: boolean;
+}
+
+/** Situação das pessoas na aba Pessoas (US-0075). A tela abre em Ativas. */
+export enum SituacaoDasPessoas {
+  ATIVAS = 'ativas',
+  EM_DESLIGAMENTO = 'em_desligamento',
+  DESLIGADAS = 'desligadas',
+  TODAS = 'todas',
+}
+
+/** As duas visões de Perfis de acesso (US-0075). O valor é o que vai em `?aba=` na URL. */
+export enum AbaDosPerfis {
+  PESSOAS = 'pessoas',
+  CAPACIDADES = 'capacidades',
+}
+
+/** Perfil escolhido na tela e ainda não salvo: conta (`userId`) → perfil (`roleId`). */
+export type AlteracoesDePerfil = Record<string, string>;
+
+/** Uma troca de perfil a gravar. `nome` serve só para a mensagem de erro dizer de quem é. */
+export interface AtribuicaoDePerfil {
+  userId: string;
+  roleId: string;
+  nome: string;
+}
+
+/** Troca que o banco recusou, já com a mensagem em linguagem clara. */
+export interface FalhaDeAtribuicao {
+  userId: string;
+  nome: string;
+  mensagem: string;
+}
+
+/** O que aconteceu com cada troca de um salvar: as que gravaram e as recusadas. */
+export interface ResultadoDasAtribuicoes {
+  gravadas: string[];
+  falhas: FalhaDeAtribuicao[];
+}
+
+/** Por que o perfil de uma linha não se troca na tela. O banco recusa os dois casos de qualquer jeito. */
+export interface TravaDaPessoa {
+  ehVoce: boolean;
+  ehSuperAdmin: boolean;
+  travada: boolean;
+}
+
+/** Quem está na tela e quem é o super-admin: o que decide se uma linha trava. */
+export interface ContextoDaTrava {
+  usuarioAtual: string | null;
+  superAdminId: string | null;
+}
+
+/** Uma exceção vigente, resumida para o selo da linha da pessoa. */
+export interface SeloDeExcecao {
+  capability: string;
+  rotulo: string;
+  /** Último dia (AAAA-MM-DD); nulo = sem prazo. */
+  prazo: string | null;
+  /** `true` concede a capacidade; `false` revoga. */
+  concede: boolean;
 }

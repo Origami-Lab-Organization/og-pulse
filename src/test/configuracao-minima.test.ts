@@ -61,7 +61,7 @@ describe('mínimo para a conta funcionar', () => {
     expect(estado.opcionais.every((e) => !e.pronto)).toBe(true);
   });
 
-  it('cenário 4: sem valor na tabela de preços, o item falta; com valor, passa a pronto', () => {
+  it('cenário 4: sem valor no Custo da Hora, o item falta; com valor, passa a pronto', () => {
     const sem = avaliarConfiguracao({ ...TUDO_PRONTO, precosComValor: 0, precosCadastrados: 0 }, podeVer(ADMIN), ANO);
     expect(sem.pendentes.map((e) => e.item.id)).toEqual(['precos']);
     expect(sem.prontos).toBe(11);

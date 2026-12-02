@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Ban, ChevronRight, MoreVertical, Pencil, Plus, Search } from 'lucide-react';
+import { Ban, ChevronRight, MoreVertical, Pencil, Plus } from 'lucide-react';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
+import { BarraDaLista } from '@/components/layout/BarraDaLista';
+import { CampoDeBusca } from '@/components/layout/CampoDeBusca';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   AlertDialog,
@@ -412,26 +414,20 @@ const Services = () => {
         <Carregando />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b px-4">
-            <div className="flex flex-wrap items-end gap-1">
-              <AbasDoCatalogo lines={lines} services={services} aba={aba} onAba={irPara} />
-              <Button type="button" variant="ghost" size="sm" className="mb-1 text-primary hover:text-primary" onClick={() => setLinhaEmEdicao(null)}>
-                <Plus className="h-4 w-4" />
-                Linha
-              </Button>
-            </div>
-            <div className="relative mb-1.5 w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input
-                type="search"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar serviço ou modelo"
-                aria-label="Buscar serviço ou modelo de receita"
-                className="pl-9"
-              />
-            </div>
+          <div className="flex flex-wrap items-end gap-1 border-b px-4">
+            <AbasDoCatalogo lines={lines} services={services} aba={aba} onAba={irPara} />
+            <Button type="button" variant="ghost" size="sm" className="mb-0.5 text-primary hover:text-primary" onClick={() => setLinhaEmEdicao(null)}>
+              <Plus className="h-4 w-4" />
+              Linha
+            </Button>
+            {/* Depois do "+ Linha", à direita da linha das abas: o "+ Novo serviço", centrado com 8px de folga em cima e embaixo. */}
+            <EncaixeDasAcoes className="my-2 ml-auto self-center" />
           </div>
+
+          <BarraDaLista
+            className="border-b px-4 py-2.5"
+            busca={<CampoDeBusca valor={busca} onChange={setBusca} placeholder="Buscar serviço ou modelo" rotuloAcessivel="Buscar serviço ou modelo de receita" />}
+          />
 
           <div className="border-b px-4 py-2.5">
             <CabecalhoDaAba

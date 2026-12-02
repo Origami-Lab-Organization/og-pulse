@@ -78,6 +78,7 @@ export function ActivityTypesSettings() {
         titulo="Atividades internas"
         extra={<span className="font-mono text-xs text-muted-foreground">{activityTypes.length}</span>}
         semRecuo
+        comAcoesDaPagina
       >
         {isLoading ? (
           <div className="space-y-2 p-4">

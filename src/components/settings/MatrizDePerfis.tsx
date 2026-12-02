@@ -1,16 +1,19 @@
 import { Fragment } from 'react';
 import { Lock } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { DOMAIN_LABELS, PROFILE_ADMIN_CAPABILITY } from '@/types/accessProfile';
 import type { MatrizDePerfisProps } from '@/types/configuracaoTelas';
+import type { TenantRoleWithUsage } from '@/types/accessProfile';
 import { marcado, perfisCom } from '@/lib/configuracoes/matrizDePerfis';
 
 /**
  * Matriz capacidade × perfil (US-0069, protótipo de 30/11/2026). A primeira coluna fica fixa e a
  * tabela rola na horizontal quando há muitos perfis; as capacidades vêm agrupadas por área. O
- * nome do perfil abre a gaveta com as pessoas, o nome e a remoção.
+ * nome do perfil abre a gaveta com o nome, as capacidades e a remoção; o "N pessoas" leva à aba
+ * Pessoas filtrada pelo perfil (US-0075).
  *
  * Célula alterada e ainda não salva ganha fundo de destaque, para o admin ver o que vai gravar.
  *
@@ -19,7 +22,7 @@ import { marcado, perfisCom } from '@/lib/configuracoes/matrizDePerfis';
  * que nunca vão a cliente (`plataforma:ler-uso`, `prospeccao:gerar-insights`, 20261202215000).
  */
 export function MatrizDePerfis(props: MatrizDePerfisProps) {
-  const { roles, groups, gravado, alteracoes, onAlternar, onAbrirPerfil, bloquearGaveta, superAdmin } = props;
+  const { roles, groups, gravado, alteracoes, onAlternar, onAbrirPerfil, bloquearGaveta, superAdmin, linkDasPessoas } = props;
   const colunas = roles.length + (superAdmin ? 1 : 0);
   const roleIds = roles.map((r) => r.id);
   return (
@@ -47,9 +50,7 @@ export function MatrizDePerfis(props: MatrizDePerfisProps) {
                 >
                   {role.name}
                 </button>
-                <div className="font-mono text-xs font-normal text-muted-foreground">
-                  {role.people_count} {role.people_count === 1 ? 'pessoa' : 'pessoas'}
-                </div>
+                <PessoasDoPerfil role={role} href={linkDasPessoas(role.id)} bloqueado={bloquearGaveta} />
               </TableHead>
             ))}
           </TableRow>
@@ -97,6 +98,28 @@ export function MatrizDePerfis(props: MatrizDePerfisProps) {
           ))}
         </TableBody>
       </Table>
+    </div>
+  );
+}
+
+/**
+ * "N pessoas" do cabeçalho: link para a aba Pessoas filtrada. Com alteração pendente na matriz,
+ * vira texto, como o nome do perfil vira botão desativado.
+ */
+function PessoasDoPerfil({ role, href, bloqueado }: { role: TenantRoleWithUsage; href: string; bloqueado: boolean }) {
+  // harness-ok: componente interno do cabeçalho da matriz.
+  const texto = `${role.people_count} ${role.people_count === 1 ? 'pessoa' : 'pessoas'}`;
+  const classe = 'font-mono text-xs font-normal text-muted-foreground';
+  if (bloqueado) return <div className={classe}>{texto}</div>;
+  return (
+    <div className={classe}>
+      <Link
+        to={href}
+        aria-label={`${texto} com o perfil ${role.name}`}
+        className="rounded underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {texto}
+      </Link>
     </div>
   );
 }

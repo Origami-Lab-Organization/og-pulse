@@ -2,6 +2,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CnpjLookupField } from '@/components/prospeccao/CnpjLookupField';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
 import { CAMPOS_OBRIGATORIOS_DA_EMPRESA, FUSOS, UFS, camposQueFaltam, empresaDaReceita } from '@/lib/configuracoes/empresa';
 import { formatCEP } from '@/lib/masks';
 import { cn } from '@/lib/utils';
@@ -67,6 +68,8 @@ export function FormularioDaEmpresa(props: FormularioDaEmpresaProps) {
                     Dados da Receita
                   </span>
                 )}
+                {/* A linha do CNPJ abre o formulário: Salvar e Descartar à direita dela (02/12/2026). */}
+                <EncaixeDasAcoes className="ml-auto" />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

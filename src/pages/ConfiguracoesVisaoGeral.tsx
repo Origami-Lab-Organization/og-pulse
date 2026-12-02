@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronRight, CircleCheck } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -114,6 +115,8 @@ function KanbanDaConfiguracao(props: Readonly<KanbanDaConfiguracaoProps>) {
             </Link>
           </Button>
         )}
+        {/* "Ver painel" à direita da primeira linha da tela, e não numa linha só dele (02/12/2026). */}
+        <EncaixeDasAcoes />
       </Card>
 
       <div className="grid items-start gap-3 md:grid-cols-3">
