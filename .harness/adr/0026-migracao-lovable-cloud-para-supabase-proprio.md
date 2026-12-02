@@ -159,3 +159,30 @@ Nenhum era visível pelo painel do Lovable. Ver TDs correspondentes:
 8. **Dez arquivos ilegíveis no bucket `contracts`.** Os paths começam com id de
    projeto e a policy de leitura exige `tenant_id` no primeiro segmento — a
    condição nunca casa. São legados do contrato removido pelo ADR-0019.
+
+## Correção posterior (02/12/2026, US-0077)
+
+O item 6 acima ("histórico de migrations incompleto") foi resolvido do jeito errado. Para o
+`db push` não reaplicar o histórico inteiro, o baseline gravou em
+`supabase_migrations.schema_migrations` todas as versões do repositório com `statements` vazio
+(`created_by = 'baseline-migracao-supabase-proprio'` e `'baseline-desduplicacao'`), supondo que
+o banco restaurado já tinha cada uma. As de 17/07 a 31/08 não tinham todas. Como a versão
+consta como aplicada, o `db push` a pula para sempre, e o drift só aparece quando alguém usa a
+funcionalidade.
+
+O diff de catálogo de 02/12/2026 (`.harness/docs/architecture/baseline-drift-2026-12.md`)
+achou drift em 16 das 55 versões da faixa: o índice e a RPC de marcos agendados de
+`employee_versions`, o corpo novo de `activate_scheduled_employee_versions`, a policy de DELETE
+do próprio lançamento em `project_timesheets`, a remoção do contrato legado
+(20260811190000), 11 comentários do ponto, além das colunas já devolvidas pela US-0074 e do
+`EXCLUDE` do item 3. O que é só esquema foi aplicado por 20261202192000, 20261202192500 e
+20261202193000; o que muda dado (cron de marcos, sobreposição + `EXCLUDE`, coluna
+`contract_url`) foi aprovado pelo Victor em 02/12/2026 e entrou como 20261202194000,
+20261202194500 e 20261202194800. Com isso o item 3 acima fica resolvido.
+
+**Lição:** baseline não pode registrar versão sem conferir o catálogo. Marcar como aplicada
+uma migration que não rodou é pior que deixá-la sem registro: sem registro, o `db push` tenta
+aplicar e falha alto; registrada, ela some. Em qualquer baseline futuro, cada versão só entra
+no histórico depois de um diff de catálogo objeto a objeto contra o estado final que o
+repositório pretende (o método está no documento acima), e o que não bate vira migration nova.
+A verificação `supabase/tests/us-0077-baseline.sql` fica para rodar de novo.
