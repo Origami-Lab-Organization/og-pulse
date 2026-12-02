@@ -436,7 +436,7 @@ const valorHora: ContentPage = {
     {
       title: 'Como o Origami Pulse usa o valor hora',
       paragraphs: [
-        `No ${SITE.name}, a Tabela de Preços do Portal do Admin guarda o valor hora por papel e senioridade, e é dela que o orçamento monta a proposta. Do outro lado, o cadastro de pessoas dá o custo hora real, e as horas apontadas dão a ocupação efetiva de cada pessoa. Com os dois números na mesma base, a margem planejada aparece antes de enviar a proposta e a margem realizada mostra, mês a mês, se a ocupação assumida na conta era mesmo a da vida real.`,
+        `No ${SITE.name}, a tela Custo da Hora guarda quanto custa a hora de cada papel e senioridade, e o orçamento aplica sobre ela o markup (impostos, despesas, comissão e margem) para chegar ao preço da hora. Do outro lado, o cadastro de pessoas dá o custo hora real, e as horas apontadas dão a ocupação efetiva de cada pessoa. Com os dois números na mesma base, a margem planejada aparece antes de enviar a proposta e a margem realizada mostra, mês a mês, se a ocupação assumida na conta era mesmo a da vida real.`,
       ],
     },
   ],

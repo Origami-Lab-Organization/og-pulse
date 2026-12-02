@@ -270,7 +270,7 @@ export default function BudgetForm() {
     // Percentual e cobrança por hora (US-0061) não saem do markup.
     const foraDoMarkup = calculoForaDoMarkup({
       formulario: billingType, roles, materials: materiaisCalc, suppliers, durationMonths, successFeePercent,
-      expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent, indicacao: indicacao.dados,
+      expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, indicacao: indicacao.dados,
     });
     if (foraDoMarkup) return foraDoMarkup;
     // For recurring/continuous modes, BudgetRolesEditor uses a single column (monthlyMode).
@@ -429,7 +429,8 @@ export default function BudgetForm() {
       commissionPercent: isNoRevenue ? 0 : commissionPercent,
       netMarginPercent: isNoRevenue ? 0 : netMarginPercent,
       // For recurring, discountValue state is monthly — save total to DB. For success_fee/no_revenue, no discount.
-      discountValue: (billingType === 'success_fee' || isNoRevenue) ? 0 : billingType === 'recurring' ? discountValue * values.durationMonths : discountValue,
+      // Na cobrança por hora o desconto é por hora, em cada cargo (US-0076).
+      discountValue: (billingType === 'success_fee' || isNoRevenue || eCobrancaPorHora(billingType)) ? 0 : billingType === 'recurring' ? discountValue * values.durationMonths : discountValue,
       notes: values.notes,
       roles,
       materials,
@@ -438,7 +439,7 @@ export default function BudgetForm() {
       marginOverridePending: isMarginBelowMinimum && !isAdmin,
       billingType,
       ...camposDoPercentual(billingType, comPercentual, { successFeePercent, expectedRevenue12m, plannedCosts }),
-      ...camposDaCobrancaPorHora(billingType, roles, aoBaterOTeto),
+      ...camposDaCobrancaPorHora(billingType, roles, aoBaterOTeto, { impostos: taxesPercent, administrativas: adminExpensesPercent, comissao: commissionPercent, margem: netMarginPercent }),
       comissoes: comissoes.lista,
       ...camposDaIndicacao(billingType, indicacao.dados),
       successFeeType: billingType === 'success_fee' ? successFeeType : undefined,
@@ -1071,6 +1072,7 @@ export default function BudgetForm() {
                   cargos={roles} onCargos={setRoles} aoBaterOTeto={aoBaterOTeto} onAoBaterOTeto={setAoBaterOTeto}
                   calculo={calculation} meses={durationMonths} administrativas={adminExpensesPercent} impostos={taxesPercent}
                   comissao={commissionPercent} comissaoMaxima={maxCommissionPercent} minimo={minNetMarginPercent}
+                  margem={netMarginPercent} onMargem={setNetMarginPercent}
                 />
                 {marginAlert}
               </CardContent>

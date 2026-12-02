@@ -15,7 +15,7 @@ const FORA_DO_MARKUP: Readonly<Record<string, (e: EntradaDoCalculo) => BudgetCal
   hourly: (e) =>
     calcularCobrancaPorHora({
       cargos: e.roles, materiais: e.materials, fornecedores: e.suppliers, meses: e.durationMonths,
-      administrativas: e.adminExpensesPercent, impostos: e.taxesPercent, comissao: e.commissionPercent,
+      administrativas: e.adminExpensesPercent, impostos: e.taxesPercent, comissao: e.commissionPercent, margem: e.netMarginPercent,
     }),
   indication: (e) => calcularComissaoPorIndicacao(e.indicacao),
 };
@@ -43,6 +43,7 @@ const entradaAoGravar = (input: CreateBudgetInput, meses: number): EntradaDoCalc
   adminExpensesPercent: input.adminExpensesPercent,
   taxesPercent: input.taxesPercent,
   commissionPercent: input.commissionPercent,
+  netMarginPercent: input.netMarginPercent,
   indicacao: indicacaoGravada({
     empresa_atendida_id: input.empresaAtendidaId, valor_do_pleito: input.valorDoPleito,
     percentual_do_parceiro: input.percentualDoParceiro, percentual_da_origami: input.percentualDaOrigami,

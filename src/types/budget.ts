@@ -60,8 +60,10 @@ export interface BudgetRoleDB {
   role_name: string;
   seniority: string;
   hourly_rate: number;
-  /** US-0061: tarifa negociada por hora; nula = a da Tabela de preços. */
+  /** US-0061/US-0076: o preço da hora enviado ao cliente (Custo da Hora com markup, menos o desconto). */
   tarifa?: number | null;
+  /** US-0076: desconto em reais no preço da hora. */
+  desconto_hora?: number | null;
   /** US-0061: piso e teto de horas por mês do cargo. */
   piso_horas_mes?: number | null;
   teto_horas_mes?: number | null;
@@ -132,8 +134,10 @@ export interface BudgetRoleInput {
   seniority: string;
   hourlyRate: number;
   months: { monthNumber: number; hours: number }[];
-  /** US-0061 (cobrança por hora): tarifa negociada; nula = a da Tabela de preços. */
+  /** US-0061/US-0076 (cobrança por hora): o preço da hora enviado, calculado ao gravar. */
   tarifa?: number | null;
+  /** US-0076: desconto em reais no preço da hora do cargo. */
+  descontoHora?: number | null;
   pisoHorasMes?: number | null;
   tetoHorasMes?: number | null;
 }

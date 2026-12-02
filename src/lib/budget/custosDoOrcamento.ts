@@ -1,6 +1,6 @@
 import type { BudgetCalculation, BudgetMaterialInput, CreateBudgetInput } from '@/types/budget';
 import type { CategoriaDoCusto, ComissaoPaga, ComissaoPagaDB, EntradaDoMaximoDeComissao } from '@/types/custosDoOrcamento';
-import { CATEGORIA_DO_CUSTO, FORMULARIOS_SEM_COMISSAO_PAGA, ROTULO_DA_CATEGORIA } from './custosDoOrcamento.constants';
+import { CATEGORIA_DO_CUSTO, FORMULARIOS_SEM_COMISSAO_PAGA, FORMULARIOS_SO_COM_EQUIPE, ROTULO_DA_CATEGORIA } from './custosDoOrcamento.constants';
 
 /**
  * Custos do orçamento revistos (US-0063). Viagem e "Outros" são custos pontuais, como os materiais, e
@@ -45,6 +45,10 @@ const ID_DAS_COMISSOES = 'comissoes-pagas';
 /** Os materiais do cálculo: os do orçamento e, se houver, o custo das comissões. Nunca são gravados assim. */
 export const materiaisDoCalculo = (materiais: readonly BudgetMaterialInput[] | undefined, custo: number): BudgetMaterialInput[] =>
   custo > 0 ? [...(materiais ?? []), { tempId: ID_DAS_COMISSOES, description: 'Comissões pagas', value: custo }] : [...(materiais ?? [])];
+
+/** Dos materiais do cálculo, só o custo das comissões pagas (a cobrança por hora não tem materiais, US-0076). */
+export const soAsComissoes = (materiais: readonly BudgetMaterialInput[]): BudgetMaterialInput[] =>
+  materiais.filter((m) => m.tempId === ID_DAS_COMISSOES);
 
 /** Tira o custo das comissões da linha de materiais (ele continua no custo total). */
 export const separarComissoes = <T extends BudgetCalculation>(calculo: T, custo: number): T => ({ ...calculo, materialsTotal: calculo.materialsTotal - custo });
@@ -95,8 +99,17 @@ export const linhaDaComissao = (budgetId: string, c: ComissaoPaga) => ({
   valor: c.forma === 'valor' ? c.valor : null,
 });
 
-/** As abas da composição; viagem e outros e comissões só onde há receita com custos. */
+/**
+ * As abas da composição; viagem e outros e comissões só onde há receita com custos. Na cobrança por
+ * hora, só a equipe e as comissões: fornecedores e materiais entram na execução do projeto (US-0076).
+ */
 export function abasDaComposicao(formulario: string, n: { cargos: number; fornecedores: number; materiais: readonly BudgetMaterialInput[]; comissoes: number }) {
+  if (FORMULARIOS_SO_COM_EQUIPE.includes(formulario)) {
+    return [
+      { key: 'roles' as const, label: 'Mão de Obra', count: n.cargos },
+      { key: 'comissoes' as const, label: 'Comissões', count: n.comissoes },
+    ];
+  }
   const base = [
     { key: 'roles' as const, label: 'Mão de Obra', count: n.cargos },
     { key: 'suppliers' as const, label: 'Fornecedores', count: n.fornecedores },

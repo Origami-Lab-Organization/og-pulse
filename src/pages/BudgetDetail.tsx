@@ -299,7 +299,7 @@ export default function BudgetDetail() {
                   <tr className="border-b">
                     <th className="text-left p-2 font-medium">Papel</th>
                     <th className="text-left p-2 font-medium">Senioridade</th>
-                    <th className="text-right p-2 font-medium">Valor/Hora</th>
+                    <th className="text-right p-2 font-medium">Custo da Hora</th>
                     {Array.from({ length: budget.duration_months }, (_, i) => (
                       <th key={i} className="text-center p-2 font-medium">Mês {i + 1}</th>
                     ))}

@@ -1,4 +1,4 @@
-/** Estado de um papel na tabela de preços. Comparar sempre pelo membro (ADR-030). */
+/** Estado de um papel no Custo da Hora. Comparar sempre pelo membro (ADR-030). */
 export const RoleRateStatus = {
   ACTIVE: 'active',
   INACTIVE: 'inactive',

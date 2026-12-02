@@ -30,5 +30,8 @@ export const ABA_COMISSOES = 'comissoes';
 /** Formulários sem comissão paga nem viagem: sem receita, ou só receita (indicação). */
 export const FORMULARIOS_SEM_COMISSAO_PAGA: readonly string[] = ['no_revenue', 'indication'];
 
+/** Formulários cuja composição é só a equipe (e as comissões): a cobrança por hora (US-0076). */
+export const FORMULARIOS_SO_COM_EQUIPE: readonly string[] = ['hourly'];
+
 /** Colunas do bloco "Custos totais" da precificação, conforme quantos custos aparecem. */
 export const GRADE_DAS_COLUNAS: Readonly<Record<number, string>> = { 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
