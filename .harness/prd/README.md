@@ -365,6 +365,7 @@ sozinho na validade).
 | [US-0062](stories/5-pronto/US-0062-comercial-orcamento-comissao-por-indicacao.md) | Orçamento com comissão por indicação | Pessoa do comercial | Pronto | Pronta |
 | [US-0063](stories/5-pronto/US-0063-comercial-custos-do-orcamento-revistos.md) | Custos do orçamento revistos | Pessoa do comercial | Pronto | Pronta |
 | [US-0064](stories/5-pronto/US-0064-projetos-aditivo-do-orcamento.md) | Aditivo do orçamento, registrado pelo GP | GP | Pronto | Pronta |
+| [US-0076](stories/5-pronto/US-0076-comercial-orcamento-por-hora-pelo-custo-da-hora.md) | Orçamento por hora calculado pelo Custo da Hora | Pessoa do comercial | Pronto | Pronta |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 
