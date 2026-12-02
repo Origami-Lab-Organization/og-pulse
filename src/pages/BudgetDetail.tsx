@@ -34,46 +34,22 @@ import { BudgetHoursChart } from '@/components/budgets/BudgetHoursChart';
 import { BudgetCostBreakdownChart } from '@/components/budgets/BudgetCostBreakdownChart';
 import { BudgetVersionsSection } from '@/components/budgets/BudgetVersionsSection';
 import { formatCurrency, parseDateString } from '@/lib/formatters';
-import { calculateBudgetTotals } from '@/types/budget';
+import { resumoDoOrcamento } from '@/lib/budget/calculoDoFormulario';
+import { useComissoesGravadas } from '@/hooks/useComissoesPagas';
 
 export default function BudgetDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: budget, isLoading } = useBudget(id || null);
 
-  const calculation = useMemo(() => {
-    if (!budget) return null;
-    const roles = budget.roles.map((r) => ({
-      tempId: r.id,
-      roleRateId: r.role_rate_id || '',
-      roleName: r.role_name,
-      seniority: r.seniority,
-      hourlyRate: r.hourly_rate,
-      months: r.months.map((m) => ({ monthNumber: m.month_number, hours: m.hours })),
-    }));
-    const materials = (budget.materials || []).map((m) => ({
-      tempId: m.id,
-      description: m.description,
-      value: m.value,
-    }));
-    const suppliers = (budget.suppliers || []).map((s) => ({
-      tempId: s.id,
-      name: s.name,
-      description: s.description || '',
-      monthlyValue: s.monthly_value,
-    }));
-    return calculateBudgetTotals(
-      roles,
-      materials,
-      suppliers,
-      budget.duration_months,
-      budget.admin_expenses_percent,
-      budget.taxes_percent,
-      budget.commission_percent,
-      (budget as any).net_margin_percent ?? 0, // Use stored net_margin_percent from budget
-      (budget as any).discount_value ?? 0
-    );
-  }, [budget]);
+  // O Resumo usa a mesma regra do formulário e do que foi gravado (calcularOrcamento), em todo
+  // formulário: o "Valor Final" dele é o `final_total` do orçamento.
+  const { data: comissoes, isLoading: carregandoComissoes } = useComissoesGravadas(budget?.id);
+  const resumo = useMemo(
+    () => (budget && !carregandoComissoes ? resumoDoOrcamento(budget, comissoes ?? []) : null),
+    [budget, comissoes, carregandoComissoes],
+  );
+  const calculation = resumo?.calculo ?? null;
 
   const totalHours = useMemo(() => {
     if (!budget) return 0;
@@ -83,7 +59,7 @@ export default function BudgetDetail() {
   }, [budget]);
 
 
-  if (isLoading || !budget) {
+  if (isLoading || !budget || !calculation) {
     return (
       <AppLayout
         title="Carregando..."
@@ -232,6 +208,12 @@ export default function BudgetDetail() {
                   <span className="font-medium">{formatCurrency(calculation?.materialsTotal || 0)}</span>
                 </div>
               )}
+              {(resumo?.custoDasComissoes ?? 0) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Comissões pagas</span>
+                  <span className="font-medium">{formatCurrency(resumo?.custoDasComissoes ?? 0)}</span>
+                </div>
+              )}
               <div className="flex justify-between bg-muted/50 rounded-md p-2 -mx-2">
                 <span className="font-medium">Custo Total</span>
                 <span className="font-semibold">{formatCurrency(calculation?.totalCost || 0)}</span>
@@ -251,7 +233,7 @@ export default function BudgetDetail() {
               </div>
               {(calculation?.netMargin || 0) > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Margem Líquida ({(budget as any).net_margin_percent ?? 0}%)</span>
+                  <span className="text-muted-foreground">Margem Líquida ({budget.net_margin_percent ?? 0}%)</span>
                   <span>{formatCurrency(calculation?.netMargin || 0)}</span>
                 </div>
               )}
@@ -283,7 +265,7 @@ export default function BudgetDetail() {
         {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <BudgetHoursChart budget={budget} />
-          <BudgetCostBreakdownChart budget={budget} calculation={calculation!} />
+          <BudgetCostBreakdownChart budget={budget} calculation={calculation} custoDasComissoes={resumo?.custoDasComissoes} />
         </div>
 
         {/* Roles table */}

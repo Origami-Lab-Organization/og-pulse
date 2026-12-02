@@ -24,7 +24,7 @@ import { MarginGauge } from '@/components/budgets/MarginGauge';
 import { BudgetWizardFooter } from '@/components/budgets/BudgetWizardFooter';
 import { Separator } from '@/components/ui/separator';
 import { formatCurrency, truncateToCents } from '@/lib/formatters';
-import { CreateBudgetInput, BudgetRoleInput, BudgetMaterialInput, BudgetSupplierInput, BudgetCalculation, RecurringCalculation, SuccessFeeCalculation, calculateBudgetTotals, calculateRecurringTotals } from '@/types/budget';
+import { CreateBudgetInput, BudgetRoleInput, BudgetMaterialInput, BudgetSupplierInput, BudgetCalculation, RecurringCalculation, SuccessFeeCalculation } from '@/types/budget';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useClients } from '@/hooks/useClients';
@@ -43,15 +43,15 @@ import { BillingType, BILLING_TYPE_LABELS } from '@/types/service';
 import { DadosComerciaisDoOrcamento } from '@/components/budgets/DadosComerciaisDoOrcamento';
 import { useChanceDoServico, useDadosComerciaisDoOrcamento, useFormularioPeloModelo, useModeloComPercentual } from '@/hooks/useDadosComerciaisDoOrcamento';
 import { camposDoPercentual, margemDaRegra } from '@/lib/budget/percentual';
-import { calculoForaDoMarkup } from '@/lib/budget/calculoDoFormulario';
+import { calcularOrcamento } from '@/lib/budget/calculoDoFormulario';
 import { camposDaCobrancaPorHora, cargoDaHoraGravado, eCobrancaPorHora } from '@/lib/budget/cobrancaPorHora';
 import { camposDaIndicacao, eComissaoPorIndicacao } from '@/lib/budget/comissaoPorIndicacao';
 import { nomeSemCliente, oportunidadeDoOrcamento, salvarBloqueado } from '@/lib/budget/salvarOrcamento';
 import { useComissaoPorIndicacao } from '@/hooks/useComissaoPorIndicacao';
 import { useComissoesPagas } from '@/hooks/useComissoesPagas';
 import {
-  abasDaComposicao, comissaoAcimaDoMaximo, custoDasComissoes, custosDaCategoria, materiaisDoCalculo, precisaDeAprovacao,
-  separarComissoes, somaDosValores, totalDaCategoria, trocarCustos, type AbaDaComposicao,
+  abasDaComposicao, comissaoAcimaDoMaximo, custosDaCategoria, precisaDeAprovacao,
+  somaDosValores, totalDaCategoria, trocarCustos, type AbaDaComposicao,
 } from '@/lib/budget/custosDoOrcamento';
 import { CATEGORIAS_DE_MATERIAIS } from '@/lib/budget/custosDoOrcamento.constants';
 import { AbasNovasDaComposicao, ColunasDosCustos, NovosCustosNoResumo } from '@/components/budgets/AbasNovasDaComposicao';
@@ -263,34 +263,21 @@ export default function BudgetForm() {
 
   const isMonthlyMode = billingType === 'recurring' || (billingType === 'no_revenue' && isContinuous);
 
-  // US-0063: as comissões em valor (e, no percentual, todas) entram no custo pelo cálculo.
-  const custoComissoes = custoDasComissoes(billingType, comissoes.lista, expectedRevenue12m * (successFeePercent / 100));
-  const materiaisCalc = useMemo(() => materiaisDoCalculo(materials, custoComissoes), [materials, custoComissoes]);
-  const calculoBruto = useMemo<BudgetCalculation>(() => {
-    // Percentual e cobrança por hora (US-0061) não saem do markup.
-    const foraDoMarkup = calculoForaDoMarkup({
-      formulario: billingType, roles, materials: materiaisCalc, suppliers, durationMonths, successFeePercent,
-      expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, indicacao: indicacao.dados,
-    });
-    if (foraDoMarkup) return foraDoMarkup;
-    // For recurring/continuous modes, BudgetRolesEditor uses a single column (monthlyMode).
-    // Expand roles to N months so calculateRecurringTotals receives the correct total hours.
-    const expandedRoles = isMonthlyMode
-      ? roles.map((r) => ({
-          ...r,
-          months: Array.from({ length: durationMonths }, (_, i) => ({
-            monthNumber: i + 1,
-            hours: r.months[0]?.hours ?? 0,
-          })),
-        }))
-      : roles;
-    // For no_revenue, all markup percentages are 0 — monthlyCost === monthlySellingPrice
-    const args = [expandedRoles, materiaisCalc, suppliers, durationMonths, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, discountValue] as const;
-    return isMonthlyMode
-      ? calculateRecurringTotals(...args)
-      : calculateBudgetTotals(...args);
-  }, [roles, materiaisCalc, suppliers, durationMonths, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, discountValue, billingType, isContinuous, isMonthlyMode, successFeePercent, expectedRevenue12m, plannedCosts, indicacao.dados]);
-  const calculation = useMemo(() => separarComissoes(calculoBruto, custoComissoes), [calculoBruto, custoComissoes]);
+  // A regra única do orçamento (calcularOrcamento): a mesma que o service grava e a página do
+  // orçamento resume. As comissões em valor (e, no percentual, todas) entram no custo (US-0063).
+  // No mensal o desconto da tela é por mês; a regra recebe o do contrato.
+  const resultado = useMemo(
+    () =>
+      calcularOrcamento({
+        formulario: billingType, mensal: isMonthlyMode, roles, materials, suppliers, comissoes: comissoes.lista, durationMonths,
+        desconto: isMonthlyMode ? discountValue * durationMonths : discountValue,
+        successFeePercent, expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent,
+        indicacao: indicacao.dados,
+      }),
+    [billingType, isMonthlyMode, roles, materials, suppliers, comissoes.lista, durationMonths, discountValue, successFeePercent, expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, indicacao.dados],
+  );
+  const calculation: BudgetCalculation = resultado.calculo;
+  const custoComissoes = resultado.custoDasComissoes;
 
   const initializedRef = useRef(false);
 

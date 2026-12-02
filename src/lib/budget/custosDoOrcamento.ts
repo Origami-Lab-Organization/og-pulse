@@ -1,4 +1,4 @@
-import type { BudgetCalculation, BudgetMaterialInput, CreateBudgetInput } from '@/types/budget';
+import type { BudgetCalculation, BudgetMaterialInput } from '@/types/budget';
 import type { CategoriaDoCusto, ComissaoPaga, ComissaoPagaDB, EntradaDoMaximoDeComissao } from '@/types/custosDoOrcamento';
 import { CATEGORIA_DO_CUSTO, FORMULARIOS_SEM_COMISSAO_PAGA, FORMULARIOS_SO_COM_EQUIPE, ROTULO_DA_CATEGORIA } from './custosDoOrcamento.constants';
 
@@ -62,13 +62,6 @@ export function comissaoAcimaDoMaximo(e: EntradaDoMaximoDeComissao): boolean {
 /** Pede a aprovação do admin: margem abaixo do mínimo ou comissões acima do máximo. */
 export const precisaDeAprovacao = (margem: number | null, minimo: number, comissaoAcima: boolean): boolean =>
   (margem != null && margem < minimo) || comissaoAcima;
-
-/** A receita cheia do percentual ao gravar: benefício × percentual. */
-const receitaCheiaAoGravar = (input: CreateBudgetInput) => (input.expectedRevenue12m ?? 0) * ((input.successFeePercent ?? 0) / 100);
-
-/** Os materiais do cálculo ao gravar, com o custo das comissões. */
-export const materiaisAoGravar = (input: CreateBudgetInput): BudgetMaterialInput[] =>
-  materiaisDoCalculo(input.materials, custoDasComissoes(input.billingType ?? '', input.comissoes ?? [], receitaCheiaAoGravar(input)));
 
 /** Uma comissão incompleta: sem beneficiário ou sem valor. */
 export const comissaoIncompleta = (c: ComissaoPaga): boolean =>

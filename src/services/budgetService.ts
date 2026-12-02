@@ -1,8 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 import { colunaDoTeto, colunasDaHora } from '@/lib/budget/cobrancaPorHora';
-import { totaisAoGravarForaDoMarkup } from '@/lib/budget/calculoDoFormulario';
+import { calcularOrcamento, entradaDoInput, totaisGravados } from '@/lib/budget/calculoDoFormulario';
 import { colunasDaIndicacao } from '@/lib/budget/comissaoPorIndicacao';
-import { categoriaDoCusto, materiaisAoGravar } from '@/lib/budget/custosDoOrcamento';
+import { categoriaDoCusto } from '@/lib/budget/custosDoOrcamento';
 import { gravarComissoes } from '@/services/comissoesDoOrcamentoService';
 import { ESTADO_DO_ORCAMENTO } from '@/lib/budget/estadoDoOrcamento.constants';
 import {
@@ -12,7 +12,6 @@ import {
   UpdateBudgetInput,
   BudgetStatus,
   BudgetCalculation,
-  calculateBudgetTotals,
   BudgetRoleWithMonths,
 } from '@/types/budget';
 
@@ -96,19 +95,9 @@ export const ERRO_SEM_OPORTUNIDADE = 'O orçamento nasce de uma Oportunidade qua
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const fromTable = (table: string) => supabase.from(table as any);
 
+/** A regra única do formulário (calcularOrcamento), a mesma que a página do orçamento resume. */
 function computeTotals(input: CreateBudgetInput, durationMonths: number): BudgetCalculation {
-  // Percentual e cobrança por hora (US-0061) não saem do markup.
-  return totaisAoGravarForaDoMarkup(input, durationMonths) ?? calculateBudgetTotals(
-    input.roles,
-    materiaisAoGravar(input),
-    input.suppliers || [],
-    durationMonths,
-    input.adminExpensesPercent,
-    input.taxesPercent,
-    input.commissionPercent,
-    input.netMarginPercent,
-    input.discountValue
-  );
+  return calcularOrcamento(entradaDoInput(input, durationMonths)).calculo;
 }
 
 export const budgetService = {
@@ -336,9 +325,7 @@ export const budgetService = {
         commission_percent: input.commissionPercent,
         net_margin_percent: input.netMarginPercent,
         discount_value: input.discountValue,
-        subtotal: totals.laborCost,
-        total_with_fees: input.billingType === 'no_revenue' ? 0 : totals.sellingPrice,
-        final_total: input.billingType === 'no_revenue' ? 0 : totals.finalTotal,
+        ...totaisGravados(totals, input.billingType),
         monthly_value: input.monthlyValue ?? null,
         is_recurring: input.isRecurring ?? false,
         billing_type: input.billingType ?? null,
@@ -515,12 +502,7 @@ export const budgetService = {
       updateData.margin_override_pending = input.marginOverridePending;
     }
 
-    if (totals) {
-      const isNoRevenue = input.billingType === 'no_revenue';
-      updateData.subtotal = totals.laborCost;
-      updateData.total_with_fees = isNoRevenue ? 0 : totals.sellingPrice;
-      updateData.final_total = isNoRevenue ? 0 : totals.finalTotal;
-    }
+    if (totals) Object.assign(updateData, totaisGravados(totals, input.billingType));
     if (input.monthlyValue !== undefined) updateData.monthly_value = input.monthlyValue ?? null;
     if (input.isRecurring !== undefined) updateData.is_recurring = input.isRecurring;
     if (input.billingType !== undefined) updateData.billing_type = input.billingType ?? null;
