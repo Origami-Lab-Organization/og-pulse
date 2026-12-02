@@ -101,7 +101,7 @@ describe('useSaveAllocationMonthHours', () => {
     );
   });
 
-  it('bloqueia edição de mês passado por não-admin (guard de permissão)', async () => {
+  it('registra o log de auditoria ao editar mês passado com a capacidade', async () => {
     upsertMock.mockResolvedValue(1);
     const { result } = renderHook(() => useSaveAllocationMonthHours('proj-1'), { wrapper });
 

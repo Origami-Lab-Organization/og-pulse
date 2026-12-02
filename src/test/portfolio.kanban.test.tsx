@@ -227,8 +227,13 @@ describe('PortfolioKanbanBoard', () => {
 
   // US-0035, Cenários 1 e 6: etapa antiga aparece em Encerramento e o arrasto para Entrega de
   // Valor continua valendo.
-  it('projeto em Aprendizado e Case volta de Encerramento para Entrega de Valor', async () => {
+  it('projeto em Aprendizado e Case aparece em Encerramento e volta para Entrega de Valor', async () => {
     renderBoard({ ...baseProject, portfolio_stage: 'learning_case' });
+
+    // Já está em Encerramento: soltar na própria coluna não move nem avisa.
+    await dropProject('closing');
+    expect(updateStageMutate).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
 
     await dropProject('value_delivery');
 
@@ -325,16 +330,8 @@ describe('PortfolioKanbanBoard', () => {
   });
 
   it('considera projeto sem parcelas como quitado quando o cronograma esta concluido', async () => {
-    // Sem `Once`: a abertura do diálogo também lê a prontidão (ADR-0038).
-    checkCompletionReadiness.mockResolvedValue({
-      ready: true,
-      missing: [],
-      warnings: [],
-      pendingInstallmentsCount: 0,
-      totalInstallmentsCount: 0,
-      pendingMilestonesCount: 0,
-      totalMilestonesCount: 1,
-    });
+    // A prontidão do beforeEach já é "pronto, sem parcelas"; a abertura do diálogo e a confirmação
+    // leem a mesma resposta (ADR-0038).
     renderBoard();
     await dropProject('completed');
     const completionDate = todayInputValue();
