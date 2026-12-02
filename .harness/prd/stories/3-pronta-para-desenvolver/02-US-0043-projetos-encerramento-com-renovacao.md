@@ -4,7 +4,7 @@
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Portfólio de projetos
-- **Prioridade:** 6
+- **Prioridade:** 2
 - **Aprovada por / em:** Victor Couto, 02/12/2026 (refino das ressalvas)
 - **Depende de:** US-0045 (empresa e cliente num cadastro só), pronta
 - **Relacionadas:** US-0022, US-0035, US-0037, US-0038, US-0039, US-0045, ADR-0019, ADR-0021, ADR-0027, ADR-0040, ADR-0049

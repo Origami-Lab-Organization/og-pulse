@@ -307,14 +307,17 @@ membro e permissões por capacidade. Protótipo: `prototipos/portfolio-de-projet
 | [US-0036](stories/5-pronto/US-0036-projetos-metas-e-margem-do-portfolio.md) | Metas de receita e margem bruta do portfólio | Admin | Pronto | Pronta |
 | [US-0037](stories/5-pronto/US-0037-projetos-sino-de-pendencias-no-card.md) | Sino de pendências no card e pendências na Visão Geral | GP | Pronto | Pronta |
 | [US-0039](stories/5-pronto/US-0039-projetos-planejamento-guiado-por-checklist.md) | Planejar o projeto guiado por um checklist que acompanha o preenchimento | GP ou admin | Pronto | Pronta |
-| [US-0043](stories/3-pronta-para-desenvolver/01-US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Pronta para desenvolver | Pronta |
+| [US-0043](stories/3-pronta-para-desenvolver/02-US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Pronta para desenvolver | Pronta |
+| [US-0086](stories/3-pronta-para-desenvolver/03-US-0086-projetos-visao-do-membro.md) | Visão do membro: o projeto sem dado financeiro | Membro da equipe | Pronta para desenvolver | Pronta |
+| [US-0087](stories/3-pronta-para-desenvolver/04-US-0087-projetos-telas-seguem-as-capacidades.md) | As telas do projeto seguem as capacidades do banco | Todos | Pronta para desenvolver | Pronta |
 | [US-0045](stories/5-pronto/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | A empresa é o cadastro do cliente (pré-requisito da US-0043; épico 2 abaixo) | Pessoa do comercial ou GP | Pronto | Pronta |
 
 O modo planejamento foi aprovado pelo Victor em 23/11/2026 (protótipo versão 8) e virou a
 US-0039. O encerramento com renovação virou a US-0043 em 24/11/2026 e está em espera pelo
 refino "Do Pipeline ao fim do projeto" (abaixo). A US-0045, pré-requisito dela, saiu da espera em
 25/11/2026: foi reescrita e está pronta para desenvolver, com o épico 2. As telas de visão do
-membro e permissões estão no protótipo e aguardam a validação do Victor para virar histórias.
+membro e permissões viraram a US-0086 e a US-0087 em 02/12/2026; as brechas de escrita achadas no
+comparativo viraram a US-0085, em Correções.
 
 ### Do Pipeline ao fim do projeto (aberto em 2026-11-25)
 
@@ -457,3 +460,4 @@ Bugs de produção, um por história, fora dos épicos de produto.
 |---|---|---|---|---|
 | [US-0074](stories/5-pronto/US-0074-pessoas-versoes-do-funcionario-nao-gravam.md) | Toda mudança na ficha do funcionário volta a gravar o marco financeiro | Admin ou DP | Pronto | Pronta |
 | [US-0077](stories/5-pronto/US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Pronto | Pronta |
+| [US-0085](stories/3-pronta-para-desenvolver/01-US-0085-projetos-escrita-so-de-quem-gere.md) | Custos, parcelas, horas e exclusão do projeto só por quem pode | Dono da conta | Pronta para desenvolver | Pronta |
