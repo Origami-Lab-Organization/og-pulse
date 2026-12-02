@@ -449,6 +449,7 @@ https://claude.ai/artifact/2Xx8NVxzp5c3xLhcKHRhGS#artboard-PadraoBotoes. A regra
 | [US-0080](stories/5-pronto/US-0080-padrao-de-botoes-pecas-base-e-riscos.md) | Padrão de botões: peças base e o fim das exclusões sem confirmação | Todos | Pronto | Pronta |
 | [US-0081](stories/5-pronto/US-0081-seletor-de-ano-unico.md) | Seletor de ano único: só a lista, do primeiro ano com dado até o atual + 3, em todas as telas | Todos | Pronto | Pronta |
 | [US-0082](stories/1-a-fazer/US-0082-configuracoes-perfil-administrativo.md) | Perfil Administrativo: folha, impostos e recebimentos da conta | Dono da conta | A fazer | Precisa de refino |
+| [US-0084](stories/1-a-fazer/US-0084-configuracoes-painel-do-admin-separado-de-minha-conta.md) | Painel do admin separado de "Minha conta" | Todos | A fazer | Precisa de refino |
 
 ### Correções (aberto em 2026-12-02)
 
