@@ -1,6 +1,11 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { WeekDay } from '@/hooks/useTimesheetData';
+
+vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+
 import { useCellAutosave, type UseCellAutosaveOptions } from '@/hooks/useCellAutosave';
+import { WeeklyGridRow } from '@/components/timesheets/weekly/WeeklyGridRow';
 
 /**
  * US-0083, Cenário 3: depois da correção do laço de renderização (#162), lançar, apagar e aceitar
@@ -74,9 +79,28 @@ describe('US-0083 Cenário 3: a linha de projeto continua gravando depois da cor
     expect(result.current.hours[SEG]).toBe(0);
   });
 
-  it('aceitar a sugestão grava o valor sugerido e a célula vira lançamento', async () => {
+  it('apagar um lançamento numa célula com sugestão grava zero e a sugestão não volta, nem depois da releitura', async () => {
+    const persist = vi.fn(async () => undefined);
+    const { result, rerender } = renderHook(
+      ({ entry }: { entry: Record<string, number> }) =>
+        useCellAutosave({ id: 'membro-1', dates: DATAS, entryHours: entry, suggestions: SUGESTAO_TER, trackSuggestions: true, persist, isOnline: true }),
+      { initialProps: { entry: { ...SALVO_SEG, [TER]: SUGESTOES.TER } } },
+    );
+    act(() => result.current.handleHoursChange(TER, ''));
+    await act(async () => result.current.handleBlur(TER));
+    expect(persist).toHaveBeenCalledWith(TER, 0);
+    expect(result.current.isReal(TER)).toBe(true);
+    expect(result.current.isSuggested(TER)).toBe(false);
+    // A releitura com o zero gravado: continua lançamento, sem o tracejado da sugestão.
+    rerender({ entry: { ...SALVO_SEG, [TER]: 0 } });
+    expect(result.current.hours[TER]).toBe(0);
+    expect(result.current.isReal(TER)).toBe(true);
+    expect(result.current.isSuggested(TER)).toBe(false);
+  });
+
+  it('preencher a célula sugerida com o valor da sugestão grava e a célula vira lançamento', async () => {
     const { result, persist, onRealValuesChange } = abrirLinha(SALVO_SEG);
-    // O Enter na célula sugerida aceita a sugestão com o valor dela (WeeklyGridRow).
+    // É o que o Enter faz na grade (provado com a WeeklyGridRow no fim deste arquivo).
     act(() => result.current.handleHoursChange(TER, String(SUGESTOES.TER)));
     expect(result.current.isSuggested(TER)).toBe(false);
     expect(result.current.isReal(TER)).toBe(true);
@@ -137,5 +161,61 @@ describe('US-0083 Cenário 3: a linha de projeto continua gravando depois da cor
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     expect(renders).toBe(depois);
     expect(persist).toHaveBeenCalledWith(QUA, 4);
+  });
+});
+
+describe('US-0083 Cenário 3: Enter na célula sugerida da linha de projeto', () => {
+  const WEEK_DAYS: WeekDay[] = [
+    { date: SEG, dayOfWeek: 1, label: 'Seg' },
+    { date: TER, dayOfWeek: 2, label: 'Ter' },
+    { date: QUA, dayOfWeek: 3, label: 'Qua' },
+  ];
+
+  function abrirLinhaNaGrade(entryHours: Record<string, number>) {
+    const persist = vi.fn<(date: string, hours: number) => Promise<unknown>>(async () => undefined);
+    render(
+      <WeeklyGridRow
+        rowId="membro-1"
+        rowIndex={0}
+        name="Projeto Alfa"
+        subtitle=""
+        weekDays={WEEK_DAYS}
+        weekdayLabels={['Segunda', 'Terça', 'Quarta']}
+        dateLabels={['30/11', '01/12', '02/12']}
+        gridCols="1fr repeat(3, 80px) 60px 40px"
+        isOnline
+        trackSuggestions
+        suggestions={SUGESTAO_TER}
+        entryHours={entryHours}
+        persist={persist}
+        cellMode={() => 'edit'}
+        holidayName={() => undefined}
+        overByDate={{}}
+        statusContent={null}
+        onExceedMax={vi.fn()}
+        onRealValuesChange={vi.fn()}
+        onSaveStatusChange={vi.fn()}
+        registerRef={vi.fn()}
+        onArrowNavigate={vi.fn()}
+      />,
+    );
+    return { persist, celulaDeTerca: () => screen.getByLabelText('Projeto Alfa – Terça 01/12') };
+  }
+
+  it('Enter aceita a sugestão: a célula recebe o valor sugerido e grava ao sair', async () => {
+    const { persist, celulaDeTerca } = abrirLinhaNaGrade(SALVO_SEG);
+    expect(celulaDeTerca()).toHaveAttribute('placeholder', String(SUGESTOES.TER));
+    fireEvent.keyDown(celulaDeTerca(), { key: 'Enter' });
+    expect(celulaDeTerca()).toHaveValue(String(SUGESTOES.TER));
+    await act(async () => fireEvent.blur(celulaDeTerca()));
+    expect(persist).toHaveBeenCalledWith(TER, SUGESTOES.TER);
+  });
+
+  it('Enter numa célula já lançada não troca o lançamento pela sugestão', async () => {
+    const { persist, celulaDeTerca } = abrirLinhaNaGrade({ ...SALVO_SEG, [TER]: 2 });
+    fireEvent.keyDown(celulaDeTerca(), { key: 'Enter' });
+    expect(celulaDeTerca()).toHaveValue('2');
+    await act(async () => fireEvent.blur(celulaDeTerca()));
+    expect(persist).not.toHaveBeenCalled();
   });
 });
