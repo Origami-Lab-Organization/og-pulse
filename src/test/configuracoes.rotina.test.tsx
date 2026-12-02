@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
@@ -7,8 +7,8 @@ import type { Holiday } from '@/types/holiday';
 
 /**
  * US-0066 parte 3b (cenários 6, 7 e 7b): feriado nacional muda a data dentro do ano ou desliga,
- * nunca se apaga; os lembretes nascem ligados (sexta 16h, alerta segunda 9h) e gravam no fuso da
- * empresa, como a tela mostra.
+ * nunca se apaga. Os lembretes de timesheet (cenários 7 e 7b) estão em Configurações › Alertas,
+ * testados em configuracoes.alertas.test.tsx.
  */
 
 globalThis.ResizeObserver ??= class {
@@ -33,7 +33,7 @@ const feriado = (f: Partial<Holiday> & Pick<Holiday, 'id' | 'name'>): Holiday =>
   ...f,
 });
 
-const dados = vi.hoisted(() => ({ feriados: [] as Holiday[], lembretes: null as Record<string, unknown> | null }));
+const dados = vi.hoisted(() => ({ feriados: [] as Holiday[] }));
 const ajustar = vi.fn((_v: unknown, opts?: { onSuccess?: () => void }) => opts?.onSuccess?.());
 vi.mock('@/hooks/useHolidays', () => ({
   useFeriadosDaConfiguracao: () => ({ data: dados.feriados, isLoading: false }),
@@ -42,17 +42,10 @@ vi.mock('@/hooks/useHolidays', () => ({
 vi.mock('@/components/settings/HolidayFormDialog', () => ({ HolidayFormDialog: () => null }));
 vi.mock('@/components/settings/DeleteHolidayDialog', () => ({ DeleteHolidayDialog: () => null }));
 
-const gravarLembretes = vi.fn();
-vi.mock('@/hooks/useTimesheetReminderSettings', () => ({
-  useTimesheetReminderSettings: () => ({ data: dados.lembretes, isLoading: false }),
-  useUpdateTimesheetReminderSettings: () => ({ mutate: gravarLembretes, isPending: false }),
-}));
-
 vi.mock('@/integrations/supabase/client', async () => ({ supabase: (await import('./supabaseFalso')).supabaseFalso.client }));
 
 import { HolidaysSettingsForm } from '@/components/settings/HolidaysSettingsForm';
 import { MudarDataDoFeriadoDialog } from '@/components/settings/MudarDataDoFeriadoDialog';
-import { TimesheetReminderSettings } from '@/components/admin/TimesheetReminderSettings';
 import { holidayService } from '@/services/holidayService';
 import { chamadasDe, supabaseFalso } from './supabaseFalso';
 
@@ -72,9 +65,7 @@ const linha = (nome: string) => screen.getByText(nome).closest('tr') as HTMLElem
 
 beforeEach(() => {
   dados.feriados = [TIRADENTES, CARNAVAL_DESLIGADO, ANIVERSARIO];
-  dados.lembretes = null;
   ajustar.mockClear();
-  gravarLembretes.mockClear();
   supabaseFalso.limpar();
 });
 
@@ -180,33 +171,5 @@ describe('holidayService (US-0066)', () => {
     await expect(holidayService.ajustarNacional('tir', { specific_date: `${ANO + 1}-01-01` })).rejects.toMatchObject({
       message: 'feriado nacional: só a data, dentro do ano',
     });
-  });
-});
-
-describe('cenário 7 e 7b: lembretes no fuso da empresa', () => {
-  it('conta nova: lembrete na sexta às 16h e alerta na segunda às 9h, ligados', () => {
-    comBarra(<TimesheetReminderSettings />);
-    expect(screen.getByLabelText('Horário do lembrete')).toHaveValue('16:00');
-    expect(screen.getByLabelText('Horário do alerta')).toHaveValue('09:00');
-    expect(within(screen.getByRole('group', { name: 'Dia do lembrete' })).getByRole('radio', { name: 'Sex' })).toBeChecked();
-    expect(within(screen.getByRole('group', { name: 'Dia do alerta' })).getByRole('radio', { name: 'Seg' })).toBeChecked();
-  });
-
-  it('o dia do alerta é escolhido na tela e gravado', async () => {
-    dados.lembretes = {
-      employee_reminder_enabled: true,
-      employee_reminder_day: 5,
-      employee_reminder_time: '16:00:00',
-      manager_alert_enabled: true,
-      manager_alert_day: 1,
-      manager_alert_time: '09:00:00',
-    };
-    comBarra(<TimesheetReminderSettings />);
-    fireEvent.click(within(screen.getByRole('group', { name: 'Dia do alerta' })).getByRole('radio', { name: 'Ter' }));
-    await act(async () => fireEvent.click(await within(screen.getByTestId('barra')).findByRole('button', { name: 'Salvar' })));
-    expect(gravarLembretes).toHaveBeenCalledWith(
-      expect.objectContaining({ manager_alert_day: 2, manager_alert_time: '09:00', employee_reminder_time: '16:00' }),
-      expect.anything(),
-    );
   });
 });

@@ -1,25 +1,16 @@
-import { useEffect, useMemo } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import {
-  useTimesheetReminderSettings,
-  useUpdateTimesheetReminderSettings,
-  UpdateTimesheetReminderSettingsInput,
-} from '@/hooks/useTimesheetReminderSettings';
-import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
-import { LinhaDeAjuste } from '@/components/configuracoes/LinhaDeAjuste';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
+import { PilulaNeutra } from '@/components/configuracoes/alertas/PilulaNeutra';
+import { cn } from '@/lib/utils';
+import type { CartaoDeTimesheetProps, DiaHoraLigadoProps, FormularioDeAlertas, LinhaDoTimesheetProps } from '@/types/alertas';
 
 /**
- * Lembretes de timesheet (US-0069, US-0066). O horário é o do fuso da empresa (tela Empresa): o
- * banco guarda como a tela mostra. A partir do dia e hora do lembrete, a pessoa é lembrada a cada
- * dia útil às 9h e nessa hora até enviar a semana; o alerta sai no dia e hora escolhidos.
+ * Timesheet em Configurações › Alertas (US-0066, US-0073). O horário é o do fuso da empresa. A
+ * partir do dia e hora do lembrete, a pessoa é lembrada a cada dia útil às 9h e nessa hora até
+ * enviar a semana; o alerta ao gestor sai no dia e hora escolhidos.
  */
 
 const DIAS = [
@@ -30,166 +21,66 @@ const DIAS = [
   { valor: '5', rotulo: 'Sex' },
 ];
 
-const schema = z.object({
-  employee_reminder_enabled: z.boolean(),
-  employee_reminder_day: z.coerce.number().min(1).max(7),
-  employee_reminder_time: z.string().min(1),
-  manager_alert_enabled: z.boolean(),
-  manager_alert_day: z.coerce.number().min(1).max(7),
-  manager_alert_time: z.string().min(1),
-});
-
-type FormValues = z.infer<typeof schema>;
-
-const PADRAO: FormValues = {
-  employee_reminder_enabled: true,
-  employee_reminder_day: 5,
-  employee_reminder_time: '16:00',
-  manager_alert_enabled: true,
-  manager_alert_day: 1,
-  manager_alert_time: '09:00',
-};
-
-export function TimesheetReminderSettings() {
-  const { data: settings, isLoading } = useTimesheetReminderSettings();
-  const updateMutation = useUpdateTimesheetReminderSettings();
-
-  const salvos = useMemo<FormValues>(
-    () =>
-      settings
-        ? {
-            employee_reminder_enabled: settings.employee_reminder_enabled,
-            employee_reminder_day: settings.employee_reminder_day,
-            employee_reminder_time: settings.employee_reminder_time.slice(0, 5),
-            manager_alert_enabled: settings.manager_alert_enabled,
-            manager_alert_day: settings.manager_alert_day ?? 1,
-            manager_alert_time: settings.manager_alert_time.slice(0, 5),
-          }
-        : PADRAO,
-    [settings],
-  );
-
-  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: PADRAO });
-  useEffect(() => form.reset(salvos), [salvos, form]);
-  const lembreteLigado = useWatch({ control: form.control, name: 'employee_reminder_enabled' });
-  const alertaLigado = useWatch({ control: form.control, name: 'manager_alert_enabled' });
-  const horaDoLembrete = useWatch({ control: form.control, name: 'employee_reminder_time' });
-
-  const salvar = form.handleSubmit((values) => {
-    updateMutation.mutate(values as UpdateTimesheetReminderSettingsInput, { onSuccess: () => form.reset(values) });
-  });
-
-  if (isLoading) {
-    return (
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Skeleton className="h-48 rounded-lg" />
-        <Skeleton className="h-48 rounded-lg" />
-      </div>
-    );
-  }
-
+export function LinhaDoTimesheet(props: LinhaDoTimesheetProps) {
+  const { rotulo, desligado, destaque, children } = props;
   return (
-    <Form {...form}>
-      <BarraDeSalvar
-        sujo={form.formState.isDirty}
-        salvando={updateMutation.isPending}
-        onSalvar={salvar}
-        onDescartar={() => form.reset(salvos)}
-      />
-      <form onSubmit={salvar} className="grid items-start gap-4 lg:grid-cols-2">
-        <CartaoDeConfiguracao
-          titulo="Lembrete para o time"
-          semRecuo
-          extra={
-            <FormField
-              control={form.control}
-              name="employee_reminder_enabled"
-              render={({ field }) => (
-                <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Lembrete para o time ligado" />
-              )}
-            />
-          }
-        >
-          <LinhaDeAjuste rotulo="Dia" desligado={!lembreteLigado}>
-            <FormField
-              control={form.control}
-              name="employee_reminder_day"
-              render={({ field }) => (
-                <ControleSegmentado
-                  valor={String(field.value)}
-                  opcoes={DIAS}
-                  onChange={(v) => field.onChange(Number(v))}
-                  rotuloAcessivel="Dia do lembrete"
-                  disabled={!lembreteLigado}
-                />
-              )}
-            />
-          </LinhaDeAjuste>
-          <FormField
-            control={form.control}
-            name="employee_reminder_time"
-            render={({ field }) => (
-              <FormItem className="space-y-0">
-                <LinhaDeAjuste rotulo="Horário" desligado={!lembreteLigado}>
-                  <FormLabel className="sr-only">Horário do lembrete</FormLabel>
-                  <FormControl>
-                    <Input type="time" className="w-28 font-mono" {...field} disabled={!lembreteLigado} />
-                  </FormControl>
-                </LinhaDeAjuste>
-              </FormItem>
-            )}
-          />
-          <LinhaDeAjuste rotulo="Até enviar a semana" desligado={!lembreteLigado}>
-            <span className="font-medium">
-              todo dia útil às <span className="font-mono">09:00</span> e <span className="font-mono">{horaDoLembrete}</span>
-            </span>
-          </LinhaDeAjuste>
-        </CartaoDeConfiguracao>
+    <div
+      className={cn(
+        'flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-3 border-t px-5 py-2 text-sm first:border-t-0',
+        destaque && 'bg-accent-subtle/40',
+      )}
+    >
+      <span className={cn('flex-[1_1_220px] text-muted-foreground', desligado && 'opacity-60')}>{rotulo}</span>
+      {children}
+    </div>
+  );
+}
 
-        <CartaoDeConfiguracao
-          titulo="Alerta para gestores"
-          semRecuo
-          extra={
-            <FormField
-              control={form.control}
-              name="manager_alert_enabled"
-              render={({ field }) => (
-                <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Alerta para gestores ligado" />
-              )}
-            />
-          }
-        >
-          <LinhaDeAjuste rotulo="Dia" desligado={!alertaLigado}>
-            <FormField
-              control={form.control}
-              name="manager_alert_day"
-              render={({ field }) => (
-                <ControleSegmentado
-                  valor={String(field.value)}
-                  opcoes={DIAS}
-                  onChange={(v) => field.onChange(Number(v))}
-                  rotuloAcessivel="Dia do alerta"
-                  disabled={!alertaLigado}
-                />
-              )}
-            />
-          </LinhaDeAjuste>
-          <FormField
-            control={form.control}
-            name="manager_alert_time"
-            render={({ field }) => (
-              <FormItem className="space-y-0">
-                <LinhaDeAjuste rotulo="Horário" desligado={!alertaLigado}>
-                  <FormLabel className="sr-only">Horário do alerta</FormLabel>
-                  <FormControl>
-                    <Input type="time" className="w-28 font-mono" {...field} disabled={!alertaLigado} />
-                  </FormControl>
-                </LinhaDeAjuste>
-              </FormItem>
-            )}
-          />
-        </CartaoDeConfiguracao>
-      </form>
-    </Form>
+function DiaHoraLigado(props: DiaHoraLigadoProps) {
+  const { prefixo, rotulo } = props;
+  const { control, setValue, register } = useFormContext<FormularioDeAlertas>();
+  const ligado = useWatch({ control, name: `timesheet.${prefixo}_enabled` });
+  const dia = useWatch({ control, name: `timesheet.${prefixo}_day` });
+  const mudar = { shouldDirty: true };
+  return (
+    <LinhaDoTimesheet rotulo={rotulo} desligado={!ligado}>
+      <ControleSegmentado
+        valor={String(dia)}
+        opcoes={DIAS}
+        onChange={(v) => setValue(`timesheet.${prefixo}_day`, Number(v), mudar)}
+        rotuloAcessivel={`Dia: ${rotulo}`}
+        disabled={!ligado}
+      />
+      <Input
+        type="time"
+        className="h-[34px] w-[100px] font-mono text-[13px]"
+        aria-label={`Horário: ${rotulo}`}
+        disabled={!ligado}
+        {...register(`timesheet.${prefixo}_time`)}
+      />
+      <Switch
+        checked={ligado}
+        onCheckedChange={(v) => setValue(`timesheet.${prefixo}_enabled`, v, mudar)}
+        aria-label={`${rotulo} ligado`}
+      />
+    </LinhaDoTimesheet>
+  );
+}
+
+export function TimesheetReminderSettings(props: CartaoDeTimesheetProps) {
+  const { fuso } = props;
+  const { control } = useFormContext<FormularioDeAlertas>();
+  const lembreteLigado = useWatch({ control, name: 'timesheet.employee_reminder_enabled' });
+  const horaDoLembrete = useWatch({ control, name: 'timesheet.employee_reminder_time' });
+  return (
+    <CartaoDeConfiguracao titulo="Timesheet" extra={<PilulaNeutra>{fuso}</PilulaNeutra>} semRecuo>
+      <DiaHoraLigado prefixo="employee_reminder" rotulo="Lembrete para o time" />
+      <LinhaDoTimesheet rotulo="Até enviar a semana" desligado={!lembreteLigado}>
+        <span className="font-medium">
+          todo dia útil às <span className="font-mono">09:00</span> e <span className="font-mono">{horaDoLembrete}</span>
+        </span>
+      </LinhaDoTimesheet>
+      <DiaHoraLigado prefixo="manager_alert" rotulo="Alerta ao gestor do projeto" />
+    </CartaoDeConfiguracao>
   );
 }

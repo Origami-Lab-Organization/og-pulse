@@ -168,6 +168,13 @@ sources:
 #  pedidos e auth.users: uma versão por geração, temas em jsonb só com itens com fonte) e
 #  prospect_porte_propostas (FK tenants, prospect_companies, insights e employees: faixa proposta,
 #  aceita ou recusada pela pessoa). Conferidas contra src/types/insights.ts.
+# 02/12/2026: 20261202100000 — US-0073: novas tabelas alertas_da_conta (PK tenant_id+aviso, FK
+#  tenants; ligado, horário no fuso da empresa, responsável e perfis uuid[] de tenant_roles; RLS
+#  configuracao:editar) e alertas_rodados (PK tenant_id+aviso+dia, FK tenants; RLS sem policy, só
+#  funções definer). NF, pagamento e ponto saem das Edge Functions para funções SQL; cron
+#  enviar-alertas-da-conta (15 min) no lugar de notify-installment-alerts-daily,
+#  notify-time-tracking-reminders-daily e prospeccao-avisar-retomadas-daily; gatilho BEFORE INSERT
+#  em notifications só para type prospeccao_gatilho.
 # 01/12/2026: 20261201170000 — US-0066 parte 3b: company_holidays.feriado_nacional (chave do nacional,
 #  um registro por ano, índice único por conta, chave e ano; trigger trava apagar e renomear); os fixos
 #  nacionais viram registros por ano (2024 em diante); timesheet_reminder_settings.manager_alert_day e

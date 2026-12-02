@@ -6,7 +6,8 @@ import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
 import { RoleRateStatus } from '@/types/roleRate';
 
 /**
- * US-0069: as telas redesenhadas gravam o mesmo que antes. Os hooks de dado são falsos; o que se
+ * US-0069: as telas redesenhadas gravam o mesmo que antes (os lembretes de timesheet passaram para
+ * Alertas, em configuracoes.alertas.test.tsx). Os hooks de dado são falsos; o que se
  * confere é o que cada tela manda gravar e quando o "Salvar" aparece.
  */
 
@@ -18,22 +19,6 @@ globalThis.ResizeObserver ??= class {
 } as unknown as typeof ResizeObserver;
 
 // ---------- dados e hooks falsos ----------
-const reminder = {
-  data: {
-    employee_reminder_enabled: true,
-    employee_reminder_day: 5,
-    employee_reminder_time: '19:00:00',
-    manager_alert_enabled: true,
-    manager_alert_day: 1,
-    manager_alert_time: '12:00:00',
-  },
-};
-const updateReminder = vi.fn((_v: unknown, opts?: { onSuccess?: () => void }) => opts?.onSuccess?.());
-vi.mock('@/hooks/useTimesheetReminderSettings', () => ({
-  useTimesheetReminderSettings: () => ({ data: reminder.data, isLoading: false }),
-  useUpdateTimesheetReminderSettings: () => ({ mutate: updateReminder, isPending: false }),
-}));
-
 const upsertPayroll = vi.fn(async () => undefined);
 // Mesmo objeto a cada render, como o React Query entrega; um objeto novo por render faria o
 // efeito da tela regravar o formulário sem parar.
@@ -115,7 +100,6 @@ vi.mock('@/components/settings/DeleteHolidayDialog', () => ({ DeleteHolidayDialo
 vi.mock('@/components/pricing/RoleRateFormDialog', () => ({ RoleRateFormDialog: () => null }));
 vi.mock('@/components/layout/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 
-import { TimesheetReminderSettings } from '@/components/admin/TimesheetReminderSettings';
 import { PayrollProfileSettingsForm } from '@/components/settings/PayrollProfileSettingsForm';
 import { AccessProfilesSettings } from '@/components/settings/AccessProfilesSettings';
 import { HolidaysSettingsForm } from '@/components/settings/HolidaysSettingsForm';
@@ -132,33 +116,9 @@ function comBarra(ui: ReactNode) {
 const barra = () => within(screen.getByTestId('barra'));
 
 beforeEach(() => {
-  updateReminder.mockClear();
   upsertPayroll.mockClear();
   updateRate.mockClear();
   saveProfile.mockClear();
-});
-
-describe('Lembretes', () => {
-  it('mostra e grava o horário no fuso da empresa, sem converter', async () => {
-    comBarra(<TimesheetReminderSettings />);
-    const lembrete = await screen.findByLabelText('Horário do lembrete');
-    expect(lembrete).toHaveValue('19:00');
-    expect(screen.getByLabelText('Horário do alerta')).toHaveValue('12:00');
-    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
-
-    fireEvent.change(lembrete, { target: { value: '17:30' } });
-    await act(async () => fireEvent.click(await barra().findByRole('button', { name: 'Salvar' })));
-    expect(updateReminder).toHaveBeenCalledWith(
-      expect.objectContaining({ employee_reminder_time: '17:30', manager_alert_time: '12:00', manager_alert_day: 1 }),
-      expect.anything(),
-    );
-  });
-
-  it('não mostra mais UTC nem canais "em breve"', () => {
-    comBarra(<TimesheetReminderSettings />);
-    expect(screen.queryByText(/UTC/)).toBeNull();
-    expect(screen.queryByText(/Em breve/)).toBeNull();
-  });
 });
 
 describe('Encargos e folha', () => {
