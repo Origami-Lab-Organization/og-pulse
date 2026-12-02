@@ -1,7 +1,7 @@
 import { addDays, format, parseISO } from 'date-fns';
 import type { Holiday } from '@/types/holiday';
 import { MONTH_NAMES } from '@/types/holiday';
-import { AcaoDoDia, TipoDoDia, VisaoDosFeriados } from '@/types/feriadosCalendario';
+import { AcaoDoDia, TipoDoDia } from '@/types/feriadosCalendario';
 import type { DiaDoCalendario, MesDoCalendario, NovoAvulsoNoDia, TotaisDoAno } from '@/types/feriadosCalendario';
 import { countWorkingDays } from '@/lib/workingDays';
 import { pluralize } from '@/lib/pluralize';
@@ -215,19 +215,3 @@ export const tituloDoDia = (dia: Pick<DiaDoCalendario, 'data' | 'feriado'>): str
 
 /** Desligar e Ligar resolvem ali mesmo; as outras ações abrem um diálogo, que fica com o foco. */
 export const acaoResolveNoLugar = (acao: AcaoDoDia): boolean => acao === AcaoDoDia.DESLIGAR || acao === AcaoDoDia.LIGAR;
-
-const PARAMETRO_DA_VISAO = 'visao';
-
-/** A visão vem da URL (`?visao=lista`); sem ela, ou com valor desconhecido, é o Calendário. */
-export function lerVisao(params: URLSearchParams): VisaoDosFeriados {
-  const valor = params.get(PARAMETRO_DA_VISAO);
-  return valor === VisaoDosFeriados.LISTA ? VisaoDosFeriados.LISTA : VisaoDosFeriados.CALENDARIO;
-}
-
-/** Os parâmetros com a visão escolhida; o Calendário, padrão, não aparece na URL. */
-export function parametrosDaVisao(params: URLSearchParams, visao: VisaoDosFeriados): URLSearchParams {
-  const novos = new URLSearchParams(params);
-  if (visao === VisaoDosFeriados.LISTA) novos.set(PARAMETRO_DA_VISAO, visao);
-  else novos.delete(PARAMETRO_DA_VISAO);
-  return novos;
-}

@@ -25,27 +25,10 @@ export interface HolidayFormData {
   reference_year?: number;
 }
 
-export const HOLIDAY_TYPE_LABELS: Record<HolidayType, string> = {
-  fixed: 'Fixo',
-  floating: 'Móvel',
-  one_time: 'Pontual',
-};
-
 export const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
 ];
-
-export interface LinhaDoFeriadoProps {
-  feriado: Holiday;
-  onEditar: (feriado: Holiday) => void;
-  onRemover: (feriado: Holiday) => void;
-}
-
-export interface AcoesDoNacionalProps {
-  feriado: Holiday;
-  onMudarData: (feriado: Holiday) => void;
-}
 
 export interface MudarDataDoFeriadoDialogProps {
   feriado: Holiday | null;

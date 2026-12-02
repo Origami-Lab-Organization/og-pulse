@@ -1,7 +1,6 @@
 import type { Holiday, HolidayFormData } from './holiday';
-import type { FeriadoNoAno } from './configuracaoTelas';
 
-/** Contratos da visão Calendário de Feriados e folgas (US-0078). */
+/** Contratos do calendário de Feriados e folgas (US-0078). */
 
 /** O que um dia é no calendário do ano; decide a cor, o nome acessível e as ações do dia. */
 export enum TipoDoDia {
@@ -22,12 +21,6 @@ export enum AcaoDoDia {
   CRIAR_FERIADO_DA_CIDADE = 'criar_feriado_da_cidade',
   EDITAR = 'editar',
   REMOVER = 'remover',
-}
-
-/** As duas visões da tela; o Calendário é a padrão. */
-export enum VisaoDosFeriados {
-  CALENDARIO = 'calendario',
-  LISTA = 'lista',
 }
 
 export interface DiaDoCalendario {
@@ -91,13 +84,4 @@ export interface MesDoCalendarioProps {
 export interface AcoesDoDiaProps {
   dia: DiaDoCalendario;
   onAcao: (acao: AcaoDoDia) => void;
-}
-
-export interface ListaDeFeriadosProps {
-  ano: number;
-  linhas: FeriadoNoAno[];
-  carregando: boolean;
-  onMudarData: (feriado: Holiday) => void;
-  onEditar: (feriado: Holiday) => void;
-  onRemover: (feriado: Holiday) => void;
 }

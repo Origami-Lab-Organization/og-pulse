@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Holiday } from '@/types/holiday';
 
@@ -66,10 +66,6 @@ const FERIADOS = [
 
 const temChamada = (consulta: { chamadas: unknown[][] }, metodo: string) => consulta.chamadas.some((c) => c[0] === metodo);
 
-function OndeEstou() {
-  return <output data-testid="endereco">{useLocation().search}</output>;
-}
-
 function abrir(endereco = '/configuracoes/feriados') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
@@ -78,7 +74,6 @@ function abrir(endereco = '/configuracoes/feriados') {
         <Routes>
           <Route path="/configuracoes/feriados" element={<AdminFeriados />} />
         </Routes>
-        <OndeEstou />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -102,11 +97,10 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('abre no calendário do ano', () => {
-  it('os 12 meses em grade, Calendário marcado, legenda e o total do ano na barra', async () => {
+  it('os 12 meses em grade, legenda e o total do ano na barra', async () => {
     abrir();
     expect(await screen.findByRole('grid', { name: 'Janeiro de 2027' })).toBeInTheDocument();
     expect(screen.getAllByRole('grid')).toHaveLength(12);
-    expect(screen.getByRole('radio', { name: 'Calendário' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.queryByRole('table')).toBeNull();
     const legenda = within(screen.getByRole('list', { name: 'Legenda' }));
     expect(legenda.getAllByRole('listitem').map((i) => i.textContent)).toEqual([
@@ -264,24 +258,19 @@ describe('tooltip e teclado', () => {
   });
 });
 
-describe('Lista', () => {
-  it('a troca para Lista mostra a tabela e grava a visão na URL', async () => {
+describe('só o calendário (a Lista saiu em 02/12/2026)', () => {
+  it('não há o controle "Calendário | Lista" nem a tabela', async () => {
     abrir();
     await screen.findByRole('grid', { name: 'Janeiro de 2027' });
-    fireEvent.click(screen.getByRole('radio', { name: 'Lista' }));
-    const tabela = await screen.findByRole('table');
-    expect(within(tabela).getByText('Tiradentes')).toBeInTheDocument();
-    expect(within(tabela).getByText('Folga da equipe')).toBeInTheDocument();
-    expect(screen.queryByRole('grid')).toBeNull();
-    expect(screen.getByTestId('endereco')).toHaveTextContent('?visao=lista');
-    fireEvent.click(screen.getByRole('radio', { name: 'Calendário' }));
-    expect(await screen.findByRole('grid', { name: 'Janeiro de 2027' })).toBeInTheDocument();
-    expect(screen.getByTestId('endereco')).toBeEmptyDOMElement();
+    expect(screen.queryByRole('radio', { name: 'Calendário' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Lista' })).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('o endereço com ?visao=lista abre direto na Lista', async () => {
+  it('o endereço antigo com ?visao=lista abre o calendário', async () => {
     abrir('/configuracoes/feriados?visao=lista');
-    expect(await screen.findByRole('table')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Lista' })).toHaveAttribute('aria-checked', 'true');
+    expect(await screen.findByRole('grid', { name: 'Janeiro de 2027' })).toBeInTheDocument();
+    expect(screen.getAllByRole('grid')).toHaveLength(12);
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });

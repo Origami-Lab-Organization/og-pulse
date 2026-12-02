@@ -32,10 +32,9 @@ async function abrirFeriados(page: Page) {
 
 const tiradentes = (page: Page) => page.getByRole('button', { name: new RegExp(`21 de abril de ${ANO}, Tiradentes, feriado nacional`) });
 
-test('abre no calendário do ano: 12 meses, 4 por linha no desktop, Calendário marcado e o total na barra', async ({ page }) => {
+test('abre no calendário do ano: 12 meses, 4 por linha no desktop e o total na barra', async ({ page }) => {
   await abrirFeriados(page);
   await expect(page.getByRole('grid')).toHaveCount(12);
-  await expect(page.getByRole('radio', { name: 'Calendário' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByText(/^3 feriados · 1 folga · \d+ dias úteis$/)).toBeVisible();
   await expect(page.getByRole('list', { name: 'Legenda' }).getByRole('listitem')).toHaveText([
@@ -49,10 +48,16 @@ test('abre no calendário do ano: 12 meses, 4 por linha no desktop, Calendário 
   const [jan, fev, mar, abr, mai] = await Promise.all(['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio'].map(topo));
   expect([fev, mar, abr]).toEqual([jan, jan, jan]);
   expect(mai).toBeGreaterThan(jan);
+});
 
-  await page.getByRole('radio', { name: 'Lista' }).click();
-  await expect(page.getByRole('table')).toBeVisible();
-  await expect(page).toHaveURL(/\?visao=lista$/);
+test('só o calendário: sem o "Calendário | Lista", e o endereço antigo com ?visao=lista abre o calendário', async ({ page }) => {
+  await ligarSupabaseFalso(page);
+  await page.goto('/configuracoes/feriados?visao=lista');
+  await expect(page.getByRole('grid', { name: `Janeiro de ${ANO}` })).toBeVisible();
+  await expect(page.getByRole('grid')).toHaveCount(12);
+  await expect(page.getByRole('radio', { name: 'Calendário' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'Lista' })).toHaveCount(0);
+  await expect(page.getByRole('table')).toHaveCount(0);
 });
 
 test('clique no Tiradentes → Trocar o dia, dentro do ano, grava só a data', async ({ page }) => {

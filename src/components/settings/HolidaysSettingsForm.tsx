@@ -1,31 +1,17 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAjustarFeriadoNacional, useFeriadosDaConfiguracao } from '@/hooks/useHolidays';
 import type { Holiday } from '@/types/holiday';
-import { AcaoDoDia, VisaoDosFeriados, type DiaDoCalendario, type NovoAvulsoNoDia } from '@/types/feriadosCalendario';
+import { AcaoDoDia, type DiaDoCalendario, type NovoAvulsoNoDia } from '@/types/feriadosCalendario';
 import { MudarDataDoFeriadoDialog } from './MudarDataDoFeriadoDialog';
 import { HolidayFormDialog } from './HolidayFormDialog';
 import { DeleteHolidayDialog } from './DeleteHolidayDialog';
 import { CalendarioDoAno } from './feriados/CalendarioDoAno';
-import { ListaDeFeriados } from './feriados/ListaDeFeriados';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
 import { BarraDaLista } from '@/components/layout/BarraDaLista';
-import { anosDoCalendario, feriadosDoAno } from '@/lib/configuracoes/feriadosDoAno';
-import {
-  lerVisao,
-  montarCalendarioDoAno,
-  novoAvulsoNoDia,
-  parametrosDaVisao,
-  textoDosTotais,
-  totaisDoAno,
-} from '@/lib/configuracoes/calendarioDoAno';
-
-const OPCOES_DA_VISAO = [
-  { valor: VisaoDosFeriados.CALENDARIO, rotulo: 'Calendário' },
-  { valor: VisaoDosFeriados.LISTA, rotulo: 'Lista' },
-];
+import { anosDoCalendario } from '@/lib/configuracoes/feriadosDoAno';
+import { montarCalendarioDoAno, novoAvulsoNoDia, textoDosTotais, totaisDoAno } from '@/lib/configuracoes/calendarioDoAno';
 
 /** Os três diálogos da tela: criar/editar, remover e trocar o dia do nacional. */
 function useDialogosDosFeriados() {
@@ -86,21 +72,18 @@ function CalendarioCarregando() {
 }
 
 /**
- * Feriados e folgas (US-0069, US-0066, US-0078): o ano inteiro num calendário, a visão padrão, ou
- * a Lista de antes. Os nacionais entram sozinhos todo ano; o admin troca o dia (dentro do ano) ou
- * desliga, mas não apaga. Folgas e feriados da cidade são livres.
+ * Feriados e folgas (US-0069, US-0066, US-0078): o ano inteiro num calendário, a única visão (a
+ * Lista saiu por decisão do Victor, 02/12/2026). Os nacionais entram sozinhos todo ano; o admin
+ * troca o dia (dentro do ano) ou desliga, mas não apaga. Folgas e feriados da cidade são livres.
  */
 export function HolidaysSettingsForm() {
   const { data: holidays, isLoading } = useFeriadosDaConfiguracao();
   const anos = useMemo(() => anosDoCalendario(new Date()), []);
   const [ano, setAno] = useState(anos[0]);
-  const [params, setParams] = useSearchParams();
-  const visao = lerVisao(params);
   const dialogos = useDialogosDosFeriados();
   const onAcao = useAcoesDoCalendario(dialogos);
 
   const lista = useMemo(() => holidays ?? [], [holidays]);
-  const linhas = useMemo(() => feriadosDoAno(lista, ano), [lista, ano]);
   const meses = useMemo(() => montarCalendarioDoAno(lista, ano), [lista, ano]);
   const total = useMemo(() => (isLoading ? null : textoDosTotais(totaisDoAno(lista, ano))), [isLoading, lista, ano]);
 
@@ -115,26 +98,9 @@ export function HolidaysSettingsForm() {
           rotuloAcessivel="Ano"
           naBarraDaLista
         />
-        <ControleSegmentado
-          valor={visao}
-          opcoes={OPCOES_DA_VISAO}
-          onChange={(v) => setParams(parametrosDaVisao(params, v as VisaoDosFeriados), { replace: true })}
-          rotuloAcessivel="Visão"
-          naBarraDaLista
-        />
       </BarraDaLista>
 
-      {visao === VisaoDosFeriados.LISTA && (
-        <ListaDeFeriados
-          ano={ano}
-          linhas={linhas}
-          carregando={isLoading}
-          onMudarData={dialogos.mudarData}
-          onEditar={dialogos.editar}
-          onRemover={dialogos.remover}
-        />
-      )}
-      {visao === VisaoDosFeriados.CALENDARIO && (isLoading ? <CalendarioCarregando /> : <CalendarioDoAno ano={ano} meses={meses} onAcao={onAcao} />)}
+      {isLoading ? <CalendarioCarregando /> : <CalendarioDoAno ano={ano} meses={meses} onAcao={onAcao} />}
 
       <HolidayFormDialog {...dialogos.formulario} />
       <DeleteHolidayDialog {...dialogos.remocao} />
