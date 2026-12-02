@@ -1,6 +1,6 @@
 # US-0068 — Painel da conta para o admin e o super-admin
 
-- **Status:** Em desenvolvimento (implementada em 02/12/2026; aguarda o teste local do Victor)
+- **Status:** Pronto (PR aberto em 02/12/2026)
 - **Tipo:** história
 - **Prontidão:** PRONTA (refino de 02/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058)
