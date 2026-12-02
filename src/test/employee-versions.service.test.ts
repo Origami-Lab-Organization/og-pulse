@@ -145,6 +145,9 @@ function timelineWithOpenVersion(insertReply: Reply): Handler {
 
 const versionUpdates = () => calls.filter((c) => c.table === 'employee_versions' && c.op === 'update');
 const versionInserts = () => calls.filter((c) => c.table === 'employee_versions' && c.op === 'insert');
+/** O UPDATE que congela os totais na versão substituída (os de fechar/reabrir só mexem em effective_until). */
+const isFreeze = (c: Call) => c.table === 'employee_versions' && c.op === 'update' && !!c.payload && 'total_benefits_cost' in c.payload;
+const freezes = () => calls.filter(isFreeze);
 
 beforeEach(() => {
   calls.length = 0;
@@ -185,6 +188,18 @@ describe('employeeVersionService.createVersion', () => {
     expect(close.payload).toEqual({ effective_until: '2026-09-01' });
     expect(reopen.payload).toEqual({ effective_until: null });
     expect(reopen.filters).toContainEqual(['eq', 'id', 'v-open']);
+  });
+
+  it('quando a reabertura também falha, lança o erro que diz que a pessoa ficou sem marco vigente', async () => {
+    const base = timelineWithOpenVersion({ data: null, error: PGRST204 });
+    handler = (call) =>
+      call.op === 'update' && call.filters.some(([f]) => f === 'eq')
+        ? { data: null, error: { code: 'PGRST301', message: 'JWT expired' } }
+        : base(call);
+
+    await expect(employeeVersionService.createVersion(input)).rejects.toThrow(
+      /A versão anterior não pôde ser reaberta \(JWT expired\)\. A pessoa ficou sem marco vigente/,
+    );
   });
 
   it('não faz UPDATE quando não há versão a fechar', async () => {
@@ -239,17 +254,34 @@ describe('employeeService.update com novo marco financeiro', () => {
     expect(calls.some((c) => c.table === 'employees' && c.op === 'update')).toBe(true);
   });
 
-  it('lança EmployeeVersionNotSavedError quando o congelamento da versão substituída falha', async () => {
-    const base = timelineWithOpenVersion({ data: { id: 'v-new' }, error: null });
-    handler = (call) =>
-      call.table === 'employee_versions' && call.op === 'update' && call.payload && 'nome' in call.payload
-        ? { data: null, error: PGRST204 }
-        : base(call);
+  it('não congela a versão substituída quando a nova não grava', async () => {
+    handler = timelineWithOpenVersion({ data: null, error: PGRST204 });
 
     await expect(
       employeeService.update('emp-1', { salarioMensal: 5 }, true, '2026-01-01'),
     ).rejects.toBeInstanceOf(EmployeeVersionNotSavedError);
-    expect(versionInserts()).toHaveLength(0);
+    expect(freezes()).toHaveLength(0);
+  });
+
+  it('congela a versão substituída só depois que a nova grava', async () => {
+    handler = timelineWithOpenVersion({ data: { id: 'v-new' }, error: null });
+
+    await employeeService.update('emp-1', { salarioMensal: 5 }, true, '2026-01-01');
+
+    const [freeze] = freezes();
+    expect(freeze).toBeDefined();
+    expect(calls.indexOf(freeze)).toBeGreaterThan(calls.indexOf(versionInserts()[0]));
+  });
+
+  it('marco gravado e congelamento falho: o erro diz que o marco foi salvo', async () => {
+    const base = timelineWithOpenVersion({ data: { id: 'v-new' }, error: null });
+    handler = (call) => (isFreeze(call) ? { data: null, error: PGRST204 } : base(call));
+
+    const promise = employeeService.update('emp-1', { salarioMensal: 5 }, true, '2026-01-01');
+
+    await expect(promise).rejects.not.toBeInstanceOf(EmployeeVersionNotSavedError);
+    await expect(promise).rejects.toThrow(/O marco financeiro foi salvo, mas o período anterior/);
+    expect(versionInserts()).toHaveLength(1);
   });
 
   it('devolve a ficha quando a versão é gravada', async () => {
@@ -271,11 +303,21 @@ describe('employeeService.snapshotVersionForBenefitsToolsChange', () => {
     ).rejects.toBeInstanceOf(EmployeeVersionNotSavedError);
   });
 
-  it('grava a versão quando o banco aceita', async () => {
+  it('grava a versão quando o banco aceita e congela a anterior depois', async () => {
     handler = timelineWithOpenVersion({ data: { id: 'v-new' }, error: null });
 
     await employeeService.snapshotVersionForBenefitsToolsChange('emp-1', '2026-09-01');
 
     expect(versionInserts()).toHaveLength(1);
+    expect(calls.indexOf(freezes()[0])).toBeGreaterThan(calls.indexOf(versionInserts()[0]));
+  });
+
+  it('não congela a anterior quando a nova não grava', async () => {
+    handler = timelineWithOpenVersion({ data: null, error: PGRST204 });
+
+    await expect(
+      employeeService.snapshotVersionForBenefitsToolsChange('emp-1', '2026-09-01'),
+    ).rejects.toBeInstanceOf(EmployeeVersionNotSavedError);
+    expect(freezes()).toHaveLength(0);
   });
 });

@@ -158,12 +158,22 @@ async function closeVersionsContaining(employeeId: string, date: string): Promis
   return closed;
 }
 
-/** Desfaz `closeVersionsContaining` quando a versão nova não chega a ser gravada. */
+/**
+ * Desfaz `closeVersionsContaining` quando a versão nova não chega a ser gravada. Se a reabertura
+ * também falhar, a pessoa fica sem marco vigente a partir da data: esse erro substitui o do
+ * INSERT, porque é o que quem está na tela precisa saber.
+ */
 async function reopenVersions(closed: ClosedVersion[]): Promise<void> {
-  await Promise.all(
+  const results = await Promise.all(
     closed.map((v) =>
       supabase.from('employee_versions').update({ effective_until: v.effective_until }).eq('id', v.id),
     ),
+  );
+  const failure = results.find((r) => r.error)?.error;
+  if (!failure) return;
+  console.error('Error reopening employee versions:', results.map((r) => r.error).filter(Boolean));
+  throw new Error(
+    `A versão anterior não pôde ser reaberta (${failure.message}). A pessoa ficou sem marco vigente a partir desta data: refaça o marco financeiro.`,
   );
 }
 

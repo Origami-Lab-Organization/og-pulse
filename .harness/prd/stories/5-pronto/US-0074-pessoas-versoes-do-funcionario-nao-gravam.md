@@ -43,7 +43,7 @@ etapa B (fora do repositório, por ser custo).
   marco aparecer na tela; não deixar a linha do tempo sem versão vigente quando a gravação
   falha; recompor as versões que faltaram na Origami Lab e na 8020 Consultoria (etapa B).
 - Não inclui: a conta Pulse Demo Consultoria; religar o cron de marcos agendados, a RPC de
-  cancelamento e a constraint de sobreposição (TD-0033, vira a US-0077).
+  cancelamento e a constraint de sobreposição (TD-0033, vira a US-0077, que chega pelo PR #149).
 
 ## Critérios de aceite
 
@@ -98,7 +98,7 @@ etapa B (fora do repositório, por ser custo).
 ### Decisões pendentes
 
 - Religar o cron de marcos agendados e reaplicar a RPC de cancelamento e o índice/constraint
-  (TD-0033, segue na US-0077).
+  (TD-0033, segue na US-0077, PR #149: `US-0077-db-migrations-do-baseline-sem-efeito.md`).
 
 ### Hipóteses para validar
 
