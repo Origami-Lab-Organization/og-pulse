@@ -7,6 +7,7 @@ import {
   type PersonWithRole,
   type ResultadoDasAtribuicoes,
   type SeloDeExcecao,
+  SituacaoDasPessoas,
   type TravaDaPessoa,
 } from '@/types/accessProfile';
 
@@ -53,14 +54,31 @@ function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 }
 
+/** Quem entra em cada situação. Convite pendente é gente chegando, então conta como ativa. */
+const STATUS_DA_SITUACAO: Record<Exclude<SituacaoDasPessoas, SituacaoDasPessoas.TODAS>, ReadonlySet<string>> = {
+  [SituacaoDasPessoas.ATIVAS]: new Set(['ativo', 'aguardando_confirmacao']),
+  [SituacaoDasPessoas.EM_DESLIGAMENTO]: new Set(['em_desligamento']),
+  [SituacaoDasPessoas.DESLIGADAS]: new Set(['desligado']),
+};
+
+export function naSituacao(pessoa: PersonWithRole, situacao: SituacaoDasPessoas): boolean {
+  return situacao === SituacaoDasPessoas.TODAS || STATUS_DA_SITUACAO[situacao].has(pessoa.status);
+}
+
 /**
- * Busca por nome (sem acento nem caixa) e filtro pelo perfil GRAVADO. Filtrar pelo gravado, e não
- * pelo escolhido na tela, evita que a linha suma da lista no meio da troca.
+ * Busca por nome (sem acento nem caixa), situação e filtro pelo perfil GRAVADO. Filtrar pelo
+ * gravado, e não pelo escolhido na tela, evita que a linha suma da lista no meio da troca.
  */
-export function filtrarPessoas(pessoas: readonly PersonWithRole[], busca: string, perfilId: string | null): PersonWithRole[] {
+export function filtrarPessoas(
+  pessoas: readonly PersonWithRole[],
+  busca: string,
+  perfilId: string | null,
+  situacao: SituacaoDasPessoas = SituacaoDasPessoas.TODAS,
+): PersonWithRole[] {
   const termo = normalizar(busca);
   return pessoas.filter(
-    (p) => (!perfilId || p.roleId === perfilId) && (!termo || normalizar(p.nome).includes(termo)),
+    (p) =>
+      naSituacao(p, situacao) && (!perfilId || p.roleId === perfilId) && (!termo || normalizar(p.nome).includes(termo)),
   );
 }
 

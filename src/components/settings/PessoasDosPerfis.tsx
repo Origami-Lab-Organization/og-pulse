@@ -22,7 +22,7 @@ import {
   manterSoAsRecusadas,
 } from '@/lib/configuracoes/pessoasDosPerfis';
 import { hojeEmBrasilia } from '@/lib/configuracoes/horarioDeBrasilia';
-import { PROFILE_ADMIN_CAPABILITY, type PersonWithRole } from '@/types/accessProfile';
+import { PROFILE_ADMIN_CAPABILITY, SituacaoDasPessoas, type PersonWithRole } from '@/types/accessProfile';
 import type { PessoasDosPerfisProps } from '@/types/configuracaoTelas';
 
 /**
@@ -45,6 +45,7 @@ export function PessoasDosPerfis(props: PessoasDosPerfisProps) {
   const { superAdminId } = useSuperAdmin();
   const assignRoles = useAssignRoles();
   const [busca, setBusca] = useState('');
+  const [situacao, setSituacao] = useState(SituacaoDasPessoas.ATIVAS);
   const [erros, setErros] = useState<Record<string, string>>({});
 
   const pessoas = useMemo(() => pessoasQuery.data ?? [], [pessoasQuery.data]);
@@ -52,7 +53,7 @@ export function PessoasDosPerfis(props: PessoasDosPerfisProps) {
   const contexto = useMemo(() => ({ usuarioAtual: user?.id ?? null, superAdminId }), [user?.id, superAdminId]);
   // Filtro de URL velha (perfil apagado) vale como "todos", em vez de uma lista vazia sem motivo.
   const filtro = roles.some((r) => r.id === perfilFiltrado) ? perfilFiltrado : null;
-  const visiveis = useMemo(() => filtrarPessoas(pessoas, busca, filtro), [pessoas, busca, filtro]);
+  const visiveis = useMemo(() => filtrarPessoas(pessoas, busca, filtro, situacao), [pessoas, busca, filtro, situacao]);
   const selos = useMemo(
     () => excecoesPorPessoa(overrides, new Map(capabilities.map((c) => [c.key, c.label])), hojeEmBrasilia()),
     [overrides, capabilities],
@@ -86,7 +87,17 @@ export function PessoasDosPerfis(props: PessoasDosPerfisProps) {
       <CartaoDeConfiguracao
         titulo="Pessoas"
         semRecuo
-        extra={<FiltrosDasPessoas busca={busca} onBuscar={setBusca} perfilFiltrado={filtro} onFiltrar={onFiltrar} roles={roles} />}
+        extra={
+          <FiltrosDasPessoas
+            busca={busca}
+            onBuscar={setBusca}
+            perfilFiltrado={filtro}
+            onFiltrar={onFiltrar}
+            situacao={situacao}
+            onSituacao={setSituacao}
+            roles={roles}
+          />
+        }
       >
         {pessoasQuery.isLoading || rolesQuery.isLoading ? (
           <CarregandoPessoas />

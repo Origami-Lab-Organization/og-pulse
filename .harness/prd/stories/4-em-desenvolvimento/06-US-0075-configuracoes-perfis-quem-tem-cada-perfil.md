@@ -105,6 +105,14 @@ em Pessoas. Capacidades é a matriz de hoje, sem mudança.
 - **Então** volto à aba Capacidades;
 - **E** um link com `?aba=capacidades` ou `?perfil=<id>` abre a visão pedida.
 
+**Cenário 9: só ativos de cara**
+
+- **Dado** pessoas ativas, com convite pendente, em desligamento e desligadas;
+- **Quando** a aba Pessoas abre;
+- **Então** aparecem só as ativas (convite pendente conta como ativa);
+- **E** o filtro "Situação" mostra Em desligamento, Desligados ou Todos quando pedido, com o selo da
+  situação na linha.
+
 ## Decisões (Victor Couto, 02/12/2026)
 
 - Pessoas | Capacidades, nessa ordem, no controle segmentado da barra do topo; Pessoas é a aba que abre.
@@ -132,6 +140,9 @@ em Pessoas. Capacidades é a matriz de hoje, sem mudança.
 - **A gaveta perdeu a lista de pessoas e o "Mover".** A aba Pessoas faz as duas coisas para todos
   os perfis de uma vez. Nada mais dependia da lista da gaveta; `useAssignRole` saiu, substituído por
   `useAssignRoles`.
+
+- Pessoas em desligamento ou desligadas aparecem só quando o usuário pede; de cara, só os ativos
+  (Victor, 02/12/2026, ao testar na 8080). Bloqueados e arquivados aparecem só em "Todos".
 
 ## Pontos em aberto
 

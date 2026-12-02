@@ -14,7 +14,7 @@ import {
   travaDaPessoa,
 } from '@/lib/configuracoes/pessoasDosPerfis';
 import { EMPLOYEE_STATUS_LABELS, type EmployeeStatus } from '@/types/employee';
-import type { PersonWithRole, SeloDeExcecao } from '@/types/accessProfile';
+import { SituacaoDasPessoas, type PersonWithRole, type SeloDeExcecao } from '@/types/accessProfile';
 import type { FiltrosDasPessoasProps, LinhaDaPessoaProps, TabelaDePessoasProps } from '@/types/configuracaoTelas';
 
 /**
@@ -31,14 +31,33 @@ const SELO = 'shrink-0 whitespace-nowrap';
 
 const SITUACOES_SEM_SELO: ReadonlySet<string> = new Set<EmployeeStatus>(['ativo', 'aguardando_confirmacao']);
 
+const OPCOES_DE_SITUACAO: readonly { valor: SituacaoDasPessoas; rotulo: string }[] = [
+  { valor: SituacaoDasPessoas.ATIVAS, rotulo: 'Ativos' },
+  { valor: SituacaoDasPessoas.EM_DESLIGAMENTO, rotulo: 'Em desligamento' },
+  { valor: SituacaoDasPessoas.DESLIGADAS, rotulo: 'Desligados' },
+  { valor: SituacaoDasPessoas.TODAS, rotulo: 'Todos' },
+];
+
 export function FiltrosDasPessoas(props: FiltrosDasPessoasProps) {
-  const { busca, onBuscar, perfilFiltrado, onFiltrar, roles } = props;
+  const { busca, onBuscar, perfilFiltrado, onFiltrar, situacao, onSituacao, roles } = props;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative w-56">
         <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={busca} onChange={(e) => onBuscar(e.target.value)} placeholder="Buscar pessoa" aria-label="Buscar pessoa" className="h-8 pl-8" />
       </div>
+      <Select value={situacao} onValueChange={(v) => onSituacao(v as SituacaoDasPessoas)}>
+        <SelectTrigger aria-label="Filtrar por situação" className="h-8 w-40">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {OPCOES_DE_SITUACAO.map((o) => (
+            <SelectItem key={o.valor} value={o.valor}>
+              {o.rotulo}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <Select value={perfilFiltrado ?? TODOS_OS_PERFIS} onValueChange={(v) => onFiltrar(v === TODOS_OS_PERFIS ? null : v)}>
         <SelectTrigger aria-label="Filtrar por perfil" className="h-8 w-44">
           <SelectValue />

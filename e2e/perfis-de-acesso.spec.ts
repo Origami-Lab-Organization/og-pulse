@@ -42,6 +42,18 @@ test('o super-admin e a própria pessoa aparecem travados', async ({ page }) => 
   await expect(linha(page, 'Rafael Costa').getByText('Você')).toBeVisible();
 });
 
+test('abre só com os ativos; desligados aparecem quando pedidos', async ({ page }) => {
+  await ligarSupabaseFalso(page);
+  await abrirPerfis(page);
+  await expect(page.getByRole('combobox', { name: 'Perfil de Elisa Prado' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Perfil de Sofia Mendes' })).toHaveCount(0);
+
+  await escolher(page, 'Filtrar por situação', 'Desligados');
+  await expect(page.getByRole('combobox', { name: /^Perfil de / })).toHaveCount(1);
+  await expect(page.getByRole('combobox', { name: 'Perfil de Sofia Mendes' })).toBeVisible();
+  await expect(page.getByText('Desligado', { exact: true })).toBeVisible();
+});
+
 test('filtra por perfil, com o filtro na URL', async ({ page }) => {
   await ligarSupabaseFalso(page);
   await abrirPerfis(page);

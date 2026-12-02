@@ -10,13 +10,14 @@ import {
   linhaAlterada,
   linkDasPessoasDoPerfil,
   manterSoAsRecusadas,
+  naSituacao,
   parametrosDosPerfis,
   perfilNaTela,
   separarResultados,
   textoDoSelo,
   travaDaPessoa,
 } from '@/lib/configuracoes/pessoasDosPerfis';
-import { AbaDosPerfis, type OverrideWithPerson, type PersonWithRole } from '@/types/accessProfile';
+import { AbaDosPerfis, SituacaoDasPessoas, type OverrideWithPerson, type PersonWithRole } from '@/types/accessProfile';
 
 /** US-0075: regras da aba Pessoas, sem tela e sem banco. */
 
@@ -70,6 +71,24 @@ describe('filtro e busca', () => {
 
   it('busca não olha o cargo', () => {
     expect(filtrarPessoas(todos, 'consultor', null)).toEqual([]);
+  });
+  it('situação: ativos incluem convite pendente; desligamento, desligados e bloqueados só quando pedidos', () => {
+    const convidada = pessoa('ana', 'Ana Dias', 'colab', { status: 'aguardando_confirmacao' });
+    const saindo = pessoa('tiago', 'Tiago Moreira', 'colab', { status: 'em_desligamento' });
+    const saiu = pessoa('sofia', 'Sofia Mendes', 'colab', { status: 'desligado' });
+    const bloqueado = pessoa('beto', 'Beto Reis', 'colab', { status: 'bloqueado' });
+    const lista = [marina, convidada, saindo, saiu, bloqueado];
+    const ids = (s: SituacaoDasPessoas) => filtrarPessoas(lista, '', null, s).map((p) => p.userId);
+    expect(ids(SituacaoDasPessoas.ATIVAS)).toEqual(['sa', 'ana']);
+    expect(ids(SituacaoDasPessoas.EM_DESLIGAMENTO)).toEqual(['tiago']);
+    expect(ids(SituacaoDasPessoas.DESLIGADAS)).toEqual(['sofia']);
+    expect(ids(SituacaoDasPessoas.TODAS)).toEqual(['sa', 'ana', 'tiago', 'sofia', 'beto']);
+    expect(naSituacao(bloqueado, SituacaoDasPessoas.ATIVAS)).toBe(false);
+  });
+
+  it('sem situação informada, o filtro não esconde ninguém', () => {
+    const saiu = pessoa('sofia', 'Sofia Mendes', 'colab', { status: 'desligado' });
+    expect(filtrarPessoas([marina, saiu], '', null).map((p) => p.userId)).toEqual(['sa', 'sofia']);
   });
 });
 

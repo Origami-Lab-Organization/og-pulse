@@ -141,6 +141,25 @@ describe('/configuracoes/perfis — aba Pessoas', () => {
     expect(screen.getByText('Nenhuma pessoa')).toBeInTheDocument();
   });
 
+  it('abre só com os ativos; em desligamento e desligados aparecem quando pedidos, com o selo', async () => {
+    abrir();
+    await carregado();
+    expect(nomesNaTabela()).not.toContain('Tiago Moreira');
+    expect(nomesNaTabela()).not.toContain('Sofia Mendes');
+    expect(nomesNaTabela()).toContain('Elisa Prado');
+
+    escolher('Filtrar por situação', 'Em desligamento');
+    expect(nomesNaTabela()).toHaveLength(1);
+    expect(within(linhaDe('Tiago Moreira')).getByText('Em Desligamento')).toBeInTheDocument();
+
+    escolher('Filtrar por situação', 'Desligados');
+    expect(nomesNaTabela()).toHaveLength(1);
+    expect(within(linhaDe('Sofia Mendes')).getByText('Desligado')).toBeInTheDocument();
+
+    escolher('Filtrar por situação', 'Todos');
+    expect(nomesNaTabela()).toHaveLength(9);
+  });
+
   it('troca dois perfis, marca as linhas e salva as duas', async () => {
     abrir();
     await carregado();

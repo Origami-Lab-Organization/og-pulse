@@ -127,6 +127,14 @@ export interface PersonWithRole {
   convitePendente: boolean;
 }
 
+/** Situação das pessoas na aba Pessoas (US-0075). A tela abre em Ativas. */
+export enum SituacaoDasPessoas {
+  ATIVAS = 'ativas',
+  EM_DESLIGAMENTO = 'em_desligamento',
+  DESLIGADAS = 'desligadas',
+  TODAS = 'todas',
+}
+
 /** As duas visões de Perfis de acesso (US-0075). O valor é o que vai em `?aba=` na URL. */
 export enum AbaDosPerfis {
   PESSOAS = 'pessoas',

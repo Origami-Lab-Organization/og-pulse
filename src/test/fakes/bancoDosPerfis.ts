@@ -55,6 +55,8 @@ function semente(): Estado {
       pessoa('auth-bruno', 'Bruno Lima', 'Consultor'),
       pessoa('auth-paula', 'Paula Ribeiro', 'Analista de DP'),
       pessoa('auth-elisa', 'Elisa Prado', 'Consultora', { must_change_password: true }),
+      pessoa('auth-tiago', 'Tiago Moreira', 'Consultor', { status: 'em_desligamento' }),
+      pessoa('auth-sofia', 'Sofia Mendes', 'Consultora', { status: 'desligado' }),
       pessoa(null, 'Sem Conta', 'Estagiário'),
     ],
     user_tenant_roles: [
@@ -65,6 +67,8 @@ function semente(): Estado {
       vinculo('auth-bruno', 'colab'),
       vinculo('auth-paula', 'dp'),
       vinculo('auth-elisa', 'colab'),
+      vinculo('auth-tiago', 'colab'),
+      vinculo('auth-sofia', 'colab'),
     ],
     user_capability_overrides: [
       { user_id: 'auth-bruno', tenant_id: TENANT, capability: 'financeiro:ver-margem', enabled: true, reason: 'Projeto X', valid_until: '2099-12-06', updated_at: '', updated_by: EU },

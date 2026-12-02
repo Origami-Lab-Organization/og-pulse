@@ -58,6 +58,7 @@ export function contaFicticia() {
       pessoa('auth-bruno', 'Bruno Lima', 'Consultor'),
       pessoa('auth-paula', 'Paula Ribeiro', 'Analista de DP'),
       pessoa('auth-elisa', 'Elisa Prado', 'Consultora', { must_change_password: true }),
+      pessoa('auth-sofia', 'Sofia Mendes', 'Consultora', { status: 'desligado' }),
     ],
     user_tenant_roles: [
       [SUPER_ADMIN, 'admin'],
@@ -67,6 +68,7 @@ export function contaFicticia() {
       ['auth-bruno', 'colab'],
       ['auth-paula', 'dp'],
       ['auth-elisa', 'colab'],
+      ['auth-sofia', 'colab'],
     ].map(([user_id, role_id]) => ({ user_id, tenant_id: TENANT, role_id })) as Linha[],
     user_capability_overrides: [
       { user_id: 'auth-bruno', tenant_id: TENANT, capability: 'financeiro:ver-margem', enabled: true, reason: 'Projeto X', valid_until: '2099-12-06', updated_at: '', updated_by: EU },

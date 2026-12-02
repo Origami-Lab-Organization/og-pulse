@@ -162,6 +162,8 @@ export interface FiltrosDasPessoasProps {
   onBuscar: (busca: string) => void;
   perfilFiltrado: string | null;
   onFiltrar: (roleId: string | null) => void;
+  situacao: import('@/types/accessProfile').SituacaoDasPessoas;
+  onSituacao: (situacao: import('@/types/accessProfile').SituacaoDasPessoas) => void;
   roles: import('@/types/accessProfile').TenantRoleWithUsage[];
 }
 
