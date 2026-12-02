@@ -1,6 +1,6 @@
 # US-0075 — Perfis de acesso: ver e trocar quem tem cada perfil
 
-- **Status:** Em desenvolvimento (implementada em 02/12/2026; aguarda o teste local do Victor)
+- **Status:** Pronto (testada pelo Victor; PR aberto em 02/12/2026)
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Configurações do admin e conta nova (ADR-0058)
