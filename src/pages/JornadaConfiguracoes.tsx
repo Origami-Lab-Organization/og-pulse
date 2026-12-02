@@ -17,11 +17,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Loader2, Save, Timer, ShieldCheck, Camera, ScanFace } from 'lucide-react';
-import {
-  useTimeTrackingSettings,
-  useUpsertTimeTrackingSettings,
-  type TimeTrackingSettings,
-} from '@/hooks/useTimeTrackingSettings';
+import { useTimeTrackingSettings, useUpsertTimeTrackingSettings } from '@/hooks/useTimeTrackingSettings';
 
 const formSchema = z.object({
   tolerancia_entrada_minutos: z.coerce.number().min(0).max(120),
