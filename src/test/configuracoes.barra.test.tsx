@@ -4,7 +4,10 @@ import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 
-/** US-0069, cenários 1 e 2: Salvar só com alteração e "+ Novo" sempre na barra do topo. */
+/**
+ * US-0069, cenários 1 e 2, com a releitura: Salvar sempre visível na barra do topo e ativo só com
+ * alteração; Descartar e a vigência aparecem junto com a alteração; "+ Novo" sempre na barra.
+ */
 
 function comBarra(ui: React.ReactNode) {
   return render(
@@ -18,9 +21,23 @@ function comBarra(ui: React.ReactNode) {
 }
 
 describe('barra de salvar', () => {
-  it('sem alteração, não aparece', () => {
-    comBarra(<BarraDeSalvar sujo={false} onSalvar={vi.fn()} onDescartar={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull();
+  it('sem alteração, Salvar fica no lugar, desativado, e sem Descartar nem vigência', () => {
+    comBarra(
+      <BarraDeSalvar sujo={false} onSalvar={vi.fn()} onDescartar={vi.fn()} vigencia={<input aria-label="Vale a partir de" />} />,
+    );
+    expect(screen.getByTestId('barra')).toContainElement(screen.getByRole('button', { name: 'Salvar' }));
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Descartar' })).toBeNull();
+    expect(screen.queryByLabelText('Vale a partir de')).toBeNull();
+  });
+
+  it('bloqueado (obrigatório vazio), Salvar fica desativado mesmo com alteração; Descartar continua', () => {
+    const salvar = vi.fn();
+    comBarra(<BarraDeSalvar sujo bloqueado onSalvar={salvar} onDescartar={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(salvar).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeEnabled();
   });
 
   it('com alteração, aparece na barra do topo, não no conteúdo', () => {

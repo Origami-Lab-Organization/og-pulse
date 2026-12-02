@@ -4,19 +4,22 @@ import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
 import type { BarraDeSalvarProps } from '@/types/configuracaoUi';
 
 /**
- * Salvar e Descartar na barra do topo, só quando há alteração (US-0069). Todas as telas de
- * Configurações salvam do mesmo lugar e do mesmo jeito.
+ * Salvar na barra do topo, sempre no mesmo lugar (US-0069). O botão fica visível o tempo todo e
+ * só ativa com alteração; Descartar e a vigência aparecem junto com a alteração. Antes o Salvar
+ * também sumia sem alteração, e redigitar o valor salvo fazia o botão desaparecer na mão da pessoa.
  */
 export function BarraDeSalvar(props: BarraDeSalvarProps) {
-  const { sujo, salvando = false, onSalvar, onDescartar, vigencia, rotuloSalvar = 'Salvar' } = props;
-  if (!sujo && !salvando) return null;
+  const { sujo, salvando = false, bloqueado = false, onSalvar, onDescartar, vigencia, rotuloSalvar = 'Salvar' } = props;
+  const comAlteracao = sujo || salvando;
   return (
     <AcoesDaPagina>
-      {vigencia}
-      <Button type="button" variant="ghost" size="sm" onClick={onDescartar} disabled={salvando}>
-        Descartar
-      </Button>
-      <Button type="button" size="sm" onClick={onSalvar} disabled={salvando}>
+      {comAlteracao && vigencia}
+      {comAlteracao && (
+        <Button type="button" variant="ghost" size="sm" onClick={onDescartar} disabled={salvando}>
+          Descartar
+        </Button>
+      )}
+      <Button type="button" size="sm" onClick={onSalvar} disabled={!sujo || bloqueado || salvando}>
         {salvando && <Loader2 className="h-4 w-4 animate-spin" />}
         {rotuloSalvar}
       </Button>

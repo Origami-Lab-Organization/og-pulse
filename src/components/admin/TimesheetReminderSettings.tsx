@@ -73,6 +73,7 @@ export function TimesheetReminderSettings() {
   useEffect(() => form.reset(salvos), [salvos, form]);
   const lembreteLigado = useWatch({ control: form.control, name: 'employee_reminder_enabled' });
   const alertaLigado = useWatch({ control: form.control, name: 'manager_alert_enabled' });
+  const horaDoLembrete = useWatch({ control: form.control, name: 'employee_reminder_time' });
 
   const salvar = form.handleSubmit((values) => {
     updateMutation.mutate(values as UpdateTimesheetReminderSettingsInput, { onSuccess: () => form.reset(values) });
@@ -138,6 +139,11 @@ export function TimesheetReminderSettings() {
               </FormItem>
             )}
           />
+          <LinhaDeAjuste rotulo="Até enviar a semana" desligado={!lembreteLigado}>
+            <span className="font-medium">
+              todo dia útil às <span className="font-mono">09:00</span> e <span className="font-mono">{horaDoLembrete}</span>
+            </span>
+          </LinhaDeAjuste>
         </CartaoDeConfiguracao>
 
         <CartaoDeConfiguracao

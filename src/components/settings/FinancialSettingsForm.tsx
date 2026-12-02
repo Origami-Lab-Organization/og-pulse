@@ -10,7 +10,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
-import type { CampoPercentualDoFormProps, CampoPercentualFinanceiro } from '@/types/configuracaoTelas';
+import type {
+  CampoPercentualDoFormProps,
+  CampoPercentualFinanceiro,
+  ComposicaoDoPrecoProps,
+  FinancialSettingsFormProps,
+} from '@/types/configuracaoTelas';
+import { formatarData, partesDoPreco, percentualBr } from '@/lib/configuracoes/composicaoDoPreco';
 import {
   useFinancialSettings,
   useFinancialSettingsHistory,
@@ -67,7 +73,7 @@ const PERCENTUAIS: { nome: CampoPercentualFinanceiro; rotulo: string }[] = [
   { nome: 'net_margin_percent', rotulo: 'Margem líquida' },
 ];
 
-export function FinancialSettingsForm() {
+export function FinancialSettingsForm({ children }: FinancialSettingsFormProps) {
   // O formulário abre com o que vale HOJE — é a configuração que a pessoa quer mudar.
   const { data: settings, isLoading } = useFinancialSettings();
   const { data: historico = [] } = useFinancialSettingsHistory();
@@ -168,59 +174,90 @@ export function FinancialSettingsForm() {
           </Sheet>
         </AcoesDaPagina>
       )}
-      <form onSubmit={salvar} className="grid items-start gap-4 lg:grid-cols-2">
-        <CartaoDeConfiguracao titulo="Percentuais para orçamentos" semRecuo>
-          <div className="grid grid-cols-2 gap-4 p-4">
-            {PERCENTUAIS.map((c) => (
-              <CampoPercentualDoForm key={c.nome} control={form.control} nome={c.nome} rotulo={c.rotulo} somenteLeitura={c.nome === CAMPO_DE_IMPOSTOS} />
-            ))}
-          </div>
-          <div className="flex items-center justify-between border-t bg-muted/60 px-4 py-3 text-sm">
-            <span className="text-muted-foreground">Preço de venda</span>
-            <span className="font-mono font-semibold tabular-nums">custo × {fator}</span>
-          </div>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <CartaoDeConfiguracao
+          titulo="Política de preço"
+          extra={
+            settings ? (
+              <span className="text-xs text-muted-foreground">
+                vigente desde <span className="font-mono">{formatarData(settings.effective_from)}</span>
+              </span>
+            ) : undefined
+          }
+          semRecuo
+        >
+          {PERCENTUAIS.map((c) => (
+            <LinhaDoPercentual key={c.nome} control={form.control} nome={c.nome} rotulo={c.rotulo} somenteLeitura={c.nome === CAMPO_DE_IMPOSTOS} />
+          ))}
+          <ComposicaoDoPreco partes={partesDoPreco(valores)} fator={fator} />
         </CartaoDeConfiguracao>
-        <CartaoDeConfiguracao titulo="Meta de projeto">
-          <div className="grid grid-cols-2 gap-4">
-            <CampoPercentualDoForm control={form.control} nome="gross_margin_target_percent" rotulo="Margem bruta" />
-          </div>
-        </CartaoDeConfiguracao>
-      </form>
+        <div className="grid gap-4">
+          <CartaoDeConfiguracao titulo="Meta de projeto" semRecuo>
+            <LinhaDoPercentual control={form.control} nome="gross_margin_target_percent" rotulo="Margem bruta mínima por projeto" />
+          </CartaoDeConfiguracao>
+          {children}
+        </div>
+      </div>
     </Form>
   );
 }
 
-function CampoPercentualDoForm(props: CampoPercentualDoFormProps) {
+function LinhaDoPercentual(props: CampoPercentualDoFormProps) {
   const { control, nome, rotulo, somenteLeitura } = props;
   return (
     <FormField
       control={control}
       name={nome}
       render={({ field }) => (
-        <FormItem>
-          <FormLabel className="text-xs text-muted-foreground">{rotulo}</FormLabel>
-          <FormControl>
-            <div className="relative">
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                max="100"
-                readOnly={somenteLeitura}
-                className={cn('pr-7 text-right font-mono tabular-nums', somenteLeitura && 'bg-muted text-muted-foreground')}
-                {...field}
-              />
-              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+        <FormItem className="flex min-h-[56px] items-center justify-between gap-4 space-y-0 border-t px-5 py-2 first:border-t-0">
+          <FormLabel className="flex-1 text-sm font-normal text-muted-foreground">{rotulo}</FormLabel>
+          {somenteLeitura ? (
+            <span className="flex items-center gap-2">
+              <span className="font-mono font-semibold tabular-nums">{percentualBr(Number(field.value))}</span>
+              <Link to="/financeiro/impostos" className="text-xs font-medium text-primary hover:underline">
+                de Impostos ›
+              </Link>
+            </span>
+          ) : (
+            <div className="grid justify-items-end gap-1">
+              <FormControl>
+                <div className="relative w-28">
+                  <Input type="number" step="0.01" min="0" max="100" className="h-9 pr-7 text-right font-mono tabular-nums" {...field} />
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+                </div>
+              </FormControl>
+              <FormMessage />
             </div>
-          </FormControl>
-          {somenteLeitura && (
-            <Link to="/financeiro/impostos" className="text-xs font-medium text-primary hover:underline">
-              Financeiro › Impostos
-            </Link>
           )}
-          <FormMessage />
         </FormItem>
       )}
     />
+  );
+}
+
+/** Do que o preço de venda é feito, em % do preço: custo e cada percentual da política. */
+function ComposicaoDoPreco(props: ComposicaoDoPrecoProps) {
+  const { partes, fator } = props;
+  return (
+    <div className="grid gap-3 border-t px-5 py-4">
+      <div className="flex items-baseline justify-between">
+        <span className="text-sm text-muted-foreground">Preço de venda</span>
+        <span className="font-mono text-xl font-semibold tabular-nums">custo × {fator}</span>
+      </div>
+      <div className="flex h-3 gap-0.5 overflow-hidden rounded-md" role="img" aria-label="Composição do preço de venda">
+        {partes.map((p) => (
+          <span key={p.rotulo} className="h-full first:rounded-l-md last:rounded-r-md" style={{ width: `${p.valor}%`, background: p.cor }} />
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+        {partes.map((p) => (
+          <span key={p.rotulo} className="inline-flex items-center gap-1.5">
+            <span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: p.cor }} />
+            {p.rotulo}
+            <span className="font-mono text-foreground">{percentualBr(p.valor)}</span>
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

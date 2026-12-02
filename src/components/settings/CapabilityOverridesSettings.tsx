@@ -104,7 +104,12 @@ function ConteudoDasExcecoes(props: ConteudoDasExcecoesProps) {
             </TableCell>
             <TableCell>
               <div className="flex flex-wrap gap-1">
-                <Badge variant={o.enabled ? 'default' : 'outline'}>{o.enabled ? 'Concede' : 'Retira'}</Badge>
+                <Badge
+                  variant="outline"
+                  className={o.enabled ? 'border-transparent bg-success-subtle text-success-emphasis' : 'text-muted-foreground'}
+                >
+                  {o.enabled ? 'Concede' : 'Retira'}
+                </Badge>
                 {o.enabled === o.grantedByRole && <Badge variant="secondary">Redundante</Badge>}
               </div>
             </TableCell>
@@ -192,7 +197,7 @@ export function CapabilityOverridesSettings() {
 
   return (
     <div className="space-y-4">
-      <BotaoNovo rotulo="Exceção" onClick={() => setDialogOpen(true)} disabled={isLoading || isError} />
+      <BotaoNovo rotulo="Nova exceção" onClick={() => setDialogOpen(true)} disabled={isLoading || isError} />
 
       {crowded.length > 0 && (
         <Alert>

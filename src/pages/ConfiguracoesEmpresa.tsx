@@ -94,6 +94,7 @@ export default function ConfiguracoesEmpresa() {
       <BarraDeSalvar
         sujo={sujo}
         salvando={salvar.isPending}
+        bloqueado={faltando.length > 0}
         onSalvar={() => salvar.mutate(dados, { onSuccess: () => setDaReceita(false) })}
         onDescartar={() => {
           setDados(base);

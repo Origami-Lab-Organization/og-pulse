@@ -11,6 +11,7 @@ import { useAjustarFeriadoNacional, useFeriadosDaConfiguracao } from '@/hooks/us
 import { Holiday, HOLIDAY_TYPE_LABELS, type AcoesDoNacionalProps, type LinhaDoFeriadoProps } from '@/types/holiday';
 import { MudarDataDoFeriadoDialog } from './MudarDataDoFeriadoDialog';
 import { cn } from '@/lib/utils';
+import { dataOriginalSeMovido } from '@/lib/configuracoes/feriadosNacionais';
 import { HolidayFormDialog } from './HolidayFormDialog';
 import { DeleteHolidayDialog } from './DeleteHolidayDialog';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
@@ -23,6 +24,12 @@ function TipoDoFeriado({ feriado }: Pick<LinhaDoFeriadoProps, 'feriado'>) {
   if (!feriado.feriado_nacional) return <Badge variant="secondary">{HOLIDAY_TYPE_LABELS[feriado.holiday_type]}</Badge>;
   if (!feriado.is_active) return <Badge variant="outline" className="text-muted-foreground">Desligado</Badge>;
   return <Badge className="border-transparent bg-success-subtle text-success-emphasis hover:bg-success-subtle">Nacional</Badge>;
+}
+
+function DataOriginal({ feriado }: Pick<LinhaDoFeriadoProps, 'feriado'>) {
+  const era = dataOriginalSeMovido(feriado.feriado_nacional, feriado.reference_year, feriado.specific_date);
+  if (!era) return null;
+  return <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">era {era}</span>;
 }
 
 function AcoesDoNacional(props: AcoesDoNacionalProps) {
@@ -126,7 +133,10 @@ export function HolidaysSettingsForm() {
                 <TableRow key={feriado.id} className={cn(!feriado.is_active && 'text-muted-foreground')}>
                   <TableCell className="font-mono tabular-nums">{format(data, 'dd/MM')}</TableCell>
                   <TableCell className="text-muted-foreground">{format(data, 'EEE', { locale: ptBR })}</TableCell>
-                  <TableCell className={cn('font-medium', !feriado.is_active && 'line-through')}>{feriado.name}</TableCell>
+                  <TableCell>
+                    <span className={cn('font-medium', !feriado.is_active && 'line-through')}>{feriado.name}</span>
+                    <DataOriginal feriado={feriado} />
+                  </TableCell>
                   <TableCell>
                     <TipoDoFeriado feriado={feriado} />
                   </TableCell>

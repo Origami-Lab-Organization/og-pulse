@@ -109,7 +109,7 @@ export default function AdminPrecos() {
       <AcoesDaPagina>
         <ControleSegmentado valor={estado} opcoes={ESTADOS} onChange={(v) => setEstado(v as RoleRateStatus)} rotuloAcessivel="Estado dos papéis" />
       </AcoesDaPagina>
-      <BotaoNovo rotulo="Papel" onClick={() => setFormOpen(true)} />
+      <BotaoNovo rotulo="Novo papel" onClick={() => setFormOpen(true)} />
       <BarraDeSalvar
         sujo={alteradas.length > 0}
         salvando={salvando}
@@ -140,7 +140,7 @@ export default function AdminPrecos() {
                 <TableRow>
                   <TableHead className="min-w-48">Papel</TableHead>
                   {SENIORIDADES.map((s) => (
-                    <TableHead key={s.value} className="w-36">{s.label}</TableHead>
+                    <TableHead key={s.value} className="w-36 text-right">{s.label}</TableHead>
                   ))}
                   <TableHead className="w-12" aria-label="Ações" />
                 </TableRow>
@@ -155,8 +155,9 @@ export default function AdminPrecos() {
                       if (!rate) {
                         return (
                           <TableCell key={s.value}>
-                            <Button variant="ghost" size="sm" className="h-8 w-full justify-start text-muted-foreground" onClick={() => setFormOpen(true)} aria-label={`Acrescentar ${s.label} em ${linha.papel}`}>
-                              <Plus className="h-3.5 w-3.5" />
+                            <Button variant="ghost" size="sm" className="group h-8 w-full justify-end font-mono text-muted-foreground" onClick={() => setFormOpen(true)} aria-label={`Acrescentar ${s.label} em ${linha.papel}`}>
+                              <span aria-hidden className="group-hover:hidden group-focus-visible:hidden">—</span>
+                              <Plus aria-hidden className="hidden h-3.5 w-3.5 group-hover:block group-focus-visible:block" />
                             </Button>
                           </TableCell>
                         );

@@ -40,8 +40,16 @@ export interface CostCenterSelectProps {
   id?: string;
 }
 
+/** Quantos cadastros usam o centro (releitura): explica por que ele não se exclui. */
+export interface UsoDoCentro {
+  servicos: number;
+  projetos: number;
+  atividades: number;
+}
+
 export interface CostCenterRowProps {
   costCenter: CostCenter;
+  uso?: UsoDoCentro;
   canEdit: boolean;
   onEdit: (costCenter: CostCenter) => void;
   onToggleActive: (costCenter: CostCenter) => void;

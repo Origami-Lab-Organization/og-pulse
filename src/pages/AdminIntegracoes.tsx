@@ -7,13 +7,13 @@ export default function AdminIntegracoes() {
   return (
     <AppLayout
       title="Integrações"
-      description="Sistemas externos ligados à empresa. Cada empresa conecta a própria conta, e o Pulse nunca vê nem guarda a sua senha."
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Integrações' }]}
     >
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <ContaAzulCard />
+      <div className="grid gap-4">
+        <div className="grid items-stretch gap-4 lg:grid-cols-2">
+          <ContaAzulCard />
+          <OneDriveDoComercialCard />
+        </div>
         <ContaAzulCostCentersCard />
-        <OneDriveDoComercialCard />
       </div>
     </AppLayout>
   );

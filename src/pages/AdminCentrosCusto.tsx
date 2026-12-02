@@ -11,8 +11,6 @@ export default function AdminCentrosCusto() {
   return (
     <AppLayout
       title="Centros de custo"
-      description="Onde custo e receita são lidos. Serviços, atividades internas e pessoas que não lançam hora apontam para um centro; toda pessoa vê a lista, e só quem configura a empresa edita."
-      breadcrumbs={[{ label: 'Configurações', href: '/admin' }, { label: 'Centros de custo' }]}
     >
       <CostCentersSettings />
     </AppLayout>
