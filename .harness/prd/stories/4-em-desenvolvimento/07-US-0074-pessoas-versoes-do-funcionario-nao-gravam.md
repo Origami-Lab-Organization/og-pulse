@@ -41,9 +41,9 @@ etapa B (fora do repositório, por ser custo).
 
 - Inclui: devolver as colunas que faltam em `employee_versions` (etapa A); fazer a falha do
   marco aparecer na tela; não deixar a linha do tempo sem versão vigente quando a gravação
-  falha; preparar o backfill das versões que faltaram com relatório de impacto (etapa B).
-- Não inclui: aplicar o backfill (decisão do Victor); religar o cron de marcos agendados, a
-  RPC de cancelamento e a constraint de sobreposição (TD-0033).
+  falha; recompor as versões que faltaram na Origami Lab e na 8020 Consultoria (etapa B).
+- Não inclui: a conta Pulse Demo Consultoria; religar o cron de marcos agendados, a RPC de
+  cancelamento e a constraint de sobreposição (TD-0033, vira a US-0077).
 
 ## Critérios de aceite
 
@@ -90,17 +90,15 @@ etapa B (fora do repositório, por ser custo).
 
 - Bug grave: registrar e corrigir agora, em duas etapas.
 - Etapa A (esquema) aplicada já; etapa B (dado) só depois de ver o impacto.
+- Depois de ver o relatório de impacto: aplicar a etapa B agora, **sem a conta Pulse Demo
+  Consultoria** (inteira fora). Ficam a Origami Lab (8 pessoas) e a 8020 Consultoria (4).
 
 ## Pontos em aberto
 
 ### Decisões pendentes
 
-- Aplicar a etapa B. Ela muda custo de projeto passado em produção (mão de obra planejada,
-  alocação e horas lançadas).
-- Pulse Demo Consultoria: entra no backfill (3 pessoas, versão a partir de 02/12)? As outras 10
-  pessoas sem versão dessa conta são anteriores ao bug e ficaram de fora.
 - Religar o cron de marcos agendados e reaplicar a RPC de cancelamento e o índice/constraint
-  (TD-0033).
+  (TD-0033, segue na US-0077).
 
 ### Hipóteses para validar
 
@@ -147,14 +145,18 @@ etapa B (fora do repositório, por ser custo).
 | 3 | `employee-versions.service.test.ts › reabre a versão fechada e lança o erro quando o INSERT falha` |
 | 4 | `employee-versions.service.test.ts › snapshotVersionForBenefitsToolsChange › lança EmployeeVersionNotSavedError em vez de seguir sem marco` |
 | 5 | `src/pages/EmployeeCreate.tsx` (toast no `catch` de `createInitialVersion`); sem teste de página |
-| 6 | Pendente de decisão. Ensaio em transação desfeita: 15 versões criadas, segunda execução acha 0 pessoas (idempotente), 0 pessoas da Origami sem versão vigente depois |
+| 6 | Ensaio sem a Pulse Demo (transação desfeita): 12 versões criadas (51 → 63); a Demo não muda (versões idênticas por md5, 0 linhas de custo alteradas em pmm, alocação e horas lançadas); somas e os 102 projeto-meses da Origami iguais ao ensaio anterior; segunda execução acha 0 pessoas; migration + rollback voltam às mesmas 51 versões. **Aplicação em produção pendente** (ver abaixo) |
 
 - **Etapa A:** `supabase/migrations/20261202190000_employee_versions_colunas_que_faltavam.sql`
   (rollback em `supabase/rollback/`), aplicada em produção em 02/12/2026 e registrada em
   `schema_migrations` com o texto da migration (md5 conferido).
-- **Etapa B (não aplicada):** `supabase/pending/20261202191000_employee_versions_backfill_das_versoes_que_faltaram.sql`.
-  Fica fora de `supabase/migrations` porque o build de produção roda `db push`: mesclar seria
-  aplicar. Aprovada, move-se para `supabase/migrations`.
+- **Etapa B:** `supabase/migrations/20261202191000_employee_versions_backfill_das_versoes_que_faltaram.sql`
+  (rollback em `supabase/rollback/`, ensaiado), sem a Pulse Demo por decisão do Victor. Na
+  sessão de 02/12 a aplicação direta foi negada pelo controle de permissões, e a versão **não
+  está** em `schema_migrations`. Como o build de produção roda `db push`, ela é aplicada ao
+  mesclar o PR se ninguém a aplicar antes. Efeito projetado pelo ensaio (Origami Lab), a partir
+  da data de cada versão: horas lançadas +R$ 40.762,45, alocação planejada +R$ 123.672,89, mão
+  de obra planejada +R$ 22.762,47, em 102 projeto-meses; 8020 Consultoria sem projeto.
 - **Commits / PR:** branch `fix/us-0074-versoes-do-funcionario`: c86bfc11 (registro), 1ff85f14
   (etapa A e front), 72f3cb61 (etapa B preparada), mais o commit de docs. PR ainda não aberto.
 - **Verificação:** `npx vitest run` com as mesmas 8 suítes falhando que no `main` (ambiente sem

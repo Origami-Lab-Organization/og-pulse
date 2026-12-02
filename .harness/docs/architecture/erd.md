@@ -54,6 +54,7 @@ sources:
   - supabase/migrations/20261124180000_aprovacao_do_planejamento.sql
   - supabase/migrations/20261124190000_linha_de_base_do_resultado_chave.sql
   - supabase/migrations/20261202190000_employee_versions_colunas_que_faltavam.sql
+  - supabase/migrations/20261202191000_employee_versions_backfill_das_versoes_que_faltaram.sql
   - src/types/receita.ts
   - src/types/prospect.ts
   - src/types/prospectMetrics.ts
@@ -62,8 +63,9 @@ sources:
 #  20260721200000 (valor_contrato_pj, dividendos, total_annual_cost_estimated, breakdown_json) por
 #  20261202190000 (US-0074): as duas constavam em schema_migrations pelo baseline do ADR-0026 sem
 #  nunca terem rodado. Sem relação nova; employee_versions não é desenhada aqui. Ensaiada em
-#  transação desfeita e aplicada em produção. O backfill do dado (20261202191000) está em
-#  supabase/pending/, fora de supabase/migrations, até a decisão do Victor.
+#  transação desfeita e aplicada em produção. 20261202191000 recompõe as versões que faltaram
+#  (Origami Lab e 8020; Pulse Demo fora, decisão do Victor) e recalcula o custo/hora dos
+#  projetos; só dado, nenhuma coluna ou relação nova.
 # 25/11/2026: services ganha regra_de_fit (20261125116000, US-0047): a regra de fit que o servico usa
 # na Prospeccao; catalogo fora do diagrama.
 # 25/11/2026: prospect_companies ganha filiais e cnpj_busca (20261125124000, US-0050), mantidos pelo

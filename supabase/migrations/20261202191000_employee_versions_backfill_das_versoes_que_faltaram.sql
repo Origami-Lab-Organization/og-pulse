@@ -1,8 +1,9 @@
 -- US-0074 etapa B: cria as versões de funcionário que deixaram de ser gravadas e
 -- recalcula o custo/hora dos projetos dessas pessoas.
 --
--- NÃO APLICAR sem a decisão do Victor: muda custo de projeto de meses passados em
--- produção (project_member_months, project_role_allocations, project_timesheets).
+-- Aplicação decidida pelo Victor em 02/12/2026, sem a conta Pulse Demo Consultoria
+-- (50fe361a-0423-44aa-b95d-2603a5b4e80e). Muda custo de projeto de meses passados
+-- (project_member_months, project_role_allocations, project_timesheets).
 -- Depende de 20261202190000 (colunas de employee_versions).
 --
 -- De 15/07/2026 até 20261202190000 todo INSERT em employee_versions falhou (colunas
@@ -69,6 +70,8 @@ classificado AS (
     ) AS divergente
   FROM public.employees e
   LEFT JOIN ultima u ON u.employee_id = e.id
+  -- Pulse Demo Consultoria fica de fora por decisão do Victor (02/12/2026).
+  WHERE e.tenant_id <> '50fe361a-0423-44aa-b95d-2603a5b4e80e'
 )
 SELECT employee_id, tenant_id, versao_anterior_id, motivo, effective_from
 FROM classificado
