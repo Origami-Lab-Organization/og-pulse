@@ -24,6 +24,7 @@ const reminder = {
     employee_reminder_day: 5,
     employee_reminder_time: '19:00:00',
     manager_alert_enabled: true,
+    manager_alert_day: 1,
     manager_alert_time: '12:00:00',
   },
 };
@@ -44,6 +45,8 @@ const { perfilDeFolha } = vi.hoisted(() => ({
       applyFgtsOnVacation: true, applyInssOnVacation: true, applyRatOnVacation: true, applyTerceirosOnVacation: true, applyOutrosOnVacation: false,
   },
 }));
+vi.mock('@/hooks/useRegimeTributario', () => ({ useRegimeTributario: () => ({ data: null }) }));
+vi.mock('@/hooks/useSuperAdmin', () => ({ useSuperAdmin: () => ({ superAdminId: null, souSuperAdmin: false }) }));
 vi.mock('@/hooks/usePayrollProfile', () => ({
   usePayrollProfile: () => ({ isLoading: false, data: perfilDeFolha }),
   useUpsertPayrollProfile: () => ({ mutateAsync: upsertPayroll, isPending: false }),
@@ -98,7 +101,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' },
 vi.mock('@/components/settings/AccessProfileDrawer', () => ({ AccessProfileDrawer: () => null }));
 
 vi.mock('@/hooks/useHolidays', () => ({
-  useHolidays: () => ({
+  useAjustarFeriadoNacional: () => ({ mutate: vi.fn(), isPending: false }),
+  useFeriadosDaConfiguracao: () => ({
     isLoading: false,
     data: [
       { id: 'n', tenant_id: 't', name: 'Natal', holiday_type: 'fixed', fixed_day: 25, fixed_month: 12, specific_date: null, reference_year: null, is_active: true, created_at: '', updated_at: '' },
@@ -135,17 +139,17 @@ beforeEach(() => {
 });
 
 describe('Lembretes', () => {
-  it('mostra o horário de Brasília e grava em UTC', async () => {
+  it('mostra e grava o horário no fuso da empresa, sem converter', async () => {
     comBarra(<TimesheetReminderSettings />);
     const lembrete = await screen.findByLabelText('Horário do lembrete');
-    expect(lembrete).toHaveValue('16:00');
-    expect(screen.getByLabelText('Horário do alerta')).toHaveValue('09:00');
+    expect(lembrete).toHaveValue('19:00');
+    expect(screen.getByLabelText('Horário do alerta')).toHaveValue('12:00');
     expect(barra().queryByRole('button', { name: 'Salvar' })).toBeNull();
 
     fireEvent.change(lembrete, { target: { value: '17:30' } });
     await act(async () => fireEvent.click(await barra().findByRole('button', { name: 'Salvar' })));
     expect(updateReminder).toHaveBeenCalledWith(
-      expect.objectContaining({ employee_reminder_time: '20:30', manager_alert_time: '12:00' }),
+      expect.objectContaining({ employee_reminder_time: '17:30', manager_alert_time: '12:00', manager_alert_day: 1 }),
       expect.anything(),
     );
   });

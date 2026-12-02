@@ -67,11 +67,11 @@ describe('menu de Configurações', () => {
 
   it('um grupo aberto por vez', () => {
     renderMenu('/configuracoes');
-    fireEvent.click(screen.getByRole('button', { name: /Finanças/ }));
-    expect(screen.getByRole('link', { name: /Encargos e folha/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tributação/ }));
+    expect(screen.getByRole('link', { name: /Encargos da folha/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Vendas/ }));
     expect(screen.getByRole('link', { name: /Serviços/ })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Encargos e folha/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Encargos da folha/ })).not.toBeInTheDocument();
   });
 
   it('recolhido, a pendência aparece no ícone do grupo', () => {
