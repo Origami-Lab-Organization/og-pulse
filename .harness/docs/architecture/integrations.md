@@ -171,7 +171,9 @@ flowchart LR
 funcionário. O que for comum às duas funções sai para `_shared/` quando a segunda nascer.
 
 **RH / convites** — `create-employee-user` (convite via `inviteUserByEmail`,
-valida JWT manualmente — `index.ts:108, 263-267`), `resend-employee-invite`
+valida JWT manualmente — `index.ts:108, 263-267`; resolve o perfil da pessoa pelo nome: `admin` →
+"Admin", `manager` → "Gerente", `rh` → "DP" (o perfil "RH" virou "DP" na migration
+20261201100000), senão "Colaborador"), `resend-employee-invite`
 (exige admin — `index.ts:91`), `request-first-access` (público),
 `register-tenant` (autocadastro público, PUL-227: corpo validado com zod, honeypot
 `website`, limite por IP e por e-mail em `signup_attempts`, usuário nasce não confirmado e a
