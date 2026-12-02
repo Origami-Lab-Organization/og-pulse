@@ -8,9 +8,11 @@ import {
   useCreateEmployee,
   useAddEmployeeBenefit,
   useAddEmployeeTool,
+  VERSION_NOT_SAVED_TITLE,
 } from "@/hooks/useEmployees";
 import { CreateEmployeeInput } from "@/services/employeeService";
-import { employeeVersionService } from "@/services/employeeVersionService";
+import { employeeVersionService, EmployeeVersionNotSavedError } from "@/services/employeeVersionService";
+import { useToast } from "@/hooks/use-toast";
 import {
   ContractType,
   CONTRACT_TYPE_LABELS,
@@ -249,6 +251,7 @@ function daysBetween(startIso: string, endIso: string): number {
 
 const EmployeeCreate = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { employee: currentEmployee } = useAuth();
 
   const createEmployee = useCreateEmployee();
@@ -551,8 +554,13 @@ const EmployeeCreate = () => {
         await employeeVersionService.createInitialVersion(newEmployee.id, newEmployee);
       } catch (versionError) {
         console.error("Error creating initial employee version:", versionError);
-        // Não bloqueia o cadastro — mesmo padrão de tolerância a falha de versionamento
-        // usado em employeeService.ts (o bootstrap lazy em update() cobre esse caso depois).
+        // Não bloqueia o cadastro, mas a falha aparece: sem versão o custo/hora da pessoa
+        // nos projetos fica zerado (US-0074).
+        toast({
+          title: VERSION_NOT_SAVED_TITLE,
+          description: new EmployeeVersionNotSavedError(versionError).message,
+          variant: "destructive",
+        });
       }
 
       navigate(`/employees/${newEmployee.id}`);
