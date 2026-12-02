@@ -154,12 +154,11 @@ etapa B (fora do repositório, por ser custo).
   (rollback em `supabase/rollback/`, ensaiado), sem a Pulse Demo por decisão do Victor.
   Aplicada em produção em 02/12/2026 por Claude, com o OK do Victor, e registrada em
   `schema_migrations` (md5 de `statements` igual ao do arquivo; o `db push` do merge a pula).
-  Impacto real na Origami Lab (depois − antes, todas as datas, total do projeto no mês): horas
-  lançadas +R$ 41.223,69, mão de obra planejada (`project_member_months`) +R$ 23.247,86,
-  alocação planejada +R$ 124.158,23 (inclui meses futuros até 2028), em 94 projeto-meses. Bate
-  com o ensaio (41.223,68 / 23.247,84 / 124.158,26). 8020 Consultoria e Pulse Demo: zero. O
-  maior efeito é Prumo Obras – Fase 3, de agosto a dezembro. A lista projeto × mês está no
-  relatório de impacto, fora do repositório por ter custo.
+  Impacto real medido na Origami Lab (depois − antes, por projeto e mês): sobem horas lançadas,
+  mão de obra planejada (`project_member_months`) e alocação planejada (inclui meses futuros),
+  em 94 projeto-meses; o real bateu com o ensaio (diferença de centavos). 8020 Consultoria e
+  Pulse Demo: zero. Valores e lista projeto × mês no relatório de impacto, entregue ao Victor e
+  fora do repositório por ter custo.
 - **Commits / PR:** branch `fix/us-0074-versoes-do-funcionario`: c86bfc11 (registro), 1ff85f14
   (etapa A e front), 72f3cb61 (etapa B preparada), 07c6ef00 (etapa B sem a Pulse Demo), mais os
   commits de docs. PR ainda não aberto.
