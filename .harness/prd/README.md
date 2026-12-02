@@ -433,11 +433,14 @@ no Fomento e um card de execução no Portfólio de projetos, ligados.
 
 Base já decidida no refino de 25/11 ([`refino-fluxo-comercial-a-projeto.md`](refino-fluxo-comercial-a-projeto.md),
 épico 6): portfólio de Fomento com dois quadros (Lei do Bem e Acesso a Capital); Lei do Bem com um
-card por ano-base, aberto com aprovação do GP, benefício potencial e utilizado pela NF e FORMP&D;
+card por ano-base **ou** renovando no mesmo card (o item 6.2 e a decisão da terceira rodada se
+contradizem; ver "Para refinar"), aberto com aprovação do GP, benefício potencial e utilizado pela NF e FORMP&D;
 Acesso a Capital com pleito, liberação em parcelas e taxa de sucesso; indicação a parceiro; fomento
 da Origami ligado ao projeto de Dev. de Software (opção A: dois cards ligados).
 
 **Para refinar**
+- Lei do Bem: um card por ano-base (item 6.2 de 25/11) ou o mesmo card renovado a cada ano, com os
+  valores e o percentual do novo ano (decisão da terceira rodada de 25/11)?
 - Em que etapa do Pipeline a Oportunidade de fomento sai para o quadro de Fomento (Ganho? antes?) e
   o que ela leva (orçamento, taxa de sucesso, parceiro)?
 - Quais etapas tem a gestão de cada quadro, e quem move o card?

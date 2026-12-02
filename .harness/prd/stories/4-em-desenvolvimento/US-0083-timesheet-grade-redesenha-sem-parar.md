@@ -25,8 +25,11 @@ renderização que nunca parava:
   sempre gravava `hours` e `suggestedDates` novos, o que renderizava a linha de novo.
 - Medido: ~5.000 renders/s por linha com o React de produção (8 linhas ≈ 41 mil/s); em
   desenvolvimento, aviso "Maximum update depth exceeded … at WeeklyGridRow" sem parar.
-- Depois de forçar a coleta de lixo a memória fica estável: é lixo gerado sem trégua, não retenção.
-  O que a aba mostra (60 a 240 MB no teste, +400 MB relatado) é heap ainda não coletado, com CPU alta.
+- A cada volta `onRealValuesChange` enfileirava um update no grid; o updater devolvia `prev`, o
+  grid não renderizava e a fila crescia presa no hook (~660 mil updates encadeados, quase todo o
+  heap, no post-mortem). Daí a aba passar de 400 MB e o Chrome derrubá-la com SIGILL. A leitura
+  inicial desta história ("lixo gerado sem trégua, não retenção") foi superada pela medição do
+  post-mortem, que vale.
 - O mesmo padrão estava na tela do gestor: `TimesheetWeekRow` (`suggestions = {}`,
   `allDailyTotals = {}`) com o mesmo efeito; `TimesheetByEmployee`
   não passa `suggestions`.
