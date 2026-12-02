@@ -34,7 +34,7 @@ Perfis de sistema vem do enum `app_role` (`user_roles.role`):
 |---|---|---|
 | **Admin** | `admin` | Responsavel pela operacao e pelos numeros da empresa |
 | **Gerente** | `manager` | Conduz projetos e time; ve o portfolio inteiro |
-| **RH** | `rh` | Recrutamento, ponto e pessoas |
+| **DP** | `rh` | Recrutamento, ponto e pessoas (o perfil se chamava RH) |
 | **Colab.** | `user` | Colaborador sem perfil de gestao |
 
 **PM nao e coluna.** PM e relacao com o registro (`projects.manager_id`), nao perfil
@@ -56,7 +56,7 @@ decisao pendente **P2**.
 
 ## 1. Financeiro de projeto
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `financeiro:ler` — custo, comissao, parcela, fornecedor; Financeiro › Impostos (`/financeiro/impostos`, `das_do_mes` e bucket privado `das-guias`, US-0072) | sim | sim | — | — | `is_admin_or_manager` (ADR-0022) |
 | `financeiro:editar` — também lança o DAS do mês e muda a alíquota dos orçamentos pela RPC definer `definir_aliquota_dos_orcamentos` (nova versão do Financeiro só com o imposto; US-0072, 20261201160000) | sim | PM | — | — | `can_manage_project` (ADR-0002) |
@@ -68,7 +68,7 @@ decisao pendente **P2**.
 
 ## 2. Folha e remuneracao
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `folha:ler` — tela `/analises/folha-pagamento` | sim | — | — | — | rota `requireAdmin` |
 | `remuneracao-pessoa:ler` — `salario_mensal`, `pro_labore`, `dividendos` | sim | **sim** `!` | — | proprio | policy de linha em `employees` — **D1**, ver **P3** |
@@ -80,7 +80,7 @@ decisao pendente **P2**.
 Dominio novo, e o unico que nao pertence ao produto que o cliente usa: e a Origami operando
 o Pulse. Uma capacidade, uma tela, e a UNICA leitura entre tenants que existe (ADR-0033).
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `plataforma:ler-uso` — tela `/uso` | sim, **so no tenant dono** | — | — | — | `platform_tenant_usage()` exige `tenants.is_platform_owner` + a capacidade nesse tenant |
 
@@ -96,7 +96,7 @@ Tres coisas que a tornam diferente de todas as outras:
 
 ## 3. Pessoas
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `pessoa:ler-identidade` — nome, cargo, foto | sim | sim | sim | sim | `get_employee_directory()` (ADR-0020) |
 | `pessoa:ler-ficha-completa` — CPF, nascimento, banco/PIX | sim | sim `!` | — `!` | proprio | policy de linha — **D1**, **D4** |
@@ -108,13 +108,13 @@ Tres coisas que a tornam diferente de todas as outras:
 
 ## 4. Comercial (Prospecção)
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `orcamento:ler` | sim | sim | — | — | `is_admin_or_manager` (ADR-0023) |
 | `orcamento:editar` | sim | sim | — | — | `is_admin_or_manager` (ADR-0023) |
 | `catalogo:ler` — servicos, linhas de servico | sim | sim | sim | sim | SELECT tenant-wide **de proposito** (ADR-0023) |
 | `catalogo:editar` — linhas, servicos, chance padrao e modelos de receita (`service_revenue_models`, desde 20261125100000; antes os modelos eram `configuracao:editar`) | sim | sim → **—** na Origami (US-0046) | — | — | `has_capability(..., 'catalogo:editar')` nas tres tabelas. US-0046 (25/11/2026): so o Admin edita o catalogo; na Origami o Gerente perde a capacidade pela tela Perfis de acesso (dado do perfil, sem migration) |
-| `cliente:ler` — a carteira: aba Clientes de `/comercial/empresas` (US-0049; a página `/clients` saiu e redireciona para ela) e a ficha `/clients/:id`, também abertas com `prospeccao:ler`; a lista vem da função definer `carteira_de_clientes(p_tenant)` (20261125122000), que exige `cliente:ler` ou `prospeccao:ler` e devolve só nome, CNPJ, cidade, relação e o projeto ou Ganho que a explica. Desde a US-0051 (20261127120000) traz também os Parceiros e os clientes de antes do Pulse, com as marcas. Quem só tem `cliente:ler` vê em Empresas só a aba Clientes. Desde a US-0045 (ADR-0056) o cliente nasce da empresa no Ganho, pelo gatilho `trg_prospects_ganho_torna_cliente` (definer), e copia dela identificação e endereço. `cliente:editar` deixou de existir (20261125123000): editar o cliente, os contatos dele e os stakeholders do cliente é de `prospeccao:editar` | sim | sim | — | — | `has_capability` |
+| `cliente:ler` — a carteira: aba Clientes de `/comercial/empresas` (US-0049; a página `/clients` saiu e redireciona para ela) e a ficha `/clients/:id`, também abertas com `prospeccao:ler`; a lista vem da função definer `carteira_de_clientes(p_tenant)` (20261125122000), que exige `cliente:ler` ou `prospeccao:ler` e devolve só nome, CNPJ, cidade, relação e o projeto ou Ganho que a explica. Desde a US-0051 (20261127120000) traz também os Parceiros e os clientes de antes do Pulse, com as marcas. Quem só tem `cliente:ler` vê em Empresas só a aba Clientes. Desde a US-0045 (ADR-0056) o cliente nasce da empresa no Ganho, pelo gatilho `trg_prospects_ganho_torna_cliente` (definer), e copia dela identificação e endereço. `cliente:editar` deixou de existir (20261130120000): editar o cliente, os contatos dele e os stakeholders do cliente é de `prospeccao:editar` | sim | sim | — | — | `has_capability` |
 | `cliente:marcar-antes-do-pulse` — marcar a empresa como cliente de antes do Pulse, com o ano, e tirar a marca (`prospect_marcas_da_empresa.cliente_antes_do_pulse`, US-0051, 20261127120000): a relação passa a "Já foi cliente" enquanto o cálculo não disser mais, e a empresa entra na carteira. Nasce com quem tem `configuracao:editar`; o gatilho `prospect_marcas_da_empresa_guarda` confere a capacidade a cada mudança do ano. Ler as marcas (`prospect_marcas_da_empresa`) é de `prospeccao:ler` ou `cliente:ler` | sim | — | — | — | `has_capability` (gatilho e RLS) |
 | `prospeccao:gerar-insights` — pedir os insights de IA da empresa na aba Estudo da conta da página da empresa (US-0057, ADR-0057, 20261127160000): grava o pedido em `prospect_insights_pedidos`, que o gatilho só aceita com o runner local de quem pede ativo (`insights_runner_disponivel()`); o runner dessa pessoa, com o login dela, grava `prospect_insights_runners`, `prospect_company_insights` e `prospect_porte_propostas`. Em nenhum papel: ligada só no perfil do Victor, por exceção individual, porque o runner roda com a assinatura do Claude dele e só atende o dono. Ler os insights, os pedidos e as propostas é de `prospeccao:ler`; aceitar ou recusar a proposta de porte é de `prospeccao:editar` (o aceite grava a faixa na empresa pelo caminho da US-0056) | — | — | — | — | `has_capability` (RLS e gatilho) |
 | `prospeccao:ler` — quadro comercial (inclui Ganho com valor vendido e Perda), valor estimado e orçamento vinculado do contato, empresas (tela `/comercial/empresas` e, desde a US-0053, a página da empresa `/comercial/empresas/:cnpj`, que reúne a ficha da Base — ou, quando a Base não tem a empresa, o que o Pulse guarda dela, pela mesma Edge Function — com o cadastro, os contatos e as Oportunidades do Pulse; desde a US-0053 também o Estudo da conta — links, notas e arquivos da empresa, `prospect_company_estudo`, e a pasta do Comercial no OneDrive, `onedrive_do_comercial`, só leitura, 20261126100000; desde 16/11/2026 também a base da Receita, que mora na VPS e é lida pela Edge Function `empresas-receita`, que recusa com 403 sem a capacidade, ADR-0053), contatos (tela `/comercial/contatos`, `prospect_contacts`, ADR-0045), atividades, tarefas, histórico de etapa e métricas (tela `/comercial/metricas`, item do menu desde 29/09/2026, que absorveu `/analises/comercial`); faturamento anual da empresa, estimado ou apurado (20261001200000), e o histórico de quem informou e quando (`prospect_company_faturamentos`, só leitura, gravado pelo gatilho, 20261123120000, US-0018); o retrato da Base na empresa (`prospect_companies.base_*`, US-0014, 20261124160000: lido com a empresa; gravado ao mover para qualificação, pela RLS de edição da empresa, e pela função `atualizar_retrato_da_base`, só com a chave de serviço da Edge Function `retrato-da-base`); as decisões da Base de empresas — Descartada e "Não agora" (`prospect_decisoes_da_base`, 20261123200000, US-0010: ler com `prospeccao:ler`, marcar e desfazer com `prospeccao:editar`, sem exclusão); dados da Receita da empresa e a rede de sócios (`prospect_company_partners`, ADR-0041); site da empresa, fomento público e nota de fit (ADR-0042); também a aba Oportunidades da ficha do cliente e a origem comercial do projeto | sim | sim | — | — | `has_capability` (migration 20260915100000) |
@@ -132,7 +132,7 @@ tinha `pipeline:ler`/`pipeline:editar`.
 
 ## 5. Projeto, portfolio e alocacao
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `projeto:ler` | sim | sim | — | alocado `!` | `/projects/:id` sem guard de perfil — **D7** |
 | `projeto:editar` | sim | PM | — | — | `can_manage_project` (ADR-0002) |
@@ -169,7 +169,7 @@ transcrever aquela reuniao ali. Se virar problema, vira capacidade propria, nao 
 
 ## 6. Timesheet, ponto e ferias
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `timesheet-proprio:apontar` — inclui o esperado da própria semana no envio (RPC definer `horas_esperadas_na_minha_semana`, só `auth_id = auth.uid()`; US-0071, 20261202110000) | sim | sim | sim | sim | `/my-timesheet` sem guard |
 | `timesheet-terceiro:ler` — `/analises/meu-time`, `/analises/horas-por-projeto` (planejado × lançado por projeto e pessoa, só horas; cada projeto ainda passa por `can_read_project_hours`, ADR-0025) | sim | sim | — | — | rota `requireManager` |
@@ -187,7 +187,7 @@ transcrever aquela reuniao ali. Se virar problema, vira capacidade propria, nao 
 
 ## 7. Recrutamento
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `vaga:editar` | sim | sim | sim `!` | — | RLS concede a `rh`; rota `/rh/vagas` e `requireManager` — **D5** |
 | `candidatura:ler` | sim | sim | sim `!` | — | RLS concede a `rh`; rota `/rh/candidatos` e `requireManager` — **D5** |
@@ -195,7 +195,7 @@ transcrever aquela reuniao ali. Se virar problema, vira capacidade propria, nao 
 
 ## 8. Estrategia
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `okr:editar` | sim | — | — | — | `canManageOkrs = isAdmin` |
 | `iniciativa:editar` | sim | sim | — | — | `canManageInitiatives` (ADR-0001) |
@@ -208,7 +208,7 @@ e quase muda em ESCRITA: 37 policies `has_role('admin')` nao tinham capacidade q
 representasse sem alargar acesso, porque `pessoa:editar` e `catalogo:editar` sao
 Admin + Gerente. Faltava vocabulario, nao mecanismo.
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `configuracao:editar` — configuração inicial da conta nova (diálogo na primeira entrada, só para o super-admin; a marca `tenants.configuracao_inicial_vista_em` grava pela RPC definer `marcar_configuracao_inicial_vista`, que confere tenant e super-admin; cada passo grava com a capacidade da tela correspondente — US-0067, 20261202130000), encargos e perfil de folha (com vigência: versões em `payroll_profiles` por `effective_from` e o recálculo do custo das pessoas a partir dela pela RPC definer `aplicar_encargos_nas_versoes`, que confere tenant e `configuracao:editar` — US-0070, 20261202120000), tabela de precos por cargo, config. financeira, metas do portfolio (`portfolio_goals`, US-0036), feriados, beneficios e ferramentas do catalogo, modelos de receita, dados da empresa (tela `/configuracoes/empresa` e logo no bucket `tenant-logos`, escrita só na pasta da própria conta — US-0066, 20261201140000), regime tributário pela RPC definer `escolher_regime_tributario` (confere `configuracao:editar` e preenche os encargos do regime — US-0066, 20261201150000), alertas (tela `/configuracoes/alertas`: lembretes de timesheet em `timesheet_reminder_settings` a tolerância do alerta de semana fora do esperado (US-0071) e os avisos automáticos em `alertas_da_conta` — ligado, horário e quem recebe, RLS `has_capability` direto, leitura pela RPC definer `alertas_efetivos_da_conta` com guarda de tenant e capacidade — US-0073, 20261202100000; `/configuracoes/lembretes` redireciona), **centros de custo** (PUL-217) | sim | — | — | — | `has_role('admin')` em `payroll_profiles`, `role_rates`, `financial_settings`, `company_holidays`, `benefits`, `tools`, `service_revenue_models`, `tenants` UPDATE; `has_capability` direto em `cost_centers` INSERT/UPDATE (leitura tenant-wide por `user_belongs_to_tenant`; sem DELETE) |
 
@@ -233,6 +233,11 @@ redireciona). A **Visao geral** (`/configuracoes`) e o contador de pendencias do
 banco) e passam pela RLS de cada tabela. **Minha conta** (`/configuracoes/minha-conta`) e de todo
 membro autenticado: mostra so os dados da propria pessoa e as preferencias dela.
 
+**Perfil RH vira DP (30/11/2026, migration 20261201100000).** O perfil padrao "RH" passa a se
+chamar "DP" (departamento pessoal), no padrao das contas novas e nas contas existentes, com as
+mesmas capacidades; as tabelas ja usam "DP" (o papel de app continua `rh`); no texto corrido, onde diz "RH", leia "DP". O perfil "TESTE" da conta da Origami saiu
+(estava vazio). Conta bloqueada pelo plano (teste vencido) fica com "RH" ate ser reativada.
+
 ---
 
 ## 10. Integracoes e conciliacao
@@ -241,7 +246,7 @@ Criado em 01/10/2026 com a integracao Conta Azul (ADR-0044, migration
 `20261001120000_conta_azul_conexao`). Cada capacidade nasceu espelhando uma vizinha, entao o
 seed reproduz quem ja via aquele tipo de dado.
 
-| Capacidade | Admin | Gerente | RH | Colab. | Predicado vigente |
+| Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `integracoes:gerir` — conectar, desconectar e sincronizar o Conta Azul; mapear centros de custo; escolher a pasta do Comercial no OneDrive (`onedrive_do_comercial`, US-0053, 20261126100000: gravar só com esta capacidade; ler com ela ou com `prospeccao:ler`) | sim | — | — | — | `has_capability` nas Edge Functions `conta-azul-*`; espelha `configuracao:editar` |
 | `conciliacao:receber` — parcelas de projeto x contas a receber do Conta Azul; tela Financeiro › Conciliação | sim | — | — | — | nasceu espelhando `financeiro:ler` (parte 1) e saiu do Gerente em `20261001140000`: Gerente vê recebimento pelo projeto (Italo, 01/10). RLS da receita no espelho e de `conta_azul_matches`; RPCs de ação conferem com `assert_tenant_access` + `has_capability` |
