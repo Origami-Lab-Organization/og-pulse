@@ -78,3 +78,27 @@
 - RPCs de horas por membro: restringir ao próprio para quem não gerencia nem lê o financeiro.
 - **Provas:** ensaio em produção impersonando um membro (não lê custo/hora nem horas de colegas);
   testes de tela da visão do membro; e2e do caminho por "Meus Projetos" e por `/projects/:id`.
+
+## Implementação
+
+Branch `feat/us-0086-visao-do-membro` (do main). ADR-0059 (custo/hora por coluna; revê a PUL-164).
+
+| Parte | O que entrou | Onde |
+|---|---|---|
+| Cenário 1 — uma tela só | `/projects/:id` abre a **tela do membro** para quem não tem `projeto:editar` nem `pessoa:editar-papel`; `/my-projects/:id` redireciona (com `?tab=`); Meus Projetos e os dois widgets do painel abrem `/projects/:id`. Abas: Visão Geral, Objetivos, Roadmap, Equipe, Stakeholders, Atividades, Arquivos, E-mails (`email-projeto:ler`) e Reuniões (`transcricao:ler`). Só leitura, menos atividades (as dele), arquivos (sobe arquivo, como hoje), e-mails e reuniões (regras de hoje). Trilha: Produtos (produto interno com `produto:ler`) › Portfólio (`portfolio:ler`) › senão Meus Projetos | `src/components/projects/membro/`, `src/pages/ProjectDetail.tsx`, `src/lib/visaoDoMembro.ts`, `src/App.tsx` |
+| Cenário 2 — Visão Geral | "O projeto" (descrição, fase, fim), "Próximos marcos" (em aberto, de hoje em diante, 3), "Minhas horas no projeto" (planejado × lançado do mês, dele), equipe com o papel (GP, papel no projeto ou cargo; "você") | `VisaoGeralDoMembro.tsx`, RPCs `minhas_horas_nos_projetos` e `equipe_do_projeto` |
+| Cenário 3 — sem horas dos colegas | Card de Meus Projetos com as horas da pessoa ("Minhas horas", planejado das alocações dela × lançado dela). `can_read_project_hours` = `financeiro:ler` ou `can_manage_project`; `get_member_planned_hours`, `get_member_actual_hours`, `get_project_actual_hours` e `project_hours_by_person` dão ao membro só as dele | `20261203120000_horas_so_da_propria_pessoa` |
+| Cenário 4 — nenhum custo/hora | Projeção do membro no `getById` (sem `hourly_rate`, sem `total_monthly_cost_estimated`, sem parcelas/fornecedores/materiais/valor). Views `*_com_custo` para quem lê o financeiro (`20261203121000`) e o SELECT da coluna de custo revogado de `authenticated` nas 4 tabelas (`20261203122000`). Front: 12 leituras de custo pelas views, 14 `select('*')`/`.select()` com colunas | ADR-0059, `src/services/custoDaHoraService.ts` |
+| Cenário 5 — planejamento | Mesma tela com o aviso "Este projeto está sendo planejado."; sai o bloqueio (toast) da lista e a borda tracejada do card. Lançar horas no card continua esperando o projeto começar | `ProjetoVistoPeloMembro.tsx`, `MyProjects.tsx`, `MyProjectCard.tsx` |
+
+**Migrations e o front em produção**
+
+- `20261203120000_horas_so_da_propria_pessoa` — compatível (mesmas assinaturas; o card antigo passa a mostrar as horas da pessoa).
+- `20261203121000_custo_hora_por_views` — compatível (só acrescenta; `simulate_allocation_margin_impact` lê a view, mesmo resultado para o GP).
+- `20261203122000_custo_hora_fora_do_alcance_do_membro` — **não compatível** com o front anterior: vai num deploy **posterior** ao front desta história (timesheet do colaborador, abas de custo e análises do front antigo dariam 42501).
+
+**Provas**
+
+- Vitest: `us-0086.visao-do-membro.logica`, `.servico`, `.tela`, `us-0086.meus-projetos`, `us-0086.sem-custo-nas-tabelas` (varredura) e `project-detail.pm-permissions` ajustado.
+- E2E (Supabase falso): `e2e/visao-do-membro.spec.ts` — por Meus Projetos, por `/projects/:id`, pelo link antigo e projeto em Planejamento; confere que nenhuma chamada pede custo nem horas da equipe.
+- Ensaio em produção (BEGIN … ROLLBACK, membro, GP e financeiro): `supabase/tests/us-0086-membro.sql` — a rodar.
