@@ -3,6 +3,7 @@ import { projectService } from '@/services/projectService';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { mensagemParaUsuario } from '@/lib/errors/userMessage';
 import {
   CreateProjectInput,
   CreateProjectMemberInput,
@@ -168,7 +169,8 @@ export const useDeleteProject = () => {
     onError: (error: Error) => {
       toast({
         title: 'Erro ao excluir projeto',
-        description: error.message,
+        // PU001 do banco ("Projeto com lançamentos: arquive em vez de excluir.") passa como está.
+        description: mensagemParaUsuario(error, 'Não foi possível excluir o projeto. Tente de novo em instantes.'),
         variant: 'destructive',
       });
     },
@@ -197,7 +199,7 @@ export const useArchiveProject = () => {
     onError: (error: Error) => {
       toast({
         title: 'Erro ao arquivar projeto',
-        description: error.message,
+        description: mensagemParaUsuario(error, 'Não foi possível arquivar o projeto. Tente de novo em instantes.'),
         variant: 'destructive',
       });
     },
