@@ -48,8 +48,10 @@ type Dialogos = ReturnType<typeof useDialogosDosFeriados>;
 function useAcoesDoCalendario(dialogos: Dialogos) {
   const ajustar = useAjustarFeriadoNacional();
   const ligar = (feriado: Holiday, ligado: boolean) => ajustar.mutate({ id: feriado.id, mudanca: { is_active: ligado } });
-  const comFeriado = (fazer: (feriado: Holiday) => void) => (dia: DiaDoCalendario) => dia.feriado && fazer(dia.feriado);
-  const porAcao: Record<AcaoDoDia, (dia: DiaDoCalendario) => void> = {
+  // O feriado vem do grupo clicado no Popover: num dia com dois registros, cada um tem as suas ações.
+  const comFeriado = (fazer: (feriado: Holiday) => void) => (_dia: DiaDoCalendario, feriado: Holiday | null) =>
+    feriado && fazer(feriado);
+  const porAcao: Record<AcaoDoDia, (dia: DiaDoCalendario, feriado: Holiday | null) => void> = {
     [AcaoDoDia.TROCAR_O_DIA]: comFeriado(dialogos.mudarData),
     [AcaoDoDia.DESLIGAR]: comFeriado((feriado) => ligar(feriado, false)),
     [AcaoDoDia.LIGAR]: comFeriado((feriado) => ligar(feriado, true)),
@@ -58,7 +60,7 @@ function useAcoesDoCalendario(dialogos: Dialogos) {
     [AcaoDoDia.EDITAR]: comFeriado(dialogos.editar),
     [AcaoDoDia.REMOVER]: comFeriado(dialogos.remover),
   };
-  return (acao: AcaoDoDia, dia: DiaDoCalendario) => porAcao[acao](dia);
+  return (acao: AcaoDoDia, dia: DiaDoCalendario, feriado: Holiday | null) => porAcao[acao](dia, feriado);
 }
 
 function CalendarioCarregando() {

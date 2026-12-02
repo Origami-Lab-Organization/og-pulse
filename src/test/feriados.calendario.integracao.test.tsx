@@ -226,6 +226,53 @@ describe('ações do dia', () => {
   });
 });
 
+describe('dois registros no mesmo dia', () => {
+  // Folga criada no dia do Tiradentes; um avulso no dia do Finados desligado.
+  const EMENDA = feriado({ id: 'eme', name: 'Emenda', holiday_type: 'one_time', specific_date: '2027-04-21', reference_year: null });
+  const PONTE = feriado({ id: 'pon', name: 'Ponte', holiday_type: 'one_time', specific_date: '2027-11-02', reference_year: null });
+
+  beforeEach(() => {
+    supabaseFalso.responder('company_holidays', (consulta) => {
+      if (temChamada(consulta, 'update') || temChamada(consulta, 'delete')) return { data: null };
+      return { data: [...FERIADOS, EMENDA, PONTE] };
+    });
+  });
+
+  const grupo = (dialogo: ReturnType<typeof acoesDoDia>, nome: string) => within(dialogo.getByRole('group', { name: nome }));
+
+  it('o dia mostra os dois nomes; as ações vêm agrupadas por registro', async () => {
+    abrir();
+    const tiradentes = await diaDoCalendario(/^quarta, 21 de abril de 2027, Tiradentes, feriado nacional; Emenda, folga ou feriado da cidade$/);
+    act(() => tiradentes.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('TiradentesEmenda');
+    fireEvent.click(tiradentes);
+    const acoes = acoesDoDia('quarta, 21/04/2027');
+    expect(grupo(acoes, 'Tiradentes').getAllByRole('button').map((b) => b.textContent)).toEqual(['Trocar o dia', 'Desligar']);
+    expect(grupo(acoes, 'Emenda').getAllByRole('button').map((b) => b.textContent)).toEqual(['Editar', 'Remover']);
+    expect(acoes.queryByRole('button', { name: 'Criar folga' })).toBeNull();
+  });
+
+  it('a folga que divide o dia com o nacional continua removível', async () => {
+    abrir();
+    fireEvent.click(await diaDoCalendario(/21 de abril de 2027, Tiradentes, feriado nacional; Emenda/));
+    fireEvent.click(grupo(acoesDoDia('quarta, 21/04/2027'), 'Emenda').getByRole('button', { name: 'Remover' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Remover Emenda?' })).getByRole('button', { name: 'Remover' }));
+    await waitFor(() => expect(gravacoes('delete')).toHaveLength(1));
+    expect(chamadasDe(gravacoes('delete')[0], 'eq')).toEqual([['id', 'eme']]);
+  });
+
+  it('o nacional desligado que divide o dia com um avulso continua com Ligar', async () => {
+    abrir();
+    fireEvent.click(await diaDoCalendario(/2 de novembro de 2027, Ponte, folga ou feriado da cidade; Finados, feriado nacional desligado$/));
+    const acoes = acoesDoDia('terça, 02/11/2027');
+    expect(grupo(acoes, 'Finados').getAllByRole('button').map((b) => b.textContent)).toEqual(['Trocar o dia', 'Ligar']);
+    fireEvent.click(grupo(acoes, 'Finados').getByRole('button', { name: 'Ligar' }));
+    await waitFor(() => expect(gravacoes('update')).toHaveLength(1));
+    expect(chamadasDe(gravacoes('update')[0], 'update')).toEqual([[{ is_active: true }]]);
+    expect(chamadasDe(gravacoes('update')[0], 'eq')).toEqual([['id', 'fin']]);
+  });
+});
+
 describe('tooltip e teclado', () => {
   it('o foco num feriado mostra o tooltip com o nome', async () => {
     abrir();
