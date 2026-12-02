@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Ban, ChevronRight, MoreVertical, Pencil, Plus } from 'lucide-react';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
 import { BarraDaLista } from '@/components/layout/BarraDaLista';
 import { CampoDeBusca } from '@/components/layout/CampoDeBusca';
 import { Button } from '@/components/ui/button';
@@ -419,6 +420,8 @@ const Services = () => {
               <Plus className="h-4 w-4" />
               Linha
             </Button>
+            {/* Depois do "+ Linha", à direita da linha das abas: o "+ Novo serviço" da página. */}
+            <EncaixeDasAcoes className="mb-1 ml-auto" />
           </div>
 
           <BarraDaLista

@@ -3,7 +3,6 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { NotesButton } from '@/components/notes/NotesButton';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { UserMenu } from './UserMenu';
-import { ALVO_DAS_ACOES_ID } from './AcoesDaPagina';
 
 /** Título da página na própria barra, quando ela usa o cabeçalho compacto. */
 interface AppHeaderPage {
@@ -51,8 +50,6 @@ export function AppHeader(props: AppHeaderProps) {
         <span className="font-semibold text-foreground md:hidden">Pulse</span>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-1">
-        {/* Ações postas pelo próprio formulário (US-0069): Salvar só com alteração, "+ Novo". */}
-        <div id={ALVO_DAS_ACOES_ID} className="mr-2 flex items-center gap-2 empty:hidden" />
         {page?.actions && <div className="mr-2 flex items-center gap-2">{page.actions}</div>}
         <NotificationBell />
         <NotesButton />

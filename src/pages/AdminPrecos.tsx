@@ -115,7 +115,7 @@ export default function AdminPrecos() {
         onDescartar={() => setEdicoes({})}
       />
 
-      <BarraDaLista className="mb-3" busca={<CampoDeBusca valor={busca} onChange={setBusca} placeholder="Buscar papel" rotuloAcessivel="Buscar papel" />}>
+      <BarraDaLista className="mb-3" comAcoesDaPagina busca={<CampoDeBusca valor={busca} onChange={setBusca} placeholder="Buscar papel" rotuloAcessivel="Buscar papel" />}>
         <ControleSegmentado
           valor={estado}
           opcoes={ESTADOS}

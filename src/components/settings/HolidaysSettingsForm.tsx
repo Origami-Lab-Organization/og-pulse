@@ -96,7 +96,7 @@ export function HolidaysSettingsForm() {
   return (
     <>
       <BotaoNovo rotulo="Feriado ou folga" onClick={novo} />
-      <BarraDaLista className="mb-3">
+      <BarraDaLista className="mb-3" comAcoesDaPagina>
         <ControleSegmentado
           valor={String(ano)}
           opcoes={anos.map((a) => ({ valor: String(a), rotulo: String(a) }))}

@@ -56,7 +56,7 @@ function CartaoDoPlano(props: Readonly<ContaDoSuperAdminProps>) {
   const { conta, carregando } = props;
   const selo = conta?.plano === PlanoDaConta.TESTE ? <Badge variant="warning">Em teste</Badge> : <Badge variant="success">Ativo</Badge>;
   return (
-    <CartaoDeConfiguracao titulo="Plano da conta" extra={conta && selo} semRecuo className="flex-[1_1_300px]">
+    <CartaoDeConfiguracao titulo="Plano da conta" extra={conta && selo} semRecuo comAcoesDaPagina className="flex-[1_1_300px]">
       {carregando || !conta ? <Skeleton className="m-4 h-16" /> : <CorpoDoPlano conta={conta} />}
     </CartaoDeConfiguracao>
   );

@@ -5,7 +5,7 @@
  * Carla"). Capacidades é a matriz da US-0069, sem mudança. A aba e o filtro por perfil moram na
  * URL (`?aba=capacidades`, `?perfil=<id>`), para o link do "N pessoas" funcionar e o voltar do
  * navegador respeitar a aba. As abas ficam em linha própria, abaixo do topo (padrão de 02/12/2026):
- * o topo fica só com o título e as ações.
+ * o topo fica só com o título, e as ações da aba aberta vão à direita da linha das abas.
  *
  * As alterações não salvas das duas abas moram aqui, e não em cada aba: a aba some da árvore na
  * troca, e o voltar do navegador troca de aba sem passar pelas abas. Com alteração pendente na
@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
 import { useCapabilities, useRoleCapabilities } from '@/hooks/useAccessProfiles';
 import { CapacidadesDosPerfis } from './CapacidadesDosPerfis';
 import { PessoasDosPerfis } from './PessoasDosPerfis';
@@ -48,13 +49,17 @@ export function AccessProfilesSettings() {
   return (
     <TooltipProvider>
       <Tabs value={aba} onValueChange={(v) => setParams(parametrosDosPerfis(v as AbaDosPerfis, null))}>
-        <TabsList aria-label="Visão dos perfis" className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-none border-b bg-transparent p-0">
-          {ABAS.map((a) => (
-            <TabsTrigger key={a.valor} value={a.valor} disabled={Object.keys(pendentes).length > 0} className={ABA}>
-              {a.rotulo}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        {/* A linha das abas leva, à direita, as ações da aba aberta (Salvar, Descartar, "+ Novo perfil"). */}
+        <div className="flex flex-wrap items-end gap-x-2 border-b">
+          <TabsList aria-label="Visão dos perfis" className="flex h-auto flex-wrap justify-start gap-1 rounded-none bg-transparent p-0">
+            {ABAS.map((a) => (
+              <TabsTrigger key={a.valor} value={a.valor} disabled={Object.keys(pendentes).length > 0} className={ABA}>
+                {a.rotulo}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <EncaixeDasAcoes className="ml-auto py-1.5" />
+        </div>
         <TabsContent value={AbaDosPerfis.PESSOAS} className="mt-4">
           <PessoasDosPerfis
             perfilFiltrado={lerFiltroDePerfil(params)}

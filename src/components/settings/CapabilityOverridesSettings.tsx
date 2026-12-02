@@ -213,6 +213,7 @@ export function CapabilityOverridesSettings() {
         titulo="Exceções de acesso"
         extra={<span className="font-mono text-xs text-muted-foreground">{linhas.length}</span>}
         semRecuo
+        comAcoesDaPagina
       >
         <ConteudoDasExcecoes
           isLoading={isLoading}

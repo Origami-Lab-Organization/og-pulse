@@ -170,6 +170,7 @@ export function PayrollProfileSettingsForm() {
         titulo="Encargos sobre a folha"
         extra={<PilulaDoRegime />}
         semRecuo
+        comAcoesDaPagina
       >
         <div className="overflow-x-auto">
         <Table>

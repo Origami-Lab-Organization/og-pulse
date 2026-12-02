@@ -9,6 +9,7 @@ import { ConfiguracaoInicial } from '@/components/configuracoes/inicial/Configur
 import { OwnerGuide } from '@/components/onboarding/OwnerGuide';
 import { OnboardingBanner } from '@/components/onboarding/OnboardingBanner';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { AcoesDaPagina, ProvedorDasAcoesDaPagina, ReservaDasAcoes } from '@/components/layout/AcoesDaPagina';
 import { ProductNews } from '@/components/product-news/ProductNews';
 import { OfflineBanner } from '@/components/pwa/OfflineBanner';
 import { CapabilitiesUnavailableBanner } from '@/components/access/CapabilitiesUnavailableBanner';
@@ -102,15 +103,35 @@ function pageActions(financialValues: boolean, actions: ReactNode): ReactNode {
  * próprio — a altura vai toda para o conteúdo (21/10/2026). No celular a barra não
  * comporta botões, então as ações descem para a primeira linha do conteúdo.
  */
-function usePageHeader(props: AppLayoutProps) {
-  const { title, description, actions, trail, hideHeader = false, financialValues = false } = props;
-  const isMobile = useIsMobile();
+function cabecalhoCompleto(props: AppLayoutProps, isMobile: boolean) {
+  const { title, description, actions, trail, financialValues = false } = props;
   const allActions = pageActions(financialValues, actions);
-  if (hideHeader) return { page: undefined, contentActions: null };
   return {
     page: { title, description, trail, actions: isMobile ? null : allActions },
     contentActions: isMobile ? allActions : null,
+    acoesNaTela: null,
   };
+}
+
+/**
+ * Nas Configurações (Victor, 02/12/2026) o topo leva só o título e a trilha. As ações vão, como as
+ * de `AcoesDaPagina`, para a direita da primeira linha da tela. O olho de ocultar valores fica no
+ * topo; no celular, onde a barra não comporta botões, desce junto com as ações.
+ */
+function cabecalhoSoComTitulo(props: AppLayoutProps, isMobile: boolean) {
+  const { title, trail, actions, financialValues = false } = props;
+  const olho = financialValues ? <HideValuesToggle /> : null;
+  return {
+    page: { title, trail, actions: isMobile ? null : olho },
+    contentActions: null,
+    acoesNaTela: isMobile ? pageActions(financialValues, actions) : actions,
+  };
+}
+
+function usePageHeader(props: AppLayoutProps, emConfiguracoes: boolean) {
+  const isMobile = useIsMobile();
+  if (props.hideHeader) return { page: undefined, contentActions: null, acoesNaTela: null };
+  return emConfiguracoes ? cabecalhoSoComTitulo(props, isMobile) : cabecalhoCompleto(props, isMobile);
 }
 
 export function AppLayout(props: AppLayoutProps) {
@@ -118,7 +139,7 @@ export function AppLayout(props: AppLayoutProps) {
   // Nas Configurações, a tela não leva frase de descrição na barra (US-0069): a UI tem de
   // bastar. As páginas antigas continuam passando `description`, e aqui ela é descartada.
   const emConfiguracoes = useLocation().pathname.startsWith('/configuracoes');
-  const { page, contentActions } = usePageHeader(emConfiguracoes ? { ...props, description: undefined } : props);
+  const { page, contentActions, acoesNaTela } = usePageHeader(props, emConfiguracoes);
   // O provider mora aqui para a página não precisar refazer a fiação: qualquer tela pode
   // chamar `useMaskedCurrency()` e reagir ao olho, tenha ou não o botão no cabeçalho.
   const [hideValues] = useHideValuesPreference();
@@ -149,9 +170,14 @@ export function AppLayout(props: AppLayoutProps) {
             {contentActions && (
               <div className="mb-4 flex flex-wrap items-center gap-2">{contentActions}</div>
             )}
-            {/* Sem `key` de remontagem: quem faz a tela reagir é o contexto, então alternar o
-                olho não perde aba aberta, rolagem nem filtro preenchido. */}
-            <HideValuesProvider value={hideValues}>{children}</HideValuesProvider>
+            <ProvedorDasAcoesDaPagina>
+              {/* Reserva das ações (`AcoesDaPagina`): só para tela sem encaixe na primeira linha. */}
+              <ReservaDasAcoes className="mb-4" />
+              {acoesNaTela && <AcoesDaPagina>{acoesNaTela}</AcoesDaPagina>}
+              {/* Sem `key` de remontagem: quem faz a tela reagir é o contexto, então alternar o
+                  olho não perde aba aberta, rolagem nem filtro preenchido. */}
+              <HideValuesProvider value={hideValues}>{children}</HideValuesProvider>
+            </ProvedorDasAcoesDaPagina>
           </div>
         </main>
         <AppFooter />

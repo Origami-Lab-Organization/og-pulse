@@ -143,7 +143,7 @@ export function CostCentersSettings() {
     <>
       {canEdit && <BotaoNovo rotulo="Novo centro de custo" onClick={openCreate} />}
       {inactiveCount > 0 && (
-        <BarraDaLista className="mb-3">
+        <BarraDaLista className="mb-3" comAcoesDaPagina>
           <div className="flex h-9 items-center gap-2">
             <Switch
               id="cost-centers-show-inactive"
@@ -157,10 +157,12 @@ export function CostCentersSettings() {
         </BarraDaLista>
       )}
 
+      {/* Sem a barra dos inativos, a primeira linha é o cabeçalho do cartão: as ações vão para lá. */}
       <CartaoDeConfiguracao
         titulo="Centros de custo"
         extra={<span className="font-mono text-xs text-muted-foreground">{visible.length}</span>}
         semRecuo
+        comAcoesDaPagina
       >
         <ConteudoDosCentros
           isLoading={isLoading}

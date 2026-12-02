@@ -6,7 +6,8 @@ import { EU, ligarSupabaseFalso, TENANT } from './fakes/supabaseFalso';
  * O Supabase é o falso de `fakes/supabaseFalso.ts`: sessão fictícia de admin, nada sai da máquina.
  */
 
-const barra = (page: Page) => page.locator('#pulse-acoes-da-pagina');
+/** Onde as ações da página estão: desde 02/12/2026, à direita da linha das abas (não mais no topo). */
+const acoes = (page: Page) => page.locator('#pulse-acoes-da-pagina');
 const aba = (page: Page, nome: string) => page.getByRole('tab', { name: nome });
 const linha = (page: Page, nome: string) => page.getByRole('row').filter({ has: page.getByRole('cell', { name: nome, exact: false }) });
 
@@ -20,16 +21,29 @@ async function abrirPerfis(page: Page, busca = '') {
   await expect(page.getByRole('heading', { name: 'Perfis de acesso' })).toBeVisible();
 }
 
+/** O botão está na linha das abas (o centro dele cai na altura delas) e à direita da última aba. */
+async function naLinhaDasAbas(page: Page, nome: string) {
+  const abas = (await page.getByRole('tablist', { name: 'Visão dos perfis' }).boundingBox())!;
+  const botao = (await page.getByRole('button', { name: nome, exact: true }).boundingBox())!;
+  const centro = botao.y + botao.height / 2;
+  expect(centro).toBeGreaterThanOrEqual(abas.y);
+  expect(centro).toBeLessThanOrEqual(abas.y + abas.height);
+  expect(botao.x).toBeGreaterThanOrEqual(abas.x + abas.width);
+}
+
 test('abre em Pessoas, com o perfil de cada pessoa e os selos', async ({ page }) => {
   await ligarSupabaseFalso(page);
   await abrirPerfis(page);
 
   await expect(aba(page, 'Pessoas')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Pessoas', exact: true })).toBeVisible();
-  // Padrão de 02/12/2026: o topo fica só com o título e as ações.
-  await expect(barra(page).getByRole('tab')).toHaveCount(0);
-  await expect(barra(page).getByRole('searchbox')).toHaveCount(0);
-  await expect(barra(page).getByRole('combobox')).toHaveCount(0);
+  // Padrão de 02/12/2026: o topo fica só com o título; as ações vão à direita da linha das abas.
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Salvar' })).toHaveCount(0);
+  await expect(page.locator('#pulse-acoes-da-pagina')).toHaveCount(1);
+  await naLinhaDasAbas(page, 'Salvar');
+  await expect(acoes(page).getByRole('tab')).toHaveCount(0);
+  await expect(acoes(page).getByRole('searchbox')).toHaveCount(0);
+  await expect(acoes(page).getByRole('combobox')).toHaveCount(0);
   // Busca e filtros na mesma altura (h-9), abaixo da linha das abas.
   const alturas = await Promise.all(
     [page.getByRole('searchbox', { name: 'Buscar pessoa' }), page.getByRole('combobox', { name: 'Filtrar por situação' }), page.getByRole('combobox', { name: 'Filtrar por perfil' })].map(
@@ -44,7 +58,7 @@ test('abre em Pessoas, com o perfil de cada pessoa e os selos', async ({ page })
   await expect(page.getByRole('combobox', { name: 'Perfil de Lucas Martins' })).toHaveText('Gerente');
   await expect(linha(page, 'Elisa Prado').getByText('Convite pendente')).toBeVisible();
   await expect(linha(page, 'Bruno Lima').getByRole('link', { name: 'Ver margem · até 06/12' })).toBeVisible();
-  await expect(barra(page).getByRole('button', { name: 'Salvar' })).toBeDisabled();
+  await expect(acoes(page).getByRole('button', { name: 'Salvar' })).toBeDisabled();
 });
 
 test('o super-admin e a própria pessoa aparecem travados', async ({ page }) => {
@@ -91,10 +105,14 @@ test('troca um perfil e salva: o upsert vai com a pessoa, a conta e quem trocou'
 
   await escolher(page, 'Perfil de Carla Souza', 'Gerente');
   await expect(linha(page, 'Carla Souza')).toHaveAttribute('data-alterada', 'true');
-  await expect(barra(page).getByRole('button', { name: 'Descartar' })).toBeVisible();
+  await expect(acoes(page).getByRole('button', { name: 'Descartar' })).toBeVisible();
+  // Com alteração pendente, as abas travam e Salvar e Descartar ficam à direita delas, na mesma linha.
+  await expect(aba(page, 'Capacidades')).toBeDisabled();
+  await naLinhaDasAbas(page, 'Descartar');
+  await naLinhaDasAbas(page, 'Salvar');
 
   const pedido = page.waitForRequest((r) => r.url().includes('/rest/v1/user_tenant_roles') && r.method() === 'POST');
-  await barra(page).getByRole('button', { name: 'Salvar' }).click();
+  await acoes(page).getByRole('button', { name: 'Salvar' }).click();
   const req = await pedido;
 
   expect(new URL(req.url()).searchParams.get('on_conflict')).toBe('user_id,tenant_id');
@@ -103,7 +121,7 @@ test('troca um perfil e salva: o upsert vai com a pessoa, a conta e quem trocou'
   await expect(page.getByText('Perfil atualizado', { exact: true }).first()).toBeVisible();
   await expect(linha(page, 'Carla Souza')).not.toHaveAttribute('data-alterada', 'true');
   await expect(page.getByRole('combobox', { name: 'Perfil de Carla Souza' })).toHaveText('Gerente');
-  await expect(barra(page).getByRole('button', { name: 'Salvar' })).toBeDisabled();
+  await expect(acoes(page).getByRole('button', { name: 'Salvar' })).toBeDisabled();
   expect(gravacoes.filter((g) => g.tabela === 'user_tenant_roles')).toHaveLength(1);
 });
 
@@ -113,7 +131,7 @@ test('falha parcial: a recusada fica marcada com o motivo, a outra grava', async
 
   await escolher(page, 'Perfil de Carla Souza', 'Colaborador');
   await escolher(page, 'Perfil de Lucas Martins', 'DP');
-  await barra(page).getByRole('button', { name: 'Salvar' }).click();
+  await acoes(page).getByRole('button', { name: 'Salvar' }).click();
 
   // O toast aparece no aviso visual e na região viva para leitor de tela.
   await expect(page.getByText('O perfil de Lucas Martins não mudou').first()).toBeVisible();
@@ -130,6 +148,7 @@ test('Capacidades → "N pessoas" abre Pessoas filtrada; o voltar do navegador v
   await aba(page, 'Capacidades').click();
   await expect(page).toHaveURL(/\?aba=capacidades$/);
   await expect(page.getByRole('heading', { name: 'Capacidades por perfil' })).toBeVisible();
+  await naLinhaDasAbas(page, 'Novo perfil');
 
   await page.getByRole('link', { name: '1 pessoa com o perfil Gerente' }).click();
   await expect(page).toHaveURL(/\?perfil=gp$/);

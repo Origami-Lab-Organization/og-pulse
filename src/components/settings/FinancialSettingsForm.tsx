@@ -177,6 +177,7 @@ export function FinancialSettingsForm({ children }: FinancialSettingsFormProps) 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <CartaoDeConfiguracao
           titulo="Política de preço"
+          comAcoesDaPagina
           extra={
             settings ? (
               <span className="text-xs text-muted-foreground">

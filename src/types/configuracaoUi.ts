@@ -44,6 +44,8 @@ export interface CartaoDeConfiguracaoProps {
   className?: string;
   /** Sem padding no corpo: para tabela e lista que encostam na borda. */
   semRecuo?: boolean;
+  /** O cartão abre a tela: as ações da página vêm à direita do título, depois do `extra`. */
+  comAcoesDaPagina?: boolean;
 }
 
 export interface LinhaVaziaProps {

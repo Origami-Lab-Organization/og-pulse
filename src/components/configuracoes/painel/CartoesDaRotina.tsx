@@ -41,7 +41,7 @@ export function CartaoDePendencias(props: Readonly<CartaoDePendenciasProps>) {
   const linhas = linhasDePendencia(pendencias, hoje);
   const contador = linhas.length > 0 && <Badge variant="warning">{linhas.length}</Badge>;
   return (
-    <CartaoDeConfiguracao titulo="Pendências do mês" extra={contador} semRecuo className="flex-[999_1_520px]">
+    <CartaoDeConfiguracao titulo="Pendências do mês" extra={contador} semRecuo comAcoesDaPagina className="flex-[999_1_520px]">
       {linhas.length === 0 && <NadaPendente />}
       {linhas.map((l) => (
         <LinhaDoCartao

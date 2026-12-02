@@ -48,7 +48,7 @@ export function GuiasDoDas(props: GuiasDoDasProps) {
   const { data: primeiro = null } = usePrimeiroAnoDoDas();
   const anos = anosDasGuias(primeiro, ANO_ATUAL);
   return (
-    <CartaoDeConfiguracao titulo="Guias do DAS" semRecuo>
+    <CartaoDeConfiguracao titulo="Guias do DAS" semRecuo comAcoesDaPagina>
       <BarraDaLista className="border-b px-4 py-2.5">
         <Select value={String(ano)} onValueChange={(v) => setAno(Number(v))}>
           <SelectTrigger className="h-9 w-24 font-mono" aria-label="Ano">

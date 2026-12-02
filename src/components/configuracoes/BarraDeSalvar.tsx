@@ -4,7 +4,7 @@ import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
 import type { BarraDeSalvarProps } from '@/types/configuracaoUi';
 
 /**
- * Salvar na barra do topo, sempre no mesmo lugar (US-0069). O botão fica visível o tempo todo e
+ * Salvar sempre no mesmo lugar: à direita da primeira linha da tela (US-0069; 02/12/2026). O botão fica visível o tempo todo e
  * só ativa com alteração; Descartar e a vigência aparecem junto com a alteração. Antes o Salvar
  * também sumia sem alteração, e redigitar o valor salvo fazia o botão desaparecer na mão da pessoa.
  */

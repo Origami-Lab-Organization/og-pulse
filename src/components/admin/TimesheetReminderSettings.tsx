@@ -121,7 +121,7 @@ export function TimesheetReminderSettings(props: CartaoDeTimesheetProps) {
   const lembreteLigado = useWatch({ control, name: 'timesheet.employee_reminder_enabled' });
   const horaDoLembrete = useWatch({ control, name: 'timesheet.employee_reminder_time' });
   return (
-    <CartaoDeConfiguracao titulo="Timesheet" extra={<PilulaNeutra>{fuso}</PilulaNeutra>} semRecuo>
+    <CartaoDeConfiguracao titulo="Timesheet" extra={<PilulaNeutra>{fuso}</PilulaNeutra>} semRecuo comAcoesDaPagina>
       <DiaHoraLigado prefixo="employee_reminder" rotulo="Lembrete para o time" />
       <LinhaDoTimesheet rotulo="Até enviar a semana" desligado={!lembreteLigado}>
         <span className="font-medium">

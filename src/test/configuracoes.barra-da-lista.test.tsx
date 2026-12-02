@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
+import { ALVO_DAS_ACOES_ID, ProvedorDasAcoesDaPagina, ReservaDasAcoes } from '@/components/layout/AcoesDaPagina';
 import type { Service } from '@/types/service';
 import type { ServiceLine } from '@/types/serviceLine';
 import type { CostCenter } from '@/types/costCenter';
@@ -84,6 +84,19 @@ function comBarra(ui: ReactNode) {
 }
 const barra = () => within(screen.getByTestId('barra'));
 
+/** Com o provedor do `AppLayout`: as ações vão ao encaixe da primeira linha da tela (02/12/2026). */
+function comProvedor(ui: ReactNode) {
+  return render(
+    <MemoryRouter>
+      <ProvedorDasAcoesDaPagina>
+        <ReservaDasAcoes />
+        {ui}
+      </ProvedorDasAcoesDaPagina>
+    </MemoryRouter>,
+  );
+}
+const reserva = () => document.querySelector('[data-acoes-da-pagina="reserva"]');
+
 describe('Serviços', () => {
   it('a busca sai da linha das abas e vai para a barra logo abaixo; "+ Linha" fica no fim das abas', () => {
     comBarra(<Services />);
@@ -95,6 +108,16 @@ describe('Serviços', () => {
     expect(linhaDasAbas.nextElementSibling).toContainElement(busca);
     expect(busca).toHaveClass('h-9');
     expect(barra().queryByRole('searchbox')).toBeNull();
+  });
+
+  it('"+ Novo serviço" vai à direita da linha das abas, depois do "+ Linha"', () => {
+    comProvedor(<Services />);
+    const linhaDasAbas = screen.getByRole('tablist', { name: 'Linhas de serviço' }).parentElement as HTMLElement;
+    const novo = screen.getByRole('button', { name: 'Novo serviço' });
+    expect(linhaDasAbas).toContainElement(novo);
+    const linha = within(linhaDasAbas).getByRole('button', { name: 'Linha' });
+    expect(linha.compareDocumentPosition(novo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(reserva()).toBeEmptyDOMElement();
   });
 
   it('a busca filtra a lista da aba, e Esc limpa', () => {
@@ -117,6 +140,17 @@ describe('Centros de custo', () => {
     expect(screen.queryByText('Antigo')).toBeNull();
     fireEvent.click(inativos);
     expect(screen.getByText('Antigo')).toBeInTheDocument();
+  });
+});
+
+describe('Centros de custo, com o provedor', () => {
+  it('com inativos, a primeira linha é a barra da lista, e o "+ Novo" vai à direita dela', () => {
+    comProvedor(<CostCentersSettings />);
+    const novo = screen.getByRole('button', { name: 'Novo centro de custo' });
+    expect(screen.getByRole('switch', { name: 'Inativos (1)' }).closest('div.flex-wrap')).toContainElement(novo);
+    expect(screen.getByRole('heading', { name: 'Centros de custo' }).parentElement).not.toContainElement(novo);
+    expect(document.querySelectorAll(`#${ALVO_DAS_ACOES_ID}`)).toHaveLength(1);
+    expect(reserva()).toBeEmptyDOMElement();
   });
 });
 
