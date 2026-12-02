@@ -45,3 +45,8 @@ export function diaEHorarioUtcParaBrasilia(momento: DiaEHorario): DiaEHorario {
 export function diaEHorarioBrasiliaParaUtc(momento: DiaEHorario): DiaEHorario {
   return deslocarComDia(momento, DESLOCAMENTO_HORAS);
 }
+
+/** Data de hoje em Brasília (AAAA-MM-DD): a mesma que o banco usa no prazo das exceções (US-0066). */
+export function hojeEmBrasilia(agora: Date = new Date()): string {
+  return new Date(agora.getTime() - DESLOCAMENTO_HORAS * 3_600_000).toISOString().slice(0, 10);
+}

@@ -73,3 +73,12 @@ export interface AtalhoDaContaProps {
   acao: string;
   onClick: () => void;
 }
+
+/** Cartão do topo da Minha conta: quem é a pessoa e os dados que existirem (US-0065, US-0066). */
+export interface CartaoDaPessoaProps {
+  nome: string;
+  cargo: string | null | undefined;
+  foto: string | undefined;
+  superAdmin: boolean;
+  dados: DadoDaPessoa[];
+}

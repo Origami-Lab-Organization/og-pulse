@@ -233,7 +233,7 @@ export const accessProfileService = {
     const [overrides, people, roles, cells] = await Promise.all([
       db
         .from('user_capability_overrides')
-        .select('user_id, tenant_id, capability, enabled, reason, updated_at, updated_by')
+        .select('user_id, tenant_id, capability, enabled, reason, valid_until, updated_at, updated_by')
         .eq('tenant_id', tenantId),
       db.from('employees').select('nome, cargo, auth_id').eq('tenant_id', tenantId).not('auth_id', 'is', null),
       db.from('user_tenant_roles').select('user_id, role_id, tenant_roles!inner(id, name)').eq('tenant_id', tenantId),
@@ -286,6 +286,7 @@ export const accessProfileService = {
     capability: string;
     enabled: boolean;
     reason: string;
+    validUntil: string | null;
     actorId: string | null;
   }): Promise<void> {
     const { error } = await db.from('user_capability_overrides').upsert(
@@ -295,6 +296,7 @@ export const accessProfileService = {
         capability: input.capability,
         enabled: input.enabled,
         reason: input.reason.trim(),
+        valid_until: input.validUntil,
         updated_at: new Date().toISOString(),
         updated_by: input.actorId,
       },

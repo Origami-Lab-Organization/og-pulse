@@ -56,6 +56,7 @@ import {
   useTenantRoles,
 } from '@/hooks/useAccessProfiles';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSuperAdmin } from '@/hooks/useSuperAdmin';
 import { PROFILE_ADMIN_CAPABILITY, type TenantRoleWithUsage } from '@/types/accessProfile';
 import { AccessProfileDrawer } from './AccessProfileDrawer';
 
@@ -80,6 +81,11 @@ export function AccessProfilesSettings() {
   } = useRoleCapabilities();
   const { data: people = [] } = usePeopleWithRole();
   const { user } = useAuth();
+  const { superAdminId, souSuperAdmin } = useSuperAdmin();
+  const nomeDoSuperAdmin = people.find((p) => p.userId === superAdminId)?.nome;
+  const superAdminNaMatriz = superAdminId
+    ? { rotulo: souSuperAdmin ? 'você' : (nomeDoSuperAdmin ?? '') }
+    : null;
 
   const groups = useCapabilityGroups(capabilities);
   const assignRole = useAssignRole();
@@ -198,6 +204,7 @@ export function AccessProfilesSettings() {
             onAlternar={(roleId, capability) => setAlteracoes((atual) => alternar(enabledByRole, atual, roleId, capability))}
             onAbrirPerfil={setOpenRoleId}
             bloquearGaveta={Object.keys(alteracoes).length > 0}
+            superAdmin={superAdminNaMatriz}
           />
         )}
       </CartaoDeConfiguracao>
@@ -209,6 +216,7 @@ export function AccessProfilesSettings() {
         profileAdminRoleCount={profileAdminRoleCount}
         people={people}
         currentUserId={user?.id ?? null}
+        superAdminId={superAdminId}
         saving={saveProfile.isPending}
         assigning={assignRole.isPending}
         onAssign={(userId, roleId) => assignRole.mutate({ userId, roleId })}
