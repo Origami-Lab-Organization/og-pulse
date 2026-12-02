@@ -2,35 +2,19 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
-export interface ActivityType {
-  id: string;
-  tenant_id: string;
-  name: string;
-  description: string | null;
-  /** Centro de custo da atividade (PUL-221). Nulo nas anteriores à migração e nas ausências (P3). */
-  cost_center_id: string | null;
-  cost_center_name?: string | null;
-  applies_to_all: boolean;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  employee_count?: number;
-}
+import { mensagemParaUsuario } from '@/lib/errors/userMessage';
+import { camposDaAtualizacao } from '@/lib/atividadesInternas';
+import type { ActivityType, CreateActivityTypeInput, UpdateActivityTypeInput } from '@/types/atividadeInterna';
 
-export interface CreateActivityTypeInput {
-  name: string;
-  description?: string;
-  /** Obrigatório no cadastro (PUL-219); a hora lançada na atividade herda este centro. */
-  cost_center_id: string;
-  applies_to_all: boolean;
-  employee_ids?: string[];
-}
-
-export interface UpdateActivityTypeInput extends CreateActivityTypeInput {
-  id: string;
-}
+export type { ActivityType, CreateActivityTypeInput, UpdateActivityTypeInput } from '@/types/atividadeInterna';
 
 const QUERY_KEY = 'activity-types';
+
+/** A linha como o select embutido devolve: as pessoas que lançam e o nome do centro. */
+type LinhaDaAtividadeNoBanco = ActivityType & {
+  activity_type_employees?: { employee_id: string }[] | null;
+  cost_centers?: { name: string } | null;
+};
 
 export const useActivityTypes = () => {
   return useQuery({
@@ -49,7 +33,7 @@ export const useActivityTypes = () => {
 
       if (error) throw error;
 
-      return (data || []).map((at: any) => ({
+      return ((data ?? []) as unknown as LinhaDaAtividadeNoBanco[]).map((at) => ({
         ...at,
         employee_count: at.applies_to_all ? null : (at.activity_type_employees?.length ?? 0),
         cost_center_name: at.cost_centers?.name ?? null,
@@ -94,7 +78,7 @@ export const useCreateActivityType = () => {
       toast({ title: 'Atividade criada com sucesso' });
     },
     onError: (error: Error) => {
-      toast({ title: 'Erro ao criar atividade', description: error.message, variant: 'destructive' });
+      toast({ title: 'Erro ao criar atividade', description: mensagemParaUsuario(error), variant: 'destructive' });
     },
   });
 };
@@ -107,13 +91,8 @@ export const useUpdateActivityType = () => {
     mutationFn: async (input: UpdateActivityTypeInput) => {
       const { error } = await supabase
         .from('activity_types')
-        .update({
-          name: input.name,
-          description: input.description || null,
-          cost_center_id: input.cost_center_id,
-          applies_to_all: input.applies_to_all,
-          updated_at: new Date().toISOString(),
-        })
+        // Na padrão do Pulse o nome é fixo: só o centro e quem lança vão (US-0079).
+        .update(camposDaAtualizacao(input, new Date().toISOString()))
         .eq('id', input.id);
 
       if (error) throw error;
@@ -134,7 +113,7 @@ export const useUpdateActivityType = () => {
       toast({ title: 'Atividade atualizada com sucesso' });
     },
     onError: (error: Error) => {
-      toast({ title: 'Erro ao atualizar atividade', description: error.message, variant: 'destructive' });
+      toast({ title: 'Erro ao atualizar atividade', description: mensagemParaUsuario(error), variant: 'destructive' });
     },
   });
 };
@@ -156,7 +135,7 @@ export const useToggleActivityTypeStatus = () => {
       queryClient.invalidateQueries({ queryKey: ['my-activity-types'] });
     },
     onError: (error: Error) => {
-      toast({ title: 'Erro ao alterar status', description: error.message, variant: 'destructive' });
+      toast({ title: 'Erro ao alterar status', description: mensagemParaUsuario(error), variant: 'destructive' });
     },
   });
 };
@@ -176,7 +155,7 @@ export const useDeleteActivityType = () => {
       toast({ title: 'Atividade excluída com sucesso' });
     },
     onError: (error: Error) => {
-      toast({ title: 'Erro ao excluir atividade', description: error.message, variant: 'destructive' });
+      toast({ title: 'Erro ao excluir atividade', description: mensagemParaUsuario(error), variant: 'destructive' });
     },
   });
 };
