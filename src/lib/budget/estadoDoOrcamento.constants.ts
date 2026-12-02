@@ -9,7 +9,7 @@ export const ESTADO_DO_ORCAMENTO = {
 } as const;
 export type EstadoDoOrcamento = (typeof ESTADO_DO_ORCAMENTO)[keyof typeof ESTADO_DO_ORCAMENTO];
 
-/** Estados de antes da US-0058, lidos como os novos até o de-para do merge (migration 20261130110000). */
+/** Estados de antes da US-0058, lidos como os novos até o de-para do merge (migration 20261202230000). */
 export const ESTADO_LEGADO: Readonly<Record<string, EstadoDoOrcamento>> = {
   active: ESTADO_DO_ORCAMENTO.ACEITO,
   proposal: ESTADO_DO_ORCAMENTO.ENVIADO,

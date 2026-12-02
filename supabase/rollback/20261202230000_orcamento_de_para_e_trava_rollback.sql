@@ -1,4 +1,4 @@
--- Rollback de 20261130110000_orcamento_de_para_e_trava.sql: volta a coluna da chance, tira a trava de etapa, volta a guarda só
+-- Rollback de 20261202230000_orcamento_de_para_e_trava.sql: volta a coluna da chance, tira a trava de etapa, volta a guarda só
 -- para os estados novos e desfaz o de-para (Aceito → Ativo; Enviado e Vencido → Proposta).
 
 DROP TRIGGER IF EXISTS budgets_nasce_na_oportunidade ON public.budgets;

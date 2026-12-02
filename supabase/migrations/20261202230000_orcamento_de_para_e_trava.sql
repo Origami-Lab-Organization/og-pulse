@@ -1,4 +1,6 @@
 -- US-0058 — de-para dos estados do orçamento e trava de etapa. Roda no merge, junto com o front novo
+-- (era a 20261130110000; renomeada em 02/12/2026 para ficar depois da última versão aplicada em
+-- produção, senão o db push do build recusa a migration fora de ordem)
 -- (não é aplicada antes: o front em produção ainda grava "active" no Ganho e cria orçamento em
 -- qualquer etapa).
 --
@@ -12,7 +14,7 @@
 -- 4. A chance sai do orçamento (decisão do Victor, 30/11/2026): ela só pondera a parte em percentual,
 --    com a chance padrão do serviço (catálogo). A coluna `chance_percent` não chegou a ser usada.
 --
--- Rollback: supabase/rollback/20261130110000_orcamento_de_para_e_trava_rollback.sql
+-- Rollback: supabase/rollback/20261202230000_orcamento_de_para_e_trava_rollback.sql
 
 -- 1. De-para -----------------------------------------------------------------------------------------
 
