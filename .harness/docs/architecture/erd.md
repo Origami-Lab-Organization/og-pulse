@@ -56,6 +56,9 @@ sources:
   - supabase/migrations/20261202192000_baseline_marcos_agendados_do_funcionario.sql
   - supabase/migrations/20261202192500_baseline_timesheet_apagar_o_proprio_lancamento.sql
   - supabase/migrations/20261202193000_baseline_comentarios_do_ponto.sql
+  - supabase/migrations/20261202194000_baseline_cron_ativa_marcos_agendados.sql
+  - supabase/migrations/20261202194500_baseline_linha_do_tempo_sem_sobreposicao.sql
+  - supabase/migrations/20261202194800_baseline_remove_contrato_do_projeto.sql
   - src/types/receita.ts
   - src/types/prospect.ts
   - src/types/prospectMetrics.ts
@@ -64,9 +67,10 @@ sources:
 #  ganha o índice único employee_versions_one_open_per_employee (uma versão aberta por pessoa) e
 #  cancel_scheduled_employee_version(uuid, date); activate_scheduled_employee_versions volta ao corpo
 #  de 20260721220000; project_timesheets ganha a policy de DELETE da própria pessoa (20260729120000);
-#  11 comentários de catálogo do ponto. Sem coluna nem relação nova. Preparadas sem aplicar
-#  (supabase/pending/): EXCLUDE employee_versions_no_overlap (depende de corrigir 1 sobreposição),
-#  cron de marcos agendados e a saída de projects.contract_url (20260811190000), que ainda existe.
+#  11 comentários de catálogo do ponto. Aprovadas pelo Victor: 20261202194000 (cron de marcos
+#  agendados), 20261202194500 (apaga 1 versão sobreposta e cria o EXCLUDE
+#  employee_versions_no_overlap) e 20261202194800 (projects perde contract_url, de 20260811190000).
+#  Sem relação nova; projects não desenha contract_url aqui.
 # 25/11/2026: services ganha regra_de_fit (20261125116000, US-0047): a regra de fit que o servico usa
 # na Prospeccao; catalogo fora do diagrama.
 # 25/11/2026: prospect_companies ganha filiais e cnpj_busca (20261125124000, US-0050), mantidos pelo

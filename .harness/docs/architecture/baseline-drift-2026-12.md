@@ -54,19 +54,19 @@ As outras 39 estão iguais ou foram substituídas depois.
 | Versão | Objeto | Esperado (repositório) | Produção em 02/12 | Situação |
 |---|---|---|---|---|
 | 20260721150000 | índice `employee_versions_one_open_per_employee` | `UNIQUE (employee_id) WHERE effective_until IS NULL` | ausente | falta → **aplicado** (20261202192000) |
-| 20260721150000 | cron `activate-scheduled-employee-versions-daily` | `0 3 * * *` | ausente (nunca rodou) | falta → **pendente** (20261202194000) |
+| 20260721150000 | cron `activate-scheduled-employee-versions-daily` | `0 3 * * *` | ausente (nunca rodou) | falta → **aprovado em 02/12** (20261202194000) |
 | 20260721190000 | 14 colunas de dados pessoais em `employee_versions` | presentes | presentes | falta → corrigido por 20261202190000 (US-0074) |
 | 20260721200000 | 4 colunas PJ/Sócio e derivados em `employee_versions` | presentes | presentes | falta → corrigido por 20261202190000 (US-0074) |
 | 20260721200000/210000/220000 | corpo de `activate_scheduled_employee_versions()` | corpo de 20260721220000 (vigente que contém hoje; copia dados pessoais e PJ) | corpo de 20260721180000 (só a versão aberta; sem dados pessoais) | falta → **aplicado** (20261202192000) |
 | 20260721230000 | `cancel_scheduled_employee_version(uuid)` | removida por 20260721240000 | ausente | igual |
 | 20260721240000 | `cancel_scheduled_employee_version(uuid, date)` + `GRANT EXECUTE … TO authenticated` | presente | ausente — o botão "Cancelar marco agendado" falha | falta → **aplicado** (20261202192000, ver nota 1) |
-| 20260721250000 | extensão `btree_gist` | presente | ausente | falta → **pendente** (20261202194500) |
-| 20260721250000 | constraint `employee_versions_no_overlap` (`EXCLUDE USING gist`) | presente | ausente; 1 sobreposição na base impede criar | falta → **pendente** (20261202194500, ver nota 2) |
+| 20260721250000 | extensão `btree_gist` | presente | ausente | falta → **aprovado em 02/12** (20261202194500) |
+| 20260721250000 | constraint `employee_versions_no_overlap` (`EXCLUDE USING gist`) | presente | ausente; 1 sobreposição na base impede criar | falta → **aprovado em 02/12** (20261202194500, ver nota 2) |
 | 20260729120000 | policy `Employees can delete own timesheets` em `project_timesheets` | presente | ausente — "Limpar" não apaga hora de projeto | falta → **aplicado** (20261202192500) |
-| 20260811190000 | gatilho `project_files_clear_contract_url` | removido | presente | falta → **pendente** (20261202194800) |
-| 20260811190000 | funções `clear_project_contract_url()` e `attach_project_contract(uuid, uuid, text, bigint, text)` | removidas | presentes (nenhum código as chama) | falta → **pendente** (20261202194800) |
-| 20260811190000 | coluna `projects.contract_url` | removida | presente, 5 projetos preenchidos | falta → **pendente** (20261202194800) |
-| 20260811190000 | comentário de `project_files` | texto "category=contract … historicas" | texto antigo de 20260811150000 | falta → **pendente** (20261202194800) |
+| 20260811190000 | gatilho `project_files_clear_contract_url` | removido | presente | falta → **aprovado em 02/12** (20261202194800) |
+| 20260811190000 | funções `clear_project_contract_url()` e `attach_project_contract(uuid, uuid, text, bigint, text)` | removidas | presentes (nenhum código as chama) | falta → **aprovado em 02/12** (20261202194800) |
+| 20260811190000 | coluna `projects.contract_url` | removida | presente, 5 projetos preenchidos | falta → **aprovado em 02/12** (20261202194800) |
+| 20260811190000 | comentário de `project_files` | texto "category=contract … historicas" | texto antigo de 20260811150000 | falta → **aprovado em 02/12** (20261202194800) |
 | 20260717090000 | comentário da tabela `time_adjustment_requests` | presente | ausente | falta → **aplicado** (20261202193000) |
 | 20260717090100 | comentário da tabela `time_tracking_period_locks` | presente | ausente | falta → **aplicado** (20261202193000) |
 | 20260718090000 | comentários de `time_entries.selfie_path`, `time_tracking_settings.exigir_selfie` | presentes | ausentes | falta → **aplicado** (20261202193000) |
@@ -87,13 +87,13 @@ primeira começa antes da admissão, foi gravada duas horas antes da cadeia que 
 admissão e tem salário zerado: é a tentativa de cadastro que a cadeia seguinte substituiu sem
 fechar. Uma versão aberta duplicada não existe (por isso o índice entrou).
 
-### Correções que mudam dado (preparadas em `supabase/pending/`, sem aplicar)
+### Correções que mudam dado (aprovadas pelo Victor em 02/12/2026)
 
-| Arquivo | O que faz | Impacto medido em ensaio (`BEGIN … ROLLBACK`) | Decisão |
+| Migration | O que faz | Impacto medido em ensaio (`BEGIN … ROLLBACK`) | Decisão do Victor |
 |---|---|---|---|
-| `20261202194000_baseline_cron_ativa_marcos_agendados.sql` | liga o cron diário das 03:00 UTC | marcos futuros pendentes: 0. Primeira execução regrava 2 fichas (1 Origami, 1 Pulse Demo) com versão de data passada (18/05 e 19/06/2026); **nenhum valor muda**: a diferença é de arredondamento de `encargos` e a coluna da ficha é `numeric(12,2)`. Só `updated_at` das 2 fichas muda, e muda todo dia enquanto a diferença existir | Victor: ligar? Sem o cron, marco agendado não chega à ficha |
-| `20261202194500_baseline_linha_do_tempo_sem_sobreposicao.sql` | apaga a versão `5518ea75-…`, recalcula os instantâneos de custo/hora da pessoa, cria `btree_gist` e o `EXCLUDE` | custo/hora de jan/2026 da pessoa muda; o recálculo altera 48 instantâneos (3 meses de mão de obra, 2 alocações, 43 lançamentos), parte deles por recálculo atrasado de outros meses; o `EXCLUDE` entra sem erro | Victor: confirmar que a versão é a tentativa descartada |
-| `20261202194800_baseline_remove_contrato_do_projeto.sql` | texto de 20260811190000: tira gatilho, 2 funções, `projects.contract_url` e troca o comentário de `project_files` | 5 URLs apagadas (3 Pulse Demo, 2 Origami); PDFs ficam no bucket `project-contracts` e as 3 linhas `category = 'contract'` de `project_files` seguem com o `storage_path`. Nenhuma função, policy ou view referencia o que sai | Victor: pode apagar as URLs? |
+| `20261202194000_baseline_cron_ativa_marcos_agendados.sql` | liga o cron diário das 03:00 UTC | marcos futuros pendentes: 0. Primeira execução regrava 2 fichas (1 Origami, 1 Pulse Demo) com versão de data passada (18/05 e 19/06/2026); **nenhum valor muda**: a diferença é de arredondamento de `encargos` e a coluna da ficha é `numeric(12,2)`. Só `updated_at` das 2 fichas muda, e muda todo dia enquanto a diferença existir | aprovado: ligar |
+| `20261202194500_baseline_linha_do_tempo_sem_sobreposicao.sql` | apaga a versão `5518ea75-…`, recalcula os instantâneos de custo/hora da pessoa, cria `btree_gist` e o `EXCLUDE` | custo/hora de jan/2026 da pessoa muda; o recálculo altera 48 instantâneos (3 meses de mão de obra, 2 alocações, 43 lançamentos), parte deles por recálculo atrasado de outros meses; o `EXCLUDE` entra sem erro | aprovado: a 5518ea75 é tentativa descartada |
+| `20261202194800_baseline_remove_contrato_do_projeto.sql` | texto de 20260811190000: tira gatilho, 2 funções, `projects.contract_url` e troca o comentário de `project_files` | 5 URLs apagadas (3 Pulse Demo, 2 Origami); PDFs ficam no bucket `project-contracts` e as 3 linhas `category = 'contract'` de `project_files` seguem com o `storage_path`. Nenhuma função, policy ou view referencia o que sai | aprovado: apagar as URLs; os PDFs ficam no bucket |
 
 ### Versões iguais ou substituídas depois
 
@@ -121,7 +121,19 @@ fechar. Uma versão aberta duplicada não existe (por isso o índice entrou).
 
 ## Verificação reexecutável
 
-`supabase/tests/us-0077-baseline.sql` confere 409 itens desta tabela em produção, dentro de
+`supabase/tests/us-0077-baseline.sql` confere 413 itens desta tabela em produção, dentro de
 `BEGIN … ROLLBACK` (função por md5 do corpo esperado, índice e constraint pela definição
-canônica, o resto por presença/ausência). Em 02/12/2026, depois das migrations aplicadas: 401
-ok, 0 falhas, 8 pendentes (os três arquivos de `supabase/pending/`).
+canônica, o resto por presença/ausência, mais a versão descartada e a ausência de
+sobreposição). Em 02/12/2026:
+- produção com 20261202192000/192500/193000 aplicadas: 400 ok e 13 falhas, exatamente os itens
+  de 20261202194000/194500/194800 (aprovadas, a aplicar);
+- ensaio com as três aprovadas na mesma transação desfeita: 413 ok, 0 falhas.
+
+Ensaio das três aprovadas, em sequência e desfeito: cron criado (`0 3 * * *`, ativo); primeira
+execução de `activate_scheduled_employee_versions` com 0 fichas com valor mudado e 2 com
+`updated_at` regravado; versão 5518ea75 apagada; 0 sobreposições; `EXCLUDE` ativo e recusando
+inserção sobreposta (`23P01`); custo/hora de jan/2026 da pessoa de 13,64 para 11,03; coluna
+`contract_url` (5 preenchidas), gatilho e 2 funções removidos; objetos do bucket
+`project-contracts` e as 3 linhas `category = 'contract'` intocados. Os três rollbacks, rodados
+em seguida na mesma transação, devolvem cron, constraint, coluna, funções e gatilho ao estado
+anterior (sem o dado apagado).

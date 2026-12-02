@@ -177,7 +177,8 @@ do próprio lançamento em `project_timesheets`, a remoção do contrato legado
 (20260811190000), 11 comentários do ponto, além das colunas já devolvidas pela US-0074 e do
 `EXCLUDE` do item 3. O que é só esquema foi aplicado por 20261202192000, 20261202192500 e
 20261202193000; o que muda dado (cron de marcos, sobreposição + `EXCLUDE`, coluna
-`contract_url`) ficou em `supabase/pending/` para decisão.
+`contract_url`) foi aprovado pelo Victor em 02/12/2026 e entrou como 20261202194000,
+20261202194500 e 20261202194800. Com isso o item 3 acima fica resolvido.
 
 **Lição:** baseline não pode registrar versão sem conferir o catálogo. Marcar como aplicada
 uma migration que não rodou é pior que deixá-la sem registro: sem registro, o `db push` tenta

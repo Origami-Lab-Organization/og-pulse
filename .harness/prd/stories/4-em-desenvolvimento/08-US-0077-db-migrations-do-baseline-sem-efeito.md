@@ -65,30 +65,28 @@ O que isso quebrava em produção:
 
 - **Dado** o estado final que o repositório pretende para cada objeto das 57 versões;
 - **Quando** `supabase/tests/us-0077-baseline.sql` roda em produção;
-- **Então** `falhas` é vazio e só as correções pendentes de decisão aparecem em `pendentes`.
+- **Então** `falhas` é vazio e `pendentes` também.
+
+**Cenário 5: marco agendado chega à ficha e a linha do tempo não se sobrepõe**
+
+- **Dado** um marco financeiro agendado cuja data chegou;
+- **Quando** o cron diário das 03:00 UTC roda;
+- **Então** a ficha passa a ter os valores do marco;
+- **E** o banco recusa qualquer versão que se sobreponha a outra da mesma pessoa.
 
 ## Decisões (Victor Couto, 02/12/2026)
 
 - Migrations só de esquema ou função podem ser aplicadas sem pedir uma a uma.
-- Mudança de dado existente fica preparada em `supabase/pending/`, com relatório.
+- Mudança de dado existente fica preparada, com relatório, até ele decidir.
 - O cron de marcos agendados só liga se a primeira execução não mudar ficha com data passada.
-
-## Pontos em aberto
-
-### Decisões pendentes
-
-- **Ligar o cron `activate-scheduled-employee-versions-daily`**
-  (`supabase/pending/20261202194000`). Não há marco futuro pendente. A primeira execução
-  regrava 2 fichas com versão de data passada (1 Origami, 1 Pulse Demo), mas nenhum valor
-  muda: a diferença é de arredondamento em `encargos`, e a coluna da ficha tem 2 casas. Efeito
-  real: `updated_at` dessas 2 fichas muda todo dia. Sem o cron, marco agendado não chega à
-  ficha.
-- **Sobreposição e EXCLUDE** (`supabase/pending/20261202194500`). Uma pessoa da Origami tem
-  duas versões cobrindo janeiro de 2026; a que começa antes da admissão é a primeira tentativa
-  de cadastro. Apagá-la e recalcular muda o custo/hora congelado dessa pessoa nos projetos.
-- **Contrato legado** (`supabase/pending/20261202194800`). Remover a coluna
-  `projects.contract_url` apaga 5 URLs (os PDFs continuam no bucket). Gatilho e funções saem
-  junto.
+- **Ligar o cron `activate-scheduled-employee-versions-daily`** (20261202194000). A primeira
+  execução regrava 2 fichas com versão de data passada (1 Origami, 1 Pulse Demo) sem mudar
+  valor: a diferença é de arredondamento em `encargos`, e a coluna da ficha tem 2 casas. Só o
+  `updated_at` dessas 2 fichas muda a cada execução.
+- **A versão 5518ea75 é tentativa de cadastro descartada:** apagar, recalcular o custo/hora da
+  pessoa e ligar o `EXCLUDE` (20261202194500).
+- **Remover o contrato legado** `projects.contract_url`, com gatilho e funções (20261202194800).
+  Os PDFs ficam no bucket `project-contracts`.
 
 ## Contexto técnico
 
@@ -111,9 +109,12 @@ O que isso quebrava em produção:
 | 2 | Mesmo ensaio: reabrir a versão anterior com o marco ainda aberto → `23505` (por isso a RPC apaga antes de estender) |
 | 3 | Mesmo ensaio: DELETE do próprio lançamento destravado = 1 linha; de outra pessoa = 0; próprio travado = 0 |
 | 1 (contrato da tela) | `src/test/employee-version-cancel.test.ts › chama cancel_scheduled_employee_version com a versão e o dia local de hoje` |
-| 4 | `supabase/tests/us-0077-baseline.sql` em produção: 409 itens, 401 ok, 0 falhas, 8 pendentes (as três decisões acima) |
+| 4 | `supabase/tests/us-0077-baseline.sql`: em produção, com as três primeiras aplicadas, 400 de 413 ok e as 13 falhas são exatamente os itens das três aprovadas; com as três aprovadas num ensaio desfeito, 413 de 413 ok |
+| 5 | Ensaio das três aprovadas, em sequência numa transação desfeita: cron criado (`0 3 * * *`); 0 fichas com valor mudado (2 com `updated_at` regravado); versão 5518ea75 apagada; 0 sobreposições; `EXCLUDE` ativo e recusando inserção sobreposta (`23P01`); custo/hora de jan/2026 da pessoa 13,64 → 11,03; 5 `contract_url` removidos com o bucket intocado; rollbacks devolvem o esquema |
 
 - **Migrations aplicadas em 02/12/2026:** 20261202192000 (índice, corpo de
   `activate_scheduled_employee_versions`, RPC de cancelamento), 20261202192500 (policy de
   DELETE do próprio lançamento), 20261202193000 (11 comentários de catálogo do ponto).
+- **Aprovadas em 02/12/2026, aplicação pelo coordenador:** 20261202194000 (cron),
+  20261202194500 (sobreposição + `EXCLUDE`), 20261202194800 (contrato legado).
 - **Commits / PR:** branch `fix/us-0077-migrations-do-baseline`.
