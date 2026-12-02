@@ -1,8 +1,8 @@
 # US-0066 — Regras da conta: super-admin, dados da empresa e padrões da conta nova
 
-- **Status:** Pronta para desenvolver
+- **Status:** Em desenvolvimento
 - **Tipo:** história
-- **Prontidão:** PRONTA COM RESSALVAS
+- **Prontidão:** PRONTA (refino de 01/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058), 2 de 3
 - **Pedida por / em:** Victor Couto, refino de 30/11/2026, sobre o protótipo
   https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F
@@ -40,7 +40,9 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
     complemento, bairro, cidade, UF) obrigatórios; buscar pelo CNPJ preenche; logo opcional; fuso
     opcional com Brasília (GMT−3) como padrão;
   - **o admin no time**: cargo, senioridade, vínculo (pró-labore, CLT ou PJ) e valor mensal do próprio
-    admin, para a empresa de uma pessoa só funcionar sem convidar ninguém;
+    admin, para a empresa de uma pessoa só funcionar sem convidar ninguém; preenchidos na própria
+    ficha dele em Pessoas, que Minha conta abre por "Completar meu cadastro" (sem formulário novo de
+    remuneração);
   - **encargos**: o regime tributário é escolhido pelo admin; até lá o item fica pendente; escolher
     preenche os percentuais do regime, que o admin ajusta com vigência (ADR-0036);
   - **financeiro**: os 4 percentuais de orçamento são obrigatórios; o de impostos vem sugerido pelo
@@ -88,7 +90,8 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
 **Cenário 4: dono que faz tudo**
 
 - **Dado** uma conta só com o admin;
-- **Quando** ele preenche cargo, senioridade, vínculo e valor mensal em Minha conta;
+- **Quando** ele abre "Completar meu cadastro" em Minha conta e preenche, na ficha dele em Pessoas,
+  cargo, senioridade, vínculo e valor mensal;
 - **Então** o item passa a Pronto e o custo da hora dele entra nos cálculos como o de qualquer pessoa.
 
 **Cenário 5: regime escolhido pelo admin**
@@ -134,15 +137,24 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
 - Contas atuais não perdem nada: feriados e atividades que já existem ficam; os novos padrões valem
   para contas novas, e os feriados automáticos passam a valer para todas.
 
+## Decisões (refino de 01/12/2026, Victor)
+
+- **Impostos sugeridos por regime:** Simples Nacional 6%, Lucro Presumido 11,33%, Lucro Real 14,25%.
+  Só preenchem o percentual de impostos do Financeiro se ele estiver vazio; o admin muda à vontade.
+- **Super-admin que sai sem transferir:** só o suporte da Origami troca, a pedido, por um caminho
+  documentado no runbook. Ninguém da conta assume o papel sozinho.
+- **Admin no time:** os dados ficam na ficha da pessoa em Pessoas, com as mesmas regras e permissões
+  de qualquer pessoa; Minha conta só leva até lá.
+- **Entrega em 3 PRs, em sequência**, cada um testado e aprovado antes do próximo:
+  1. **acesso:** super-admin travado e transferência; exceção de acesso com data de fim
+     (cenários 1, 2 e 9);
+  2. **empresa e dono:** dados da empresa pelo CNPJ, fuso; o admin no time (cenários 3 e 4);
+  3. **padrões da conta nova:** regime e impostos sugeridos, feriados nacionais automáticos,
+     atividades e lembretes padrão, centro em uso (cenários 5 a 8).
+
 ## Decisões pendentes
 
-- Sugestão de impostos por regime: valores de partida a confirmar com o financeiro (o protótipo usa
-  6% no Simples, 11,33% no Presumido e 14,25% no Real).
-
-## Provocações para produto
-
-- Se o super-admin sair da empresa sem transferir o papel, a conta fica sem dono — impacto: só o
-  suporte da Origami poderá trocar. Vale um caminho de suporte documentado.
+- Nenhuma.
 
 ## Contexto técnico
 
@@ -167,7 +179,7 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
 - **Restrições e padrões aplicáveis:** schema só por migration versionada; RLS e `tenant_id` em toda
   leitura; dado de custo e salário não é público — `boundaries.md`; RPC definer com guarda de tenant —
   ADR-0021; vigência sem reescrever o passado — ADR-0036; horário de migration depois de
-  20261130110000 (reservado pela US-0058).
+  20261201120000 (reservado pela outra frente, orçamento, em 30/11/2026).
 - **Riscos para investigar:** a trava do super-admin precisa valer no banco (trigger ou policy), não só
   na tela; transferência atômica; trigger DEFERRED e o autocadastro em várias requisições (ver o
   defeito do PUL-256); feriados automáticos não podem duplicar os 12 já semeados; lembretes passam de
@@ -176,3 +188,31 @@ nome e CNPJ, sem endereço nem fuso. Empresas de uma pessoa só precisam que o d
   recusada; transferência deixa exatamente um super-admin; conta criada por `register-tenant` chega
   com os padrões (com COMMIT de verdade, não só em transação desfeita).
 - **Fora do escopo:** diálogo da US-0067; feriados estaduais.
+
+## Implementação
+
+### Parte 1 — acesso (cenários 1, 2 e 9)
+
+Branch `feat/us-0066-super-admin`, sobre a US-0065 (PR #134). Migration `20261201130000_super_admin_e_excecao_com_prazo`.
+
+- **Super-admin é coluna, não perfil:** `tenants.super_admin_user_id`. `has_capability` responde "sim" para
+  ele em qualquer capacidade, inclusive as que surgirem depois. Triggers recusam tirar o perfil dele
+  (`user_tenant_roles`), criar exceção para ele e trocar a coluna fora da RPC `transferir_super_admin`.
+  Só sessão direta no banco e service role passam (o suporte; ver `patterns/troubleshooting.md`).
+- **Conta nova:** a primeira pessoa vinculada vira super-admin (trigger em `user_tenant_roles`), sem
+  depender de publicar a Edge Function `register-tenant`.
+- **Contas atuais:** Origami Lab com o Victor Couto; Pulse Demo e 8020 Consultoria sem super-admin.
+- **Transferência:** em Minha conta, só para o super-admin; escolhe um administrador ativo. A RPC confere
+  de novo no banco, troca em uma instrução e recalcula o papel de exibição dos dois.
+- **Exceção com prazo:** `user_capability_overrides.valid_until` (data, Brasília), "Vale até" opcional no
+  diálogo, coluna "Até" na tabela. `has_capability` ignora a vencida; o cron
+  `remover-excecoes-vencidas-daily` (00:10 em Brasília) apaga uma a uma, recalculando o papel de exibição.
+- **Telas:** coluna "Super-admin" travada na matriz de Perfis; "Super-admin" no cartão da Minha conta;
+  na gaveta do perfil, o super-admin não pode ser movido; não aparece para receber exceção.
+
+**Provas da parte 1 (01/12/2026, produção, em transação desfeita):** com sessão "authenticated", tirar o perfil
+do super-admin, criar exceção para ele e trocar a coluna são recusados; a RPC recusa quem não é o
+super-admin e o destino que não é administrador ativo; a transferência troca o super-admin e o antigo
+continua com o perfil Admin; exceção vencida ontem não vale, a que vence hoje vale, e o cron apaga a vencida.
+O primeiro teste achou a trava inerte (`pode_mudar_super_admin` devolvia nulo sem a marca); corrigida na
+mesma migration, antes do merge. Migration aplicada em produção com OK do Victor, depois da 20261201120000.

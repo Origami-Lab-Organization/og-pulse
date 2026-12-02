@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
@@ -35,9 +36,11 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   DOMAIN_LABELS,
   type CapabilityGroup,
+  type NovaExcecao,
   type PersonWithRole,
   type TenantRoleWithUsage,
 } from '@/types/accessProfile';
+import { hojeEmBrasilia } from '@/lib/configuracoes/horarioDeBrasilia';
 
 /** Motivo curto demais não é motivo — quem lê em seis meses precisa entender a decisão. */
 const MIN_REASON = 10;
@@ -52,8 +55,10 @@ interface Props {
   roleGrants: ReadonlySet<string>;
   /** Conta de quem está usando a tela: não pode receber exceção de si mesma. */
   currentUserId: string | null;
+  /** Super-admin da conta (US-0066): tem acesso total e não recebe exceção. */
+  superAdminId: string | null;
   saving: boolean;
-  onSave: (input: { userId: string; capability: string; enabled: boolean; reason: string }) => void;
+  onSave: (input: NovaExcecao) => void;
 }
 
 export function CapabilityOverrideDialog({
@@ -64,6 +69,7 @@ export function CapabilityOverrideDialog({
   capabilityGroups,
   roleGrants,
   currentUserId,
+  superAdminId,
   saving,
   onSave,
 }: Props) {
@@ -71,10 +77,13 @@ export function CapabilityOverrideDialog({
   const [capability, setCapability] = useState('');
   const [mode, setMode] = useState<'grant' | 'revoke'>('grant');
   const [reason, setReason] = useState('');
+  const [validUntil, setValidUntil] = useState('');
+  const hoje = hojeEmBrasilia();
 
   const selectable = useMemo(
-    () => people.filter((p) => p.userId !== currentUserId && p.status !== 'arquivado'),
-    [people, currentUserId],
+    () =>
+      people.filter((p) => p.userId !== currentUserId && p.userId !== superAdminId && p.status !== 'arquivado'),
+    [people, currentUserId, superAdminId],
   );
 
   const person = selectable.find((p) => p.userId === userId) ?? null;
@@ -82,13 +91,15 @@ export function CapabilityOverrideDialog({
   const grantedByRole = !!person?.roleId && roleGrants.has(`${person.roleId}::${capability}`);
 
   const reasonTooShort = reason.trim().length < MIN_REASON;
-  const canSave = !!userId && !!capability && !reasonTooShort && !saving;
+  const prazoNoPassado = !!validUntil && validUntil < hoje;
+  const canSave = !!userId && !!capability && !reasonTooShort && !prazoNoPassado && !saving;
 
   const reset = () => {
     setUserId('');
     setCapability('');
     setMode('grant');
     setReason('');
+    setValidUntil('');
   };
 
   const handleOpenChange = (next: boolean) => {
@@ -101,9 +112,7 @@ export function CapabilityOverrideDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Nova exceção de acesso</DialogTitle>
-          <DialogDescription>
-            A exceção vale sobre o perfil da pessoa e passa a valer no banco, não só na tela.
-          </DialogDescription>
+          <DialogDescription className="sr-only">Pessoa, capacidade, efeito, motivo e prazo</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -195,12 +204,24 @@ export function CapabilityOverrideDialog({
               id="override-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Por que esta pessoa precisa fugir do perfil? Quem autorizou, e até quando vale."
+              placeholder="Por que esta pessoa precisa fugir do perfil? Quem autorizou."
               rows={3}
             />
-            <p className="text-xs text-muted-foreground">
-              Obrigatório. Exceção sem motivo registrado é o que ninguém consegue revisar depois.
-            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="override-valid-until">
+              Vale até <span className="font-normal text-muted-foreground">(opcional)</span>
+            </Label>
+            <Input
+              id="override-valid-until"
+              type="date"
+              min={hoje}
+              value={validUntil}
+              onChange={(e) => setValidUntil(e.target.value)}
+              aria-invalid={prazoNoPassado}
+              className="w-44"
+            />
           </div>
         </div>
 
@@ -209,7 +230,9 @@ export function CapabilityOverrideDialog({
             Cancelar
           </Button>
           <Button
-            onClick={() => onSave({ userId, capability, enabled: mode === 'grant', reason })}
+            onClick={() =>
+              onSave({ userId, capability, enabled: mode === 'grant', reason, validUntil: validUntil || null })
+            }
             disabled={!canSave}
           >
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

@@ -50,6 +50,8 @@ interface AccessProfileDrawerProps {
   people: PersonWithRole[];
   /** `auth.uid()` de quem está mexendo — não pode alterar o próprio vínculo. */
   currentUserId: string | null;
+  /** Super-admin da conta (US-0066): o perfil dele não muda por aqui. */
+  superAdminId: string | null;
   saving: boolean;
   assigning: boolean;
   onAssign: (userId: string, roleId: string) => void;
@@ -69,6 +71,7 @@ export function AccessProfileDrawer({
   profileAdminRoleCount,
   people,
   currentUserId,
+  superAdminId,
   saving,
   assigning,
   onAssign,
@@ -279,6 +282,9 @@ export function AccessProfileDrawer({
                           {person.userId === currentUserId && (
                             <span className="ml-2 text-xs text-muted-foreground">(você)</span>
                           )}
+                          {person.userId === superAdminId && (
+                            <span className="ml-2 text-xs text-muted-foreground">Super-admin</span>
+                          )}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">{person.cargo}</p>
                       </div>
@@ -330,6 +336,7 @@ export function AccessProfileDrawer({
                 <ul className="divide-y divide-border">
                   {candidates.slice(0, 40).map((person) => {
                     const isSelf = person.userId === currentUserId;
+                    const ehSuperAdmin = person.userId === superAdminId;
 
                     return (
                       <li key={person.userId} className="flex items-center justify-between gap-3 py-2.5">
@@ -337,11 +344,12 @@ export function AccessProfileDrawer({
                           <p className="truncate text-sm text-foreground">
                             {person.nome}
                             {isSelf && <span className="ml-2 text-xs text-muted-foreground">(você)</span>}
+                            {ehSuperAdmin && <span className="ml-2 text-xs text-muted-foreground">Super-admin</span>}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">{person.cargo}</p>
                         </div>
 
-                        {isSelf ? (
+                        {isSelf || ehSuperAdmin ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <span className="inline-flex shrink-0">
@@ -353,7 +361,9 @@ export function AccessProfileDrawer({
                             </TooltipTrigger>
                             <TooltipContent>
                               <p className="max-w-xs">
-                                Ninguém altera o próprio perfil. Pedir a outro admin é o caminho.
+                                {ehSuperAdmin
+                                  ? 'O perfil do super-admin não muda.'
+                                  : 'Ninguém altera o próprio perfil. Pedir a outro admin é o caminho.'}
                               </p>
                             </TooltipContent>
                           </Tooltip>

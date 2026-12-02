@@ -1,18 +1,21 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from 'next-themes';
-import { Check, Footprints, KeyRound, Moon, Sparkles, Sun } from 'lucide-react';
+import { Check, Footprints, KeyRound, Moon, ShieldCheck, Sparkles, Sun } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { TransferirSuperAdminDialog } from '@/components/configuracoes/TransferirSuperAdminDialog';
+import { useSuperAdmin } from '@/hooks/useSuperAdmin';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnboardingModal } from '@/components/onboarding/OnboardingProvider';
 import { useEmployeeDirectoryMap } from '@/hooks/useEmployeeDirectory';
 import { useProfileNameForUser } from '@/hooks/useAccessProfiles';
 import { personInitials } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
-import type { AtalhoDaContaProps, DadoDaPessoa, OpcaoDeTemaProps } from '@/types/configuracaoUi';
+import type { AtalhoDaContaProps, CartaoDaPessoaProps, DadoDaPessoa, OpcaoDeTemaProps } from '@/types/configuracaoUi';
 
 /**
  * Minha conta (US-0065): o que é da pessoa, não da empresa. Todo mundo logado chega aqui.
@@ -69,6 +72,43 @@ function AtalhoDaConta(props: AtalhoDaContaProps) {
   );
 }
 
+function CartaoDaPessoa(props: CartaoDaPessoaProps) {
+  const { nome, cargo, foto, superAdmin, dados } = props;
+  return (
+    <Card className="flex flex-wrap items-center gap-x-8 gap-y-5 p-5">
+      <div className="flex min-w-0 items-center gap-4">
+        <Avatar className="h-16 w-16">
+          <AvatarImage src={foto} alt="" className="object-cover" />
+          <AvatarFallback className="bg-primary text-lg font-medium text-primary-foreground">
+            {personInitials(nome)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <p className="flex min-w-0 items-center gap-2 text-lg font-semibold">
+            <span className="truncate">{nome}</span>
+            {superAdmin && (
+              <span className="shrink-0 rounded-full bg-accent-subtle px-2 py-0.5 text-xs font-medium text-primary">
+                Super-admin
+              </span>
+            )}
+          </p>
+          {cargo && <p className="truncate text-sm text-muted-foreground">{cargo}</p>}
+        </div>
+      </div>
+      <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 border-l pl-8 text-sm max-md:border-l-0 max-md:pl-0 md:grid-cols-4">
+        {dados.map((d) => (
+          <div key={d.rotulo} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{d.rotulo}</dt>
+            <dd className="truncate font-medium" title={d.valor}>
+              {d.valor}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
 export default function MinhaConta() {
   const { employee, user, can } = useAuth();
   const navigate = useNavigate();
@@ -76,6 +116,8 @@ export default function MinhaConta() {
   const { openOnboarding } = useOnboardingModal();
   const { byId } = useEmployeeDirectoryMap(Boolean(employee?.id));
   const { data: perfil } = useProfileNameForUser(user?.id);
+  const { souSuperAdmin } = useSuperAdmin();
+  const [transferindo, setTransferindo] = useState(false);
 
   if (!employee) return null;
   const foto = byId.get(employee.id)?.foto_url || undefined;
@@ -91,30 +133,13 @@ export default function MinhaConta() {
   return (
     <AppLayout title="Minha conta">
       <div className="grid max-w-5xl gap-4">
-        <Card className="flex flex-wrap items-center gap-x-8 gap-y-5 p-5">
-          <div className="flex min-w-0 items-center gap-4">
-            <Avatar className="h-16 w-16">
-              <AvatarImage src={foto} alt="" className="object-cover" />
-              <AvatarFallback className="bg-primary text-lg font-medium text-primary-foreground">
-                {personInitials(employee.nome)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="truncate text-lg font-semibold">{employee.nome}</p>
-              {employee.cargo && <p className="truncate text-sm text-muted-foreground">{employee.cargo}</p>}
-            </div>
-          </div>
-          <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 border-l pl-8 text-sm max-md:border-l-0 max-md:pl-0 md:grid-cols-4">
-            {dados.map((d) => (
-              <div key={d.rotulo} className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{d.rotulo}</dt>
-                <dd className="truncate font-medium" title={d.valor}>
-                  {d.valor}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
+        <CartaoDaPessoa
+          nome={employee.nome}
+          cargo={employee.cargo}
+          foto={foto}
+          superAdmin={souSuperAdmin}
+          dados={dados}
+        />
 
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <CartaoDeConfiguracao titulo="Aparência">
@@ -126,6 +151,9 @@ export default function MinhaConta() {
 
           <CartaoDeConfiguracao titulo="Conta e ajuda" semRecuo>
             <AtalhoDaConta icone={KeyRound} rotulo="Senha" acao="Alterar" onClick={() => navigate('/change-password')} />
+            {souSuperAdmin && (
+              <AtalhoDaConta icone={ShieldCheck} rotulo="Super-admin" acao="Transferir" onClick={() => setTransferindo(true)} />
+            )}
             <AtalhoDaConta icone={Sparkles} rotulo="Tour do Pulse" acao="Refazer" onClick={() => openOnboarding()} />
             {can('configuracao:editar') && (
               <AtalhoDaConta icone={Footprints} rotulo="Primeiros passos" acao="Abrir" onClick={() => navigate('/ajuda')} />
@@ -133,6 +161,7 @@ export default function MinhaConta() {
           </CartaoDeConfiguracao>
         </div>
       </div>
+      {souSuperAdmin && <TransferirSuperAdminDialog open={transferindo} onOpenChange={setTransferindo} />}
     </AppLayout>
   );
 }

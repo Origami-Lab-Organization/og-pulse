@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { Lock } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -12,9 +13,14 @@ import { marcado, perfisCom } from '@/lib/configuracoes/matrizDePerfis';
  * nome do perfil abre a gaveta com as pessoas, o nome e a remoção.
  *
  * Célula alterada e ainda não salva ganha fundo de destaque, para o admin ver o que vai gravar.
+ *
+ * US-0066: o super-admin vem na primeira coluna, travado e com tudo marcado. Não é um perfil (é a
+ * pessoa que criou a conta), e o banco responde "sim" para ele em qualquer capacidade, menos nas
+ * que nunca vão a cliente (`plataforma:ler-uso`, `prospeccao:gerar-insights`, 20261202215000).
  */
 export function MatrizDePerfis(props: MatrizDePerfisProps) {
-  const { roles, groups, gravado, alteracoes, onAlternar, onAbrirPerfil, bloquearGaveta } = props;
+  const { roles, groups, gravado, alteracoes, onAlternar, onAbrirPerfil, bloquearGaveta, superAdmin } = props;
+  const colunas = roles.length + (superAdmin ? 1 : 0);
   const roleIds = roles.map((r) => r.id);
   return (
     <div className="overflow-x-auto">
@@ -22,6 +28,15 @@ export function MatrizDePerfis(props: MatrizDePerfisProps) {
         <TableHeader>
           <TableRow>
             <TableHead className="sticky left-0 z-10 min-w-64 bg-card">Capacidade</TableHead>
+            {superAdmin && (
+              <TableHead className="min-w-32 bg-muted/50 text-center align-bottom">
+                <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+                  <Lock aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
+                  Super-admin
+                </span>
+                <div className="text-xs font-normal text-muted-foreground">{superAdmin.rotulo}</div>
+              </TableHead>
+            )}
             {roles.map((role) => (
               <TableHead key={role.id} className="min-w-32 text-center align-bottom">
                 <button
@@ -43,7 +58,7 @@ export function MatrizDePerfis(props: MatrizDePerfisProps) {
           {groups.map((group) => (
             <Fragment key={group.domain}>
               <TableRow className="bg-muted hover:bg-muted">
-                <TableCell colSpan={roles.length + 1} className="sticky left-0 py-1.5 text-xs font-semibold text-muted-foreground">
+                <TableCell colSpan={colunas + 1} className="sticky left-0 py-1.5 text-xs font-semibold text-muted-foreground">
                   {DOMAIN_LABELS[group.domain] ?? group.domain}
                 </TableCell>
               </TableRow>
@@ -56,6 +71,11 @@ export function MatrizDePerfis(props: MatrizDePerfisProps) {
                       <span>{cap.label}</span>
                       {cap.is_sensitive && <span className="ml-2 text-xs text-destructive">Dado sensível</span>}
                     </TableCell>
+                    {superAdmin && (
+                      <TableCell className="bg-muted/50 py-2 text-center">
+                        <Checkbox checked disabled aria-label={`${cap.label} · Super-admin`} />
+                      </TableCell>
+                    )}
                     {roles.map((role) => {
                       const ligado = marcado(gravado, alteracoes, role.id, cap.key);
                       const pendente = alteracoes[role.id]?.[cap.key] !== undefined;

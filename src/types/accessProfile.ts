@@ -39,6 +39,8 @@ export interface UserCapabilityOverrideDB {
   capability: string;
   enabled: boolean;
   reason: string | null;
+  /** Último dia em que a exceção vale (AAAA-MM-DD, Brasília); nulo = sem prazo (US-0066). */
+  valid_until: string | null;
   updated_at: string;
   updated_by: string | null;
 }
@@ -84,6 +86,16 @@ export interface OverrideWithPerson extends UserCapabilityOverrideDB {
   roleName: string | null;
   /** O papel da pessoa já concede esta capacidade? Define se a exceção é redundante. */
   grantedByRole: boolean;
+}
+
+/** O que o diálogo de nova exceção grava (US-0066: com prazo opcional). */
+export interface NovaExcecao {
+  userId: string;
+  capability: string;
+  enabled: boolean;
+  reason: string;
+  /** Último dia em que vale (AAAA-MM-DD); nulo = sem prazo. */
+  validUntil: string | null;
 }
 
 /** Exceções de uma mesma capacidade. Muitas na mesma linha são sinal de perfil faltando. */
