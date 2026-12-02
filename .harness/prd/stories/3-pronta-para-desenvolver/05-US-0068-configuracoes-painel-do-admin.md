@@ -1,46 +1,56 @@
-# US-0068 — Painel do admin quando a conta fica pronta
+# US-0068 — Painel da conta para o admin e o super-admin
 
 - **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA (refino de 01/12/2026)
+- **Prontidão:** PRONTA (refino de 02/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058)
-- **Pedida por / em:** Victor Couto, 30/11/2026, depois do teste da US-0065; protótipo no quadro 4 de
-  https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F; decisões em 01/12/2026
-- **Depende de:** US-0065 (Visão geral em kanban), US-0071 (horas esperadas)
-- **Relacionadas:** ADR-0030 (Amplitude), ADR-0033 (painel `/uso`, só da Origami)
-- **Ordem no épico:** 5ª de 5 (73 → 71 → 70 → 67 → 68)
+- **Pedida por / em:** Victor Couto, 30/11/2026; escopo refeito em 02/12/2026 sobre o protótipo
+  https://claude.ai/artifact/2Xx8NVxzp5c3xLhcKHRhGS (quadro "Visão geral com a conta pronta")
+- **Depende de:** US-0065 (Visão geral em kanban); US-0073 (registro de execução dos avisos)
+- **Relacionadas:** ADR-0033 (painel `/uso`, só da Origami), US-0066 (super-admin)
 
 ## Descrição
 
-**Como** admin de uma empresa com a conta pronta,
-**quero** que a Visão geral das Configurações mostre como o time está usando o Pulse,
-**para** agir onde a adoção ou o lançamento de horas está falhando, sem montar relatório.
+**Como** admin ou super-admin de uma empresa com a conta pronta,
+**quero** ver na Visão geral das Configurações a saúde da conta,
+**para** agir no que está pendente, inseguro ou quebrado, sem procurar tela por tela.
 
 ### Contexto
 
-Na US-0065, a Visão geral é um kanban do mínimo para funcionar. Com tudo pronto, o kanban perde a
-função, e a Visão geral passa a mostrar o uso do sistema como um todo pela própria empresa. Só admins
-veem (a Visão geral já exige `configuracao:editar`). Não confundir com o `/uso` (ADR-0033), que é da
-Origami e lê entre empresas.
+Na US-0065, a Visão geral é um kanban do mínimo para funcionar. Com tudo pronto, ela vira um painel
+**da conta**: configuração, acesso, integrações, avisos e alterações. A **operação** (horas, projetos,
+oportunidades, margem) não entra: vai para os dashboards de perfil da home, refeitos depois (decisão do
+Victor, 02/12/2026).
 
 ### Escopo
 
 - Inclui:
   - a Visão geral vira o painel quando todos os itens obrigatórios estão prontos; volta ao kanban se
-    algum faltar; "Ver itens" mostra o kanban a qualquer momento;
-  - indicadores: pessoas ativas (e convites não aceitos), horas lançadas na semana × esperadas,
-    timesheets enviados na semana, projetos ativos;
-  - horas por semana nas últimas 8 semanas × esperadas;
-  - uso por área nos últimos 30 dias, derivado do dado: % das pessoas ativas que lançaram ou mexeram
-    em Timesheet, Projetos, Prospecção e Orçamentos;
-  - "Precisa de atenção": quem não enviou a semana passada (**Lembrar** = notificação no sistema),
-    convite não aceito (**Reenviar convite**, pelo fluxo existente), projeto abaixo da meta de margem
-    (só para quem tem `financeiro:ler`);
-  - últimas alterações de configuração (quem, o quê, quando), a partir de um registro novo.
-- Não inclui:
-  - Agenda no uso por área: ela lê o Outlook no navegador e não grava no banco (levantado em
-    01/12/2026);
-  - leitura de outras empresas; exportar ou agendar relatório; e-mail no Lembrar.
+    algum faltar; "Ver itens" mostra o kanban;
+  - **só o super-admin vê** a primeira linha:
+    - **Plano da conta:** plano, fim do teste ou renovação, e pessoas ativas × limite do plano, com o
+      que existir no banco;
+    - **Quem administra:** o super-admin e quem tem "Configurar a conta", com "Transferir super-admin"
+      (RPC `transferir_super_admin`, que já existe);
+    - **Empresa:** razão social, CNPJ e fuso, com "Editar";
+  - **admin e super-admin veem:**
+    - **Pendências do mês**, cada uma com o botão que leva à tela que resolve: DAS do mês anterior não
+      lançado; alíquota sem atualização há mais de um mês; feriados do ano seguinte para revisar (de
+      novembro em diante); papéis da tabela de preços sem valor por hora; fechamento do ponto do mês
+      (só se a conta usa o Ponto); exceção de acesso que vence em até 7 dias;
+    - **Entraram nos últimos 7 dias:** pessoas ativas que entraram × total (último login, sem gráfico);
+    - **Pessoas por perfil:** quantas pessoas em cada perfil e se o perfil vê dado sensível
+      (capacidade com `is_sensitive`), mais as exceções ativas;
+    - **Acesso:** desligado com login ativo (bloquear); sem acesso há 30 dias ou mais (desativar);
+      convite não aceito há mais de 3 dias (reenviar);
+    - **Integrações:** Conta Azul, OneDrive e transcrição do Teams, com situação, última
+      sincronização e último erro;
+    - **Avisos automáticos:** último envio e quantidade na semana de cada aviso; aviso parado há mais
+      dias do que deveria fica destacado (indica que o agendamento parou);
+    - **Últimas alterações:** quem mudou o quê e quando; alteração de perfil, papel ou exceção leva o
+      selo "Permissão".
+- Não inclui: horas, projetos, oportunidades, margem e uso por área (dashboards da home); gráfico de
+  acessos por semana (o Supabase guarda só o último login); leitura de outras empresas (`/uso`).
 
 ## Critérios de aceite
 
@@ -57,43 +67,44 @@ Origami e lê entre empresas.
 - **Quando** um item obrigatório deixa de estar pronto;
 - **Então** a Visão geral volta a ser o kanban.
 
-**Cenário 3: horas batem com a origem**
+**Cenário 3: só o super-admin vê a conta**
 
-- **Dado** a semana passada;
-- **Então** horas lançadas, esperadas e enviadas batem com as funções da US-0066/US-0071
-  (`horas_esperadas_na_semana`, `horas_enviadas_na_semana`).
+- **Dado** um admin que não é o super-admin;
+- **Então** não vê Plano da conta, Quem administra nem Empresa.
 
-**Cenário 4: Lembrar**
+**Cenário 4: pendência some ao resolver**
 
-- **Dado** uma pessoa que não enviou a semana passada;
-- **Quando** o admin clica em Lembrar;
-- **Então** a pessoa recebe a notificação de timesheet no sino;
-- **E** o botão fica como "Lembrado" até o fim do dia.
+- **Dado** o DAS do mês anterior não lançado;
+- **Quando** o DAS é lançado;
+- **Então** a pendência sai do painel.
 
-**Cenário 5: convite**
+**Cenário 5: acesso**
 
-- **Dado** uma pessoa com convite não aceito;
-- **Quando** o admin clica em Reenviar convite;
-- **Então** o convite é reenviado pelo fluxo de primeiro acesso existente.
+- **Dado** uma pessoa desligada que ainda tem login ativo;
+- **Então** aparece em Acesso com a ação de bloquear;
+- **E** convite com menos de 3 dias não aparece.
 
-**Cenário 6: margem só com permissão**
+**Cenário 6: integração com erro**
 
-- **Dado** um admin sem `financeiro:ler`;
-- **Então** o painel não mostra projetos abaixo da meta de margem.
+- **Dado** a transcrição do Teams com erro na última sincronização;
+- **Então** aparece "Com erro" com a data e o motivo legível.
 
-**Cenário 7: alterações de configuração**
+**Cenário 7: aviso parado**
 
-- **Dado** que alguém mudou feriados, encargos, Financeiro, preços, perfis, exceções, atividades,
-  centros de custo, empresa ou alertas;
-- **Então** a alteração aparece no painel com quem, o quê e quando.
+- **Dado** um aviso ligado que não sai há mais tempo do que a sua regra prevê;
+- **Então** ele fica destacado em Avisos automáticos.
 
-## Decisões (refino de 01/12/2026, Victor)
+**Cenário 8: alterações**
 
-- Uso por área derivado do dado; sem Amplitude.
-- Margem só para quem tem `financeiro:ler`.
-- Lembrar = notificação no sistema; Reenviar convite reaproveita o fluxo existente.
-- Indicadores do protótipo mantidos; horas esperadas = jornada × dias úteis, sem feriados e férias.
-- Só admins veem; uso do sistema como um todo.
+- **Dado** que alguém mudou um perfil;
+- **Então** a alteração aparece com quem, o quê, quando e o selo "Permissão".
+
+## Decisões (refino de 02/12/2026, Victor)
+
+- O painel é da conta, não da operação; operação vai para a home.
+- Primeira linha (plano, administradores, empresa) só para o super-admin.
+- Adoção só como "entraram nos últimos 7 dias", sem gráfico.
+- Convite entra em atenção depois de 3 dias.
 
 ## Decisões pendentes
 
@@ -101,20 +112,28 @@ Origami e lê entre empresas.
 
 ## Contexto técnico (levantado em 01/12/2026)
 
-- **Horas:** `horas_esperadas_na_semana` / `horas_enviadas_na_semana` / `eh_dia_util_da_conta` são por
-  pessoa e só executáveis por definer. Agregar numa RPC nova SECURITY DEFINER que confere
-  `configuracao:editar` e itera as pessoas ativas (padrão de `lembrar_pessoas_da_conta`); `coalesce` no
-  esperado (devolve nulo sem dia útil).
-- **Uso por área:** Timesheet (`project_timesheets.created_by/updated_by`, `activity_timesheets.employee_id`),
-  Projetos (`project_edit_logs.edited_by`), Prospecção (`prospects`, `prospect_activities`,
-  `prospect_stage_changes`, `prospect_tasks`), Orçamentos (`budgets.created_by`, `budget_versions`).
-- **Convites:** `employees.status = 'aguardando_confirmacao'`; reenvio por `resend-employee-invite`
-  (já publicada; exige `pessoa:administrar`) via `employeeService.resendInvite`.
-- **Margem:** meta em `financial_settings_at`; margem atual calculada no cliente
-  (`useProjectFinancials`/`useProjectHealthData`). Reusar a conta do cliente, só com `financeiro:ler`.
-- **Lembrar:** insert em `notifications` (`type 'timesheet_reminder'`), como `lembrar_pessoas_da_conta`.
-- **Registro de alterações:** não existe. Tabela nova `alteracoes_de_configuracao` (tenant, autor,
-  área, resumo, quando) com triggers nas tabelas de configuração; leitura só com `configuracao:editar`.
-- **Restrições:** leitura só do próprio tenant; sem custo, salário ou valor no painel; sem texto
-  explicativo; consultas agregadas no banco.
-- **Provas esperadas:** cenários 1 a 7; números conferidos contra Timesheets e Projetos.
+- **Último login:** `auth.users.last_sign_in_at`, lido por RPC SECURITY DEFINER que confere
+  `configuracao:editar` e devolve só contagens e datas do próprio tenant (padrão de
+  `platform_tenant_usage()`, ADR-0033). Não há histórico de logins (`auth.audit_log_entries` vazio).
+- **Plano:** `tenants.plan`, `trial_ends_at`, `plan_changed_at`; o limite de pessoas só se existir campo.
+- **Super-admin:** `tenants.super_admin_user_id`, `eh_super_admin`, `transferir_super_admin` (US-0066).
+- **Convites:** `employees.status = 'aguardando_confirmacao'` + `invited_at`; reenvio por
+  `resend-employee-invite` (já publicada) via `employeeService.resendInvite`.
+- **Desligado com login ativo / desativar:** usar o fluxo que já existe para bloquear acesso; se só
+  existir por Edge Function não publicada, o botão leva à ficha da pessoa (deploy pela CLI dá 403).
+- **Perfis:** `user_tenant_roles`, `role_capabilities`, `capabilities.is_sensitive`,
+  `user_capability_overrides` (com `valid_until`).
+- **Pendências:** `das_do_mes`, versões de `financial_settings` (impostos), `company_holidays`
+  (`reference_year`), `role_rates` (grade de `lib/configuracoes/gradeDePrecos.ts`),
+  `time_tracking_period_locks`.
+- **Integrações:** conexão do Conta Azul (ADR-0044), OneDrive do Comercial (ADR-0019),
+  `project_online_meetings.last_error`/`last_checked_at` (ADR-0052).
+- **Avisos:** registro de execução criado na US-0073 e `lembretes_de_timesheet_enviados`.
+- **Alterações:** tabela nova `alteracoes_de_configuracao` (tenant, autor, área, resumo, permissão,
+  quando) com triggers nas tabelas de configuração (`financial_settings`, `payroll_profiles`,
+  `role_rates`, `company_holidays`, `activity_types`, `cost_centers`, `tenants`, `role_capabilities`,
+  `user_tenant_roles`, `user_capability_overrides`, `alertas_da_conta`, `timesheet_reminder_settings`);
+  leitura só com `configuracao:editar`, escrita só pelos triggers.
+- **Restrições:** leitura só do próprio tenant; sem salário, custo ou valor no painel; sem texto
+  explicativo; consultas agregadas no banco; complexidade ≤ 7.
+- **Provas esperadas:** cenários 1 a 8 em transação desfeita em produção.
