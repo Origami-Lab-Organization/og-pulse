@@ -1,4 +1,4 @@
-import { formatCEP, formatCNPJ } from '@/lib/masks';
+import { formatCEP, formatCNPJ, unformatCNPJ } from '@/lib/masks';
 import type { ReceitaSnapshot } from '@/types/receita';
 import {
   FusoHorario,
@@ -116,8 +116,14 @@ export function linhasDoEndereco(dados: DadosDaEmpresa): PedacoDoEndereco[][] {
   ];
 }
 
+/** CNPJ se compara pelos dígitos: com ou sem máscara é o mesmo CNPJ. */
+function mesmoValor(a: DadosDaEmpresa, b: DadosDaEmpresa, campo: keyof DadosDaEmpresa): boolean {
+  if (campo === 'cnpj') return unformatCNPJ(a.cnpj) === unformatCNPJ(b.cnpj);
+  return a[campo] === b[campo];
+}
+
 export function mesmosDados(a: DadosDaEmpresa, b: DadosDaEmpresa): boolean {
-  return (Object.keys(a) as (keyof DadosDaEmpresa)[]).every((k) => a[k] === b[k]);
+  return (Object.keys(a) as (keyof DadosDaEmpresa)[]).every((k) => mesmoValor(a, b, k));
 }
 
 /** O que falta no cadastro de quem está na tela, na ordem da ficha. */
