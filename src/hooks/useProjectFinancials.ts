@@ -10,6 +10,8 @@ import { getFallbackHourlyCost } from '@/lib/employeeCost';
 import type { Tables } from '@/integrations/supabase/types';
 import { todasAsPaginas } from '@/lib/paginacao';
 import type { Holiday } from '@/lib/workingDays';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 /** Hora lançada no projeto, só com o que entra no custo. */
 type TimesheetCostRow = Pick<Tables<'project_timesheets'>, 'project_id' | 'project_member_id' | 'work_date' | 'hours' | 'cost_per_hour'>;
@@ -129,8 +131,7 @@ export function useProjectFinancials(
           .lte('payment_date', endStr),
 
         todasAsPaginas<TimesheetCostRow>((de, ate) =>
-          supabase
-            .from('project_timesheets')
+          leituraComCusto(FonteComCusto.LANCAMENTOS)
             .select('project_id, project_member_id, work_date, hours, cost_per_hour')
             .in('project_id', projectIds)
             .gte('work_date', startStr)

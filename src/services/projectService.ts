@@ -13,6 +13,8 @@ import {
 } from '@/types/project';
 import { fetchEmployeeDirectoryMap, withDirectoryIdentity } from '@/services/employeeDirectoryService';
 import { ProjecaoDoProjeto } from '@/types/visaoDoMembro';
+import { FonteComCusto } from '@/types/custoDaHora';
+import { leituraComCusto } from '@/services/custoDaHoraService';
 
 /**
  * As colunas do projeto que a visão do membro lê (US-0086): nada de condição de contrato
@@ -30,10 +32,21 @@ const COLUNAS_DO_PROJETO_PARA_O_MEMBRO = `
  * As colunas de `project_members` que a visão do membro lê: sem `hourly_rate` (custo/hora do
  * papel) e, no funcionário, só identidade — nada de `total_monthly_cost_estimated` (US-0086).
  */
-const COLUNAS_DO_VINCULO_PARA_O_MEMBRO = `
-  id, project_id, employee_id, role, seniority, hours_per_month, budget_role_id, created_at,
-  employee:employees(id, nome, cargo, foto_url)
-`;
+const COLUNAS_DO_VINCULO = 'id, project_id, employee_id, role, seniority, hours_per_month, budget_role_id, created_at';
+const COLUNAS_DO_VINCULO_PARA_O_MEMBRO = `${COLUNAS_DO_VINCULO}, employee:employees(id, nome, cargo, foto_url)`;
+
+/**
+ * `hourly_rate` (custo/hora do papel) de cada vínculo do projeto, pela view: a tabela não entrega a
+ * coluna a `authenticated` (US-0086, ADR-0059). Quem não lê o financeiro nem gere o projeto recebe
+ * o mapa vazio — e o vínculo segue na equipe, só sem o custo.
+ */
+async function custoDosVinculos(projectId: string): Promise<Map<string, number>> {
+  const { data, error } = await leituraComCusto(FonteComCusto.VINCULOS)
+    .select('id, hourly_rate')
+    .eq('project_id', projectId);
+  if (error) throw error;
+  return new Map(((data ?? []) as { id: string; hourly_rate: number | null }[]).map((v) => [v.id, Number(v.hourly_rate) || 0]));
+}
 
 /** O projeto como o membro vê: identidade, fase, datas e equipe; nenhum dado financeiro. */
 async function buscarProjetoDoMembro(id: string, tenantId?: string): Promise<ProjectWithRelations | null> {
@@ -285,14 +298,15 @@ export const projectService = {
     if (!data) return null;
 
     // Depois do projeto, o resto depende só do id: tudo de uma vez, e não em fila.
-    const [{ data: members }, directory, { data: installments }, suppliers, materials, service] = await Promise.all([
+    const [{ data: members }, custos, directory, { data: installments }, suppliers, materials, service] = await Promise.all([
       supabase
         .from('project_members')
         .select(`
-          *,
+          ${COLUNAS_DO_VINCULO},
           employee:employees(id, nome, cargo, foto_url, total_monthly_cost_estimated, jornada_diaria, data_admissao, termination:employee_terminations(termination_date))
         `)
         .eq('project_id', id),
+      custoDosVinculos(id),
       // Identidade dos membros e do gerente pelo diretório quando o embed vier
       // vazio por RLS (PUL-162). Campos de custo seguem só para admin/gerente.
       fetchEmployeeDirectoryMap(),
@@ -307,7 +321,8 @@ export const projectService = {
       fetchProjectService(data.service_line, data.tenant_id),
     ]);
 
-    const membersWithIdentity = withDirectoryIdentity(members ?? [], directory, {
+    const comCusto = (members ?? []).map((m) => ({ ...m, hourly_rate: custos.get(m.id) ?? 0 }));
+    const membersWithIdentity = withDirectoryIdentity(comCusto, directory, {
       idField: 'employee_id',
       embedField: 'employee',
     });
@@ -697,7 +712,8 @@ export const projectService = {
         budget_role_id: input.budgetRoleId || null,
         hourly_rate: input.hourlyRate || 0,
       })
-      .select()
+      // Sem `hourly_rate` na volta: a tabela não entrega a coluna (US-0086, ADR-0059).
+      .select(COLUNAS_DO_VINCULO)
       .single();
 
     if (error) {
@@ -734,7 +750,7 @@ export const projectService = {
       .from('project_members')
       .update(updates)
       .eq('id', id)
-      .select()
+      .select(COLUNAS_DO_VINCULO)
       .single();
 
     if (error) {
@@ -758,7 +774,7 @@ export const projectService = {
     const { data, error } = await supabase
       .from('project_members')
       .select(`
-        *,
+        ${COLUNAS_DO_VINCULO},
         employee:employees(id, nome, cargo)
       `)
       .eq('project_id', projectId);
