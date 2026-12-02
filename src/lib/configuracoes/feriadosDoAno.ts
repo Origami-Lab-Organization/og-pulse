@@ -1,6 +1,8 @@
 import { parseISO } from 'date-fns';
 import type { Holiday } from '@/types/holiday';
 import type { FeriadoNoAno } from '@/types/configuracaoTelas';
+import { anoMaisAntigo, anoMaisRecente } from '@/lib/layout/seletorDeAno';
+import type { AnosComDado } from '@/types/layout';
 
 /**
  * Os feriados que valem num ano, com a data daquele ano (US-0069).
@@ -27,7 +29,11 @@ function dataNoAno(feriado: Holiday, ano: number): Date | null {
   return data.getFullYear() === ano ? data : null;
 }
 
-/** O ano corrente e o seguinte: o admin prepara o calendário do ano que vem antes de virar. */
-export function anosDoCalendario(hoje: Date): number[] {
-  return [hoje.getFullYear(), hoje.getFullYear() + 1];
+/**
+ * O primeiro e o último ano com feriado gravado (US-0081), para o seletor de ano. O fixo vale todo
+ * ano e não marca começo nem fim; o móvel e o pontual valem no ano da data.
+ */
+export function anosComFeriado(holidays: readonly Holiday[]): AnosComDado {
+  const datas = holidays.map((f) => (f.holiday_type === 'fixed' ? null : f.specific_date ?? f.reference_year));
+  return { primeiro: anoMaisAntigo(datas), ultimo: anoMaisRecente(datas) };
 }

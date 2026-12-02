@@ -4,6 +4,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { mensagemParaUsuario } from '@/lib/errors/userMessage';
 import type { PortfolioGoals } from '@/types/portfolio';
+import type { AnosComDado } from '@/types/layout';
+import { anoMaisAntigo, anoMaisRecente } from '@/lib/layout/seletorDeAno';
 
 const KEY = 'portfolio-goals';
 
@@ -30,6 +32,25 @@ export function usePortfolioGoals(year: number) {
       return data
         ? { year: data.year, revenueTarget: Number(data.revenue_target), grossMarginTargetPercent: Number(data.gross_margin_target_percent) }
         : null;
+    },
+    enabled: !!tenantId,
+  });
+}
+
+/** O primeiro e o último ano com meta gravada (US-0081), para o seletor de ano. */
+export function useAnosDasMetas() {
+  const { employee } = useAuth();
+  const tenantId = employee?.tenant_id;
+  return useQuery({
+    queryKey: [KEY, tenantId, 'anos'],
+    queryFn: async (): Promise<AnosComDado> => {
+      const { data, error } = await supabase.from('portfolio_goals').select('year').eq('tenant_id', tenantId!);
+      if (error) {
+        if (isMissingTable(error.code)) return { primeiro: null, ultimo: null };
+        throw error;
+      }
+      const anos = (data ?? []).map((m) => m.year);
+      return { primeiro: anoMaisAntigo(anos), ultimo: anoMaisRecente(anos) };
     },
     enabled: !!tenantId,
   });

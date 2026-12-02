@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CurrencyInput } from '@/components/ui/currency-input';
-import { usePortfolioGoals, useSavePortfolioGoals } from '@/hooks/usePortfolioGoals';
+import { useAnosDasMetas, usePortfolioGoals, useSavePortfolioGoals } from '@/hooks/usePortfolioGoals';
 import { useParteDoSalvarJunto, useSalvarJunto } from '@/hooks/useSalvarJunto';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SeletorDeAno } from '@/components/layout/SeletorDeAno';
+import { intervaloDeAnos } from '@/lib/layout/seletorDeAno';
 
 const currentYear = new Date().getFullYear();
-const YEARS = [currentYear - 1, currentYear, currentYear + 1];
 
 /**
  * Metas do portfólio por ano (US-0036): receita do ano e margem bruta. Provisório até as metas
@@ -22,6 +22,9 @@ export function PortfolioGoalsForm() {
   const [year, setYear] = useState(currentYear);
   const { data: goals, isLoading } = usePortfolioGoals(year);
   const save = useSavePortfolioGoals();
+  // A regra única do seletor (US-0081): do primeiro ano com meta até o atual + 3.
+  const { data: comMeta } = useAnosDasMetas();
+  const anos = intervaloDeAnos({ primeiroComDado: comMeta?.primeiro, ultimoComDado: comMeta?.ultimo, atual: currentYear });
   const [revenue, setRevenue] = useState(0);
   const [margin, setMargin] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -61,18 +64,7 @@ export function PortfolioGoalsForm() {
         titulo="Metas do portfólio"
         semRecuo
         extra={
-          <Select value={String(year)} onValueChange={(v) => setYear(Number(v))} disabled={sujo}>
-            <SelectTrigger className="h-8 w-24 font-mono" aria-label="Ano das metas">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {YEARS.map((y) => (
-                <SelectItem key={y} value={String(y)} className="font-mono">
-                  {y}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SeletorDeAno valor={year} onChange={setYear} min={anos.min} max={anos.max} rotuloAcessivel="Ano das metas" desativado={sujo} />
         }
       >
         <form

@@ -219,9 +219,13 @@ describe('Feriados', () => {
     expect(screen.getByRole('grid', { name: `Janeiro de ${ano}` })).toBeInTheDocument();
     expect(dia(new RegExp(`25 de dezembro de ${ano}, Natal`))).toBeInTheDocument();
     expect(dia(/Carnaval/)).toBeNull();
-    // O ano é filtro da lista: fica na barra da lista, não no topo.
-    expect(barra().queryByRole('radio')).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: String(ano + 1) }));
+    // O ano é filtro da lista: fica na barra da lista, não no topo (US-0081: o SeletorDeAno).
+    expect(barra().queryByRole('combobox', { name: 'Ano' })).toBeNull();
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Ano' }), { key: 'Enter' });
+    const anos = within(screen.getByRole('listbox'));
+    // Do primeiro ano com feriado (o atual) até o atual + 3.
+    expect(anos.getAllByRole('option').map((o) => o.textContent)).toEqual([ano + 3, ano + 2, ano + 1, ano].map(String));
+    fireEvent.click(anos.getByRole('option', { name: String(ano + 1) }));
     expect(dia(new RegExp(`9 de fevereiro de ${ano + 1}, Carnaval`))).toBeInTheDocument();
     expect(dia(new RegExp(`25 de dezembro de ${ano + 1}, Natal`))).toBeInTheDocument();
   });
