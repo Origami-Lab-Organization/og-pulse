@@ -21,8 +21,6 @@ const SEM_LANCAMENTO: Record<string, number> = {};
 function abrirLinha(entryHours: Record<string, number>) {
   const persist = vi.fn<(date: string, hours: number) => Promise<unknown>>(async () => undefined);
   const onRealValuesChange = vi.fn();
-  const onLocalDayHoursChange = vi.fn();
-  let renders = 0;
   const opcoes: UseCellAutosaveOptions = {
     id: 'membro-1',
     dates: DATAS,
@@ -32,13 +30,9 @@ function abrirLinha(entryHours: Record<string, number>) {
     persist,
     isOnline: true,
     onRealValuesChange,
-    onLocalDayHoursChange,
   };
-  const hook = renderHook(() => {
-    renders += 1;
-    return useCellAutosave(opcoes);
-  });
-  return { ...hook, persist, onRealValuesChange, onLocalDayHoursChange, renders: () => renders };
+  const hook = renderHook(() => useCellAutosave(opcoes));
+  return { ...hook, persist, onRealValuesChange };
 }
 
 const ultimaChamada = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls[fn.mock.calls.length - 1];
@@ -91,11 +85,11 @@ describe('US-0083 Cenário 3: a linha de projeto continua gravando depois da cor
     expect(ultimaChamada(onRealValuesChange)).toEqual(['membro-1', { [SEG]: 8, [TER]: 6 }]);
   });
 
-  it('os totais do dia acompanham o lançamento', () => {
-    const { result, onLocalDayHoursChange } = abrirLinha(SALVO_SEG);
+  it('os totais do dia acompanham o lançamento, sem contar a sugestão', () => {
+    const { result, onRealValuesChange } = abrirLinha(SALVO_SEG);
     act(() => result.current.handleHoursChange(QUA, '2'));
-    expect(ultimaChamada(onLocalDayHoursChange)).toEqual(['membro-1', { [SEG]: 8, [TER]: 6, [QUA]: 2 }]);
-    expect(result.current.totalHours).toBe(16);
+    // O total do dia da grade sai de onRealValuesChange (WeeklyTimesheetGrid): a sugestão da terça não entra.
+    expect(ultimaChamada(onRealValuesChange)).toEqual(['membro-1', { [SEG]: 8, [QUA]: 2 }]);
   });
 
   it('aceitar a sugestão e o servidor devolver o valor: a célula fica no lançamento, não volta à sugestão', async () => {
