@@ -44,7 +44,7 @@ export function useCreateBudget(options?: { isTemplate?: boolean; templateForSer
         });
       }
     },
-    onError: (error: any) => {
+    onError: (error: { message?: string; details?: string }) => {
       console.error('Error creating budget:', error);
       toast({
         title: 'Erro ao criar orçamento',

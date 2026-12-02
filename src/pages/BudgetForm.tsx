@@ -24,7 +24,7 @@ import { MarginGauge } from '@/components/budgets/MarginGauge';
 import { BudgetWizardFooter } from '@/components/budgets/BudgetWizardFooter';
 import { Separator } from '@/components/ui/separator';
 import { formatCurrency, truncateToCents } from '@/lib/formatters';
-import { CreateBudgetInput, BudgetRoleInput, BudgetMaterialInput, BudgetSupplierInput, BudgetCalculation, RecurringCalculation, SuccessFeeCalculation } from '@/types/budget';
+import { CreateBudgetInput, BudgetDB, BudgetRoleInput, BudgetMaterialInput, BudgetSupplierInput, BudgetCalculation, RecurringCalculation, SuccessFeeCalculation } from '@/types/budget';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useClients } from '@/hooks/useClients';
@@ -104,6 +104,10 @@ const WIZARD_STEPS_BY_TYPE: Record<BillingType, { id: number; title: string }[]>
     { id: 2, title: 'Comissão' },
   ],
 };
+
+/** RPC que ainda não está nos tipos gerados do Supabase. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const rpcSemTipo = (nome: string, args: Record<string, unknown>) => supabase.rpc(nome as any, args as any);
 
 function getWizardSteps(billingType: BillingType, isContinuous: boolean) {
   if (billingType === 'no_revenue' && isContinuous) {
@@ -292,8 +296,8 @@ export default function BudgetForm() {
         notes: budget.notes || '',
       });
       setCommissionPercent(budget.commission_percent);
-      setDiscountValue((budget as any).discount_value ?? 0);
-      const storedNetMargin = (budget as any).net_margin_percent ?? financialSettings?.net_margin_percent ?? 0;
+      setDiscountValue(budget.discount_value ?? 0);
+      const storedNetMargin = budget.net_margin_percent ?? financialSettings?.net_margin_percent ?? 0;
       setNetMarginPercent(storedNetMargin);
       setSnapshotAdminExpenses(budget.admin_expenses_percent);
       setSnapshotTaxes(budget.taxes_percent);
@@ -359,7 +363,7 @@ export default function BudgetForm() {
       const fmtCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(truncateToCents(v));
       const effectiveMargin = calculation.effectiveMarginPercent.toFixed(1);
       const discountDisplay = isMonthlyMode ? fmtCurrency(discountValue) + '/mês' : fmtCurrency(discountValue);
-      const { error } = await supabase.rpc('avisar_aprovadores_do_orcamento' as any, {
+      const { error } = await rpcSemTipo('avisar_aprovadores_do_orcamento', {
         p_budget_id: budgetId,
         p_titulo: `Orçamento fora da regra — ${budgetTitle}`,
         p_mensagem: `${employee!.nome} configurou o orçamento "${budgetTitle}" com margem líquida efetiva de ${effectiveMargin}% (mínimo: ${minNetMarginPercent}%) e comissões de ${fmtCurrency(calculation.commission + custoComissoes)} (máximo: ${maxCommissionPercent}% da receita).${discountValue > 0 ? ` Desconto aplicado: ${discountDisplay}.` : ''} Aprovação necessária.`,
@@ -371,7 +375,7 @@ export default function BudgetForm() {
           min_margin: minNetMarginPercent,
           discount_value: discountValue,
         },
-      } as any);
+      });
       if (error) throw error;
     } catch (e) {
       console.error('Erro ao enviar notificações de aprovação de margem:', e);
@@ -436,8 +440,8 @@ export default function BudgetForm() {
         onSuccess: async () => {
           if (needsApprovalNotif) await sendMarginApprovalNotifications(id, input.title);
           // If editing a template budget, sync default_value on the service
-          if (budget && (budget as any).is_template && (budget as any).template_for_service_id) {
-            await serviceService.update((budget as any).template_for_service_id, {
+          if (budget?.is_template && budget.template_for_service_id) {
+            await serviceService.update(budget.template_for_service_id, {
               defaultValue: calculation.finalTotal,
             });
             navigate('/services');
@@ -448,7 +452,7 @@ export default function BudgetForm() {
       });
     } else if (isTemplateMode && templateForServiceId) {
       createMutation.mutate(input, {
-        onSuccess: async (data: any) => {
+        onSuccess: async (data: BudgetDB) => {
           if (data?.id) {
             await linkServiceTemplate.mutateAsync({ serviceId: templateForServiceId, budgetId: data.id });
             await serviceService.update(templateForServiceId, {
@@ -462,7 +466,7 @@ export default function BudgetForm() {
       });
     } else {
       createMutation.mutate(input, {
-        onSuccess: async (data: any) => {
+        onSuccess: async (data: BudgetDB) => {
           if (needsApprovalNotif && data?.id) await sendMarginApprovalNotifications(data.id, input.title);
           if (isFromProspect && prospectId) {
             queryClient.invalidateQueries({ queryKey: [CHAVE_DOS_ORCAMENTOS, prospectId] });
