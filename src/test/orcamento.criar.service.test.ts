@@ -54,4 +54,9 @@ describe('criar orçamento (US-0058)', () => {
     await budgetService.create(entrada(), 't1', 'e1', { isTemplate: true, templateForServiceId: 's1' });
     expect(insertDoOrcamento()).toEqual(expect.objectContaining({ prospect_id: null, is_template: true, template_for_service_id: 's1' }));
   });
+
+  it('o modelo de serviço nasce Rascunho, e não com o padrão do banco (proposal = Enviado)', async () => {
+    await budgetService.create(entrada(), 't1', 'e1', { isTemplate: true, templateForServiceId: 's1' });
+    expect(insertDoOrcamento()).toEqual(expect.objectContaining({ status: 'draft' }));
+  });
 });

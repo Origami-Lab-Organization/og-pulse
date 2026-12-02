@@ -4,6 +4,7 @@ import { totaisAoGravarForaDoMarkup } from '@/lib/budget/calculoDoFormulario';
 import { colunasDaIndicacao } from '@/lib/budget/comissaoPorIndicacao';
 import { categoriaDoCusto, materiaisAoGravar } from '@/lib/budget/custosDoOrcamento';
 import { gravarComissoes } from '@/services/comissoesDoOrcamentoService';
+import { ESTADO_DO_ORCAMENTO } from '@/lib/budget/estadoDoOrcamento.constants';
 import {
   BudgetDB,
   BudgetWithDetails,
@@ -353,8 +354,9 @@ export const budgetService = {
         margin_override_pending: input.marginOverridePending || false,
         is_template: options?.isTemplate ?? false,
         template_for_service_id: options?.templateForServiceId ?? null,
-        // US-0058: o orçamento nasce Rascunho, com o serviço e o modelo.
-        ...(options?.isTemplate ? {} : { status: 'draft' }),
+        // US-0058: o orçamento nasce Rascunho, com o serviço e o modelo. O modelo de serviço
+        // (template) também: o padrão do banco ainda é 'proposal', lido como Enviado.
+        status: ESTADO_DO_ORCAMENTO.RASCUNHO,
         service_id: input.serviceId ?? null,
         revenue_model_id: input.revenueModelId ?? null,
         parcelas: input.parcelas ?? null,
