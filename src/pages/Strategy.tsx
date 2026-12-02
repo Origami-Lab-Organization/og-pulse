@@ -530,7 +530,7 @@ export default function Strategy() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 deleteGuardrail.mutate(confirmDeleteGuardrailId!, {
                   onSuccess: () => setConfirmDeleteGuardrailId(null),
@@ -558,7 +558,7 @@ export default function Strategy() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 deleteCycle.mutate(confirmDeleteCycleId!, {
                   onSuccess: () => setConfirmDeleteCycleId(null),
@@ -613,7 +613,7 @@ export default function Strategy() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 deleteObjective.mutate(confirmDeleteObjectiveId!, {
                   onSuccess: () => setConfirmDeleteObjectiveId(null),

@@ -323,7 +323,7 @@ function ConfirmacaoDoCatalogo(props: {
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirmar}>{acao}</AlertDialogAction>
+          <AlertDialogAction variant="destructive" onClick={onConfirmar}>{acao}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

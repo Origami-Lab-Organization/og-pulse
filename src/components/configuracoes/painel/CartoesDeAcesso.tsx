@@ -104,6 +104,7 @@ function DesativarAcessoDialog(props: Readonly<DesativarAcessoDialogProps>) {
         <AlertDialogFooter>
           <AlertDialogCancel disabled={desativar.isPending}>Cancelar</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             disabled={desativar.isPending}
             onClick={(e) => {
               e.preventDefault();

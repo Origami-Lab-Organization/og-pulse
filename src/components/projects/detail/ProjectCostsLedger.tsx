@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmarAcao } from "@/components/ui/confirmar-acao";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -105,6 +106,7 @@ export function ProjectCostsLedger({
   const [editing, setEditing] = useState<ProjectCostDB | null>(null);
   const [toDelete, setToDelete] = useState<ProjectCostDB | null>(null);
   const [toPay, setToPay] = useState<ProjectCostDB | null>(null);
+  const [toCancel, setToCancel] = useState<ProjectCostDB | null>(null);
 
   const allRows = useMemo<LedgerRow[]>(() => {
     const costRows: LedgerRow[] = costs.map((c) => ({
@@ -338,11 +340,9 @@ export function ProjectCostsLedger({
                                     <CreditCard className="mr-2 h-4 w-4" />
                                     Pagar
                                   </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    onClick={() => cancelCost.mutate({ id: cost.id, projectId })}
-                                  >
+                                  <DropdownMenuItem onClick={() => setToCancel(cost)}>
                                     <X className="mr-2 h-4 w-4" />
-                                    Cancelar
+                                    Cancelar custo
                                   </DropdownMenuItem>
                                   <DropdownMenuItem onClick={() => openEdit(cost)}>
                                     <Pencil className="mr-2 h-4 w-4" />
@@ -400,6 +400,14 @@ export function ProjectCostsLedger({
         cost={toPay}
       />
 
+      <ConfirmarAcao
+        aberto={toCancel !== null}
+        onAbertoChange={(aberto) => !aberto && setToCancel(null)}
+        titulo={`Cancelar o custo “${toCancel?.description ?? ""}”?`}
+        rotuloConfirmar="Cancelar custo"
+        onConfirmar={() => toCancel && cancelCost.mutateAsync({ id: toCancel.id, projectId })}
+      />
+
       <AlertDialog
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}
@@ -416,7 +424,7 @@ export function ProjectCostsLedger({
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               Excluir
             </AlertDialogAction>

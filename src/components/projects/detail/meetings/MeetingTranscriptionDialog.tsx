@@ -537,7 +537,7 @@ function RemoveConfirm(props: { id: string; projectId: string; open: boolean; on
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
             onClick={() => remove.mutate(id, { onSuccess: onRemoved })}
           >
             Remover

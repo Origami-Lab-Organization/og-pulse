@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { StakeholderFormDialog } from '@/components/projects/stakeholders/StakeholderFormDialog';
 import { useDeleteStakeholder } from '@/hooks/useProjectStakeholders';
 import { useClientStakeholderDirectory, type ClientStakeholder } from '@/hooks/useClientStakeholders';
@@ -47,6 +48,7 @@ export function ClientStakeholdersTab({ clientId, canManage }: Props) {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [emEdicao, setEmEdicao] = useState<ClientStakeholder | null>(null);
+  const [aRemover, setARemover] = useState<ClientStakeholder | null>(null);
 
   const abrirNovo = () => {
     setEmEdicao(null);
@@ -108,7 +110,7 @@ export function ClientStakeholdersTab({ clientId, canManage }: Props) {
                     stakeholder={s}
                     canManage={canManage}
                     onEditar={abrirEdicao}
-                    onRemover={(alvo) => remover.mutate({ id: alvo.id })}
+                    onRemover={setARemover}
                   />
                 ))}
               </TableBody>
@@ -122,6 +124,13 @@ export function ClientStakeholdersTab({ clientId, canManage }: Props) {
         onOpenChange={setDialogOpen}
         clientId={clientId}
         stakeholder={emEdicao}
+      />
+      <ConfirmarAcao
+        aberto={aRemover !== null}
+        onAbertoChange={(aberto) => !aberto && setARemover(null)}
+        titulo={`Remover “${aRemover?.name ?? ''}”?`}
+        rotuloConfirmar="Remover"
+        onConfirmar={() => aRemover && remover.mutateAsync({ id: aRemover.id })}
       />
     </Card>
   );

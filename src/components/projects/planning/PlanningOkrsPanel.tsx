@@ -29,7 +29,7 @@ function keyResultTarget(kr: ProjectKeyResult) {
   return kr.target_date ? `${range} · até ${format(parseISO(kr.target_date), 'dd/MM/yyyy')}` : range;
 }
 
-function KeyResultLine(props: { kr: ProjectKeyResult; canEdit: boolean; onRemove: () => void }) {
+function KeyResultLine(props: { kr: ProjectKeyResult; canEdit: boolean; onRemove: () => Promise<unknown> }) {
   const { kr, canEdit, onRemove } = props;
   return (
     <li className="flex items-start gap-2.5 text-sm">
@@ -41,7 +41,9 @@ function KeyResultLine(props: { kr: ProjectKeyResult; canEdit: boolean; onRemove
           {kr.measurement && ` · ${kr.measurement}`}
         </small>
       </span>
-      {canEdit && <PlanningRemoveButton label={`Remover resultado-chave ${kr.description}`} onClick={onRemove} />}
+      {canEdit && (
+        <PlanningRemoveButton label={`Remover resultado-chave ${kr.description}`} confirmTitle={`Remover “${kr.description}”?`} onClick={onRemove} />
+      )}
     </li>
   );
 }
@@ -63,13 +65,17 @@ function ObjectiveBlock(props: ObjectiveBlockProps) {
       <div className="flex items-start gap-2.5">
         <p className="flex-1 break-words font-semibold text-foreground">{okr.objective}</p>
         {canEdit && (
-          <PlanningRemoveButton label={`Remover objetivo ${okr.objective}`} onClick={() => deleteOkr.mutate({ id: okr.id, projectId })} />
+          <PlanningRemoveButton
+            label={`Remover objetivo ${okr.objective}`}
+            confirmTitle={`Remover “${okr.objective}”?`}
+            onClick={() => deleteOkr.mutateAsync({ id: okr.id, projectId })}
+          />
         )}
       </div>
       {keyResults.length ? (
         <ul className="grid gap-1.5">
           {keyResults.map((kr) => (
-            <KeyResultLine key={kr.id} kr={kr} canEdit={canEdit} onRemove={() => deleteKr.mutate({ id: kr.id, projectId })} />
+            <KeyResultLine key={kr.id} kr={kr} canEdit={canEdit} onRemove={() => deleteKr.mutateAsync({ id: kr.id, projectId })} />
           ))}
         </ul>
       ) : (

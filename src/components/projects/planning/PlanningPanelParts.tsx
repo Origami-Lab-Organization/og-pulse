@@ -1,5 +1,7 @@
 import { X } from 'lucide-react';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { cn } from '@/lib/utils';
+import type { PlanningRemoveButtonProps } from '@/types/projectPlanning';
 
 /**
  * Peças comuns das abas do planejamento (US-0039): introdução, nota de só leitura, lista,
@@ -91,16 +93,23 @@ export function PlanningField(props: { label: string; width?: keyof typeof FIELD
   );
 }
 
-export function PlanningRemoveButton(props: { label: string; onClick: () => void; disabled?: boolean }) {
-  return (
+/**
+ * O "x" de remover da lista. Com `confirmTitle`, a remoção grava e pede o `ConfirmarAcao` antes
+ * (padrão de botões, 02/12/2026); sem ele, só tira uma linha do formulário que ainda não foi salvo.
+ */
+export function PlanningRemoveButton(props: PlanningRemoveButtonProps) {
+  const { label, onClick, disabled, confirmTitle } = props;
+  const botao = (
     <button
       type="button"
-      aria-label={props.label}
-      onClick={props.onClick}
-      disabled={props.disabled}
+      aria-label={label}
+      onClick={confirmTitle ? undefined : onClick}
+      disabled={disabled}
       className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-destructive-emphasis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
     >
       <X className="h-4 w-4" />
     </button>
   );
+  if (!confirmTitle) return botao;
+  return <ConfirmarAcao titulo={confirmTitle} rotuloConfirmar="Remover" onConfirmar={onClick} gatilho={botao} />;
 }

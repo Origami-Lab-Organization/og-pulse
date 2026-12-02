@@ -433,7 +433,7 @@ export function ProjectDocumentsSection({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (fileToRemove) removeFile.mutate({ id: fileToRemove.id, storagePath: fileToRemove.storagePath });
                 setFileToRemove(null);
@@ -457,7 +457,7 @@ export function ProjectDocumentsSection({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (folderToRemove) removeFolder.mutate(folderToRemove.id);
                 setFolderToRemove(null);

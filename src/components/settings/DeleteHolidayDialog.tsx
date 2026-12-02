@@ -8,7 +8,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { buttonVariants } from '@/components/ui/button';
 import { useDeleteHoliday } from '@/hooks/useHolidays';
 import type { DeleteHolidayDialogProps } from '@/types/holiday';
 
@@ -34,7 +33,7 @@ export function DeleteHolidayDialog(props: DeleteHolidayDialogProps) {
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
-            className={buttonVariants({ variant: 'destructive' })}
+            variant="destructive"
             disabled={deleteHoliday.isPending}
           >
             {deleteHoliday.isPending ? 'Removendo...' : 'Remover'}

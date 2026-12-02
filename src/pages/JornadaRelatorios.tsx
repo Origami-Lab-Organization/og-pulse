@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import {
   Table,
   TableBody,
@@ -129,15 +130,18 @@ const JornadaRelatorios = () => {
               Fechamento de {periodLabel}
             </CardTitle>
             {monthLock ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={reopenPeriod.isPending}
-                onClick={() => reopenPeriod.mutate(monthLock.id)}
-              >
-                <LockOpen className="mr-2 h-4 w-4" />
-                Reabrir mês
-              </Button>
+              <ConfirmarAcao
+                perigo={false}
+                titulo={`Reabrir ${periodLabel}?`}
+                rotuloConfirmar="Reabrir mês"
+                onConfirmar={() => reopenPeriod.mutateAsync(monthLock.id)}
+                gatilho={
+                  <Button variant="outline" size="sm" disabled={reopenPeriod.isPending}>
+                    <LockOpen className="mr-2 h-4 w-4" />
+                    Reabrir mês
+                  </Button>
+                }
+              />
             ) : (
               <Button size="sm" disabled={closePeriod.isPending} onClick={() => setConfirmCloseOpen(true)}>
                 <Lock className="mr-2 h-4 w-4" />

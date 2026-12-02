@@ -233,7 +233,7 @@ export function ArchivedCardsSheet({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (pendingDelete) {
                   deleteCard.mutate(

@@ -517,7 +517,7 @@ export function TeamAllocationTable({ project, canEdit, isAdmin, currentEmployee
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (budgetRoleToRemove?.budgetRoleId) {
                   suppressBudgetVacancy.mutate({
@@ -551,7 +551,7 @@ export function TeamAllocationTable({ project, canEdit, isAdmin, currentEmployee
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={confirmRemove}
             >
               Excluir

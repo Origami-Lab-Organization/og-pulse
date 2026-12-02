@@ -44,6 +44,7 @@ const typeActionLabel: Record<string, string> = {
   personal_kanban_reminder: "Abrir card"
 };
 import { Button } from "@/components/ui/button";
+import { ConfirmarAcao } from "@/components/ui/confirmar-acao";
 import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 
@@ -299,15 +300,16 @@ export function InboxDetailPanel({
                       ? <ArchiveX className="h-3.5 w-3.5" />
                       : <Archive className="h-3.5 w-3.5" />}
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-7 w-7"
-                    title="Excluir"
-                    onClick={onDelete}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <ConfirmarAcao
+                    titulo={`Excluir “${notification.title}”?`}
+                    rotuloConfirmar="Excluir"
+                    onConfirmar={onDelete}
+                    gatilho={
+                      <Button variant="outline" size="icon" className="h-7 w-7" title="Excluir">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    }
+                  />
                 </>
               )}
             </div>

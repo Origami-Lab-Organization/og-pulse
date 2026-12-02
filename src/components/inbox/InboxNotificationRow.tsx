@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { ConfirmarAcao } from "@/components/ui/confirmar-acao";
 
 const categoryIcon: Record<
   string,
@@ -238,18 +239,19 @@ export function InboxNotificationRow({
                   <Archive className="h-3.5 w-3.5" />
                 </Button>
               )}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                aria-label="Excluir notificação"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(notification.id);
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
+              {/* A confirmação vive num portal, mas o clique sobe pela árvore do React até a linha. */}
+              <span className="contents" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                <ConfirmarAcao
+                  titulo={`Excluir “${notification.title}”?`}
+                  rotuloConfirmar="Excluir"
+                  onConfirmar={() => onDelete(notification.id)}
+                  gatilho={
+                    <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Excluir notificação">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  }
+                />
+              </span>
             </>
           )}
         </div>

@@ -79,7 +79,11 @@ function CostRow(props: { cost: ProjectCostDB; canEdit: boolean; projectId: stri
       </span>
       <span className="whitespace-nowrap font-mono text-sm tabular-nums">{money(cost.planned_amount_brl)}</span>
       {canEdit && (
-        <PlanningRemoveButton label={`Remover custo ${cost.description}`} onClick={() => deleteCost.mutate({ id: cost.id, projectId })} />
+        <PlanningRemoveButton
+          label={`Remover custo ${cost.description}`}
+          confirmTitle={`Remover “${cost.description}”?`}
+          onClick={() => deleteCost.mutateAsync({ id: cost.id, projectId })}
+        />
       )}
     </PlanningRow>
   );

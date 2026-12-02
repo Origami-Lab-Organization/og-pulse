@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import {
   Table,
   TableBody,
@@ -76,14 +77,16 @@ export function VacationRequestList({ requests, showEmployee, onCancel, cancelin
               {onCancel && (
                 <TableCell className="text-right">
                   {r.status === 'pending' && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={cancelingId === r.id}
-                      onClick={() => onCancel(r.id)}
-                    >
-                      Cancelar
-                    </Button>
+                    <ConfirmarAcao
+                      titulo={`Cancelar a solicitação de ${fmt(r.start_date)} – ${fmt(r.end_date)}?`}
+                      rotuloConfirmar="Cancelar solicitação"
+                      onConfirmar={() => onCancel(r.id)}
+                      gatilho={
+                        <Button variant="ghost" size="sm" disabled={cancelingId === r.id}>
+                          Cancelar solicitação
+                        </Button>
+                      }
+                    />
                   )}
                 </TableCell>
               )}

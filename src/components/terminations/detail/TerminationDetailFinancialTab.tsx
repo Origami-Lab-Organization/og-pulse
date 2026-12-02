@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -471,9 +472,16 @@ export const TerminationDetailFinancialTab = ({ termination }: Props) => {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteMutation.mutate(adj.id)}>
-                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                      </Button>
+                      <ConfirmarAcao
+                        titulo={`Remover “${adj.description || ADJUSTMENT_TYPE_LABELS[adj.adjustment_type as PayrollAdjustmentType]}”?`}
+                        rotuloConfirmar="Remover"
+                        onConfirmar={() => deleteMutation.mutateAsync(adj.id)}
+                        gatilho={
+                          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Remover ajuste">
+                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                          </Button>
+                        }
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

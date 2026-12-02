@@ -437,6 +437,17 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 - Ordem entre o tour e o diálogo da configuração inicial: diálogo primeiro (decidido em 01/12/2026, US-0067).
 - Ordem de desenvolvimento do fechamento do épico: US-0073 → US-0071 → US-0070 → US-0067 → US-0068 (01/12/2026).
 
+### Padrão de botões (aberto em 2026-12-02)
+
+Padrão aprovado pelo Victor Couto em 02/12/2026, para o sistema todo, sobre o quadro
+https://claude.ai/artifact/2Xx8NVxzp5c3xLhcKHRhGS#artboard-PadraoBotoes. A regra está em
+`../patterns/botoes.md`. A primeira leva traz as peças base e corrige os riscos; as próximas, por
+área, trocam tamanhos, posições e rótulos.
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0080](stories/5-pronto/US-0080-padrao-de-botoes-pecas-base-e-riscos.md) | Padrão de botões: peças base e o fim das exclusões sem confirmação | Todos | Pronto | Pronta |
+
 ### Correções (aberto em 2026-12-02)
 
 Bugs de produção, um por história, fora dos épicos de produto.

@@ -8,7 +8,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { buttonVariants } from '@/components/ui/button';
 import type { DeleteActivityTypeDialogProps } from '@/types/atividadeInterna';
 
 /** Excluir uma atividade da empresa (a padrão do Pulse não se exclui): confirmação com o botão vermelho. */
@@ -26,7 +25,7 @@ export function DeleteActivityTypeDialog(props: DeleteActivityTypeDialogProps) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} disabled={isDeleting} className={buttonVariants({ variant: 'destructive' })}>
+          <AlertDialogAction onClick={onConfirm} disabled={isDeleting} variant="destructive">
             {isDeleting ? 'Excluindo...' : 'Excluir'}
           </AlertDialogAction>
         </AlertDialogFooter>

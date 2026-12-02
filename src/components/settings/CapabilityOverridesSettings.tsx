@@ -255,6 +255,7 @@ export function CapabilityOverridesSettings() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleteOverride.isPending}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={() => {
                 if (!pendingRemoval) return;
                 deleteOverride.mutate(

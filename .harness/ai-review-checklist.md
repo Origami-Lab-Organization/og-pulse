@@ -103,5 +103,10 @@
 - Componentes possuem estados de loading, empty e error quando consomem dados?
 - Mutations invalidam ou atualizam cache corretamente?
 - A UI segue padroes existentes de shadcn/Radix/Tailwind?
+- Acao destrutiva (excluir, remover, desligar, recusar, desconectar, desfazer, cancelar algo real)
+  confirma com o `ConfirmarAcao` e botao vermelho (`variant="destructive"`)? Nunca `confirm()` do
+  navegador, nunca confirmacao verde, nunca vermelho por classe com hover por opacidade
+  (`hover:bg-destructive/90`). Padrao em `.harness/patterns/botoes.md` (US-0080); a varredura
+  `src/test/botoes.sem-confirm-nativo.test.ts` barra o `confirm()`.
 - O codigo evita duplicacao relevante e usa helpers/hooks existentes?
 - Lint, test e build foram executados ou a impossibilidade foi registrada?
