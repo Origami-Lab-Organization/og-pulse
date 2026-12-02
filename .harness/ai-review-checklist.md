@@ -78,6 +78,17 @@
   senao a ordem de aplicacao nao resolve nada. (Aprendido em PUL-200: a
   20260902130000 foi editada de 46 para 48 capacidades depois do merge; producao ficou com
   46 e o seed estourou a foreign key de role_capabilities no deploy.)
+- Alguma migration do PR foi aplicada em producao antes do merge (para testar) e outra ficou
+  de fora? Entao a que ficou de fora precisa de timestamp POSTERIOR a ultima ja aplicada em
+  producao. O `supabase db push` do build (ADR-0026) recusa migration inserida antes da
+  ultima do remoto ("Found local migration files to be inserted before the last migration
+  on remote database ... --include-all") e para antes de aplicar qualquer coisa: o banco
+  fica intacto, o site fica no ultimo deploy bom e TODO deploy seguinte do main falha.
+  Preview passa e producao falha = suspeitar disto primeiro. Enquanto a migration nao foi
+  aplicada em lugar nenhum, trocar o timestamp e seguro (nao ha registro dela em
+  `schema_migrations`). (Aprendido em 30/11: #127 e #128 levaram ao main migrations ate
+  20261129110000; a `20261125123000_sai_cliente_editar`, deixada de fora de proposito,
+  derrubou o deploy do #129 e do #122 ate virar 20261130120000 no #130.)
 - Migrations Supabase sao versionadas, revisaveis e incluem policies quando necessario?
 - Edge Functions validam entrada e tratam erros de forma segura?
 - Componentes possuem estados de loading, empty e error quando consomem dados?
