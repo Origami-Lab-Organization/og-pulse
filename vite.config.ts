@@ -77,7 +77,10 @@ export default defineConfig(({ mode }) => {
       injectRegister: false,
       registerType: "autoUpdate",
       injectManifest: {
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // O bundle do app passa de 5 MiB com as telas de Configurações (02/12/2026); acima do
+        // limite o vite-plugin-pwa derruba o build e, com ele, o deploy. Folga até 8 MiB enquanto
+        // as rotas não são carregadas sob demanda (TD-0034).
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
       manifest: {
         name: "Origami Pulse",
