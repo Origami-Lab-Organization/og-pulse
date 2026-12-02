@@ -15,6 +15,7 @@ import {
   calculateEmployeeCost,
 } from "@/lib/employeeCostCalculator";
 import { PayrollProfile } from "@/types/payrollProfile";
+import { payrollProfileService } from "./payrollProfileService";
 import { Json } from "@/integrations/supabase/types";
 import { todayLocalDateString } from "@/lib/formatters";
 
@@ -1014,6 +1015,11 @@ export const employeeService = {
 
     const { benefitsTotal, toolsTotal } =
       await this.getBenefitsToolsTotals(employeeId);
+    // Sem perfil explícito, os encargos da conta vigentes na data (US-0070); antes caía no padrão.
+    const perfil =
+      payrollProfile ??
+      (await payrollProfileService.getVigenteEm(employee.tenant_id, effectiveFrom ?? todayLocalDateString())) ??
+      undefined;
 
     const breakdown = calculateEmployeeCost({
       tipoContratacao: employee.tipo_contratacao as ContractType,
@@ -1024,7 +1030,7 @@ export const employeeService = {
       dividendos: Number(employee.dividendos),
       benefitsTotalMonthly: benefitsTotal,
       toolsTotalMonthly: toolsTotal,
-      payrollProfile: payrollProfile || undefined,
+      payrollProfile: perfil,
     });
 
     const todayStr = todayLocalDateString();

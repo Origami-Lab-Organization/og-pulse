@@ -145,6 +145,11 @@ sources:
 #  pedidos e auth.users: uma versão por geração, temas em jsonb só com itens com fonte) e
 #  prospect_porte_propostas (FK tenants, prospect_companies, insights e employees: faixa proposta,
 #  aceita ou recusada pela pessoa). Conferidas contra src/types/insights.ts.
+# 02/12/2026: 20261202120000 — US-0070: payroll_profiles ganha effective_from (linhas atuais em
+#  1900-01-01) e created_by (FK employees); UNIQUE(tenant_id) vira UNIQUE(tenant_id, effective_from);
+#  payroll_profile_at(tenant, data); escolher_regime_tributario grava versão de hoje; RPC
+#  aplicar_encargos_nas_versoes parte a versão do funcionário na vigência e refaz o custo por hora
+#  só do mês da vigência em diante (recalcular_custo_por_hora_desde).
 # 02/12/2026: 20261202110000 — US-0071: timesheet_reminder_settings ganha fora_do_esperado_enabled,
 #  tolerancia_abaixo_horas e tolerancia_acima_horas (padrão 0); semana_pendente passa a ser "nada
 #  enviado"; alertar_gestores_da_conta inclui quem enviou fora do esperado; RPC

@@ -1,6 +1,6 @@
 # US-0070 — Encargos com vigência
 
-- **Status:** Pronta para desenvolver
+- **Status:** Desenvolvida, aguardando teste do Victor
 - **Tipo:** história
 - **Prontidão:** PRONTA (refino de 01/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058)
@@ -94,3 +94,58 @@ rescisão recalculam todos os meses com o perfil de hoje. O Financeiro já resol
   perfil da conta.
 - **Restrições:** ADR-0036; custo e salário não são públicos; complexidade ≤ 7.
 - **Provas esperadas:** cenários 1 a 5 com a Folha de 2026 conferida antes e depois.
+
+## Decisões tomadas no desenvolvimento
+
+- **Recálculo só do mês da vigência em diante.** `recalculate_employee_cost_snapshots` refaz todos os
+  meses da pessoa e, no ensaio, mudava meses de 2026 que estavam defasados (ex.: pessoa desligada em
+  06/2026 com custo gravado até 2029). Para o passado não mudar de jeito nenhum, a RPC nova refaz o
+  custo por hora só a partir do mês da vigência (`recalcular_custo_por_hora_desde`). Vigência no meio
+  do mês: aquele mês é refeito, ponderado pelos dias de cada versão.
+- **Gravação das versões do funcionário no banco.** Em produção `employee_versions` não tem as colunas
+  que o cadastro grava desde 20260721200000/210000 (`valor_contrato_pj`, `dividendos`, `nome`,
+  `breakdown_json`…), embora essas migrations constem como aplicadas; nenhuma versão foi criada desde
+  15/07/2026. Por isso o recálculo não usa `employeeVersionService.createVersion`: a RPC
+  `aplicar_encargos_nas_versoes` copia a linha inteira da versão (o que existir na tabela) e troca só o
+  custo. O problema das colunas fica relatado, fora desta história.
+- **Pessoa sem versão** (cadastrada depois de 15/07/2026, pelo problema acima) não tem o custo de projeto
+  recalculado; o cadastro (`employees`) é atualizado quando a vigência é hoje ou antes.
+- **Encargos de cada versão:** a versão partida na vigência usa a versão salva; as que começam depois
+  usam a versão dos encargos vigente no início delas (se já houver uma posterior, ela vale).
+- **Regime tributário** grava a versão de hoje (Brasília) a partir da vigente; não dispara o recálculo
+  (antes também não recalculava; hoje a tela não chama a RPC).
+- **Folha sem versão no mês** (não acontece: a linha antiga retroage a 1900) cai nos encargos de hoje.
+- Exclusão de versão não entra na tela (ADR-0036: corrigir é gravar outra); a policy de DELETE ficou como
+  estava.
+
+## Implementação
+
+Branch `feat/us-0070-encargos-vigencia`. Migration `20261202120000_encargos_com_vigencia` (aplicada em
+produção em 02/12/2026; rollback em `supabase/rollback/20261202120000_encargos_com_vigencia_rollback.sql`,
+que mantém só a versão vigente).
+
+- **Banco:** `payroll_profiles.effective_from` (as 3 linhas atuais em 1900-01-01) e `created_by`;
+  `UNIQUE(tenant_id, effective_from)`; `payroll_profile_at(tenant, data)` (INVOKER, RLS de leitura
+  mantida); semente da conta nova em 1900-01-01; `escolher_regime_tributario` grava a versão do dia;
+  `aplicar_encargos_nas_versoes` (definer, `assert_tenant_access` + `configuracao:editar`).
+- **Front:** `payrollProfileService` lê a versão vigente (`getVigenteEm`), lista (`listVersions`) e
+  grava (`saveVersion`, upsert por `tenant_id,effective_from`); `usePayrollProfile()` mantém a
+  assinatura (vigente hoje); `usePayrollProfileVersions()`; `useSalvarVersaoDeEncargos()` grava e
+  recalcula (`recalculoDeEncargosService`: `calculateEmployeeCost` por versão do funcionário, só as que
+  mudam). `buildPayrollHistory`/`buildCashPayrollHistory` recebem um resolvedor por mês (versão vigente
+  no último dia do mês); a rescisão (`TerminationStep3Payroll`) usa a versão da data dela;
+  `refreshEmployeeCostFields` sem perfil passa a usar os encargos da conta vigentes na data (antes caía
+  no padrão).
+- **Tela** `/configuracoes/encargos`: "Vale a partir de" + "Salvar nova versão" na barra; campos
+  alterados marcados; cartão "Versões" com "Ao salvar", "Agendada", "Vigente", "Anterior" e "Desde o
+  início".
+- **Provas** (ensaio em produção numa transação desfeita, Origami, como admin):
+  - C1: versão de 01/01/2027 com INSS 20% → `payroll_profile_at` dá 0 em 31/12/2026 e 0,20 em 31/01/2027.
+  - C2: salvar de novo em 01/01/2027 (25%) → continua com 2 versões; 2027 com 0,25.
+  - C3: custo do Guilherme a partir de 01/01/2027 → versão partida (2026-01-28→2027-01-01 a 13.000;
+    2027-01-01→∞ a 13.600); de novo na mesma data → atualiza, sem versão nova; custo por hora: 0 de 29
+    meses de 2026 mudaram, 56 de 56 de 2027 mudaram (85,53 → 94,44).
+  - C4: versão vigente em 15/12/2026 → a de 1900 (INSS 0).
+  - C5: conferir na tela (versões com data de início).
+  - Regime "simples" → versão de 02/12/2026 com `created_by`, a de 1900 intacta.
+  - RLS: colaborador vê 0 versões, 42501 ao recalcular e ao gravar versão.
