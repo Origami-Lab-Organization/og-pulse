@@ -448,6 +448,7 @@ https://claude.ai/artifact/2Xx8NVxzp5c3xLhcKHRhGS#artboard-PadraoBotoes. A regra
 |---|---|---|---|---|
 | [US-0080](stories/5-pronto/US-0080-padrao-de-botoes-pecas-base-e-riscos.md) | Padrão de botões: peças base e o fim das exclusões sem confirmação | Todos | Pronto | Pronta |
 | [US-0081](stories/5-pronto/US-0081-seletor-de-ano-unico.md) | Seletor de ano único: só a lista, do primeiro ano com dado até o atual + 3, em todas as telas | Todos | Pronto | Pronta |
+| [US-0082](stories/1-a-fazer/US-0082-configuracoes-perfil-administrativo.md) | Perfil Administrativo: folha, impostos e recebimentos da conta | Dono da conta | A fazer | Precisa de refino |
 
 ### Correções (aberto em 2026-12-02)
 
@@ -457,3 +458,4 @@ Bugs de produção, um por história, fora dos épicos de produto.
 |---|---|---|---|---|
 | [US-0074](stories/5-pronto/US-0074-pessoas-versoes-do-funcionario-nao-gravam.md) | Toda mudança na ficha do funcionário volta a gravar o marco financeiro | Admin ou DP | Pronto | Pronta |
 | [US-0077](stories/5-pronto/US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Pronto | Pronta |
+| [US-0083](stories/1-a-fazer/US-0083-timesheet-grade-redesenha-sem-parar.md) | A grade do timesheet para de se redesenhar sozinha e a aba não passa de 400 MB | Quem lança horas e o gestor | A fazer | Causa provada |

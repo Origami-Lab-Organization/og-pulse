@@ -1,0 +1,65 @@
+# US-0083 — Grade do timesheet se redesenha sem parar e a aba passa de 400 MB
+
+- **Status:** A fazer
+- **Tipo:** bug
+- **Prontidão:** pronta para refino rápido (causa provada; falta o Victor confirmar no navegador)
+- **Épico:** Correções
+- **Pedida por / em:** Victor Couto, 02/12/2026 ("vazamento de memória na tela de timesheet, chegando a +400 MB")
+- **Relacionadas:** "Nova Timesheet" (commit 5e05f388, 22/07/2026)
+
+## Descrição
+
+**Como** pessoa que deixa a tela de timesheet aberta durante o dia,
+**quero** que a aba não consuma CPU e memória sem eu mexer em nada,
+**para** o navegador não ficar lento nem a aba chegar a centenas de MB.
+
+### Causa (investigação de 02/12/2026, provada em teste jsdom)
+
+Cada linha da grade semanal entra num laço de renderização que nunca para:
+
+- `src/components/timesheets/weekly/WeeklyGridRow.tsx:65` cria `dates` novo a cada render
+  (`weekDays.map(...)`), e o padrão `suggestions = {}` (linha 51, e `useCellAutosave.ts:74`) cria um
+  objeto novo a cada render nas linhas de atividade.
+- `src/hooks/useCellAutosave.ts:153-183`: o efeito depende de `[dates, entryHours, suggestions,
+  isSuggestedDate]` e sempre grava `hours` e `suggestedDates` novos, o que renderiza a linha de novo.
+- Medido: ~5.000 renders/s por linha com o React de produção (8 linhas ≈ 41 mil/s); em
+  desenvolvimento, aviso "Maximum update depth exceeded … at WeeklyGridRow" sem parar.
+- Depois de forçar a coleta de lixo a memória fica estável: é lixo gerado sem trégua, não retenção.
+  O que a aba mostra (60 a 240 MB no teste, +400 MB relatado) é heap ainda não coletado, com CPU alta.
+- O mesmo padrão está na tela do gestor: `src/components/timesheets/TimesheetWeekRow.tsx:74-75`
+  (`suggestions = {}`, `allDailyTotals = {}`) com o efeito em 157-190; `TimesheetByEmployee.tsx:398`
+  não passa `suggestions`.
+
+Agravante possível, não fonte: `src/lib/analytics.ts:56-57` liga o Session Replay do Amplitude em
+100% das sessões (`sampleRate: 1`) e o autocapture completo.
+
+## Critérios de aceite
+
+**Cenário 1: grade parada não renderiza**
+Dado a tela de timesheet aberta em "Semanas", sem interação
+Quando passam 5 segundos
+Então cada linha renderiza no máximo poucas vezes (teste de regressão: menos de 5 renders em 1 s)
+E o console não mostra "Maximum update depth exceeded"
+
+**Cenário 2: tela do gestor**
+Dado a timesheet de uma pessoa aberta pelo gestor
+Então o mesmo vale para `TimesheetWeekRow`
+
+**Cenário 3: comportamento igual**
+Dado lançar, apagar e aceitar sugestão de horas
+Então tudo continua gravando como hoje (autosave, sugestões, totais do dia)
+
+## Correção sugerida
+
+- `dates` com `useMemo` sobre `weekDays`; padrões `= {}` trocados por constantes de módulo.
+- No efeito de `useCellAutosave`, só gravar `hours`/`suggestedDates` quando o conteúdo mudou.
+- `weekDays` memorizado pela string `startDate` (`WeeklyTimesheetGrid.tsx:145-147`,
+  `EmployeeTimesheetPage.tsx:92-95`), não por um `Date` novo a cada render.
+- Avaliar baixar o `sampleRate` do Session Replay (0,1 a 0,2) e conferir a captura de console no
+  painel do Amplitude.
+
+## Como confirmar no navegador
+
+Gerenciador de tarefas do Chrome (Shift+Esc) com a tela parada em "Semanas": CPU da aba alta o tempo
+todo; em "Meses" cai para perto de zero. DevTools > Performance monitor: CPU perto de 100% e heap em
+dente de serra; DOM e listeners estáveis.
