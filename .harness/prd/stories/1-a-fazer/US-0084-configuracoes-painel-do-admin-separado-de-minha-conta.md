@@ -25,7 +25,7 @@ mostra só "Minha conta".
 ## Decisões
 
 - **Todo usuário tem "Minha conta"; só o admin tem o painel do admin** (Victor, 02/12/2026).
-- O grupo "Pessoas e acesso" já se chama "Permissões" (Victor, 02/12/2026).
+- O grupo "Pessoas e acesso" passa a se chamar "Permissões" em `CONFIG_NAV_ITEMS` (`src/components/layout/sidebar-nav.ts`), no PR #160 (Victor, 02/12/2026).
 
 ## Perguntas para o refino
 
