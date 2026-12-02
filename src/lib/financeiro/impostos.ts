@@ -92,15 +92,30 @@ export function lancamentoDoDas(das: DasDoMes): LancamentoDoDas {
   };
 }
 
+/**
+ * Valor ou receita novos que dão para calcular a alíquota apagam a digitada: senão a alíquota
+ * gravada, que abre preenchida em "Corrigir DAS", venceria o cálculo e iria errada aos orçamentos.
+ */
+function semAliquotaVencida(antes: LancamentoDoDas, depois: LancamentoDoDas): LancamentoDoDas {
+  const mudou = antes.valor !== depois.valor || antes.receitaBruta !== depois.receitaBruta;
+  const calcula = aliquotaEfetiva(numeroDoTexto(depois.valor), numeroDoTexto(depois.receitaBruta)) !== null;
+  return mudou && calcula ? { ...depois, aliquota: '' } : depois;
+}
+
+/** O formulário com um campo digitado. */
+export function comCampo(atual: LancamentoDoDas, campo: keyof LancamentoDoDas, valor: string): LancamentoDoDas {
+  return semAliquotaVencida(atual, { ...atual, [campo]: valor });
+}
+
 /** Junta o que o PDF leu ao formulário, sem apagar o que a pessoa já digitou. */
 export function comDadosLidos(atual: LancamentoDoDas, lidos: DadosLidosDoDas): LancamentoDoDas {
-  return {
+  return semAliquotaVencida(atual, {
     ...atual,
     apuracao: lidos.apuracao ?? atual.apuracao,
     vencimento: lidos.vencimento ?? atual.vencimento,
     valor: lidos.valor ?? atual.valor,
     receitaBruta: lidos.receitaBruta ?? atual.receitaBruta,
-  };
+  });
 }
 
 /** Alíquota que vale no lançamento: a digitada, ou a calculada pelo valor e pela receita. */
