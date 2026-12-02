@@ -58,7 +58,7 @@ código, um refino por vez.
 
 | Ordem | Épico | O que entra | Situação |
 |---|---|---|---|
-| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha | Causa provada; pronta para desenvolver |
+| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha | Pronto: corrigido pelo Lucas no #162 |
 | 2 | Portfólio de projetos | US-0043 (encerramento com renovação); visão do membro e permissões por capacidade (no protótipo) | A refinar |
 | 3 | Do Pipeline ao fim do projeto | Épico 4 (Do Pipeline ao projeto), épico 5 (Portfólio de Projetos e Governo) e épico 7 (projetos e produtos internos), do roadmap de 25/11 | Histórias a escrever |
 | 4 | Fomento | Pipeline de Fomento, que nasce no Pipeline comercial com gestão própria, e o portfólio de Fomento (épico 6 de 25/11) | A refinar |
@@ -553,4 +553,4 @@ Bugs de produção, um por história, fora dos épicos de produto.
 |---|---|---|---|---|
 | [US-0074](stories/5-pronto/US-0074-pessoas-versoes-do-funcionario-nao-gravam.md) | Toda mudança na ficha do funcionário volta a gravar o marco financeiro | Admin ou DP | Pronto | Pronta |
 | [US-0077](stories/5-pronto/US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Pronto | Pronta |
-| [US-0083](stories/1-a-fazer/US-0083-timesheet-grade-redesenha-sem-parar.md) | A grade do timesheet para de se redesenhar sozinha e a aba não passa de 400 MB | Quem lança horas e o gestor | A fazer | Causa provada |
+| [US-0083](stories/5-pronto/US-0083-timesheet-grade-redesenha-sem-parar.md) | A grade do timesheet para de se redesenhar sozinha e a aba não passa de 400 MB | Quem lança horas e o gestor | Pronto (#162) | Pronta |

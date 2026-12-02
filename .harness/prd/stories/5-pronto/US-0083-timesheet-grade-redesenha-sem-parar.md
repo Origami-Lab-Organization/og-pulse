@@ -1,8 +1,8 @@
 # US-0083 — Grade do timesheet se redesenha sem parar e a aba passa de 400 MB
 
-- **Status:** A fazer
+- **Status:** Pronto (corrigido pelo Lucas Ribeiro no PR #162, em produção desde 02/12/2026)
 - **Tipo:** bug
-- **Prontidão:** pronta para refino rápido (causa provada; falta o Victor confirmar no navegador)
+- **Prontidão:** Pronta
 - **Épico:** Correções
 - **Pedida por / em:** Victor Couto, 02/12/2026 ("vazamento de memória na tela de timesheet, chegando a +400 MB")
 - **Relacionadas:** "Nova Timesheet" (commit 5e05f388, 22/07/2026)
@@ -65,3 +65,13 @@ Então tudo continua gravando como hoje (autosave, sugestões, totais do dia)
 Gerenciador de tarefas do Chrome (Shift+Esc) com a tela parada em "Semanas": CPU da aba alta o tempo
 todo; em "Meses" cai para perto de zero. DevTools > Performance monitor: CPU perto de 100% e heap em
 dente de serra; DOM e listeners estáveis.
+
+## Entrega
+
+Corrigido no PR #162 (Lucas Ribeiro, 02/12/2026), com post-mortem em
+`.harness/incident-log/2026-12-02-timesheet-memoria-crescente.md`: `dates` memorizado em
+`WeeklyGridRow`, `EMPTY_HOURS_BY_DATE` no lugar dos `{}` padrão, e `setHours`/`setSuggestedDates`
+só gravam quando o conteúdo muda (em `useCellAutosave` e `TimesheetWeekRow`), com teste de
+regressão (`timesheet.autosave-sem-loop.test.tsx`). Ficou de fora, sem efeito no laço: memorizar
+`weekDays` pela data de início em `WeeklyTimesheetGrid` e `EmployeeTimesheetPage`.
+
