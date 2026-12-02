@@ -13,4 +13,13 @@ DELETE FROM public.default_tenant_roles WHERE name = 'DP';
 UPDATE public.tenant_roles tr
 SET name = 'RH', updated_at = now()
 WHERE tr.name = 'DP'
-  AND NOT EXISTS (SELECT 1 FROM public.tenant_roles x WHERE x.tenant_id = tr.tenant_id AND x.name = 'RH');
+  AND NOT EXISTS (SELECT 1 FROM public.tenant_roles x WHERE x.tenant_id = tr.tenant_id AND x.name = 'RH')
+  -- Mesma guarda da migration: conta bloqueada pelo plano (ninguém com pessoa:editar-papel) fica
+  -- como está, senão trg_tenant_roles_keeps_admin derruba a reversão inteira no COMMIT.
+  AND (
+    NOT EXISTS (SELECT 1 FROM public.user_tenant_roles u WHERE u.tenant_id = tr.tenant_id)
+    OR EXISTS (
+      SELECT 1 FROM public.user_tenant_roles u
+      WHERE u.tenant_id = tr.tenant_id AND public.has_capability(u.user_id, tr.tenant_id, 'pessoa:editar-papel')
+    )
+  );
