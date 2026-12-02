@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { EncaixeDasAcoes } from '@/components/layout/AcoesDaPagina';
 import { ProvedorDoSalvarJunto } from '@/components/configuracoes/SalvarJunto';
 import { useParteDoSalvarJunto, useSalvarJunto } from '@/hooks/useSalvarJunto';
 import type {
@@ -176,8 +177,10 @@ function Financeiro({ children }: FinancialSettingsFormProps) {
           <ComposicaoDoPreco partes={partesDoPreco(valores)} fator={fator} />
         </CartaoDeConfiguracao>
         <div className="grid gap-4">
-          {/* O único encaixe da tela: o Salvar fica no canto de cima, à direita. */}
-          <CartaoDeConfiguracao titulo="Meta de projeto" comAcoesDaPagina semRecuo>
+          {/* O único encaixe da tela: Salvar no canto de cima, à direita, fora dos cartões; a coluna
+              da direita começa um degrau abaixo da Política de preço (Victor, 02/12/2026). */}
+          <EncaixeDasAcoes />
+          <CartaoDeConfiguracao titulo="Meta de projeto" semRecuo>
             <LinhaDoPercentual control={form.control} nome="gross_margin_target_percent" rotulo="Margem bruta mínima por projeto" />
           </CartaoDeConfiguracao>
           {children}

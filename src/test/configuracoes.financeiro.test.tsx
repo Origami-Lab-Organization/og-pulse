@@ -96,10 +96,13 @@ describe('Financeiro: um Salvar só', () => {
     expect(screen.queryByLabelText('Vale a partir de')).not.toBeInTheDocument();
   });
 
-  it('o Salvar fica no cabeçalho do cartão "Meta de projeto", não no da política', () => {
+  it('o Salvar fica fora dos cartões, logo acima de "Meta de projeto" (o degrau da coluna da direita)', () => {
     abrir();
-    expect(cabecalhoDo('Meta de projeto').getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
+    const encaixe = document.querySelector('[data-acoes-da-pagina="encaixe"]') as HTMLElement;
+    expect(within(encaixe).getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
+    expect(cabecalhoDo('Meta de projeto').queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument();
     expect(cabecalhoDo('Política de preço').queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument();
+    expect(encaixe.nextElementSibling).toHaveTextContent('Meta de projeto');
     expect(document.querySelector('[data-acoes-da-pagina="reserva"]')).toBeEmptyDOMElement();
   });
 
@@ -126,7 +129,7 @@ describe('Financeiro: um Salvar só', () => {
     mudar('Comissão máxima', '7');
     const vigencia = screen.getByLabelText('Vale a partir de');
     expect(vigencia).toHaveValue(todayLocalDateString());
-    expect(cabecalhoDo('Meta de projeto').getByLabelText('Vale a partir de')).toBe(vigencia);
+    expect(within(document.querySelector('[data-acoes-da-pagina="encaixe"]') as HTMLElement).getByLabelText('Vale a partir de')).toBe(vigencia);
     fireEvent.change(vigencia, { target: { value: '2027-01-01' } });
     await clicarEmSalvar();
     await waitFor(() =>
