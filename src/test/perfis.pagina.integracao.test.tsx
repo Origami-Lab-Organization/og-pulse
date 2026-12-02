@@ -1,0 +1,261 @@
+import type { ReactNode } from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
+import { Toaster } from '@/components/ui/toaster';
+import { banco, EU, MENSAGEM_RLS, reiniciarBanco } from './fakes/bancoDosPerfis';
+
+/**
+ * US-0075 — integração da página /configuracoes/perfis.
+ *
+ * Tudo de verdade (página, abas, hooks, React Query, serviços), menos duas fronteiras: o cliente do
+ * Supabase, trocado por um PostgREST falso, e a sessão (`useAuth`), que diz quem está logado. A
+ * moldura do `AppLayout` vira só o título e a barra de ações; ela tem teste próprio.
+ */
+
+vi.mock('@/integrations/supabase/client', async () => ({ supabase: (await import('./fakes/bancoDosPerfis')).supabaseFalso }));
+const sessao = vi.hoisted(() => ({ podeTrocarPerfil: true }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    user: { id: 'auth-rafael' },
+    employee: { tenant_id: 'tenant-origami' },
+    can: (c: string) => c !== 'pessoa:editar-papel' || sessao.podeTrocarPerfil,
+  }),
+}));
+vi.mock('@/components/layout/AppLayout', () => ({
+  AppLayout: ({ title, children }: { title: string; children: ReactNode }) => (
+    <div>
+      <header>
+        <h1>{title}</h1>
+        <div id="pulse-acoes-da-pagina" data-testid="barra" />
+      </header>
+      <main>{children}</main>
+    </div>
+  ),
+}));
+
+import AdminPerfis from '@/pages/AdminPerfis';
+
+// Radix (Select, Checkbox) mede e rola; o jsdom não tem essas APIs.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+Element.prototype.scrollIntoView ??= () => {};
+
+function OndeEstou() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="endereco">{location.search}</output>
+      <button type="button" onClick={() => navigate(-1)}>
+        Voltar do navegador
+      </button>
+    </>
+  );
+}
+
+function abrir(endereco = '/configuracoes/perfis') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[endereco]}>
+        <Routes>
+          <Route path="/configuracoes/perfis" element={<AdminPerfis />} />
+        </Routes>
+        <OndeEstou />
+        <Toaster />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const barra = () => within(screen.getByTestId('barra'));
+const endereco = () => screen.getByTestId('endereco').textContent;
+const linhaDe = (nome: string) => screen.getByRole('cell', { name: new RegExp(`^${nome}`) }).closest('tr') as HTMLElement;
+const nomesNaTabela = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((tr) => within(tr).getAllByRole('cell')[0].textContent);
+
+function escolher(rotulo: string, opcao: string) {
+  // O jsdom não tem PointerEvent; o Select do Radix também abre pelo teclado.
+  fireEvent.keyDown(screen.getByRole('combobox', { name: rotulo }), { key: 'Enter' });
+  fireEvent.click(screen.getByRole('option', { name: opcao }));
+}
+
+async function carregado() {
+  await screen.findByRole('combobox', { name: 'Perfil de Carla Souza' });
+}
+
+beforeEach(() => {
+  reiniciarBanco();
+  sessao.podeTrocarPerfil = true;
+});
+
+describe('/configuracoes/perfis — aba Pessoas', () => {
+  it('abre em Pessoas, com quem tem conta, o perfil de cada um, travas e selos', async () => {
+    abrir();
+    await carregado();
+    expect(barra().getByRole('radio', { name: 'Pessoas' })).toHaveAttribute('aria-checked', 'true');
+    expect(barra().getByRole('radio', { name: 'Capacidades' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('heading', { name: 'Pessoas' })).toBeInTheDocument();
+    expect(nomesNaTabela()).toHaveLength(7);
+    expect(screen.queryByText('Sem Conta')).toBeNull();
+
+    expect(screen.getByRole('combobox', { name: 'Perfil de Carla Souza' })).toHaveTextContent('Admin');
+    expect(screen.getByRole('combobox', { name: 'Perfil de Lucas Martins' })).toHaveTextContent('Gerente');
+
+    const marina = screen.getByRole('combobox', { name: 'Perfil de Marina Alves' });
+    expect(marina).toBeDisabled();
+    expect(within(linhaDe('Marina Alves')).getByText('Super-admin')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Seu perfil' })).toBeDisabled();
+    expect(within(linhaDe('Rafael Costa')).getByText('Você')).toBeInTheDocument();
+
+    expect(within(linhaDe('Elisa Prado')).getByText('Convite pendente')).toBeInTheDocument();
+    expect(within(linhaDe('Bruno Lima')).getByRole('link', { name: 'Ver margem · até 06/12' })).toHaveAttribute('href', '/configuracoes/excecoes');
+    // A exceção vencida da Paula não aparece: o banco já não a aplica.
+    expect(within(linhaDe('Paula Ribeiro')).queryByText(/Ver margem/)).toBeNull();
+
+    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(barra().queryByRole('button', { name: 'Descartar' })).toBeNull();
+  });
+
+  it('filtra por perfil (na URL, sem empilhar histórico) e busca por nome', async () => {
+    abrir();
+    await carregado();
+    escolher('Filtrar por perfil', 'Gerente');
+    expect(nomesNaTabela()).toEqual(['Lucas Martins']);
+    expect(endereco()).toBe('?perfil=gp');
+
+    escolher('Filtrar por perfil', 'Todos os perfis');
+    expect(endereco()).toBe('');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Buscar pessoa' }), { target: { value: 'ribeiro' } });
+    expect(nomesNaTabela()).toEqual(['Paula Ribeiro']);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Buscar pessoa' }), { target: { value: 'ninguem' } });
+    expect(screen.getByText('Nenhuma pessoa')).toBeInTheDocument();
+  });
+
+  it('troca dois perfis, marca as linhas e salva as duas', async () => {
+    abrir();
+    await carregado();
+    escolher('Perfil de Carla Souza', 'Gerente');
+    escolher('Perfil de Lucas Martins', 'Admin');
+    expect(linhaDe('Carla Souza')).toHaveAttribute('data-alterada', 'true');
+    expect(linhaDe('Lucas Martins')).toHaveAttribute('data-alterada', 'true');
+    expect(linhaDe('Bruno Lima')).not.toHaveAttribute('data-alterada');
+    // Com troca pendente, não se troca de aba.
+    expect(barra().getByRole('radio', { name: 'Capacidades' })).toBeDisabled();
+
+    await act(async () => fireEvent.click(barra().getByRole('button', { name: 'Salvar' })));
+
+    expect(banco.upserts.map((u) => [u.linha.user_id, u.linha.role_id, u.linha.updated_by])).toEqual([
+      ['auth-carla', 'gp', EU],
+      ['auth-lucas', 'admin', EU],
+    ]);
+    await waitFor(() => expect(linhaDe('Carla Souza')).not.toHaveAttribute('data-alterada'));
+    expect(screen.getByRole('combobox', { name: 'Perfil de Carla Souza' })).toHaveTextContent('Gerente');
+    expect(screen.getByRole('combobox', { name: 'Perfil de Lucas Martins' })).toHaveTextContent('Admin');
+    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(await screen.findByText('2 perfis atualizados')).toBeInTheDocument();
+  });
+
+  it('falha parcial: a recusada continua marcada, com o motivo; a outra grava', async () => {
+    banco.recusar.set('auth-lucas', MENSAGEM_RLS);
+    abrir();
+    await carregado();
+    escolher('Perfil de Carla Souza', 'Colaborador');
+    escolher('Perfil de Lucas Martins', 'DP');
+    await act(async () => fireEvent.click(barra().getByRole('button', { name: 'Salvar' })));
+
+    await waitFor(() => expect(linhaDe('Carla Souza')).not.toHaveAttribute('data-alterada'));
+    expect(screen.getByRole('combobox', { name: 'Perfil de Carla Souza' })).toHaveTextContent('Colaborador');
+    const lucas = screen.getByRole('combobox', { name: 'Perfil de Lucas Martins' });
+    expect(linhaDe('Lucas Martins')).toHaveAttribute('data-alterada', 'true');
+    expect(lucas).toHaveTextContent('DP');
+    expect(lucas).toHaveAttribute('aria-invalid', 'true');
+    expect(lucas).toHaveAccessibleDescription(/Você não tem permissão para esta alteração/);
+    expect(await screen.findByText('O perfil de Lucas Martins não mudou')).toBeInTheDocument();
+    expect(barra().getByRole('button', { name: 'Salvar' })).toBeEnabled();
+
+    // Escolher de novo na linha recusada limpa o motivo.
+    escolher('Perfil de Lucas Martins', 'Admin');
+    expect(screen.getByRole('combobox', { name: 'Perfil de Lucas Martins' })).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('quem vê Configurações sem pessoa:editar-papel só lê: nenhum seletor de perfil ativo', async () => {
+    sessao.podeTrocarPerfil = false;
+    abrir();
+    await carregado();
+    for (const seletor of screen.getAllByRole('combobox', { name: /^Perfil de |^Seu perfil$/ })) expect(seletor).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Filtrar por perfil' })).toBeEnabled();
+  });
+
+  it('Descartar volta tudo ao gravado, sem gravar nada', async () => {
+    abrir();
+    await carregado();
+    escolher('Perfil de Carla Souza', 'Gerente');
+    fireEvent.click(barra().getByRole('button', { name: 'Descartar' }));
+    expect(screen.getByRole('combobox', { name: 'Perfil de Carla Souza' })).toHaveTextContent('Admin');
+    expect(linhaDe('Carla Souza')).not.toHaveAttribute('data-alterada');
+    expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(banco.upserts).toEqual([]);
+  });
+});
+
+describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
+  it('"N pessoas" de um perfil abre Pessoas já filtrada; o voltar volta a Capacidades', async () => {
+    abrir();
+    await carregado();
+    fireEvent.click(barra().getByRole('radio', { name: 'Capacidades' }));
+    expect(endereco()).toBe('?aba=capacidades');
+    expect(await screen.findByRole('heading', { name: 'Capacidades por perfil' })).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('link', { name: '1 pessoa com o perfil Gerente' }));
+    expect(endereco()).toBe('?perfil=gp');
+    await screen.findByRole('combobox', { name: 'Perfil de Lucas Martins' });
+    expect(barra().getByRole('radio', { name: 'Pessoas' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('combobox', { name: 'Filtrar por perfil' })).toHaveTextContent('Gerente');
+    expect(nomesNaTabela()).toEqual(['Lucas Martins']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar do navegador' }));
+    expect(endereco()).toBe('?aba=capacidades');
+    expect(await screen.findByRole('heading', { name: 'Capacidades por perfil' })).toBeInTheDocument();
+  });
+
+  it('o link direto abre a aba e o filtro pedidos; perfil que não existe vale "todos"', async () => {
+    abrir('/configuracoes/perfis?perfil=dp');
+    await screen.findByRole('combobox', { name: 'Perfil de Paula Ribeiro' });
+    expect(nomesNaTabela()).toEqual(['Paula Ribeiro']);
+  });
+
+  it('perfil apagado na URL não esvazia a lista', async () => {
+    abrir('/configuracoes/perfis?perfil=nao-existe');
+    await carregado();
+    expect(nomesNaTabela()).toHaveLength(7);
+    expect(screen.getByRole('combobox', { name: 'Filtrar por perfil' })).toHaveTextContent('Todos os perfis');
+  });
+
+  it('a gaveta do perfil não lista mais pessoas: só nome e capacidades', async () => {
+    abrir('/configuracoes/perfis?aba=capacidades');
+    fireEvent.click(await screen.findByRole('button', { name: 'Gerente' }));
+    const gaveta = await screen.findByRole('dialog');
+    expect(within(gaveta).getByLabelText('Nome do perfil')).toHaveValue('Gerente');
+    expect(within(gaveta).queryByText(/Mover alguém/)).toBeNull();
+    expect(within(gaveta).queryByRole('tab')).toBeNull();
+  });
+
+  it('com a matriz alterada, o "N pessoas" vira texto e as abas travam', async () => {
+    abrir('/configuracoes/perfis?aba=capacidades');
+    fireEvent.click(await screen.findByLabelText('Ver margem · Gerente'));
+    expect(screen.queryByRole('link', { name: /com o perfil Gerente/ })).toBeNull();
+    expect(barra().getByRole('radio', { name: 'Pessoas' })).toBeDisabled();
+    fireEvent.click(barra().getByRole('button', { name: 'Descartar' }));
+    expect(screen.getByRole('link', { name: '1 pessoa com o perfil Gerente' })).toBeInTheDocument();
+  });
+});

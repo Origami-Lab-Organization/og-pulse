@@ -79,13 +79,15 @@ vi.mock('@/hooks/useAccessProfiles', () => ({
     return [...byDomain.entries()].map(([domain, capabilities]) => ({ domain, capabilities }));
   },
   usePeopleWithRole: () => ({ data: [] }),
-  useAssignRole: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(async () => undefined), isPending: false }),
+  useAssignRoles: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(async () => ({ gravadas: [], falhas: [] })), isPending: false }),
+  useCapabilityOverrides: () => ({ data: [] }),
   useSaveRoleProfile: () => ({ mutateAsync: saveProfile, mutate: vi.fn(), isPending: false }),
   useCreateTenantRole: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(async () => undefined), isPending: false }),
   useDeleteTenantRole: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(async () => undefined), isPending: false }),
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' }, can: () => true }) }));
 vi.mock('@/components/settings/AccessProfileDrawer', () => ({ AccessProfileDrawer: () => null }));
+vi.mock('@/hooks/useSuperAdmin', () => ({ useSuperAdmin: () => ({ superAdminId: null, souSuperAdmin: false }) }));
 
 vi.mock('@/hooks/useHolidays', () => ({
   useAjustarFeriadoNacional: () => ({ mutate: vi.fn(), isPending: false }),
@@ -107,9 +109,9 @@ import { AccessProfilesSettings } from '@/components/settings/AccessProfilesSett
 import { HolidaysSettingsForm } from '@/components/settings/HolidaysSettingsForm';
 import AdminPrecos from '@/pages/AdminPrecos';
 
-function comBarra(ui: ReactNode) {
+function comBarra(ui: ReactNode, endereco = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[endereco]}>
       <div id={ALVO_DAS_ACOES_ID} data-testid="barra" />
       {ui}
     </MemoryRouter>,
@@ -170,9 +172,9 @@ describe('Tabela de preços', () => {
   });
 });
 
-describe('Perfis de acesso', () => {
+describe('Perfis de acesso › Capacidades (US-0075: Pessoas abre primeiro)', () => {
   it('matriz: marcar células e salvar grava cada perfil alterado', async () => {
-    comBarra(<AccessProfilesSettings />);
+    comBarra(<AccessProfilesSettings />, '/configuracoes/perfis?aba=capacidades');
     fireEvent.click(screen.getByLabelText('Ver portfólio · Gerente'));
     fireEvent.click(screen.getByLabelText('Ver portfólio · Admin'));
     await act(async () => fireEvent.click(barra().getByRole('button', { name: 'Salvar' })));
@@ -183,13 +185,13 @@ describe('Perfis de acesso', () => {
   });
 
   it('não deixa desmarcar "gerir perfis" do último perfil que a tem', () => {
-    comBarra(<AccessProfilesSettings />);
+    comBarra(<AccessProfilesSettings />, '/configuracoes/perfis?aba=capacidades');
     expect(screen.getByLabelText('Gerir perfis · Admin')).toBeDisabled();
     expect(screen.getByLabelText('Gerir perfis · Gerente')).not.toBeDisabled();
   });
 
   it('com alteração pendente, o nome do perfil não abre a gaveta', () => {
-    comBarra(<AccessProfilesSettings />);
+    comBarra(<AccessProfilesSettings />, '/configuracoes/perfis?aba=capacidades');
     fireEvent.click(screen.getByLabelText('Ver portfólio · Gerente'));
     expect(screen.getByRole('button', { name: 'Gerente' })).toBeDisabled();
   });
