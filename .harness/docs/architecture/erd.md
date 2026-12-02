@@ -136,7 +136,7 @@ sources:
 # 19/11/2026: 20261119120000 — etapa `qualificacao` em prospects_stage_valid; nova tabela
 #  prospect_bant_evidencias (FK prospects e tenants; RLS como prospect_activities), conferida
 #  contra EvidenciaBantDB (src/types/bant.ts).
-# 30/11/2026: 20261130100000 e 20261130110000 — US-0058: budgets ganha service_id (FK services),
+# 30/11/2026: 20261130100000 e 20261202230000 (de-para, roda no merge) — US-0058: budgets ganha service_id (FK services),
 #  revenue_model_id (FK service_revenue_models), versao, enviado_em, respondido_em e respondido_por
 #  (FK employees) (chance_percent entra na 100000 e sai na 110000: a chance não fica no orçamento); índice de um aceito por Oportunidade; nova tabela comercial_settings
 #  (PK tenant_id, FK tenants: validade padrão do orçamento). Conferida contra src/types/estadoDoOrcamento.ts.
