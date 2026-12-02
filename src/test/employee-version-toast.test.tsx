@@ -12,8 +12,8 @@ vi.mock('@/services/projectService', () => ({ projectService: { recalculateMembe
 vi.mock('@/services/employeeService', () => ({ employeeService: { update } }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 
-import { useUpdateEmployee, VERSION_NOT_SAVED_TITLE } from '@/hooks/useEmployees';
-import { EmployeeVersionNotSavedError } from '@/services/employeeVersionService';
+import { useUpdateEmployee, VERSION_NOT_SAVED_TITLE, VERSION_SAVED_WITH_WARNING_TITLE } from '@/hooks/useEmployees';
+import { EmployeeVersionFreezeError, EmployeeVersionNotSavedError } from '@/services/employeeVersionService';
 
 function setup() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -69,5 +69,21 @@ describe('useUpdateEmployee: marco financeiro que não foi gravado', () => {
 
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Funcionário atualizado' }));
+  });
+
+  it('marco salvo e congelamento falho: atualiza a tela e os custos como num sucesso, com aviso', async () => {
+    update.mockRejectedValue(new EmployeeVersionFreezeError({ message: 'timeout' }));
+    const { result, invalidate } = setup();
+
+    result.current.mutate({ id: 'emp-1', updates: {}, createNewVersion: true, effectiveFrom: '2026-09-01' });
+
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(toast).toHaveBeenCalledWith({
+      title: VERSION_SAVED_WITH_WARNING_TITLE,
+      description: 'O marco financeiro foi salvo, mas o período anterior não ficou com os totais da época (timeout).',
+      variant: 'destructive',
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['employee-versions', 'emp-1'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['payroll-history-versions'] });
   });
 });

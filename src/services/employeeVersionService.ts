@@ -125,6 +125,20 @@ export class EmployeeVersionNotSavedError extends Error {
   }
 }
 
+/**
+ * O marco financeiro foi salvo, mas a versão substituída não ficou com os totais da época. A
+ * versão nova já vale: quem chama precisa atualizar a tela e os custos dos projetos como num
+ * sucesso, e avisar do que ficou pendente (review do #143).
+ */
+export class EmployeeVersionFreezeError extends Error {
+  constructor(original: unknown) {
+    super(
+      `O marco financeiro foi salvo, mas o período anterior não ficou com os totais da época (${errorMessageOf(original)}).`,
+    );
+    this.name = 'EmployeeVersionFreezeError';
+  }
+}
+
 function errorMessageOf(error: unknown): string {
   if (error instanceof Error) return error.message;
   const message = (error as { message?: unknown } | null)?.message;

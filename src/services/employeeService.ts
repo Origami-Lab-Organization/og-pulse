@@ -11,6 +11,7 @@ import {
 } from "@/types/employee";
 import {
   employeeVersionService,
+  EmployeeVersionFreezeError,
   EmployeeVersionNotSavedError,
   type EmployeeVersionDB,
 } from "./employeeVersionService";
@@ -143,9 +144,7 @@ async function freezeSupersededVersion({ versionId, payload }: PendingFreeze): P
   const { error } = await supabase.from("employee_versions").update(payload).eq("id", versionId);
   if (!error) return;
   console.error("Error freezing superseded employee version:", error);
-  throw new Error(
-    `O marco financeiro foi salvo, mas o período anterior não ficou com os totais da época (${error.message}).`,
-  );
+  throw new EmployeeVersionFreezeError(error);
 }
 
 export const employeeService = {
