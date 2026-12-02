@@ -263,6 +263,28 @@ describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
     expect(await coluna('Gerir perfis')).toBeChecked();
   });
 
+  it('coluna do super-admin acompanha a alteração ainda não salva do perfil dele', async () => {
+    banco.estado.capabilities.push(
+      { key: 'plataforma:ler-uso', domain: 'plataforma', label: 'Ler uso da plataforma', description: null, is_sensitive: false },
+    );
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    const superAdmin = await screen.findByRole('checkbox', { name: 'Ler uso da plataforma · Super-admin' });
+    expect(superAdmin).not.toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ler uso da plataforma · Admin' }));
+    expect(screen.getByRole('checkbox', { name: 'Ler uso da plataforma · Super-admin' })).toBeChecked();
+  });
+
+  it('sem gerir perfis, a coluna do super-admin não aparece (a RLS não deixa ler perfil e exceções)', async () => {
+    sessao.podeTrocarPerfil = false;
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    await screen.findByRole('heading', { name: 'Capacidades por perfil' });
+    expect(screen.queryByRole('checkbox', { name: 'Gerir perfis · Super-admin' })).not.toBeInTheDocument();
+  });
+
   it('"N pessoas" de um perfil abre Pessoas já filtrada; o voltar volta a Capacidades', async () => {
     abrir();
     await carregado();

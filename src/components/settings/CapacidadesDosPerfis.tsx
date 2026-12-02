@@ -25,7 +25,7 @@ import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { MatrizDePerfis } from './MatrizDePerfis';
-import { alternar, capacidadesDoSuperAdmin, entradasPorPerfil } from '@/lib/configuracoes/matrizDePerfis';
+import { alternar, capacidadesDoSuperAdmin, entradasPorPerfil, marcado } from '@/lib/configuracoes/matrizDePerfis';
 import { hojeEmBrasilia } from '@/lib/configuracoes/horarioDeBrasilia';
 import { linkDasPessoasDoPerfil } from '@/lib/configuracoes/pessoasDosPerfis';
 import type { CapacidadesDosPerfisProps } from '@/types/configuracaoTelas';
@@ -61,6 +61,7 @@ import {
   useTenantRoles,
 } from '@/hooks/useAccessProfiles';
 import { useSuperAdmin } from '@/hooks/useSuperAdmin';
+import { useAuth } from '@/contexts/AuthContext';
 import { PROFILE_ADMIN_CAPABILITY, type TenantRoleWithUsage } from '@/types/accessProfile';
 import { AccessProfileDrawer } from './AccessProfileDrawer';
 
@@ -86,6 +87,7 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
   } = useRoleCapabilities();
   const { data: people = [], isLoading: loadingPeople, isError: errorPeople, refetch: refetchPeople } = usePeopleWithRole();
   const { superAdminId, souSuperAdmin } = useSuperAdmin();
+  const { can } = useAuth();
   const {
     data: excecoes = [],
     isLoading: loadingExcecoes,
@@ -117,15 +119,21 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
     return map;
   }, [cells]);
 
+  // A coluna do super-admin depende do perfil dele e das exceções, que a RLS só deixa ler a quem
+  // gere perfis (`pessoa:editar-papel`, 20260904240000). Sem ela as listas chegam vazias, sem erro,
+  // e a coluna mentiria: fica escondida.
+  const leQuemTemCadaPerfil = can(PROFILE_ADMIN_CAPABILITY);
   const superAdminNaMatriz = useMemo(() => {
-    if (!superAdminId) return null;
-    const doPerfil = enabledByRole.get(pessoaSuperAdmin?.roleId ?? '') ?? new Set<string>();
+    if (!superAdminId || !leQuemTemCadaPerfil) return null;
+    const roleId = pessoaSuperAdmin?.roleId ?? '';
+    // O perfil dele com as alterações ainda não salvas da matriz, como a coluna do perfil.
+    const doPerfil = new Set(capabilities.filter((c) => marcado(enabledByRole, alteracoes, roleId, c.key)).map((c) => c.key));
     const dele = excecoes.filter((e) => e.user_id === superAdminId);
     return {
       rotulo: souSuperAdmin ? 'você' : (pessoaSuperAdmin?.nome ?? ''),
       foraDoAtalho: capacidadesDoSuperAdmin(doPerfil, dele, hojeEmBrasilia()),
     };
-  }, [superAdminId, souSuperAdmin, pessoaSuperAdmin, enabledByRole, excecoes]);
+  }, [superAdminId, leQuemTemCadaPerfil, souSuperAdmin, pessoaSuperAdmin, capabilities, enabledByRole, alteracoes, excecoes]);
 
   const profileAdminRoleCount = useMemo(
     () => roles.filter((r) => enabledByRole.get(r.id)?.has(PROFILE_ADMIN_CAPABILITY)).length,
