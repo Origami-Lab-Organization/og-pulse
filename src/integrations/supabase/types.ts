@@ -266,6 +266,7 @@ export type Database = {
       activity_types: {
         Row: {
           applies_to_all: boolean
+          atividade_padrao: string | null
           color: string
           cost_center_id: string | null
           created_at: string
@@ -278,6 +279,7 @@ export type Database = {
         }
         Insert: {
           applies_to_all?: boolean
+          atividade_padrao?: string | null
           color?: string
           cost_center_id?: string | null
           created_at?: string
@@ -290,6 +292,7 @@ export type Database = {
         }
         Update: {
           applies_to_all?: boolean
+          atividade_padrao?: string | null
           color?: string
           cost_center_id?: string | null
           created_at?: string

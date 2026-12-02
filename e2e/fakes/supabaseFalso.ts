@@ -37,6 +37,17 @@ function pessoa(auth_id: string, nome: string, cargo: string, extra: Linha = {})
   return { id: `emp-${auth_id}`, tenant_id: TENANT, auth_id, nome, cargo, email: `${auth_id}@e2e.test`, status: 'ativo', must_change_password: false, jornada_diaria: 8, ...JA_VIU_AS_BOAS_VINDAS, ...extra };
 }
 
+function centro(id: string, name: string): Linha {
+  return { id, tenant_id: TENANT, name, description: null, is_active: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' };
+}
+
+function atividade(id: string, name: string, atividade_padrao: string | null, cost_center_id: string): Linha {
+  return {
+    id, tenant_id: TENANT, name, description: null, color: '#6366f1', cost_center_id, applies_to_all: true, is_active: true,
+    atividade_padrao, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
+  };
+}
+
 /** O ano de hoje, no relógio de quem roda o teste: a tela de Feriados abre nele (US-0078). */
 export const ANO_DOS_FERIADOS = new Date().getFullYear();
 
@@ -96,6 +107,16 @@ export function contaFicticia() {
       { user_id: 'auth-bruno', tenant_id: TENANT, capability: 'financeiro:ver-margem', enabled: true, reason: 'Projeto X', valid_until: '2099-12-06', updated_at: '', updated_by: EU },
     ] as Linha[],
     tenants: [{ id: TENANT, super_admin_user_id: SUPER_ADMIN, plan: 'active', trial_ends_at: null, name: 'Conta E2E' }] as Linha[],
+    cost_centers: [centro('cc-adm', 'Administrativo'), centro('cc-com', 'Comercial')],
+    // US-0079: as 5 padrão do Pulse e uma da empresa.
+    activity_types: [
+      atividade('at-adm', 'Administrativo', 'administrativo', 'cc-adm'),
+      atividade('at-com', 'Comercial', 'comercial', 'cc-com'),
+      atividade('at-mkt', 'Marketing', 'marketing', 'cc-com'),
+      atividade('at-ate', 'Atestado médico', 'atestado_medico', 'cc-adm'),
+      atividade('at-fer', 'Férias', 'ferias', 'cc-adm'),
+      atividade('at-hack', 'Hackathon', null, 'cc-adm'),
+    ],
     company_holidays: feriadosDaConta(),
   };
 }
@@ -151,6 +172,10 @@ function comEmbutidos(conta: ContaFicticia, tabela: string, select: string, linh
   if (tabela === RecursoDoPostgrest.TENANT_ROLES && select.includes('user_tenant_roles(')) {
     return { ...linha, user_tenant_roles: conta.user_tenant_roles.filter((v) => v.role_id === linha.id).map((v) => ({ user_id: v.user_id })) };
   }
+  if (tabela === RecursoDoPostgrest.ACTIVITY_TYPES && select.includes('cost_centers(')) {
+    const cc = conta.cost_centers.find((c) => c.id === linha.cost_center_id);
+    return { ...linha, cost_centers: cc ? { name: cc.name } : null, activity_type_employees: [] };
+  }
   if (select.includes('tenant_roles!inner')) {
     const role = conta.tenant_roles.find((r) => r.id === linha.role_id);
     return { ...linha, tenant_roles: { id: role?.id, name: role?.name, tenant_id: TENANT } };
@@ -186,10 +211,27 @@ interface Falso {
 
 const ERRO_DA_RLS = { code: '42501', message: 'new row violates row-level security policy for table "user_tenant_roles"', details: null, hint: null };
 
+/** `activity_types` como o banco: grava, muda e apaga de verdade na conta fictícia (US-0079). */
+function gravarAtividade(route: Route, falso: Falso, corpo: unknown) {
+  const req = route.request();
+  const lista = falso.conta.activity_types;
+  const alvo = filtrar(lista, new URL(req.url()).searchParams);
+  if (req.method() === MetodoHttp.POST) {
+    const entradas = (Array.isArray(corpo) ? corpo : [corpo]) as Linha[];
+    const novas = entradas.map((c, i) => ({ ...atividade(`at-nova-${lista.length + i}`, '', null, ''), ...c }));
+    lista.push(...novas);
+    return querObjeto(req) ? json(route, novas[0], 201) : json(route, novas, 201);
+  }
+  if (req.method() === MetodoHttp.PATCH) alvo.forEach((l) => Object.assign(l, corpo));
+  if (req.method() === MetodoHttp.DELETE) falso.conta.activity_types = lista.filter((l) => !alvo.includes(l));
+  return route.fulfill({ status: 204, body: '' });
+}
+
 function responderGravacao(route: Route, falso: Falso, recurso: string) {
   const req = route.request();
   const corpo = req.postDataJSON() as Linha;
   falso.gravacoes.push({ metodo: req.method(), tabela: recurso, url: req.url(), cabecalhos: req.headers(), corpo });
+  if (recurso === RecursoDoPostgrest.ACTIVITY_TYPES) return gravarAtividade(route, falso, corpo);
   if (recurso !== RecursoDoPostgrest.USER_TENANT_ROLES) return route.fulfill({ status: 201, body: '' });
   if (falso.recusar.has(corpo.user_id as string)) return json(route, ERRO_DA_RLS, 403);
   const atual = falso.conta.user_tenant_roles.find((v) => v.user_id === corpo.user_id);
