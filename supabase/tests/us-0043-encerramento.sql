@@ -735,6 +735,57 @@ GRANT USAGE ON SEQUENCE us0043_ensaio_ordem_seq TO authenticated;
 -- Hoje no fuso da empresa: a data de conclusão é conferida nele (perto da meia-noite, o UTC já virou).
 SELECT set_config('us0043.hoje', ((now() AT TIME ZONE 'America/Sao_Paulo')::date)::text, true);
 
+-- ---------- preparo: um GP sem a Prospecção (como postgres, desfeito no ROLLBACK) ----------
+-- O perfil Gerente nasce com a Prospecção; o GP sem ela vem de exceção individual (o caso que a
+-- história protege). Se nenhum projeto da linha Projetos em andamento tem GP assim (em produção, em
+-- 02/12/2026, nenhum tem), um Gerente que edita projeto sem gerir qualquer um ganha a exceção que
+-- nega prospeccao:ler e prospeccao:editar e passa a gerir um desses projetos, só nesta transação.
+DO $prep$
+DECLARE
+  v_projeto uuid; v_tenant uuid; v_gerente uuid; v_auth uuid;
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.projects p JOIN public.employees e ON e.id = p.manager_id
+     WHERE public.projeto_no_encerramento_com_renovacao(p.id)
+       AND p.portfolio_stage NOT IN ('planning', 'completed')
+       AND e.auth_id IS NOT NULL
+       AND public.has_capability(e.auth_id, p.tenant_id, 'projeto:editar')
+       AND NOT public.has_capability(e.auth_id, p.tenant_id, 'prospeccao:editar')
+       AND NOT public.has_capability(e.auth_id, p.tenant_id, 'projeto:gerir-qualquer')) THEN
+    RETURN;
+  END IF;
+
+  SELECT p.id, p.tenant_id INTO v_projeto, v_tenant
+    FROM public.projects p
+   WHERE public.projeto_no_encerramento_com_renovacao(p.id)
+     AND p.portfolio_stage NOT IN ('planning', 'completed')
+   ORDER BY ((p.created_at AT TIME ZONE 'America/Sao_Paulo')::date < DATE '2026-11-24'
+             OR EXISTS (SELECT 1 FROM public.project_key_results kr JOIN public.project_okrs o ON o.id = kr.okr_id
+                         WHERE o.project_id = p.id)) DESC,
+            p.end_date, p.id
+   LIMIT 1;
+
+  SELECT e.id, e.auth_id INTO v_gerente, v_auth
+    FROM public.employees e
+   WHERE e.tenant_id = v_tenant AND e.auth_id IS NOT NULL
+     AND e.status IS DISTINCT FROM 'desligado'
+     AND public.has_capability(e.auth_id, v_tenant, 'projeto:editar')
+     AND NOT public.has_capability(e.auth_id, v_tenant, 'projeto:gerir-qualquer')
+   ORDER BY e.id LIMIT 1;
+
+  IF v_projeto IS NULL OR v_gerente IS NULL THEN
+    RETURN; -- r00 acusa FALTA DADO
+  END IF;
+
+  INSERT INTO public.user_capability_overrides (user_id, tenant_id, capability, enabled, reason)
+  SELECT v_auth, v_tenant, c, false, 'ensaio US-0043 (desfeito no ROLLBACK)'
+    FROM unnest(ARRAY['prospeccao:ler', 'prospeccao:editar']) AS c
+  ON CONFLICT (user_id, tenant_id, capability) DO UPDATE SET enabled = false, reason = EXCLUDED.reason;
+
+  UPDATE public.projects SET manager_id = v_gerente WHERE id = v_projeto;
+END
+$prep$;
+
 -- ---------- escolhas por consulta (como postgres) ----------
 -- GP: gere um projeto da linha Projetos em andamento, tem projeto:editar e NÃO tem
 -- prospeccao:editar nem projeto:gerir-qualquer (só alcança o próprio projeto).

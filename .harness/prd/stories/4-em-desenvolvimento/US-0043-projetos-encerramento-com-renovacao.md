@@ -356,7 +356,10 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
 
 Branch `feat/us-0043-encerramento-com-renovacao`. Migrations `20261203110000_renovacao_do_projeto`,
 `20261203111000_entregaveis_de_encerramento` e `20261203112000_concluir_e_reabrir_projeto` (rollbacks em
-`supabase/rollback/`); ensaio em produção em `supabase/tests/us-0043-encerramento.sql` (r00 a r23).
+`supabase/rollback/`); ensaio em produção em `supabase/tests/us-0043-encerramento.sql` (r00 a r23), rodado em 02/12/2026
+dentro de BEGIN…ROLLBACK: os 24 casos passaram. Em produção nenhum GP de projeto da linha Projetos
+está sem a Prospecção (o perfil Gerente nasce com ela); o preparo do ensaio cria esse GP dentro da
+transação, com a exceção individual que nega `prospeccao:ler` e `prospeccao:editar`.
 Testes: `src/test/encerramento.regras.test.ts` (regras), `src/test/encerramento.telas.test.tsx` (telas por
 capacidade), `src/test/portfolio.kanban.test.tsx` (quadro) e `e2e/encerramento-com-renovacao.spec.ts`
 (fluxo no Supabase falso).
