@@ -12,6 +12,9 @@ export interface DasDoMes {
   pdfPath: string | null;
 }
 
+/** O DAS que "Corrigir" altera: a linha (pelo `id`) e o PDF que ela já tem. */
+export type DasOriginal = Pick<DasDoMes, 'id' | 'pdfPath'>;
+
 /** O que o formulário de lançamento grava; textos como a pessoa digita. */
 export interface LancamentoDoDas {
   /** yyyy-MM */

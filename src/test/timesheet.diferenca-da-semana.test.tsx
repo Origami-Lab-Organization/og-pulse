@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { diferencaDaSemana, horasEmTexto } from '@/lib/timesheet/diferencaDaSemana';
+import { diasDeFeriasNaSemana, diferencaDaSemana, horasEmTexto, totalParaComparar } from '@/lib/timesheet/diferencaDaSemana';
 import { SentidoDaDiferenca } from '@/types/timesheetSubmission';
 
 /**
@@ -13,8 +13,8 @@ import { SentidoDaDiferenca } from '@/types/timesheetSubmission';
 vi.mock('@/integrations/supabase/client', async () => ({ supabase: (await import('./supabaseFalso')).supabaseFalso.client }));
 
 import { SubmitAllProjectsDialog } from '@/components/timesheets/SubmitWeekDialog';
-import { useHorasEsperadasNaSemana } from '@/hooks/useHorasEsperadasNaSemana';
-import { supabaseFalso } from './supabaseFalso';
+import { useDiasDeFeriasNaSemana, useHorasEsperadasNaSemana } from '@/hooks/useHorasEsperadasNaSemana';
+import { chamadasDe, supabaseFalso } from './supabaseFalso';
 
 beforeEach(() => supabaseFalso.limpar());
 
@@ -61,7 +61,7 @@ describe('diferença da semana', () => {
 describe('diálogo de envio da semana', () => {
   const SEGUNDA = new Date(2026, 10, 23);
   const SEXTA = new Date(2026, 10, 27);
-  function abrir(props: { total: number; esperado: number | null; atividades?: number }) {
+  function abrir(props: { total: number; esperado: number | null; atividades?: number; paraComparar?: number }) {
     const enviar = vi.fn();
     render(
       <SubmitAllProjectsDialog
@@ -72,6 +72,7 @@ describe('diálogo de envio da semana', () => {
         weekStart={SEGUNDA}
         weekEnd={SEXTA}
         totalHours={props.total}
+        totalParaComparar={props.paraComparar}
         esperadoHoras={props.esperado}
         onConfirm={enviar}
         isSubmitting={false}
@@ -112,6 +113,22 @@ describe('diálogo de envio da semana', () => {
     expect(screen.getByText('Projetos').nextSibling).toHaveTextContent('3');
   });
 
+  it('férias aprovadas em 3 dias: 24h em Férias e 16h em projeto fecham o esperado de 16h', () => {
+    abrir({ total: 40, paraComparar: 16, esperado: 16 });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText('40h')).toBeInTheDocument();
+  });
+
+  it('férias aprovadas a semana toda: 40h em Férias não ficam "acima"', () => {
+    abrir({ total: 40, paraComparar: 0, esperado: 0 });
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('a diferença sai do total sem os dias de férias', () => {
+    abrir({ total: 40, paraComparar: 12, esperado: 16 });
+    expect(screen.getByRole('status')).toHaveTextContent('4h abaixo do esperado');
+  });
+
   it('sem a frase de "valores travados" (nada de texto explicativo)', () => {
     abrir({ total: 32, esperado: 40, atividades: 2 });
     expect(screen.getByText('Atividades internas').nextSibling).toHaveTextContent('2');
@@ -140,5 +157,61 @@ describe('esperado da própria semana', () => {
     supabaseFalso.responder('rpc:horas_esperadas_na_minha_semana', { error: { message: 'permission denied', code: '42501' } });
     const { result } = renderHook(() => useHorasEsperadasNaSemana('e-2', '2026-11-30', true), { wrapper: comQuery });
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe('dias de férias aprovadas fora da comparação', () => {
+  const SEMANA = '2027-03-01';
+  const comQuery = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
+  );
+
+  it('só os dias da semana cobertos pelo período, de segunda a domingo', () => {
+    const dias = diasDeFeriasNaSemana([{ start_date: '2027-02-20', end_date: '2027-03-03' }], SEMANA);
+    expect([...dias]).toEqual(['2027-03-01', '2027-03-02', '2027-03-03']);
+  });
+
+  it('férias que atravessam a semana cobrem os 7 dias; sem férias, nenhum', () => {
+    expect(diasDeFeriasNaSemana([{ start_date: '2027-02-15', end_date: '2027-03-20' }], SEMANA).size).toBe(7);
+    expect(diasDeFeriasNaSemana([], SEMANA).size).toBe(0);
+  });
+
+  it('cenário 1: 3 dias de férias, 24h em Férias e 16h em projeto contam 16h', () => {
+    const ferias = diasDeFeriasNaSemana([{ start_date: '2027-03-01', end_date: '2027-03-03' }], SEMANA);
+    const atividadeFerias = { '2027-03-01': 8, '2027-03-02': 8, '2027-03-03': 8 };
+    const projeto = { '2027-03-04': 8, '2027-03-05': 8 };
+    expect(totalParaComparar([atividadeFerias, projeto], ferias)).toBe(16);
+    expect(diferencaDaSemana(16, 16)).toBeNull();
+  });
+
+  it('cenário 2: semana inteira de férias, 40h em Férias contam 0', () => {
+    const ferias = diasDeFeriasNaSemana([{ start_date: '2027-03-01', end_date: '2027-03-05' }], SEMANA);
+    const atividadeFerias = { '2027-03-01': 8, '2027-03-02': 8, '2027-03-03': 8, '2027-03-04': 8, '2027-03-05': 8 };
+    expect(totalParaComparar([atividadeFerias], ferias)).toBe(0);
+  });
+
+  it('sem férias aprovadas, o total é o de sempre (atestado continua contando)', () => {
+    const atestado = { '2027-03-01': 8 };
+    const projeto = { '2027-03-02': 8, '2027-03-03': 0 };
+    expect(totalParaComparar([atestado, projeto], new Set())).toBe(16);
+  });
+
+  it('busca só as férias aprovadas da pessoa que tocam a semana', async () => {
+    supabaseFalso.responder('vacation_requests', { data: [{ start_date: '2027-03-04', end_date: '2027-03-12' }] });
+    const { result } = renderHook(() => useDiasDeFeriasNaSemana('e-1', SEMANA, true), { wrapper: comQuery });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect([...(result.current.data ?? [])]).toEqual(['2027-03-04', '2027-03-05', '2027-03-06', '2027-03-07']);
+    const [consulta] = supabaseFalso.daTabela('vacation_requests');
+    expect(chamadasDe(consulta, 'eq')).toEqual([
+      ['employee_id', 'e-1'],
+      ['status', 'approved'],
+    ]);
+    expect(chamadasDe(consulta, 'lte')).toEqual([['start_date', '2027-03-07']]);
+    expect(chamadasDe(consulta, 'gte')).toEqual([['end_date', SEMANA]]);
+  });
+
+  it('só busca com o diálogo aberto', () => {
+    renderHook(() => useDiasDeFeriasNaSemana('e-1', SEMANA, false), { wrapper: comQuery });
+    expect(supabaseFalso.daTabela('vacation_requests')).toHaveLength(0);
   });
 });
