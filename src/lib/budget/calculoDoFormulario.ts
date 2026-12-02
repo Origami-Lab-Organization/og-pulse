@@ -121,7 +121,8 @@ const cargosGravados = (budget: BudgetWithDetails): BudgetRoleInput[] =>
     months: r.months.map((m) => ({ monthNumber: m.month_number, hours: m.hours })),
   }));
 
-const custosGravados = (budget: BudgetWithDetails) => ({
+/** Os custos gravados como o formulário os edita, com a categoria (material, viagem ou outros). */
+export const custosGravados = (budget: Pick<BudgetWithDetails, 'materials' | 'suppliers'>) => ({
   materials: (budget.materials ?? []).map((m) => ({ tempId: m.id, description: m.description, value: m.value, categoria: m.categoria })),
   suppliers: (budget.suppliers ?? []).map((s) => ({ tempId: s.id, name: s.name, description: s.description ?? '', monthlyValue: s.monthly_value })),
 });

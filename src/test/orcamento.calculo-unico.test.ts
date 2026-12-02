@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { truncateToCents } from '@/lib/formatters';
-import { calcularOrcamento, entradaDoInput, resumoDoOrcamento, totaisGravados } from '@/lib/budget/calculoDoFormulario';
+import { calcularOrcamento, custosGravados, entradaDoInput, resumoDoOrcamento, totaisGravados } from '@/lib/budget/calculoDoFormulario';
+import { categoriaDoCusto } from '@/lib/budget/custosDoOrcamento';
 import type { BudgetWithDetails, CreateBudgetInput } from '@/types/budget';
 import type { ComissaoPagaDB } from '@/types/custosDoOrcamento';
 
@@ -136,5 +137,19 @@ describe('Resumo do orçamento = o que o formulário grava', () => {
       31_200,
     );
     expect(calculo.laborCost).toBe(15_300);
+  });
+});
+
+describe('editar um orçamento gravado', () => {
+  it('os custos voltam ao formulário com a categoria: viagem e outros não viram material', () => {
+    const { materials } = custosGravados({
+      materials: [
+        { id: 'a', budget_id: 'b1', description: 'Licença', value: 1000, created_at: '' },
+        { id: 'b', budget_id: 'b1', description: 'Visita', value: 300, categoria: 'viagem', created_at: '' },
+        { id: 'c', budget_id: 'b1', description: 'Coffee', value: 200, categoria: 'outros', created_at: '' },
+      ],
+      suppliers: [],
+    });
+    expect(materials.map(categoriaDoCusto)).toEqual(['material', 'viagem', 'outros']);
   });
 });

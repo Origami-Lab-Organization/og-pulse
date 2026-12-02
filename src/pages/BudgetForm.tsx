@@ -43,7 +43,7 @@ import { BillingType, BILLING_TYPE_LABELS } from '@/types/service';
 import { DadosComerciaisDoOrcamento } from '@/components/budgets/DadosComerciaisDoOrcamento';
 import { useChanceDoServico, useDadosComerciaisDoOrcamento, useFormularioPeloModelo, useModeloComPercentual } from '@/hooks/useDadosComerciaisDoOrcamento';
 import { camposDoPercentual, margemDaRegra } from '@/lib/budget/percentual';
-import { calcularOrcamento } from '@/lib/budget/calculoDoFormulario';
+import { calcularOrcamento, custosGravados } from '@/lib/budget/calculoDoFormulario';
 import { camposDaCobrancaPorHora, cargoDaHoraGravado, eCobrancaPorHora } from '@/lib/budget/cobrancaPorHora';
 import { camposDaIndicacao, eComissaoPorIndicacao } from '@/lib/budget/comissaoPorIndicacao';
 import { nomeSemCliente, oportunidadeDoOrcamento, salvarBloqueado } from '@/lib/budget/salvarOrcamento';
@@ -321,17 +321,10 @@ export default function BudgetForm() {
         ...cargoDaHoraGravado(r),
         months: r.months.map((m) => ({ monthNumber: m.month_number, hours: m.hours })),
       })));
-      setMaterials(budget.materials?.map((m) => ({
-        tempId: crypto.randomUUID(),
-        description: m.description,
-        value: m.value,
-      })) || []);
-      setSuppliers((budget.suppliers || []).map((s) => ({
-        tempId: crypto.randomUUID(),
-        name: s.name,
-        description: s.description || '',
-        monthlyValue: s.monthly_value,
-      })));
+      // Os custos como gravados, com a categoria (US-0063): sem ela, viagem e outros voltavam como material.
+      const custos = custosGravados(budget);
+      setMaterials(custos.materials);
+      setSuppliers(custos.suppliers);
     } else if (!budget && financialSettings && !initializedRef.current) {
       initializedRef.current = true;
       setNetMarginPercent(financialSettings.net_margin_percent);
