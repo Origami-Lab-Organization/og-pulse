@@ -28,7 +28,9 @@ const formSchema = z.object({
   exigir_reconhecimento_facial: z.boolean(),
 });
 
-type FormData = z.infer<typeof formSchema>;
+// Com `strict: false` (tsconfig.app.json), o z.infer deixa todo campo opcional; `Required` devolve
+// a forma exigida pelo schema, que é a das configurações gravadas.
+type FormData = Required<z.infer<typeof formSchema>>;
 
 const JornadaConfiguracoes = () => {
   const { data: settings, isLoading } = useTimeTrackingSettings();

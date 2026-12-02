@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Portfolio from '@/pages/Portfolio';
+import type { PortfolioScope } from '@/types/portfolio';
 
 const authState = vi.hoisted(() => ({
   employee: {
@@ -20,9 +21,8 @@ const authState = vi.hoisted(() => ({
 const portfolioState = vi.hoisted(() => ({
   lastFilters: undefined as undefined | {
     clientId?: string;
-    serviceLine?: string;
+    servicos?: string[];
     managerId?: string;
-    year?: number;
   },
 }));
 
@@ -58,19 +58,6 @@ vi.mock('@/components/portfolio/PortfolioKanbanBoard', () => ({
   PortfolioKanbanBoard: () => <div data-testid="kanban-board" />,
 }));
 
-vi.mock('@/components/portfolio/PortfolioTable', () => ({
-  PortfolioTable: () => <div data-testid="portfolio-table" />,
-}));
-
-vi.mock('@/components/projects/ProjectRemoveDialog', () => ({
-  ProjectRemoveDialog: () => null,
-}));
-
-vi.mock('@/hooks/useProjects', () => ({
-  useDeleteProject: () => ({ mutate: vi.fn(), isPending: false }),
-  useArchiveProject: () => ({ mutate: vi.fn(), isPending: false }),
-}));
-
 vi.mock('@/hooks/usePortfolioProjects', () => ({
   usePortfolioProjects: (_search: string, filters: typeof portfolioState.lastFilters) => {
     portfolioState.lastFilters = filters;
@@ -94,22 +81,39 @@ vi.mock('@/hooks/usePortfolioProjects', () => ({
   },
 }));
 
+// US-0035 (27/11/2026): o filtro de gerente deu lugar ao alcance "Meus projetos | Todos".
+// O GP abre em "Meus projetos" (managerId = o próprio id); o admin, em "Todos"; os dois trocam.
 vi.mock('@/components/portfolio/PortfolioFilters', () => ({
   PortfolioFilters: ({
-    canFilterManagers,
-    managerId,
-    onManagerChange,
+    scope,
+    onScopeChange,
   }: {
-    canFilterManagers: boolean;
-    managerId: string;
-    onManagerChange: (value: string) => void;
+    scope: PortfolioScope;
+    onScopeChange: (value: PortfolioScope) => void;
   }) => (
     <div>
-      {canFilterManagers && <span data-testid="manager-filter">manager-filter</span>}
-      <span data-testid="manager-id">{managerId}</span>
-      <button onClick={() => onManagerChange('')}>Limpar gerente</button>
+      <span data-testid="scope">{scope}</span>
+      <button onClick={() => onScopeChange('all')}>Todos</button>
     </div>
   ),
+}));
+
+// A página passou a ler catálogo, metas, previsões e prontidão do planejamento (US-0034,
+// US-0039, US-0048). São leituras do banco, fora do que este teste cobre: ficam inertes.
+vi.mock('@/hooks/useCatalogoDosProjetos', () => ({
+  useCatalogoDosProjetos: () => ({ services: [], lines: [] }),
+}));
+
+vi.mock('@/hooks/usePortfolioGoals', () => ({
+  usePortfolioGoals: () => ({ data: null }),
+}));
+
+vi.mock('@/hooks/usePortfolioForecasts', () => ({
+  usePortfolioForecasts: () => ({ byProject: new Map(), isLoading: false }),
+}));
+
+vi.mock('@/hooks/useProjectPlanning', () => ({
+  usePlanningReadiness: () => ({ data: undefined }),
 }));
 
 describe('Portfolio PM permissions', () => {
@@ -123,30 +127,31 @@ describe('Portfolio PM permissions', () => {
     };
   });
 
-  it('aplica o filtro inicial do proprio PM ao abrir o portfolio', async () => {
+  it('GP abre em Meus projetos: filtra pelos proprios projetos', async () => {
     render(<Portfolio />);
 
-    expect(screen.getByTestId('manager-filter')).toBeInTheDocument();
     await waitFor(() => {
       expect(portfolioState.lastFilters?.managerId).toBe('manager-1');
     });
+    expect(screen.getByTestId('scope')).toHaveTextContent('mine');
   });
 
-  it('permite limpar o filtro de gerente para visualizar todos os projetos', async () => {
+  it('GP pode trocar para Todos e ver todos os projetos', async () => {
     render(<Portfolio />);
 
     await waitFor(() => {
       expect(portfolioState.lastFilters?.managerId).toBe('manager-1');
     });
 
-    fireEvent.click(screen.getByText('Limpar gerente'));
+    fireEvent.click(screen.getByText('Todos'));
 
     await waitFor(() => {
       expect(portfolioState.lastFilters?.managerId).toBe('');
     });
+    expect(screen.getByTestId('scope')).toHaveTextContent('all');
   });
 
-  it('admin nao recebe filtro inicial de gerente', async () => {
+  it('admin abre em Todos, sem filtro de gerente', async () => {
     authState.employee = {
       id: 'admin-1',
       tenant_id: 'tenant-1',
@@ -159,5 +164,6 @@ describe('Portfolio PM permissions', () => {
     await waitFor(() => {
       expect(portfolioState.lastFilters?.managerId).toBe('');
     });
+    expect(screen.getByTestId('scope')).toHaveTextContent('all');
   });
 });

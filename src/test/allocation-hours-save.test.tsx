@@ -10,8 +10,11 @@ const logMock = vi.fn();
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: toastMock }) }));
+// O guard de mês fechado pergunta a capacidade `alocacao:editar-mes-fechado` (140f2cbc,
+// mesma do trigger enforce_past_month_allocation_edit), não mais `isAdmin`: o mock expõe `can`.
+const canMock = vi.fn((_capability: string) => true);
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ employee: { id: 'user-admin', isAdmin: true } }),
+  useAuth: () => ({ employee: { id: 'user-admin', isAdmin: true }, can: canMock }),
 }));
 vi.mock('@/services/equipeService', () => ({
   equipeService: {
@@ -47,6 +50,8 @@ const baseInput = {
 describe('useSaveAllocationMonthHours', () => {
   beforeEach(() => {
     toastMock.mockClear();
+    canMock.mockReset();
+    canMock.mockReturnValue(true);
     upsertMock.mockReset();
     logMock.mockReset();
   });
@@ -96,12 +101,12 @@ describe('useSaveAllocationMonthHours', () => {
     );
   });
 
-  it('bloqueia edição de mês passado por não-admin (guard de permissão)', async () => {
+  it('registra o log de auditoria ao editar mês passado com a capacidade', async () => {
     upsertMock.mockResolvedValue(1);
     const { result } = renderHook(() => useSaveAllocationMonthHours('proj-1'), { wrapper });
 
-    // isPastMonth requer admin; o mock de auth é admin, então validamos o caminho
-    // feliz de auditoria: upsert + log de edição retroativa.
+    // isPastMonth requer a capacidade de editar mês fechado; aqui a pessoa a tem, então
+    // validamos o caminho feliz de auditoria: upsert + log de edição retroativa.
     await result.current.mutateAsync({
       ...baseInput,
       isPastMonth: true,
@@ -122,5 +127,19 @@ describe('useSaveAllocationMonthHours', () => {
       }),
     );
     expect(toastMock).toHaveBeenCalledWith(SUCCESS_TOAST);
+    expect(canMock).toHaveBeenCalledWith('alocacao:editar-mes-fechado');
+  });
+
+  it('recusa mês passado sem a capacidade de editar mês fechado — nada é gravado', async () => {
+    canMock.mockReturnValue(false);
+    const { result } = renderHook(() => useSaveAllocationMonthHours('proj-1'), { wrapper });
+
+    await expect(
+      result.current.mutateAsync({ ...baseInput, isPastMonth: true, allocationId: 'alloc-9' }),
+    ).rejects.toThrow(/fechado/);
+
+    expect(upsertMock).not.toHaveBeenCalled();
+    expect(logMock).not.toHaveBeenCalled();
+    expect(toastMock).not.toHaveBeenCalledWith(SUCCESS_TOAST);
   });
 });
