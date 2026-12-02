@@ -17,7 +17,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Loader2, Save, Timer, ShieldCheck, Camera, ScanFace } from 'lucide-react';
-import { useTimeTrackingSettings, useUpsertTimeTrackingSettings } from '@/hooks/useTimeTrackingSettings';
+import {
+  useTimeTrackingSettings,
+  useUpsertTimeTrackingSettings,
+  type TimeTrackingSettings,
+} from '@/hooks/useTimeTrackingSettings';
 
 const formSchema = z.object({
   tolerancia_entrada_minutos: z.coerce.number().min(0).max(120),
@@ -28,7 +32,9 @@ const formSchema = z.object({
   exigir_reconhecimento_facial: z.boolean(),
 });
 
-type FormData = z.infer<typeof formSchema>;
+// Com `strict: false` (tsconfig.app.json), o z.infer deixa todo campo opcional; o schema acima
+// exige todos, então o formulário tem exatamente a forma das configurações gravadas.
+type FormData = TimeTrackingSettings;
 
 const JornadaConfiguracoes = () => {
   const { data: settings, isLoading } = useTimeTrackingSettings();
