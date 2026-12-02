@@ -1,4 +1,4 @@
--- US-0077 (PREPARADA, NÃO APLICADA — decisão do Victor): reaplica
+-- US-0077 (aprovada pelo Victor em 02/12/2026): reaplica
 -- 20260811190000_drop_project_contract_field.sql, registrada pelo baseline da migração
 -- para o Supabase próprio (ADR-0026) sem nunca ter rodado em produção.
 --
@@ -7,7 +7,7 @@
 -- projects.contract_url e o comentário antigo de project_files. Nenhum código do app
 -- (src/, apps/, supabase/functions/) usa mais nenhum deles — só os tipos gerados.
 --
--- Por que não foi aplicada: o DROP COLUMN apaga dado existente — 5 projetos têm
+-- Por que precisou de decisão: o DROP COLUMN apaga dado existente — 5 projetos têm
 -- contract_url preenchido (3 na Pulse Demo Consultoria, 2 na Origami Lab). Os PDFs
 -- continuam no bucket project-contracts e as linhas de project_files (category =
 -- 'contract', 3 hoje) seguem com o storage_path, como a migration original já dizia.
@@ -15,7 +15,6 @@
 -- desatualizada sem ninguém perceber.
 --
 -- Texto idêntico ao de 20260811190000 (idempotente: IF EXISTS).
--- Para aplicar: mover para supabase/migrations/ com timestamp livre.
 
 DROP TRIGGER IF EXISTS project_files_clear_contract_url ON public.project_files;
 DROP FUNCTION IF EXISTS public.clear_project_contract_url();

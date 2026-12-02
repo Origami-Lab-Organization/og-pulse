@@ -1,14 +1,15 @@
--- US-0077 (PREPARADA, NÃO APLICADA — decisão do Victor): aplica a invariante de
+-- US-0077 (aprovada pelo Victor em 02/12/2026): aplica a invariante de
 -- 20260721250000_employee_versions_no_overlap_constraint.sql (btree_gist + EXCLUDE),
 -- que o ADR-0026 já registrava como nunca aplicada e o baseline marcou como aplicada.
 --
--- Bloqueio: em 02/12/2026 há 1 sobreposição na linha do tempo, de 1 colaborador da
+-- Situação em 02/12/2026: há 1 sobreposição na linha do tempo, de 1 colaborador da
 -- Origami Lab (employee_id 665d431d-7f7b-40fe-89ab-ea9cb8cb1729): a versão
 -- 5518ea75-f76e-49cc-9cc3-5a503787834b (02/01/2026 → 01/02/2026) cobre o mesmo período
 -- da 103e4476-f547-4476-ad7e-23e02e131d14 (05/01/2026 → 02/02/2026). A 5518ea75 começa
 -- antes da admissão (05/01/2026), foi gravada duas horas antes da cadeia que começa na
 -- admissão e tem salário zerado: é a primeira tentativa de cadastro, que a cadeia
 -- seguinte substituiu sem fechá-la.
+-- Victor confirmou em 02/12/2026: a 5518ea75 é tentativa descartada.
 --
 -- Muda dado existente: apaga a versão espúria e recalcula os instantâneos de custo/hora
 -- da pessoa. Ensaio de 02/12/2026 (BEGIN ... ROLLBACK): o custo/hora de jan/2026 muda;
@@ -16,7 +17,6 @@
 -- lançamentos de horas) — parte disso é recálculo atrasado de outros meses, não só de
 -- janeiro. Depois disso o EXCLUDE entra sem erro.
 --
--- Para aplicar: mover para supabase/migrations/ com timestamp livre.
 
 -- 1. Remove a versão espúria (só se ainda sobrepuser outra; idempotente).
 DELETE FROM public.employee_versions ev
