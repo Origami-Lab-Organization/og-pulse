@@ -181,6 +181,7 @@ export function FaceEnrollmentCard({ employeeId }: Props) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               disabled={deleteProfile.isPending}
               onClick={() => deleteProfile.mutate(undefined, { onSuccess: () => setDeleteConfirmOpen(false) })}
             >

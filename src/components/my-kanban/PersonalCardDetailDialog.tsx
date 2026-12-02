@@ -168,7 +168,7 @@ function DeleteCardButton(props: { title: string; projectName?: string; pending:
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive-hover" onClick={props.onConfirm}>
+            <AlertDialogAction variant="destructive" onClick={props.onConfirm}>
               Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -246,7 +246,7 @@ function LinkedProjectInfo(props: { card: PersonalKanbanCardWithTags }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => unlink.mutate(props.card.id)}>Desvincular</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={() => unlink.mutate(props.card.id)}>Desvincular</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

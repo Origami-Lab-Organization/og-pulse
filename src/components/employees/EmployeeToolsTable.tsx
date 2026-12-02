@@ -414,7 +414,7 @@ export function EmployeeToolsTable({ employeeId, employeeName }: EmployeeToolsTa
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground">
+            <AlertDialogAction onClick={handleDelete} variant="destructive">
               Excluir
             </AlertDialogAction>
           </AlertDialogFooter>

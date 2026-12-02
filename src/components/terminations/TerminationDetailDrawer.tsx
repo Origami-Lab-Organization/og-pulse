@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Pencil, FileDown, Info, DollarSign, FileText, Clock } from 'lucide-react';
@@ -62,15 +63,9 @@ export const TerminationDetailModal = ({ isOpen, onClose, termination }: Termina
   const emp = termination.employees;
   const initials = emp.nome.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
 
-  const handleStatusChange = (newStatus: TerminationStatus) => {
-    updateTermination.mutate(
-      { id: termination.id, updates: { status: newStatus } },
-      {
-        onSuccess: () => {
-          toast({ title: 'Status atualizado', description: `Desligamento marcado como ${newStatus === 'in_progress' ? 'Em Andamento' : 'Concluído'}.` });
-        },
-      }
-    );
+  const handleStatusChange = async (newStatus: TerminationStatus) => {
+    await updateTermination.mutateAsync({ id: termination.id, updates: { status: newStatus } });
+    toast({ title: 'Status atualizado', description: `Desligamento marcado como ${newStatus === 'in_progress' ? 'Em Andamento' : 'Concluído'}.` });
   };
 
   const handleExportPdf = () => {
@@ -148,14 +143,22 @@ export const TerminationDetailModal = ({ isOpen, onClose, termination }: Termina
           {/* Footer */}
           <div className="p-6 flex items-center justify-end gap-3">
             {termination.status === 'pending' && (
-              <Button onClick={() => handleStatusChange('in_progress')} disabled={updateTermination.isPending}>
-                Iniciar Processo
-              </Button>
+              <ConfirmarAcao
+                perigo={false}
+                titulo={`Iniciar o desligamento de ${emp.nome}?`}
+                rotuloConfirmar="Iniciar Processo"
+                onConfirmar={() => handleStatusChange('in_progress')}
+                gatilho={<Button disabled={updateTermination.isPending}>Iniciar Processo</Button>}
+              />
             )}
             {termination.status === 'in_progress' && (
-              <Button onClick={() => handleStatusChange('completed')} disabled={updateTermination.isPending}>
-                Concluir Desligamento
-              </Button>
+              <ConfirmarAcao
+                perigo={false}
+                titulo={`Concluir o desligamento de ${emp.nome}?`}
+                rotuloConfirmar="Concluir Desligamento"
+                onConfirmar={() => handleStatusChange('completed')}
+                gatilho={<Button disabled={updateTermination.isPending}>Concluir Desligamento</Button>}
+              />
             )}
             {termination.status === 'completed' && (
               <p className="text-sm text-muted-foreground">

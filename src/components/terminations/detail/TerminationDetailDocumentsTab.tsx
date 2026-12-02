@@ -1,6 +1,7 @@
 import { useRef, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
@@ -120,14 +121,16 @@ export const TerminationDetailDocumentsTab = ({ termination }: Props) => {
                     <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
                       <a href={uploaded.file_url} target="_blank" rel="noopener noreferrer"><Eye className="h-3.5 w-3.5" /></a>
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => deleteMutation.mutate(uploaded.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                    </Button>
+                    <ConfirmarAcao
+                      titulo={`Remover “${uploaded.document_name}”?`}
+                      rotuloConfirmar="Remover"
+                      onConfirmar={() => deleteMutation.mutateAsync(uploaded.id)}
+                      gatilho={
+                        <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Remover documento">
+                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                        </Button>
+                      }
+                    />
                   </div>
                 ) : (
                   <Button

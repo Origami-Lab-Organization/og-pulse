@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   Tooltip,
@@ -626,16 +627,22 @@ export function WeeklyTimesheetGrid({
                 >
                   <Wand2 className="h-3 w-3" /> Aceitar semana sugerida
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={anyPending}
-                  onClick={handleClear}
-                  className="h-7 gap-1 px-2.5 text-xs font-medium"
-                >
-                  <Eraser className="h-3 w-3" /> Limpar
-                </Button>
+                <ConfirmarAcao
+                  titulo="Limpar as horas da semana?"
+                  rotuloConfirmar="Limpar"
+                  onConfirmar={handleClear}
+                  gatilho={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={anyPending}
+                      className="h-7 gap-1 px-2.5 text-xs font-medium"
+                    >
+                      <Eraser className="h-3 w-3" /> Limpar
+                    </Button>
+                  }
+                />
                 {onboarding.canReopen && (
                   <TooltipProvider>
                     <Tooltip>
