@@ -73,8 +73,10 @@ export default function ConfiguracoesEmpresa() {
   const anterior = useRef<DadosDaEmpresa | null>(null);
   useEffect(() => {
     if (!salvo) return;
-    setDados((atual) => (anterior.current && !mesmosDados(atual, anterior.current) ? { ...atual, logo_url: salvo.logo_url } : salvo));
+    // Lido fora do updater: ele roda no render, quando a ref já aponta para o salvo novo.
+    const antes = anterior.current;
     anterior.current = salvo;
+    setDados((atual) => (antes && !mesmosDados(atual, antes) ? { ...atual, logo_url: salvo.logo_url } : salvo));
   }, [salvo]);
 
   const base = salvo ?? EMPRESA_VAZIA;
