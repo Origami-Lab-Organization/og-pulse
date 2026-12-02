@@ -99,7 +99,10 @@ vi.mock('@/hooks/useMyActivityTypes', () => ({
   useMyActivityTypes: () => ({ data: [{ id: 'a1', name: 'Reunião interna' }], isError: false }),
 }));
 vi.mock('@/hooks/useTimesheetSubmissions', () => ({ useSubmitAllProjects: () => mutacao() }));
-vi.mock('@/hooks/useHorasEsperadasNaSemana', () => ({ useHorasEsperadasNaSemana: () => ({ data: null }) }));
+vi.mock('@/hooks/useHorasEsperadasNaSemana', () => ({
+  useHorasEsperadasNaSemana: () => ({ data: null }),
+  useDiasDeFeriasNaSemana: () => ({ data: new Set<string>() }),
+}));
 vi.mock('@/hooks/useHolidays', async (original) => ({
   ...(await original<typeof import('@/hooks/useHolidays')>()),
   useHolidays: () => ({ data: [] }),
