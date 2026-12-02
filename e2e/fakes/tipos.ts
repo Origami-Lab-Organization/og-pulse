@@ -20,11 +20,15 @@ export enum RecursoDoPostgrest {
   RPC = 'rpc',
   TENANT_ROLES = 'tenant_roles',
   USER_TENANT_ROLES = 'user_tenant_roles',
+  ACTIVITY_TYPES = 'activity_types',
 }
 
 export enum MetodoHttp {
   GET = 'GET',
   HEAD = 'HEAD',
+  POST = 'POST',
+  PATCH = 'PATCH',
+  DELETE = 'DELETE',
 }
 
 export interface OpcoesDoSupabaseFalso {

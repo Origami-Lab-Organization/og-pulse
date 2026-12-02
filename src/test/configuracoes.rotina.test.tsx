@@ -53,9 +53,10 @@ const TIRADENTES = feriado({ id: 'tir', name: 'Tiradentes', specific_date: `${AN
 const CARNAVAL_DESLIGADO = feriado({ id: 'car', name: 'Carnaval', specific_date: `${ANO}-02-16`, feriado_nacional: 'carnaval', is_active: false });
 const ANIVERSARIO = feriado({ id: 'cid', name: 'Aniversário da cidade', specific_date: `${ANO}-08-15` });
 
+/** A tabela é a visão Lista desde a US-0078 (o Calendário é a padrão). */
 function comBarra(ui: ReactNode) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/configuracoes/feriados?visao=lista']}>
       <div id={ALVO_DAS_ACOES_ID} data-testid="barra" />
       {ui}
     </MemoryRouter>,

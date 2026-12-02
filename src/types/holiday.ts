@@ -51,3 +51,19 @@ export interface MudarDataDoFeriadoDialogProps {
   feriado: Holiday | null;
   onOpenChange: (open: boolean) => void;
 }
+
+export interface HolidayFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  holiday?: Holiday | null;
+  /** Título ao criar a partir de um dia do calendário ("Nova folga", "Novo feriado da cidade"). */
+  titulo?: string;
+  /** Valores de partida ao criar (a data do dia clicado no calendário). */
+  inicial?: HolidayFormData | null;
+}
+
+export interface DeleteHolidayDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  holiday: Holiday | null;
+}

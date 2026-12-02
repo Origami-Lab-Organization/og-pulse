@@ -27,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Holiday, HolidayFormData, MONTH_NAMES, HolidayType } from '@/types/holiday';
+import { Holiday, HolidayFormData, MONTH_NAMES, HolidayType, type HolidayFormDialogProps } from '@/types/holiday';
 import { useCreateHoliday, useUpdateHoliday } from '@/hooks/useHolidays';
 import { format } from 'date-fns';
 
@@ -39,51 +39,46 @@ const formSchema = z.object({
   specific_date: z.string().optional(),
 });
 
-interface HolidayFormDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  holiday?: Holiday | null;
+type ValoresDoFormulario = z.infer<typeof formSchema>;
+
+const valoresVazios = (): ValoresDoFormulario => ({
+  name: '',
+  holiday_type: 'fixed',
+  fixed_day: 1,
+  fixed_month: 1,
+  specific_date: format(new Date(), 'yyyy-MM-dd'),
+});
+
+/** O que o formulário mostra ao abrir: o feriado editado, ou o vazio com os valores de partida (US-0078). */
+function valoresIniciais(holiday: Holiday | null | undefined, inicial: HolidayFormData | null | undefined): ValoresDoFormulario {
+  if (!holiday) return { ...valoresVazios(), ...inicial };
+  return {
+    name: holiday.name,
+    holiday_type: holiday.holiday_type as HolidayType,
+    fixed_day: holiday.fixed_day || 1,
+    fixed_month: holiday.fixed_month || 1,
+    specific_date: holiday.specific_date || format(new Date(), 'yyyy-MM-dd'),
+  };
 }
 
-export function HolidayFormDialog({ open, onOpenChange, holiday }: HolidayFormDialogProps) {
+export function HolidayFormDialog(props: HolidayFormDialogProps) {
+  const { open, onOpenChange, holiday, titulo, inicial } = props;
   const createHoliday = useCreateHoliday();
   const updateHoliday = useUpdateHoliday();
   const isEditing = !!holiday;
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<ValoresDoFormulario>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: '',
-      holiday_type: 'fixed',
-      fixed_day: 1,
-      fixed_month: 1,
-      specific_date: format(new Date(), 'yyyy-MM-dd'),
-    },
+    defaultValues: valoresVazios(),
   });
 
   const holidayType = form.watch('holiday_type');
 
   useEffect(() => {
-    if (holiday) {
-      form.reset({
-        name: holiday.name,
-        holiday_type: holiday.holiday_type as HolidayType,
-        fixed_day: holiday.fixed_day || 1,
-        fixed_month: holiday.fixed_month || 1,
-        specific_date: holiday.specific_date || format(new Date(), 'yyyy-MM-dd'),
-      });
-    } else {
-      form.reset({
-        name: '',
-        holiday_type: 'fixed',
-        fixed_day: 1,
-        fixed_month: 1,
-        specific_date: format(new Date(), 'yyyy-MM-dd'),
-      });
-    }
-  }, [holiday, form]);
+    if (open) form.reset(valoresIniciais(holiday, inicial));
+  }, [open, holiday, inicial, form]);
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: ValoresDoFormulario) => {
     const formData: HolidayFormData = {
       name: values.name,
       holiday_type: values.holiday_type,
@@ -111,7 +106,7 @@ export function HolidayFormDialog({ open, onOpenChange, holiday }: HolidayFormDi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Editar Feriado' : 'Adicionar Feriado'}</DialogTitle>
+          <DialogTitle>{isEditing ? 'Editar Feriado' : titulo ?? 'Adicionar Feriado'}</DialogTitle>
         </DialogHeader>
 
         <Form {...form}>

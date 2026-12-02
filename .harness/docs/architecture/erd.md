@@ -145,6 +145,12 @@ sources:
 #  pedidos e auth.users: uma versão por geração, temas em jsonb só com itens com fonte) e
 #  prospect_porte_propostas (FK tenants, prospect_companies, insights e employees: faixa proposta,
 #  aceita ou recusada pela pessoa). Conferidas contra src/types/insights.ts.
+# 02/12/2026: 20261202212000 — US-0079: activity_types.atividade_padrao (chave da padrão do Pulse:
+#  administrativo, comercial, marketing, atestado_medico, ferias; nula = da empresa), índice único
+#  (tenant_id, atividade_padrao); gatilho trg_activity_types_guarda_padrao (padrão não se renomeia,
+#  não se exclui e só o Pulse cria ou marca; da empresa não usa nome de padrão; PU001);
+#  garantir_atividades_padrao no seed da conta nova e no backfill (marca por nome normalizado, cria
+#  as que faltam; nenhuma hora tocada).
 # 02/12/2026: 20261202180000 — US-0068: nova tabela alteracoes_de_configuracao (FK tenants e
 #  employees; RLS só SELECT com configuracao:editar; escrita só pelos gatilhos AFTER
 #  trg_alteracao_de_configuracao nas tabelas de configuração); RPCs definer painel_da_conta e
@@ -784,7 +790,8 @@ hashes de IP e e-mail, sem policy, lida e escrita apenas pela service role em
 expand-contract — a obrigatoriedade está no cadastro), e a hora guarda o centro **do momento
 do lançamento** em `activity_timesheets.cost_center_id`, preenchido pelo trigger
 `activity_timesheets_set_cost_center` a partir do item quando quem insere não informa. Trocar
-o centro de um item não reescreve as horas já lançadas. Pessoa × centro chega em PUL-218. Gerar diagrama dedicado sob demanda.
+o centro de um item não reescreve as horas já lançadas. Desde a US-0079, `activity_types.atividade_padrao`
+marca as 5 atividades padrão do Pulse (nome fixo, sem exclusão, guardadas por `trg_activity_types_guarda_padrao`). Pessoa × centro chega em PUL-218. Gerar diagrama dedicado sob demanda.
 
 Integração Conta Azul (ADR-0044, `20261001120000`): `conta_azul_connections` (uma por tenant —
 `tenant_id` UNIQUE → `tenants`; `ca_company_id` UNIQUE no Pulse inteiro; lida sob RLS por
