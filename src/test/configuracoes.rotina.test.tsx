@@ -18,6 +18,7 @@ globalThis.ResizeObserver ??= class {
 } as unknown as typeof ResizeObserver;
 
 const ANO = new Date().getFullYear();
+const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
 const feriado = (f: Partial<Holiday> & Pick<Holiday, 'id' | 'name'>): Holiday => ({
   tenant_id: 't',
@@ -39,8 +40,15 @@ vi.mock('@/hooks/useHolidays', () => ({
   useFeriadosDaConfiguracao: () => ({ data: dados.feriados, isLoading: false }),
   useAjustarFeriadoNacional: () => ({ mutate: ajustar, isPending: false }),
 }));
-vi.mock('@/components/settings/HolidayFormDialog', () => ({ HolidayFormDialog: () => null }));
-vi.mock('@/components/settings/DeleteHolidayDialog', () => ({ DeleteHolidayDialog: () => null }));
+// Os dois diálogos do avulso viram marcas com o título: aqui interessa só qual abre, e com o quê.
+vi.mock('@/components/settings/HolidayFormDialog', () => ({
+  HolidayFormDialog: (p: { open: boolean; titulo?: string; holiday?: Holiday | null }) =>
+    p.open ? <div role="dialog" aria-label={p.titulo ?? (p.holiday ? `Editar ${p.holiday.name}` : 'Novo')} /> : null,
+}));
+vi.mock('@/components/settings/DeleteHolidayDialog', () => ({
+  DeleteHolidayDialog: (p: { open: boolean; holiday: Holiday | null }) =>
+    p.open ? <div role="alertdialog" aria-label={`Remover ${p.holiday?.name}?`} /> : null,
+}));
 
 vi.mock('@/integrations/supabase/client', async () => ({ supabase: (await import('./supabaseFalso')).supabaseFalso.client }));
 
@@ -53,16 +61,36 @@ const TIRADENTES = feriado({ id: 'tir', name: 'Tiradentes', specific_date: `${AN
 const CARNAVAL_DESLIGADO = feriado({ id: 'car', name: 'Carnaval', specific_date: `${ANO}-02-16`, feriado_nacional: 'carnaval', is_active: false });
 const ANIVERSARIO = feriado({ id: 'cid', name: 'Aniversário da cidade', specific_date: `${ANO}-08-15` });
 
-/** A tabela é a visão Lista desde a US-0078 (o Calendário é a padrão). */
+/** Feriados e folgas é só o calendário do ano desde 02/12/2026 (US-0078): a Lista saiu. */
 function comBarra(ui: ReactNode) {
   return render(
-    <MemoryRouter initialEntries={['/configuracoes/feriados?visao=lista']}>
+    <MemoryRouter initialEntries={['/configuracoes/feriados']}>
       <div id={ALVO_DAS_ACOES_ID} data-testid="barra" />
       {ui}
     </MemoryRouter>,
   );
 }
-const linha = (nome: string) => screen.getByText(nome).closest('tr') as HTMLElement;
+
+// O ano tem ~380 botões: buscar por papel e nome leva mais que o padrão quando a suíte roda inteira.
+vi.setConfig({ testTimeout: 20_000 });
+Element.prototype.scrollIntoView ??= () => {};
+
+/** Um dia útil de julho que não é hoje (julho não tem feriado aqui). */
+function diaUtilDeJulho(): Date {
+  const hoje = new Date().toDateString();
+  for (let d = 6; ; d++) {
+    const data = new Date(ANO, 6, d);
+    if (data.getDay() % 6 !== 0 && data.toDateString() !== hoje) return data;
+  }
+}
+
+const dia = (nome: RegExp) => screen.getByRole('button', { name: nome });
+/** Clica no dia e devolve as ações dele (o Popover com o título do dia). */
+function abrirDia(nome: RegExp, titulo: string) {
+  fireEvent.click(dia(nome));
+  return within(screen.getByRole('dialog', { name: titulo }));
+}
+const botoes = (acoes: ReturnType<typeof within>) => acoes.getAllByRole('button').map((b) => b.textContent);
 
 beforeEach(() => {
   dados.feriados = [TIRADENTES, CARNAVAL_DESLIGADO, ANIVERSARIO];
@@ -70,44 +98,62 @@ beforeEach(() => {
   supabaseFalso.limpar();
 });
 
-describe('cenário 6: feriado nacional na tela', () => {
-  it('nacional tem selo, mudar a data e chave de ligar; não tem editar nem remover', () => {
+describe('cenário 6: feriado nacional no calendário', () => {
+  it('nacional tem selo, Trocar o dia e Desligar; não tem editar nem remover', () => {
     comBarra(<HolidaysSettingsForm />);
-    const tiradentes = within(linha('Tiradentes'));
+    expect(dia(new RegExp(`21 de abril de ${ANO}, Tiradentes, feriado nacional$`))).toBeInTheDocument();
+    const tiradentes = abrirDia(/21 de abril de \d{4}, Tiradentes/, 'Tiradentes');
     expect(tiradentes.getByText('Nacional')).toBeInTheDocument();
-    expect(tiradentes.getByRole('button', { name: 'Mudar a data de Tiradentes' })).toBeInTheDocument();
-    expect(tiradentes.getByRole('switch', { name: 'Tiradentes ligado' })).toBeChecked();
-    expect(tiradentes.queryByRole('button', { name: /Editar|Remover/ })).toBeNull();
+    expect(botoes(tiradentes)).toEqual(['Trocar o dia', 'Desligar']);
   });
 
-  it('nacional desligado continua na lista, riscado e com o selo Desligado, para religar', () => {
+  it('nacional desligado continua no calendário, como desligado, para religar', () => {
     comBarra(<HolidaysSettingsForm />);
-    const carnaval = within(linha('Carnaval'));
+    expect(dia(/16 de fevereiro de \d{4}, Carnaval, feriado nacional desligado$/)).toBeInTheDocument();
+    const carnaval = abrirDia(/16 de fevereiro de \d{4}, Carnaval/, 'Carnaval');
     expect(carnaval.getByText('Desligado')).toBeInTheDocument();
-    expect(screen.getByText('Carnaval')).toHaveClass('line-through');
-    fireEvent.click(carnaval.getByRole('switch', { name: 'Carnaval ligado' }));
+    expect(botoes(carnaval)).toEqual(['Trocar o dia', 'Ligar']);
+    fireEvent.click(carnaval.getByRole('button', { name: 'Ligar' }));
     expect(ajustar).toHaveBeenCalledWith({ id: 'car', mudanca: { is_active: true } });
   });
 
   it('desligar um nacional grava só o ligado, sem apagar', () => {
     comBarra(<HolidaysSettingsForm />);
-    fireEvent.click(within(linha('Tiradentes')).getByRole('switch', { name: 'Tiradentes ligado' }));
+    fireEvent.click(abrirDia(/21 de abril de \d{4}, Tiradentes/, 'Tiradentes').getByRole('button', { name: 'Desligar' }));
     expect(ajustar).toHaveBeenCalledWith({ id: 'tir', mudanca: { is_active: false } });
   });
 
-  it('o da cidade e a folga continuam com editar e remover, sem chave', () => {
+  it('o da cidade e a folga continuam com editar e remover, sem desligar', () => {
     comBarra(<HolidaysSettingsForm />);
-    const cidade = within(linha('Aniversário da cidade'));
-    expect(cidade.getByRole('button', { name: 'Editar Aniversário da cidade' })).toBeInTheDocument();
-    expect(cidade.getByRole('button', { name: 'Remover Aniversário da cidade' })).toBeInTheDocument();
-    expect(cidade.queryByRole('switch')).toBeNull();
+    const cidade = abrirDia(/15 de agosto de \d{4}, Aniversário da cidade/, 'Aniversário da cidade');
+    expect(botoes(cidade)).toEqual(['Editar', 'Remover']);
+    fireEvent.click(cidade.getByRole('button', { name: 'Remover' }));
+    expect(screen.getByRole('alertdialog', { name: 'Remover Aniversário da cidade?' })).toBeInTheDocument();
   });
 
-  it('mudar a data abre o diálogo do feriado', () => {
+  it('editar o avulso abre o formulário dele', () => {
     comBarra(<HolidaysSettingsForm />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mudar a data de Tiradentes' }));
+    fireEvent.click(abrirDia(/15 de agosto de \d{4}, Aniversário da cidade/, 'Aniversário da cidade').getByRole('button', { name: 'Editar' }));
+    expect(screen.getByRole('dialog', { name: 'Editar Aniversário da cidade' })).toBeInTheDocument();
+  });
+
+  it('criar avulso: pelo dia (Criar folga) e pelo "+ Feriado ou folga" da barra', () => {
+    comBarra(<HolidaysSettingsForm />);
+    const util = diaUtilDeJulho();
+    const nome = new RegExp(`^${SEMANA[util.getDay()]}, ${util.getDate()} de julho de ${ANO}, dia útil`);
+    const titulo = `${SEMANA[util.getDay()]}, ${String(util.getDate()).padStart(2, '0')}/07/${ANO}`;
+    fireEvent.click(abrirDia(nome, titulo).getByRole('button', { name: 'Criar folga' }));
+    expect(screen.getByRole('dialog', { name: 'Nova folga' })).toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId('barra')).getByRole('button', { name: 'Feriado ou folga' }));
+    expect(screen.getByRole('dialog', { name: 'Novo' })).toBeInTheDocument();
+  });
+
+  it('Trocar o dia abre o diálogo do feriado, com a data presa ao ano', () => {
+    comBarra(<HolidaysSettingsForm />);
+    fireEvent.click(abrirDia(/21 de abril de \d{4}, Tiradentes/, 'Tiradentes').getByRole('button', { name: 'Trocar o dia' }));
     expect(screen.getByRole('dialog', { name: 'Tiradentes' })).toBeInTheDocument();
     expect(screen.getByLabelText(`Data em ${ANO}`)).toHaveValue(`${ANO}-04-21`);
+    expect(screen.getByLabelText(`Data em ${ANO}`)).toHaveAttribute('max', `${ANO}-12-31`);
   });
 });
 

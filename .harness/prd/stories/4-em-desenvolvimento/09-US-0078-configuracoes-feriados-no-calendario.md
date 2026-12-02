@@ -26,18 +26,19 @@ emendas, quantos dias úteis sobram, que sexta vale uma folga. Para trocar o dia
 admin acha a linha, abre o diálogo e digita a data; para criar uma folga, abre o formulário vazio e
 digita a data de novo.
 
-A mudança é uma visão Calendário, a padrão, com os 12 meses do ano em grade. Cada dia mostra o que
-é pela cor; clicar num dia abre o que se pode fazer nele. A tabela continua, como Lista.
+A mudança é o calendário, com os 12 meses do ano em grade. Cada dia mostra o que é pela cor; clicar
+num dia abre o que se pode fazer nele. A tabela saiu: o calendário é a única visão (decisão do
+Victor, 02/12/2026, depois do primeiro teste).
 
 ### Escopo
 
-- Inclui: visão Calendário (12 meses, 4 colunas no desktop, menos no celular); controle
-  "Calendário | Lista" e seletor de ano na barra da lista; total "N feriados · N folgas · N dias
+- Inclui: o calendário (12 meses, 4 colunas no desktop, menos no celular), única visão da tela;
+  seletor de ano na barra da lista; total "N feriados · N folgas · N dias
   úteis" à direita; legenda dos quatro tipos; tooltip com o nome no mouse e no foco; Popover com as
   ações do dia; navegação por teclado; título do formulário pela ação ("Nova folga", "Novo feriado
   da cidade") com a data preenchida; Remover com AlertDialog e botão vermelho.
 - Não inclui: arrastar e soltar; trocar o dia de um nacional para outro ano; distinguir folga de
-  feriado da cidade no dado (ver Decisões); mudança no banco.
+  feriado da cidade no dado (ver Decisões); mudança no banco; a visão Lista (saiu, ver Decisões).
 
 ## Critérios de aceite
 
@@ -45,8 +46,8 @@ A mudança é uma visão Calendário, a padrão, com os 12 meses do ano em grade
 
 - **Dado** que o admin entra em Configurações › Feriados e folgas;
 - **Quando** a tela carrega;
-- **Então** vê os 12 meses do ano corrente em grade (4 por linha no desktop, 1 no celular), com
-  "Calendário" marcado na barra;
+- **Então** vê os 12 meses do ano corrente em grade (4 por linha no desktop, 1 no celular), sem
+  controle de visão na barra;
 - **E** a barra mostra à direita "N feriados · N folgas · N dias úteis" e o "+ Feriado ou folga";
 - **E** acima dos meses há a legenda: Feriado nacional, Feriado com o dia trocado, Folga ou feriado
   da cidade, Desligado; fim de semana aparece apagado e hoje com contorno.
@@ -57,12 +58,14 @@ A mudança é uma visão Calendário, a padrão, com os 12 meses do ano em grade
 - **Quando** o admin escolhe o ano seguinte na barra;
 - **Então** o calendário e o total passam a ser daquele ano (fevereiro com 29 dias no bissexto).
 
-**Cenário 3: Lista**
+**Cenário 3: só o calendário**
 
-- **Dado** o calendário aberto;
-- **Quando** o admin escolhe "Lista";
-- **Então** vê a tabela de antes, com as mesmas ações, e a URL guarda `?visao=lista`;
-- **E** abrir a URL com `?visao=lista` já mostra a Lista.
+- **Dado** que o admin entra em Feriados e folgas, inclusive por um endereço antigo com
+  `?visao=lista`;
+- **Quando** a tela carrega;
+- **Então** vê o calendário do ano, sem o controle "Calendário | Lista" e sem a tabela;
+- **E** tudo o que a Lista fazia continua pelo calendário: criar (pelo "+ Feriado ou folga" e pelo
+  clique no dia), trocar o dia do nacional, desligar e ligar, editar e remover.
 
 **Cenário 4: tooltip com o nome**
 
@@ -112,9 +115,11 @@ A mudança é uma visão Calendário, a padrão, com os 12 meses do ano em grade
 
 ## Decisões (Victor Couto, 02/12/2026)
 
-- O Calendário é a visão padrão; a tabela continua como Lista.
-- O controle "Calendário | Lista" e o seletor de ano ficam na `BarraDaLista`; à direita, o total e
-  as ações da página (`comAcoesDaPagina`).
+- **Só o calendário, sem a Lista** (Victor, 02/12/2026, depois do primeiro teste: "deixar só
+  visualização em calendário e não em lista"). Saem a visão Lista, o controle "Calendário | Lista" e
+  o parâmetro `?visao=`; o endereço antigo com `?visao=lista` é ignorado e abre o calendário.
+- O seletor de ano fica na `BarraDaLista`; à direita, o total e as ações da página
+  (`comAcoesDaPagina`).
 - Cores só com tokens do tema: nacional (cor da marca, cheio); dia trocado (marca clara, tracejado,
   "era dd/mm"); folga ou feriado da cidade (azul claro, `info`); desligado (riscado e neutro); fim de
   semana apagado; hoje com contorno. A legenda curta não conta como texto explicativo.
@@ -138,8 +143,8 @@ Decisões de implementação, dentro do que foi aprovado:
   domingo não muda nada).
 - **Dois registros no mesmo dia:** aparece o nacional ligado; depois o avulso; o desligado por
   último.
-- **Visão na URL** (`?visao=lista`), como a aba de Perfis (US-0075); o ano continua só na tela.
-- **Nacional desligado também tem "Trocar o dia"**, além de "Ligar", como na Lista.
+- ~~Visão na URL (`?visao=lista`)~~ — saiu com a Lista; o ano continua só na tela.
+- **Nacional desligado também tem "Trocar o dia"**, além de "Ligar", como tinha a Lista.
 
 ## Pontos em aberto
 
@@ -185,34 +190,36 @@ Decisões de implementação, dentro do que foi aprovado:
 
 **Front:**
 
-- `src/components/settings/HolidaysSettingsForm.tsx`: barra com ano, "Calendário | Lista" e total;
-  escolhe a visão pela URL; liga as ações do dia aos diálogos;
+- `src/components/settings/HolidaysSettingsForm.tsx`: barra com o ano e o total; o calendário; liga
+  as ações do dia aos diálogos;
 - `src/components/settings/feriados/CalendarioDoAno.tsx`: legenda, 12 meses, foco itinerante
   (setas), Popover das ações (Esc fecha e devolve o foco ao dia);
 - `src/components/settings/feriados/MesDoCalendario.tsx`, `BotaoDoDia.tsx`, `AcoesDoDia.tsx`,
   `estiloDoDia.ts`: grade com `role="grid"`, cada dia um `<button>` com nome acessível completo e
   tooltip, ações por tipo, cores por tokens;
-- `src/components/settings/feriados/ListaDeFeriados.tsx`: a tabela de antes, extraída sem mudança;
+- ~~`src/components/settings/feriados/ListaDeFeriados.tsx`~~: removida com a Lista (02/12/2026),
+  com o que só ela usava (`ListaDeFeriadosProps`, `LinhaDoFeriadoProps`, `AcoesDoNacionalProps`,
+  `HOLIDAY_TYPE_LABELS`, `VisaoDosFeriados`, `lerVisao`, `parametrosDaVisao`);
 - `src/components/settings/HolidayFormDialog.tsx`: título e valores de partida (`titulo`, `inicial`);
   reabre sempre com os valores certos;
 - `src/components/settings/DeleteHolidayDialog.tsx`: "Remover {nome}?" com o botão vermelho;
 - `src/lib/configuracoes/calendarioDoAno.ts`: montagem do ano, tipo e nome de cada dia, ações,
-  totais e dias úteis, vizinho pelas setas, visão na URL;
-- `src/types/feriadosCalendario.ts`: enums `TipoDoDia`, `AcaoDoDia`, `VisaoDosFeriados` e props.
+  totais e dias úteis, vizinho pelas setas;
+- `src/types/feriadosCalendario.ts`: enums `TipoDoDia`, `AcaoDoDia` e props.
 
 **Testes:**
 
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| 1 | `src/test/feriados.calendario.integracao.test.tsx › abre no calendário do ano › os 12 meses em grade, Calendário marcado, legenda e o total do ano na barra`; `e2e/feriados-calendario.spec.ts › abre no calendário do ano: 12 meses, 4 por linha no desktop…`; `src/test/feriados.calendario.logica.test.ts › montagem do calendário do ano` e `dias úteis e totais do ano` |
+| 1 | `src/test/feriados.calendario.integracao.test.tsx › abre no calendário do ano › os 12 meses em grade, legenda e o total do ano na barra`; `e2e/feriados-calendario.spec.ts › abre no calendário do ano: 12 meses, 4 por linha no desktop…`; `src/test/feriados.calendario.logica.test.ts › montagem do calendário do ano` e `dias úteis e totais do ano` |
 | 2 | `feriados.calendario.integracao.test.tsx › trocar de ano refaz o calendário`; `feriados.calendario.logica.test.ts › ano bissexto…` |
-| 3 | `feriados.calendario.integracao.test.tsx › Lista › a troca para Lista mostra a tabela e grava a visão na URL` e `o endereço com ?visao=lista abre direto na Lista`; `e2e/feriados-calendario.spec.ts › abre no calendário…` (troca para Lista); a tabela segue coberta por `configuracoes.rotina`, `configuracoes.telas-padrao` e `configuracoes.releitura` (agora em `?visao=lista`) |
+| 3 | `feriados.calendario.integracao.test.tsx › só o calendário › não há o controle "Calendário \| Lista" nem a tabela` e `o endereço antigo com ?visao=lista abre o calendário`; `configuracoes.telas-padrao › Feriados › só o calendário…`; `e2e/feriados-calendario.spec.ts › só o calendário: sem o "Calendário \| Lista"…`. O que a Lista fazia, agora pelo calendário: `configuracoes.rotina › cenário 6: feriado nacional no calendário` (Trocar o dia preso ao ano, Desligar/Ligar, editar, remover e criar avulso), `configuracoes.telas-padrao › Feriados` (um ano por vez; ações do dia) e `configuracoes.releitura › na tela, o nacional movido mostra a data de antes` ("era dd/mm" no nome do dia e no Popover) |
 | 4 | `feriados.calendario.integracao.test.tsx › o foco num feriado mostra o tooltip com o nome`; `e2e › teclado: tooltip no foco…`; `logica › tooltip: nome, "era dd/mm" e "desligado"` |
 | 5 | `integracao › clique num nacional: Trocar o dia e Desligar`, `Trocar o dia abre a data presa ao ano e grava só a data`, `Desligar grava só o ligado; o desligado oferece Ligar`; `e2e › clique no Tiradentes → Trocar o dia, dentro do ano, grava só a data` |
 | 6 | `integracao › clique num dia útil: Criar folga abre o formulário com a data preenchida e grava a folga`, `Criar feriado da cidade abre o formulário fixo…`; `e2e › clique num dia útil → Criar folga…`; `logica › criar a partir do dia…` |
 | 7 | `integracao › clique numa folga: Editar e Remover; Remover pede confirmação com o botão vermelho`, `Editar abre o formulário da folga`; `logica › folga ou feriado da cidade: Editar e Remover` |
 | 8 | `integracao › o feriado movido mostra "era dd/mm"`; `logica › nacional com o dia trocado guarda "era dd/mm"…` e `nome completo do dia…` |
-| 9 | `integracao › setas andam entre os dias e entre os meses; Esc fecha as ações e devolve o foco ao dia`; `e2e › teclado: tooltip no foco, setas entre os dias, Enter abre as ações e Esc fecha`; `logica › teclado e visão` |
+| 9 | `integracao › setas andam entre os dias e entre os meses; Esc fecha as ações e devolve o foco ao dia`; `e2e › teclado: tooltip no foco, setas entre os dias, Enter abre as ações e Esc fecha`; `logica › teclado` |
 
 Números em 02/12/2026: unitários 26, integração 15, ponta a ponta 4 (Playwright, porta 8091). Suíte
 inteira do Vitest só com as 15 falhas antigas do `main`; `npm run test:e2e` com 14/14.

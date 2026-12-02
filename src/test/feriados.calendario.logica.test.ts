@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Holiday } from '@/types/holiday';
-import { AcaoDoDia, TipoDoDia, VisaoDosFeriados, type DiaDoCalendario, type MesDoCalendario } from '@/types/feriadosCalendario';
+import { AcaoDoDia, TipoDoDia, type DiaDoCalendario, type MesDoCalendario } from '@/types/feriadosCalendario';
 import {
   acaoResolveNoLugar,
   acoesDoDia,
   diaVizinho,
   focoInicial,
-  lerVisao,
   marcasDoAno,
   montarCalendarioDoAno,
   novoAvulsoNoDia,
-  parametrosDaVisao,
   rotuloDoDia,
   subtituloDoDia,
   textoDoTooltip,
@@ -208,7 +206,7 @@ describe('dias úteis e totais do ano', () => {
   });
 });
 
-describe('teclado e visão', () => {
+describe('teclado', () => {
   it('setas: ±1 dia na linha, ±7 na coluna; atravessam o mês', () => {
     expect(diaVizinho('2027-04-21', 'ArrowRight', 2027)).toBe('2027-04-22');
     expect(diaVizinho('2027-04-21', 'ArrowLeft', 2027)).toBe('2027-04-20');
@@ -226,13 +224,5 @@ describe('teclado e visão', () => {
   it('o foco começa hoje, no ano de hoje; nos outros, em 1º de janeiro', () => {
     expect(focoInicial(2027, HOJE)).toBe('2027-07-15');
     expect(focoInicial(2028, HOJE)).toBe('2028-01-01');
-  });
-
-  it('a visão vem da URL; o Calendário é a padrão e não aparece nela', () => {
-    expect(lerVisao(new URLSearchParams(''))).toBe(VisaoDosFeriados.CALENDARIO);
-    expect(lerVisao(new URLSearchParams('visao=lista'))).toBe(VisaoDosFeriados.LISTA);
-    expect(lerVisao(new URLSearchParams('visao=outra'))).toBe(VisaoDosFeriados.CALENDARIO);
-    expect(parametrosDaVisao(new URLSearchParams('a=1'), VisaoDosFeriados.LISTA).toString()).toBe('a=1&visao=lista');
-    expect(parametrosDaVisao(new URLSearchParams('a=1&visao=lista'), VisaoDosFeriados.CALENDARIO).toString()).toBe('a=1');
   });
 });
