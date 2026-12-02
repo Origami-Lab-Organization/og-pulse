@@ -26,11 +26,20 @@ O app já está implementado no tema **v1.0** (`src/index.css` + tokens shadcn).
 
 Toda tela de lista segue a mesma ordem, de cima para baixo:
 
-1. **Topo** (`AppLayout` `actions`): só o título e as ações da página, como criar, salvar, cancelar e
-   exportar. Busca, filtros, toggles e seletores de período ou visão não ficam no topo.
-   **Exceção:** o olho de ocultar valores continua no topo, porque vale para o sistema inteiro.
+1. **Topo** (`AppHeader`): só o título da página e a trilha (breadcrumbs), quando houver. Não leva
+   nenhum botão de ação. **Exceção:** o olho de ocultar valores continua no topo, porque vale para o
+   sistema inteiro.
+   - As **ações da página** (criar, salvar, descartar, versões, exportar) ficam no canto superior
+     direito do **corpo**, à direita da primeira linha que a tela já tem. Nunca ganham uma linha só
+     de botões: "botões no topo direito aproveitando melhor os espaços para não ter quebras de
+     linha apenas com botões".
+     - Tela com abas: as ações ficam à direita da linha das abas.
+     - Tela que começa pela barra da lista: as ações ficam à direita da barra, depois do total.
+     - Tela que começa por um cartão: as ações ficam à direita do cabeçalho do primeiro cartão.
+     - No celular, as ações quebram dentro da mesma linha.
+   - Busca, filtros, toggles e seletores de período ou visão também não ficam no topo.
 2. **Abas:** em linha própria, sem busca nem filtros. Um botão de criar aba, como "+ Linha", pode
-   fechar a linha.
+   fechar a linha, antes das ações da página.
 3. **Barra da lista** (`src/components/layout/BarraDaLista.tsx`): fica logo abaixo das abas e acima
    da lista, com `flex-wrap`. A ordem é: busca à esquerda, depois filtros e toggles, e o total de
    itens à direita, quando houver.
@@ -53,4 +62,4 @@ Toda tela de lista segue a mesma ordem, de cima para baixo:
 - [ ] Estados hover/focus/active/disabled e foco visível presentes?
 - [ ] Contraste WCAG AA?
 - [ ] Nomenclatura conforme a jornada e o glossário?
-- [ ] Topo só com título e ações; busca, filtros e toggles na barra da lista?
+- [ ] Topo só com título e trilha; ações à direita da primeira linha do corpo; busca, filtros e toggles na barra da lista?
