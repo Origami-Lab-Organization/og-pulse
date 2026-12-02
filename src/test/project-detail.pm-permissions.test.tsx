@@ -156,6 +156,11 @@ vi.mock('@/components/projects/detail/ProjectFilesTab', () => ({
   ),
 }));
 
+// Concluir e reabrir no projeto (US-0043) têm teste próprio (encerramento.acoes.test.tsx).
+vi.mock('@/components/projects/detail/encerramento/AcoesDeEncerramento', () => ({
+  AcoesDeEncerramentoDoProjeto: () => null,
+}));
+
 vi.mock('@/hooks/useProjectRoles', () => ({
   useProjectAllocations: () => ({ data: allocationState.allocations, isLoading: false }),
 }));

@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { ProjectHeader } from "@/components/projects/detail/ProjectHeader";
 import { ProjectOverviewTab } from "@/components/projects/detail/ProjectOverviewTab";
+import { AcoesDeEncerramentoDoProjeto } from "@/components/projects/detail/encerramento/AcoesDeEncerramento";
 import { ProjectCostsTab } from "@/components/projects/detail/ProjectCostsTab";
 import { ProjectFinancialTab } from "@/components/projects/detail/ProjectFinancialTab";
 import { ProjectOKRsTab } from "@/components/projects/detail/ProjectOKRsTab";
@@ -265,6 +266,8 @@ export default function ProjectDetail() {
   const headerActions =
     showMenu || showHideValuesToggle ? (
       <div className="flex items-center gap-2">
+        {/* Concluir e reabrir no projeto, nunca pelo arrasto no quadro (US-0043). */}
+        <AcoesDeEncerramentoDoProjeto project={project} podeGerir={canManageProject} />
         {showHideValuesToggle && <HideValuesToggle />}
         {showMenu && (
           <DropdownMenu>
@@ -426,7 +429,7 @@ export default function ProjectDetail() {
           {canAccessFullProject && (
             <>
               <TabsContent value="overview" className="mt-6">
-                <ProjectOverviewTab project={project} onNavigateToTab={setActiveTab} />
+                <ProjectOverviewTab project={project} onNavigateToTab={setActiveTab} canManageProject={canManageProject} />
               </TabsContent>
 
               <TabsContent value="okrs" className="mt-6">

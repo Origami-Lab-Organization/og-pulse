@@ -18,6 +18,8 @@ import { usePortfolioGoals } from '@/hooks/usePortfolioGoals'
 import { usePlanningReadiness } from '@/hooks/useProjectPlanning'
 import { planningAlerts } from '@/lib/projectPlanning'
 import { PORTFOLIO_STAGE, type PortfolioScope } from '@/types/portfolio'
+import { useEncerramentosDoPortfolio } from '@/hooks/useEncerramento'
+import { pendenciasDeEncerramento } from '@/lib/encerramento'
 
 /**
  * Portfólio de Projetos (US-0034, US-0035): indicadores com o período escrito, quadro com
@@ -28,7 +30,8 @@ export default function Portfolio() {
   const [searchQuery, setSearchQuery] = useState('')
   const [clientId, setClientId] = useState('')
   const [escolha, setEscolha] = useState<EscolhaDoFiltro>(FILTRO_VAZIO)
-  const { services } = useCatalogoDosProjetos()
+  const { services, linhaEServico } = useCatalogoDosProjetos()
+  const { data: encerramentos } = useEncerramentosDoPortfolio()
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const [scope, setScope] = useState<PortfolioScope>('all')
   const [hideValues] = useHideValuesPreference()
@@ -70,8 +73,15 @@ export default function Portfolio() {
     (project: PortfolioProject) => [
       ...alertsOf(project, today, forecasts.byProject.get(project.id), hideValues),
       ...planningAlerts(readiness?.get(project.id)),
+      // US-0043: decidir a renovação e os entregáveis de encerramento.
+      ...pendenciasDeEncerramento(
+        project,
+        linhaEServico(project.service_line ?? null)?.linha?.nome,
+        encerramentos?.get(project.id) ?? { decisao: null, entregaveis: [] },
+        today,
+      ),
     ],
-    [today, forecasts.byProject, hideValues, readiness],
+    [today, forecasts.byProject, hideValues, readiness, linhaEServico, encerramentos],
   )
 
   return (
