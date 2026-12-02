@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { useToast } from '@/hooks/use-toast';
 
 export interface TimesheetReminderSettingsDB {
   id: string;
@@ -48,7 +47,6 @@ export const useTimesheetReminderSettings = () => {
 export const useUpdateTimesheetReminderSettings = () => {
   const queryClient = useQueryClient();
   const { employee } = useAuth();
-  const { toast } = useToast();
   const tenantId = employee?.tenant_id;
 
   return useMutation({
@@ -59,12 +57,7 @@ export const useUpdateTimesheetReminderSettings = () => {
         .upsert({ tenant_id: tenantId, ...input } as never, { onConflict: 'tenant_id' });
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['timesheet-reminder-settings', tenantId] });
-      toast({ title: 'Configurações salvas com sucesso.' });
-    },
-    onError: () => {
-      toast({ title: 'Erro ao salvar configurações.', variant: 'destructive' });
-    },
+    // A tela de Alertas salva o timesheet junto com os avisos e dá um aviso só.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timesheet-reminder-settings', tenantId] }),
   });
 };

@@ -1,6 +1,6 @@
 # US-0073 — Alertas configuráveis
 
-- **Status:** Pronta para desenvolver
+- **Status:** Desenvolvida, aguardando teste do Victor
 - **Tipo:** história
 - **Prontidão:** PRONTA (refino de 01/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058)
@@ -116,3 +116,65 @@ no fuso da empresa e com quem recebe.
 - **Restrições:** definer com guarda de tenant (ADR-0021); sem valor financeiro na notificação além do
   que já sai hoje; complexidade ≤ 7; Edge Functions antigas sem cron ficam como estão.
 - **Provas esperadas:** cenários 1 a 6 em transação desfeita em produção, com fuso de outra conta.
+
+## Decisões tomadas no desenvolvimento
+
+- **Quem recebe, no padrão, é por perfil.** Sem linha gravada, os perfis a mais são os que têm a
+  capacidade de hoje: NF → perfis com `configuracao:editar` (Admin); Fechamento do ponto → perfis com
+  `ponto:ler-terceiro` (Admin, DP); Ajuste parado → perfis com `ponto:aprovar` (Admin). Pessoas desses
+  perfis com status ativo. Ensaio na Origami: o conjunto de quem recebe é o mesmo de hoje nos três
+  avisos (nenhuma pessoa a mais ou a menos). Exceção individual de capacidade
+  (`user_capability_overrides`) deixa de contar para o aviso; hoje não há nenhuma nessas capacidades.
+- **Salvar grava só os avisos alterados**; os outros continuam no padrão (seguem os perfis que ganharem
+  a capacidade depois).
+- **Desligado não acumula:** NF, pagamento e ponto são do dia; "Empresa para retomar" desligado não marca
+  a decisão como avisada, então, ao religar, as vencidas avisam.
+- **Avisos de ponto vão só para pessoas ativas** (a Edge Function não filtrava o status).
+- **Dia da migration:** o que o cron antigo já enviou hoje ficou marcado em `alertas_rodados`, para não
+  repetir.
+- **Parcelas do aditivo:** o aditivo grava a parcela nova só com `due_date`; ela entra nos avisos de NF
+  e pagamento quando a data da NF (`invoice_date`) ou do pagamento (`payment_date`) é preenchida, como
+  qualquer parcela (a Edge Function também só olhava essas colunas).
+- **Empresa acompanhada:** perfis a mais recebem uma cópia de cada mudança; a mesma mudança (empresa e
+  título) não se repete para a mesma pessoa em 20 h, então quem é responsável e também do perfil recebe
+  uma vez só.
+- A tolerância do timesheet (cenário 6) entra na US-0071, na mesma tela.
+
+## Implementação
+
+Branch `feat/us-0073-alertas`. Migration `20261202100000_alertas_configuraveis` (aplicada em produção
+em 02/12/2026; rollback em `supabase/rollback/20261202100000_alertas_configuraveis_rollback.sql`).
+
+- **Banco:** `alertas_da_conta` (tenant, aviso, ligado, horário, responsável, perfis; RLS
+  `configuracao:editar`; sem linha = padrão de `alerta_padrao`) e `alertas_rodados` (uma vez por conta,
+  aviso e dia local; sem policy). `alerta_efetivo` e `destinatarios_do_alerta` resolvem o que vale e
+  quem recebe. A tela lê pela RPC definer `alertas_efetivos_da_conta` (`assert_tenant_access` +
+  `configuracao:editar`).
+- **Avisos no banco:** `avisar_parcelas_da_conta` (NF em 3 dias e no dia, pagamento no dia; mesmos
+  textos, types e dedup da Edge Function), `avisar_fechamento_do_ponto`, `avisar_ajuste_de_ponto_parado`
+  e `avisar_empresas_para_retomar_da_conta` (fuso da conta). `enviar_alertas_da_conta()` roda a cada 15
+  min pelo cron `enviar-alertas-da-conta`: em cada conta ativa, na hora local, cada aviso ligado cujo
+  horário passou roda uma vez no dia; falha numa conta não para as outras. Saíram os crons
+  `notify-installment-alerts-daily`, `notify-time-tracking-reminders-daily` e
+  `prospeccao-avisar-retomadas-daily`; as Edge Functions ficam no repositório, sem cron.
+- **Empresa acompanhada:** gatilho `trg_notifications_filtra_empresa_acompanhada` (BEFORE INSERT,
+  `WHEN type = 'prospeccao_gatilho'`): desligado não grava; perfis a mais recebem cópia; responsável
+  desligado não recebe. Os outros types nem disparam o gatilho.
+- **Tela** `/configuracoes/alertas`: cartão Timesheet em linhas (lembrete, até enviar, alerta ao
+  gestor), com o fuso da empresa; cartão "Avisos automáticos" com horário, quem recebe (chip do
+  responsável, perfis e "+ Perfil" com as caixas) e ligado; Meu Kanban como "Cada pessoa · Sempre". Um
+  Salvar só para o timesheet e os avisos.
+- **Provas** (ensaio em produção numa transação desfeita, Origami):
+  - C1: pagamento desligado → 0 avisos da parcela; religado → vai ao gestor.
+  - C2: conta em Manaus às 08:13 local, NF às 08:43 → 0 avisos (Brasília já passava); NF às 07:43 →
+    1 aviso, dia registrado 02/12 de Manaus; rodar de novo → nada novo.
+  - C3: NF com gestor desligado e perfil Gerente → só a gerente ativa; gestor 0.
+  - C4: padrão → mesmas pessoas de hoje em NF, fechamento e ajuste; horários 05:00/05:00/06:00/06:00/08:00.
+  - C5: crons antigos fora, `enviar-alertas-da-conta` dentro; rodar de novo no dia → 0 avisos novos.
+  - Gatilho: insert de `budget_margin_pending` passa igual (type, título, mensagem e metadata);
+    `prospeccao_gatilho` desligado → 0; só perfil Gerente → só a gerente; responsável + Gerente com 2
+    linhas no mesmo insert → 2 pessoas, sem duplicar.
+  - Parcela no formato do aditivo (`pending`, "Aditivo", só `due_date`) com a data da NF preenchida →
+    aviso "Emissão de NF em 3 dias" com "Parcela 901 (R$ 1.234,56) … 05/12/2026"; sem data de NF → 0.
+  - Ponto: fechamento em 30/12 → 5 avisos; de novo → 0 novos (sobe o existente).
+  - RLS: admin lê os 6 avisos e grava; colaborador → 42501 na RPC, 0 linhas, 42501 ao gravar.
