@@ -969,7 +969,7 @@ export default function BudgetForm() {
       case 3: {
         const marginAlert = (
           <AlertaDeMargem
-            abaixo={isMarginBelowMinimum} margem={calculation.effectiveMarginPercent} minimo={minNetMarginPercent}
+            abaixo={isMarginBelowMinimum} margem={margemConferida ?? calculation.effectiveMarginPercent} minimo={minNetMarginPercent}
             comissaoAcima={comissaoAcima} maximoDeComissao={maxCommissionPercent}
             isAdmin={isAdmin} confirmado={marginOverrideConfirmed} onConfirmado={setMarginOverrideConfirmed}
           />
@@ -1150,6 +1150,7 @@ export default function BudgetForm() {
                     </p>
                   )}
                 </div>
+                {marginAlert}
               </CardContent>
             </Card>
           );
