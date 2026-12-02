@@ -3,14 +3,17 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Calendar, User, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ProjectWithRelations } from '@/types/project';
+import type { CabecalhoDoProjetoDados, TrilhaDoProjeto } from '@/types/visaoDoMembro';
+import { TRILHA_PORTFOLIO, TRILHA_PRODUTOS } from '@/lib/visaoDoMembro';
 import { PORTFOLIO_STAGE_LABELS, PortfolioStage } from '@/types/portfolio';
 import { PROJECT_STATUS_LABELS, ProjectStatus } from '@/types/project';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 interface ProjectHeaderProps {
-  project: ProjectWithRelations;
+  project: CabecalhoDoProjetoDados;
+  /** Para onde aponta o caminho no topo: Portfólio, Produtos ou Meus Projetos (US-0086). */
+  trilha?: TrilhaDoProjeto;
   actions?: React.ReactNode;
   /** Frase sob o título — no planejamento, "Em planejamento há N dias · começa em…" (US-0039). */
   subtitle?: React.ReactNode;
@@ -85,7 +88,7 @@ function StageStepper({ current }: { current: PortfolioStage }) {
   );
 }
 
-function formatPeriod(project: ProjectWithRelations) {
+function formatPeriod(project: CabecalhoDoProjetoDados) {
   const start = format(parseISO(project.start_date), 'MMM/yyyy', { locale: ptBR });
   if (project.is_continuous) return `${start} - Contínuo`;
   if (project.end_date) return `${start} - ${format(parseISO(project.end_date), 'MMM/yyyy', { locale: ptBR })}`;
@@ -93,7 +96,7 @@ function formatPeriod(project: ProjectWithRelations) {
 }
 
 /** Linha de metadados: cliente, serviço, gerente e período. */
-function ProjectMeta({ project, extra }: { project: ProjectWithRelations; extra?: React.ReactNode }) {
+function ProjectMeta({ project, extra }: { project: CabecalhoDoProjetoDados; extra?: React.ReactNode }) {
   const clientName = project.client?.trading_name || project.client?.company_name || '-';
   const managerName = project.manager?.nome || '-';
   const period = formatPeriod(project);
@@ -118,15 +121,14 @@ function ProjectMeta({ project, extra }: { project: ProjectWithRelations; extra?
   );
 }
 
-export function ProjectHeader({ project, actions, subtitle, extraMeta }: ProjectHeaderProps) {
+export function ProjectHeader({ project, actions, subtitle, extraMeta, trilha }: ProjectHeaderProps) {
   const stage = (project.portfolio_stage || 'planning') as PortfolioStage;
   const status = (project.status || 'planning') as ProjectStatus;
   const tone = STATUS_TONE[status];
 
-  // Produto interno mora em Produtos, não no portfólio (ADR-0049).
-  const parent = project.is_internal_product
-    ? { label: 'Produtos', href: '/projetos/produtos' }
-    : { label: 'Portfólio', href: '/projetos/portfolio' };
+  // Produto interno mora em Produtos, não no portfólio (ADR-0049). Quem não abre nenhum dos
+  // dois recebe a trilha de Meus Projetos de quem chama (US-0086).
+  const parent = trilha ?? (project.is_internal_product ? TRILHA_PRODUTOS : TRILHA_PORTFOLIO);
 
   return (
     <div className="space-y-3">

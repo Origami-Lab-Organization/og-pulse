@@ -12,6 +12,59 @@ import {
   InstallmentStatus,
 } from '@/types/project';
 import { fetchEmployeeDirectoryMap, withDirectoryIdentity } from '@/services/employeeDirectoryService';
+import { ProjecaoDoProjeto } from '@/types/visaoDoMembro';
+
+/**
+ * As colunas do projeto que a visão do membro lê (US-0086): nada de condição de contrato
+ * (pagamento, parcelas, success fee) nem do valor, que mora em `project_financials`.
+ */
+const COLUNAS_DO_PROJETO_PARA_O_MEMBRO = `
+  id, tenant_id, name, description, start_date, end_date, duration_months, is_continuous,
+  status, portfolio_stage, service_line, manager_id, client_id, is_billable, is_internal_product,
+  created_at, updated_at,
+  client:clients(id, company_name, trading_name),
+  manager:employees!projects_manager_id_fkey(id, nome, cargo)
+`;
+
+/**
+ * As colunas de `project_members` que a visão do membro lê: sem `hourly_rate` (custo/hora do
+ * papel) e, no funcionário, só identidade — nada de `total_monthly_cost_estimated` (US-0086).
+ */
+const COLUNAS_DO_VINCULO_PARA_O_MEMBRO = `
+  id, project_id, employee_id, role, seniority, hours_per_month, budget_role_id, created_at,
+  employee:employees(id, nome, cargo, foto_url)
+`;
+
+/** O projeto como o membro vê: identidade, fase, datas e equipe; nenhum dado financeiro. */
+async function buscarProjetoDoMembro(id: string, tenantId?: string): Promise<ProjectWithRelations | null> {
+  let query = supabase.from('projects').select(COLUNAS_DO_PROJETO_PARA_O_MEMBRO).eq('id', id);
+  if (tenantId) query = query.eq('tenant_id', tenantId);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+
+  const [{ data: members, error: membersError }, directory, service] = await Promise.all([
+    supabase.from('project_members').select(COLUNAS_DO_VINCULO_PARA_O_MEMBRO).eq('project_id', id),
+    fetchEmployeeDirectoryMap(),
+    fetchProjectService(data.service_line, data.tenant_id),
+  ]);
+  if (membersError) throw membersError;
+
+  const membersWithIdentity = withDirectoryIdentity(members ?? [], directory, {
+    idField: 'employee_id',
+    embedField: 'employee',
+  });
+  fillManagerFromDirectory(data as Record<string, unknown>, directory);
+
+  return {
+    ...data,
+    members: membersWithIdentity,
+    installments: [],
+    suppliers: [],
+    materials: [],
+    service,
+  } as unknown as ProjectWithRelations;
+}
 
 /** Abaixo de um centavo não é parcela: é sobra de divisão ou projeto sem valor. */
 const MIN_INSTALLMENT_VALUE = 0.01;
@@ -203,7 +256,12 @@ export const projectService = {
     return ((data || []) as unknown[]).map(withTotalValue) as unknown as ProjectWithRelations[];
   },
 
-  async getById(id: string, tenantId?: string): Promise<ProjectWithRelations | null> {
+  async getById(
+    id: string,
+    tenantId?: string,
+    projecao: ProjecaoDoProjeto = ProjecaoDoProjeto.COMPLETA,
+  ): Promise<ProjectWithRelations | null> {
+    if (projecao === ProjecaoDoProjeto.DO_MEMBRO) return buscarProjetoDoMembro(id, tenantId);
     let query = supabase
       .from('projects')
       .select(`

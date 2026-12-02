@@ -94,7 +94,7 @@ export function MyProjectCard({
   const { employee } = useAuth();
   const clientName = project.clientLabel;
   const isPlanning = project.portfolioStage === "planning";
-  // CA-01: consultor não acessa o detalhe do projeto em preparação
+  // Projeto em preparação abre (US-0086); só o lançamento de horas espera ele começar.
   const isLocked = isPlanning && isEmployeeOnly;
 
   const stageLabel = isPlanning
@@ -149,10 +149,7 @@ export function MyProjectCard({
         role="article"
         aria-label={project.name}
         onClick={() => onOpenDetail(project)}
-        className={cn(
-          "cursor-pointer transition-shadow duration-200 hover:border-primary/30 hover:shadow-md",
-          isLocked && "border-dashed"
-        )}
+        className="cursor-pointer transition-shadow duration-200 hover:border-primary/30 hover:shadow-md"
       >
         <CardContent className="p-4">
           {/* Cabeçalho: badges + ações */}
@@ -298,7 +295,7 @@ export function MyProjectCard({
                     {/* Linha de rótulo + valores absolutos */}
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs text-muted-foreground">
-                        Horas consumidas
+                        Minhas horas
                       </span>
                       <span className="flex items-center gap-1.5">
                         <span className="text-xs tabular-nums">
@@ -331,11 +328,11 @@ export function MyProjectCard({
                         aria-valuenow={hoursPercent}
                         aria-valuemin={0}
                         aria-valuemax={100}
-                        aria-label={`${formatHours(
+                        aria-label={`Minhas horas: ${formatHours(
                           project.totalHoursActual
-                        )} de ${formatHours(
+                        )} lançadas de ${formatHours(
                           project.totalHoursPlanned
-                        )} horas consumidas (${hoursPercent}%)`}
+                        )} planejadas (${hoursPercent}%)`}
                         className={cn(
                           "h-full rounded-full transition-all",
                           barColorClass
@@ -353,7 +350,7 @@ export function MyProjectCard({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-muted-foreground">
-                    Horas consumidas
+                    Minhas horas
                   </span>
                   <span className="text-xs tabular-nums">
                     <span className="font-semibold text-foreground">
