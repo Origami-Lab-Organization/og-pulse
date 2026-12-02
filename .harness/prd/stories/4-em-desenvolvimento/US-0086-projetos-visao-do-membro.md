@@ -101,4 +101,4 @@ Branch `feat/us-0086-visao-do-membro` (do main). ADR-0059 (custo/hora por coluna
 
 - Vitest: `us-0086.visao-do-membro.logica`, `.servico`, `.tela`, `us-0086.meus-projetos`, `us-0086.sem-custo-nas-tabelas` (varredura) e `project-detail.pm-permissions` ajustado.
 - E2E (Supabase falso): `e2e/visao-do-membro.spec.ts` — por Meus Projetos, por `/projects/:id`, pelo link antigo e projeto em Planejamento; confere que nenhuma chamada pede custo nem horas da equipe.
-- Ensaio em produção (BEGIN … ROLLBACK, membro, GP e financeiro): `supabase/tests/us-0086-membro.sql` — a rodar.
+- Ensaio em produção (BEGIN … ROLLBACK, membro, GP e financeiro): `supabase/tests/us-0086-membro.sql`, rodado em 02/12/2026 com as três migrations: os 32 casos passaram (o membro recebe 42501 no custo/hora, inclusive o próprio, e as RPCs só devolvem as horas dele; GP e financeiro leem o custo pelas views).
