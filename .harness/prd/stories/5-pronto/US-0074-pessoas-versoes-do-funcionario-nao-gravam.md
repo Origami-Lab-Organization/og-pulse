@@ -1,6 +1,6 @@
 # US-0074 — Toda mudança na ficha do funcionário volta a gravar o marco financeiro
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto (PR aberto em 02/12/2026)
 - **Tipo:** bug
 - **Prontidão:** PRONTA
 - **Épico:** Correções
