@@ -380,7 +380,7 @@ const handler = async (req: Request): Promise<Response> => {
     // (PUL-206). O perfil é resolvido pelo nome, e o tenant nasce com os quatro padrão
     // (trigger em `tenants`), então a busca sempre encontra.
     const nomeDoPerfil =
-      (systemRole || "user") === "admin" ? "Admin" : (systemRole || "user") === "manager" ? "Gerente" : (systemRole || "user") === "rh" ? "RH" : "Colaborador";
+      (systemRole || "user") === "admin" ? "Admin" : (systemRole || "user") === "manager" ? "Gerente" : (systemRole || "user") === "rh" ? "DP" : "Colaborador"; // "RH" virou "DP" em 20261201100000
 
     const { data: perfil } = await adminClient
       .from("tenant_roles")
