@@ -101,3 +101,25 @@ export interface CartaoDoItemProps {
 export interface ColunaDoKanbanProps {
   coluna: ColunaDoKanban;
 }
+
+export interface KanbanDaConfiguracaoProps {
+  estado: EstadoDaConfiguracao;
+}
+
+/** Painel da conta (US-0068): só busca com a conta pronta. */
+export interface VisaoDoPainelProps {
+  habilitado: boolean;
+}
+
+export interface AlternarVisaoProps {
+  estado: EstadoDaConfiguracao;
+  verItens: boolean;
+  onAlternar: () => void;
+}
+
+export interface ConteudoDaVisaoGeralProps {
+  estado: EstadoDaConfiguracao | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  mostraPainel: boolean;
+}

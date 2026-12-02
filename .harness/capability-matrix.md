@@ -241,6 +241,21 @@ redireciona). A **Visao geral** (`/configuracoes`) e o contador de pendencias do
 banco) e passam pela RLS de cada tabela. **Minha conta** (`/configuracoes/minha-conta`) e de todo
 membro autenticado: mostra so os dados da propria pessoa e as preferencias dela.
 
+**Painel da conta (US-0068, 02/12/2026, migration `20261202180000_painel_da_conta`).** Com todos os
+obrigatorios prontos, a Visao geral vira o painel da conta, sem capacidade nova:
+
+| Leitura | Quem le | Predicado |
+|---|---|---|
+| RPC `painel_da_conta(tenant)` — pendencias do mes, entraram nos ultimos 7 dias (`auth.users.last_sign_in_at`), pessoas por perfil e dominios sensiveis, acesso (desligado com login, sem entrar ha 30+ dias, convite parado ha 3+ dias), integracoes e avisos automaticos (de `notifications`, por `type`) | `configuracao:editar` | definer: `assert_tenant_access` + `has_capability(auth.uid(), tenant, 'configuracao:editar')`; devolve contagem, nome e data, nunca e-mail, salario, custo ou valor |
+| RPC `painel_da_conta_do_super_admin(tenant)` — plano, fim do teste, pessoas ativas e quem administra (super-admin e quem tem `configuracao:editar`) | so o super-admin | definer: `assert_tenant_access` + `eh_super_admin(auth.uid(), tenant)`; admin comum recebe 42501 |
+| Tabela `alteracoes_de_configuracao` — quem mudou o que na configuracao, com selo de permissao | `configuracao:editar` | RLS SELECT `has_capability(..., 'configuracao:editar')`; sem INSERT/UPDATE/DELETE pela API: so os gatilhos AFTER `trg_alteracao_de_configuracao` (definer) em `financial_settings`, `payroll_profiles`, `role_rates`, `company_holidays`, `activity_types`, `cost_centers`, `tenants` (UPDATE), `role_capabilities`, `user_tenant_roles`, `user_capability_overrides`, `alertas_da_conta` e `timesheet_reminder_settings` |
+
+As acoes do painel usam o que ja existia: "Desativar" e o bloqueio de Pessoas (`employees.status =
+'bloqueado'`, aparece so com `pessoa:editar`), "Reenviar convite" e a Edge Function
+`resend-employee-invite` (`pessoa:editar`), "Bloquear acesso" de desligado leva a ficha
+(`pessoa:ler-ficha-completa`). Os botoes das pendencias aparecem so com a capacidade da tela que
+resolve (`financeiro:editar` no DAS, `ponto:ler-relatorio` no ponto, `configuracao:editar` no resto).
+
 **Perfil RH vira DP (30/11/2026, migration 20261201100000).** O perfil padrao "RH" passa a se
 chamar "DP" (departamento pessoal), no padrao das contas novas e nas contas existentes, com as
 mesmas capacidades; as tabelas ja usam "DP" (o papel de app continua `rh`); no texto corrido, onde diz "RH", leia "DP". O perfil "TESTE" da conta da Origami saiu

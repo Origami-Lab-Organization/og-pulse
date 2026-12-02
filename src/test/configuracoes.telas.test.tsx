@@ -32,6 +32,8 @@ vi.mock('@/hooks/useConfiguracaoMinima', () => ({
   useConfiguracaoMinima: () => ({ ...hook, podeConfigurar: hasAnyCapability(auth.capabilities, 'configuracao:editar') }),
 }));
 
+// Conta pronta mostra o painel (US-0068); aqui só interessa o kanban, que fica em "Ver itens".
+vi.mock('@/hooks/usePainelDaConta', () => ({ usePainelDaConta: () => ({ data: undefined, isLoading: true, isError: false }) }));
 vi.mock('@/hooks/useSuperAdmin', () => ({ useSuperAdmin: () => ({ superAdminId: null, souSuperAdmin: false }) }));
 vi.mock('@/hooks/useEmpresa', () => ({ useMeuCadastroNoTime: () => ({ data: null }) }));
 vi.mock('@/hooks/useEmployeeDirectory', () => ({ useEmployeeDirectoryMap: () => ({ byId: new Map() }) }));
@@ -39,9 +41,10 @@ vi.mock('@/hooks/useAccessProfiles', () => ({ useProfileNameForUser: () => ({ da
 const openOnboarding = vi.fn();
 vi.mock('@/components/onboarding/OnboardingProvider', () => ({ useOnboardingModal: () => ({ openOnboarding }) }));
 vi.mock('@/components/layout/AppLayout', () => ({
-  AppLayout: ({ title, children }: { title: string; children: ReactNode }) => (
+  AppLayout: ({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) => (
     <div>
       <h1>{title}</h1>
+      {actions}
       {children}
     </div>
   ),
@@ -129,6 +132,8 @@ describe('avatar', () => {
 
 describe('Visão geral (kanban)', () => {
   const coluna = (nome: string) => screen.getByRole('region', { name: nome });
+  /** Com a conta pronta, a Visão geral abre no painel; o kanban fica em "Ver itens". */
+  const verItens = () => fireEvent.click(screen.getByRole('button', { name: /Ver itens/ }));
 
   it('cenário 3: mostra N de M e as três colunas, com o atalho para a primeira pendência', () => {
     hook.estado = estadoCom({ financeiroVigente: 0, precosComValor: 0, precosCadastrados: 0 });
@@ -152,6 +157,7 @@ describe('Visão geral (kanban)', () => {
   it('o que nasce com a conta aparece como Padrão em Pronto', () => {
     hook.estado = estadoCom({});
     abrir(<ConfiguracoesVisaoGeral />);
+    verItens();
     const centros = within(coluna('Pronto')).getByRole('link', { name: /Centros de custo/ });
     expect(within(centros).getByText('Padrão')).toBeInTheDocument();
     const servicos = within(coluna('Pronto')).getByRole('link', { name: /Serviços/ });
@@ -161,6 +167,7 @@ describe('Visão geral (kanban)', () => {
   it('opcionais ficam fora do kanban, com o valor atual', () => {
     hook.estado = estadoCom({});
     abrir(<ConfiguracoesVisaoGeral />);
+    verItens();
     expect(screen.getByRole('link', { name: /Integrações.*Nenhuma conectada/ })).toHaveAttribute('href', '/configuracoes/integracoes');
     expect(within(coluna('Pronto')).queryByRole('link', { name: /Integrações/ })).toBeNull();
   });
@@ -168,6 +175,7 @@ describe('Visão geral (kanban)', () => {
   it('cenário 5: com tudo pronto, mostra "Conta pronta para funcionar" e sem atalho', () => {
     hook.estado = estadoCom({});
     abrir(<ConfiguracoesVisaoGeral />);
+    verItens();
     expect(screen.getByText('Conta pronta para funcionar')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Continuar/ })).toBeNull();
     expect(within(coluna('A configurar')).getByText('Nada aqui')).toBeInTheDocument();
