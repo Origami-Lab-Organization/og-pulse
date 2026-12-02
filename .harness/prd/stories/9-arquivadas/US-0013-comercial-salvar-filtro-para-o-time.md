@@ -1,12 +1,13 @@
 # US-0013 — Salvar um filtro para o time
 
-- **Status:** A fazer
+- **Status:** Arquivada
 - **Tipo:** história
 - **Prontidão:** NÃO PRONTA
 - **Épico:** Empresas da Receita
 - **Prioridade:** depois
 - **Aprovada por / em:** —
 - **Relacionadas:** US-0003
+- **Motivo do arquivamento:** Victor Couto, 02/12/2026: não é mais necessária; os filtros da Base de empresas ficam como estão.
 
 ## Descrição
 
