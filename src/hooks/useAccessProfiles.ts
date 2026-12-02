@@ -200,7 +200,7 @@ function avisoDoResultado(resultado: ResultadoDasAtribuicoes) {
  * sempre mover para outro.
  *
  * Cada troca é uma requisição: o banco aceita ou recusa uma a uma, e uma recusa não desfaz as
- * outras — o mesmo comportamento do salvar da Tabela de preços. A mutação nunca falha por uma
+ * outras — o mesmo comportamento do salvar do Custo da Hora. A mutação nunca falha por uma
  * troca recusada; devolve quais gravaram e quais não, com o motivo já em linguagem clara.
  */
 export function useAssignRoles() {

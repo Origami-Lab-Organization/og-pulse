@@ -51,7 +51,7 @@ describe('menu de Configurações', () => {
 
   it('abre o grupo da rota atual e marca a pendência no item', () => {
     renderMenu('/configuracoes/precos', ['/configuracoes/precos']);
-    const item = screen.getByRole('link', { name: /Tabela de preços/ });
+    const item = screen.getByRole('link', { name: /Custo da Hora/ });
     expect(within(item).getByLabelText('Pendente')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Financeiro/ })).not.toBeInTheDocument();
   });

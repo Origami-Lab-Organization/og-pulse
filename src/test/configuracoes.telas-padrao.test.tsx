@@ -153,7 +153,7 @@ describe('Encargos e folha', () => {
   });
 });
 
-describe('Tabela de preços', () => {
+describe('Custo da Hora', () => {
   it('grade papel × senioridade; grava só a célula alterada, com o valor', async () => {
     comBarra(<AdminPrecos />);
     const junior = screen.getByLabelText('Consultor Júnior valor por hora');

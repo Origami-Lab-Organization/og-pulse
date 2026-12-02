@@ -140,8 +140,8 @@ describe('Visão geral (kanban)', () => {
     abrir(<ConfiguracoesVisaoGeral />);
     expect(screen.getByText('10 de 12')).toBeInTheDocument();
     expect(screen.getByText('para a conta funcionar')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Continuar · Tabela de preços/ })).toHaveAttribute('href', '/configuracoes/precos');
-    expect(within(coluna('A configurar')).getByRole('link', { name: /Tabela de preços/ })).toHaveAttribute('href', '/configuracoes/precos');
+    expect(screen.getByRole('link', { name: /Continuar · Custo da Hora/ })).toHaveAttribute('href', '/configuracoes/precos');
+    expect(within(coluna('A configurar')).getByRole('link', { name: /Custo da Hora/ })).toHaveAttribute('href', '/configuracoes/precos');
     expect(within(coluna('A configurar')).getByRole('link', { name: /Financeiro.*Percentuais de orçamento não salvos/ })).toBeInTheDocument();
     expect(within(coluna('Em andamento')).getByText('Nada aqui')).toBeInTheDocument();
     expect(within(coluna('Pronto')).getAllByRole('link')).toHaveLength(10);
@@ -150,7 +150,7 @@ describe('Visão geral (kanban)', () => {
   it('começado sem chegar ao pronto vai para Em andamento', () => {
     hook.estado = estadoCom({ precosComValor: 0, precosCadastrados: 2 });
     abrir(<ConfiguracoesVisaoGeral />);
-    expect(within(coluna('Em andamento')).getByRole('link', { name: /Tabela de preços.*2 papéis sem valor\/hora/ })).toBeInTheDocument();
+    expect(within(coluna('Em andamento')).getByRole('link', { name: /Custo da Hora.*2 papéis sem valor\/hora/ })).toBeInTheDocument();
     expect(within(coluna('A configurar')).getByText('Nada aqui')).toBeInTheDocument();
   });
 

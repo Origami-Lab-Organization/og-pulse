@@ -28,7 +28,7 @@ import type { PessoasDosPerfisProps } from '@/types/configuracaoTelas';
 /**
  * Aba Pessoas de Perfis de acesso (US-0075): quem tem cada perfil e a troca, linha a linha, com
  * Salvar e Descartar na barra do topo. Cada troca é gravada à parte; a recusada continua marcada
- * na tela com o motivo, e as outras gravam (o padrão da Tabela de preços).
+ * na tela com o motivo, e as outras gravam (o padrão do Custo da Hora).
  *
  * Exceções são lidas só para o selo da linha; quem as edita é a tela de Exceções.
  *

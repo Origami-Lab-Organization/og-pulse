@@ -34,7 +34,7 @@ export const ITENS_DE_CONFIGURACAO: readonly ItemConfiguracao[] = [
   { id: 'perfis', titulo: 'Perfis de acesso', url: '/configuracoes/perfis', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'excecoes', titulo: 'Exceções', url: '/configuracoes/excecoes', obrigatorio: false, capacidade: 'configuracao:editar' },
   { id: 'servicos', titulo: 'Serviços', url: '/configuracoes/servicos', obrigatorio: true, capacidade: 'catalogo:editar' },
-  { id: 'precos', titulo: 'Tabela de preços', url: '/configuracoes/precos', obrigatorio: true, capacidade: 'configuracao:editar' },
+  { id: 'precos', titulo: 'Custo da Hora', url: '/configuracoes/precos', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'financeiro', titulo: 'Financeiro', url: '/configuracoes/financeiro', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'impostos', titulo: 'Impostos', url: '/configuracoes/impostos', obrigatorio: true, capacidade: 'configuracao:editar' },
   { id: 'encargos', titulo: 'Encargos da folha', url: '/configuracoes/encargos', obrigatorio: true, capacidade: 'configuracao:editar' },

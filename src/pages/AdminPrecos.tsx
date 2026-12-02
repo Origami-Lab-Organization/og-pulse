@@ -1,5 +1,5 @@
 /**
- * Tabela de preços (US-0069): uma grade papel × senioridade, com o valor por hora editável na
+ * Custo da Hora (US-0069): uma grade papel × senioridade, com o valor por hora editável na
  * própria célula. Salvar e Descartar aparecem na barra só com alteração.
  *
  * O banco continua com uma linha por papel × senioridade (`role_rates`). Criar papel continua no
@@ -105,7 +105,7 @@ export default function AdminPrecos() {
     createMultipleMutation.mutate(data, { onSuccess: () => setFormOpen(false) });
 
   return (
-    <AppLayout title="Tabela de preços">
+    <AppLayout title="Custo da Hora">
       <AcoesDaPagina>
         <ControleSegmentado valor={estado} opcoes={ESTADOS} onChange={(v) => setEstado(v as RoleRateStatus)} rotuloAcessivel="Estado dos papéis" />
       </AcoesDaPagina>

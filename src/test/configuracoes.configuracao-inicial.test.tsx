@@ -420,7 +420,7 @@ describe('cenário 6: resumo', () => {
     expect(screen.getByText(`${dados.estado!.prontos} de ${dados.estado!.obrigatorios}`)).toBeInTheDocument();
     expect(coluna('Pronto').getByText('Empresa')).toBeInTheDocument();
     expect(coluna('Falta').getByText('Seu cadastro no time')).toBeInTheDocument();
-    expect(coluna('Falta').getByText('Tabela de preços')).toBeInTheDocument();
+    expect(coluna('Falta').getByText('Custo da Hora')).toBeInTheDocument();
     expect(coluna('Falta').queryByText('Exceções')).toBeNull();
   });
 

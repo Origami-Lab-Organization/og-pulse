@@ -113,7 +113,7 @@ const LINHAS: Record<TipoDePendencia, MontaLinha> = {
   [TipoDePendencia.PRECOS]: (p) => ({
     titulo: plural(p.quantidade ?? 0, 'papel sem valor por hora', 'papéis sem valor por hora'),
     detalhe: detalheDosPrecos(p),
-    acao: 'Tabela de preços',
+    acao: 'Custo da Hora',
     url: '/configuracoes/precos',
     capacidade: 'configuracao:editar',
   }),

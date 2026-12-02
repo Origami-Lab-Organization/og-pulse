@@ -2,7 +2,7 @@ import { SENIORITY_OPTIONS, type RoleRateDB, type RoleRateStatus } from '@/types
 import type { LinhaDaGradeDePrecos } from '@/types/configuracaoTelas';
 
 /**
- * A tabela de preços como grade (US-0069): uma linha por papel, uma coluna por senioridade.
+ * O Custo da Hora como grade (US-0069): uma linha por papel, uma coluna por senioridade.
  * O banco guarda uma linha por papel × senioridade (`role_rates`); aqui elas se juntam pelo nome.
  */
 export const SENIORIDADES = SENIORITY_OPTIONS;

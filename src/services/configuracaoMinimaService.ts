@@ -69,14 +69,14 @@ export async function fetchContagensDeConfiguracao(
     .select('id', { count: 'exact', head: true })
     .eq('tenant_id', tenantId)
     .eq('status', 'active')
-    .then(countOf('os papéis da tabela de preços'));
+    .then(countOf('os papéis do Custo da Hora'));
   const precosP = db
     .from('role_rates')
     .select('id', { count: 'exact', head: true })
     .eq('tenant_id', tenantId)
     .eq('status', 'active')
     .gt('hourly_rate', 0)
-    .then(countOf('a tabela de preços'));
+    .then(countOf('o Custo da Hora'));
   // Versão com margem líquida: a alíquota de impostos sozinha (US-0072) também cria versão, com o
   // resto zerado, e não conta como Financeiro configurado.
   const financeiroP = db

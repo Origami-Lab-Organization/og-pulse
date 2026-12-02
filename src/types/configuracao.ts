@@ -35,9 +35,9 @@ export interface ContagensDeConfiguracao {
   servicosCompletos: number;
   /** Todos os serviços, completos ou não: mais que os completos = em andamento. */
   servicosCadastrados: number;
-  /** Linhas ativas da tabela de preços com valor/hora acima de zero. */
+  /** Linhas ativas do Custo da Hora com valor/hora acima de zero. */
   precosComValor: number;
-  /** Linhas ativas da tabela de preços, com ou sem valor. */
+  /** Linhas ativas do Custo da Hora, com ou sem valor. */
   precosCadastrados: number;
   /** Versões do Financeiro já vigentes. */
   financeiroVigente: number;
