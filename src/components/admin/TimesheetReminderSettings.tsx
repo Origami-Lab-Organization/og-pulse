@@ -99,7 +99,7 @@ export function TimesheetReminderSettings() {
 
   if (isLoading) {
     return (
-      <div className="grid max-w-5xl gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Skeleton className="h-48 rounded-lg" />
         <Skeleton className="h-48 rounded-lg" />
       </div>
@@ -114,7 +114,7 @@ export function TimesheetReminderSettings() {
         onSalvar={salvar}
         onDescartar={() => form.reset(salvos)}
       />
-      <form onSubmit={salvar} className="grid max-w-5xl items-start gap-4 lg:grid-cols-2">
+      <form onSubmit={salvar} className="grid items-start gap-4 lg:grid-cols-2">
         <CartaoDeConfiguracao
           titulo="Lembrete para o time"
           semRecuo

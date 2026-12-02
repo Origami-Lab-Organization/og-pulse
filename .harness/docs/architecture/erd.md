@@ -168,6 +168,11 @@ sources:
 #  pedidos e auth.users: uma versão por geração, temas em jsonb só com itens com fonte) e
 #  prospect_porte_propostas (FK tenants, prospect_companies, insights e employees: faixa proposta,
 #  aceita ou recusada pela pessoa). Conferidas contra src/types/insights.ts.
+# 01/12/2026: 20261201160000 — US-0072: nova tabela das_do_mes (FK tenants e auth.users; uma por
+#  apuração; RLS financeiro:ler/financeiro:editar), bucket privado das-guias, RPC
+#  definir_aliquota_dos_orcamentos e tenants.regime_tributario com padrão 'simples'.
+# 01/12/2026: 20261201150000 — US-0066 parte 3: tenants.regime_tributario (simples|presumido|
+#  real, nulo = Encargos pendente) e a RPC escolher_regime_tributario.
 # 27/11/2026: 20261127120000 — US-0051: nova tabela prospect_marcas_da_empresa (FK tenants e
 #  employees; chave pela raiz do CNPJ, sem FK para a base, que mora na VPS, como as decisões da Base):
 #  marca Parceiro e o ano de "Cliente antes do Pulse". carteira_de_clientes passa a trazer as empresas

@@ -19,6 +19,8 @@ import {
 import { FinancialSettingsHistory } from '@/components/settings/FinancialSettingsHistory';
 import { todayLocalDateString } from '@/lib/formatters';
 import { History } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   admin_expenses_percent: z.coerce
@@ -55,6 +57,9 @@ type FormData = z.infer<typeof formSchema>;
  * versão" só, na barra, junto da data de vigência (ADR-0036), e só com alteração. O histórico de
  * versões abre a um clique, na lateral.
  */
+/** Impostos: a alíquota vem de Financeiro › Impostos (US-0072); o Financeiro só mostra. */
+const CAMPO_DE_IMPOSTOS: CampoPercentualFinanceiro = 'taxes_percent';
+
 const PERCENTUAIS: { nome: CampoPercentualFinanceiro; rotulo: string }[] = [
   { nome: 'admin_expenses_percent', rotulo: 'Despesas administrativas' },
   { nome: 'taxes_percent', rotulo: 'Impostos' },
@@ -167,7 +172,7 @@ export function FinancialSettingsForm() {
         <CartaoDeConfiguracao titulo="Percentuais para orçamentos" semRecuo>
           <div className="grid grid-cols-2 gap-4 p-4">
             {PERCENTUAIS.map((c) => (
-              <CampoPercentualDoForm key={c.nome} control={form.control} nome={c.nome} rotulo={c.rotulo} />
+              <CampoPercentualDoForm key={c.nome} control={form.control} nome={c.nome} rotulo={c.rotulo} somenteLeitura={c.nome === CAMPO_DE_IMPOSTOS} />
             ))}
           </div>
           <div className="flex items-center justify-between border-t bg-muted/60 px-4 py-3 text-sm">
@@ -186,7 +191,7 @@ export function FinancialSettingsForm() {
 }
 
 function CampoPercentualDoForm(props: CampoPercentualDoFormProps) {
-  const { control, nome, rotulo } = props;
+  const { control, nome, rotulo, somenteLeitura } = props;
   return (
     <FormField
       control={control}
@@ -196,10 +201,23 @@ function CampoPercentualDoForm(props: CampoPercentualDoFormProps) {
           <FormLabel className="text-xs text-muted-foreground">{rotulo}</FormLabel>
           <FormControl>
             <div className="relative">
-              <Input type="number" step="0.01" min="0" max="100" className="pr-7 text-right font-mono tabular-nums" {...field} />
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                readOnly={somenteLeitura}
+                className={cn('pr-7 text-right font-mono tabular-nums', somenteLeitura && 'bg-muted text-muted-foreground')}
+                {...field}
+              />
               <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
             </div>
           </FormControl>
+          {somenteLeitura && (
+            <Link to="/financeiro/impostos" className="text-xs font-medium text-primary hover:underline">
+              Financeiro › Impostos
+            </Link>
+          )}
           <FormMessage />
         </FormItem>
       )}

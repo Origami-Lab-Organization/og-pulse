@@ -40,6 +40,7 @@ export const CAPABILITY_KEYS = [
   'gpo:reabrir-relatorio',
   'guardrail-estrategia:editar',
   'horas-projeto:ler',
+  'impostos:editar',
   'iniciativa:editar',
   'integracoes:gerir',
   'lancamento:desfazer',

@@ -45,6 +45,8 @@ import ConfiguracoesEmpresa from "./pages/ConfiguracoesEmpresa";
 import { RedirecionaAdminParaConfiguracoes } from "./components/layout/RedirecionaAdminParaConfiguracoes";
 import ContaAzulRetorno from "./pages/ContaAzulRetorno";
 import FinanceiroConciliacao from "./pages/FinanceiroConciliacao";
+import FinanceiroImpostos from "./pages/FinanceiroImpostos";
+import ConfiguracoesImpostos from "./pages/ConfiguracoesImpostos";
 import AnaliseHorasPorProjeto from "./pages/AnaliseHorasPorProjeto";
 import AuditoriaHoras from "./pages/AuditoriaHoras";
 import BudgetForm from "./pages/BudgetForm";
@@ -576,6 +578,14 @@ const App = () => (
                 }
               />
               <Route
+                path="/configuracoes/impostos"
+                element={
+                  <RoleProtectedRoute requireCapability="configuracao:editar">
+                    <ConfiguracoesImpostos />
+                  </RoleProtectedRoute>
+                }
+              />
+              <Route
                 path="/configuracoes/encargos"
                 element={
                   <RoleProtectedRoute requireCapability="configuracao:editar">
@@ -631,6 +641,14 @@ const App = () => (
                 element={
                   <RoleProtectedRoute requireCapability={['conciliacao:receber', 'conciliacao:pagar']}>
                     <FinanceiroConciliacao />
+                  </RoleProtectedRoute>
+                }
+              />
+              <Route
+                path="/financeiro/impostos"
+                element={
+                  <RoleProtectedRoute requireCapability="financeiro:ler">
+                    <FinanceiroImpostos />
                   </RoleProtectedRoute>
                 }
               />
