@@ -183,10 +183,10 @@ export interface CreateBudgetInput {
   marginOverrideApproved?: boolean;
   marginOverridePending?: boolean;
   billingType?: BillingType;
-  successFeePercent?: number;
+  successFeePercent?: number | null;
   estimatedBase?: number;
-  expectedRevenue12m?: number;
-  plannedCosts?: number;
+  expectedRevenue12m?: number | null;
+  plannedCosts?: number | null;
   successFeeType?: 'pontual' | 'continuo';
   monthlyValue?: number;
   isRecurring?: boolean;

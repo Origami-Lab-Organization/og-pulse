@@ -82,9 +82,9 @@ describe('Escopo fixo + Percentual: a comissão em % só incide sobre o fixo (Vi
 
   it('o combinado grava o percentual e a base; o percentual puro grava também os custos previstos', () => {
     const v = { successFeePercent: 10, expectedRevenue12m: 1_000_000, plannedCosts: 3_000 };
-    expect(camposDoPercentual('fixed_scope', true, v)).toEqual({ successFeePercent: 10, expectedRevenue12m: 1_000_000 });
+    expect(camposDoPercentual('fixed_scope', true, v)).toEqual({ successFeePercent: 10, expectedRevenue12m: 1_000_000, plannedCosts: null });
     expect(camposDoPercentual('success_fee', false, v)).toEqual(v);
-    expect(camposDoPercentual('fixed_scope', false, v)).toEqual({});
+    expect(camposDoPercentual('fixed_scope', false, v)).toEqual({ successFeePercent: null, expectedRevenue12m: null, plannedCosts: null });
   });
 
   it('no gravado, o percentual adicional só existe no escopo fixo', () => {

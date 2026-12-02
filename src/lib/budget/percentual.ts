@@ -62,16 +62,22 @@ export function margemDaRegra(e: EntradaDaRegra): number | null {
 }
 
 interface CamposDoPercentual {
-  successFeePercent?: number;
-  expectedRevenue12m?: number;
-  plannedCosts?: number;
+  successFeePercent: number | null;
+  expectedRevenue12m: number | null;
+  plannedCosts: number | null;
 }
 
-/** O que o orçamento grava do percentual: no percentual puro, tudo; no combinado, percentual e base. */
-export function camposDoPercentual(formulario: string, comPercentual: boolean, v: Required<CamposDoPercentual>): CamposDoPercentual {
+const SEM_PERCENTUAL: CamposDoPercentual = { successFeePercent: null, expectedRevenue12m: null, plannedCosts: null };
+
+/**
+ * O que o orçamento grava do percentual: no percentual puro, tudo; no combinado, percentual e base.
+ * Sem percentual no modelo, os campos vão nulos (como na indicação): o update só escreve o que vem, e o
+ * percentual de antes ficaria gravado.
+ */
+export function camposDoPercentual(formulario: string, comPercentual: boolean, v: { [K in keyof CamposDoPercentual]: number }): CamposDoPercentual {
   if (formulario === 'success_fee') return v;
-  if (comPercentual) return { successFeePercent: v.successFeePercent, expectedRevenue12m: v.expectedRevenue12m };
-  return {};
+  if (comPercentual) return { ...SEM_PERCENTUAL, successFeePercent: v.successFeePercent, expectedRevenue12m: v.expectedRevenue12m };
+  return SEM_PERCENTUAL;
 }
 
 /** No orçamento gravado de escopo fixo, o percentual adicional e a base sobre a qual ele incide. */
