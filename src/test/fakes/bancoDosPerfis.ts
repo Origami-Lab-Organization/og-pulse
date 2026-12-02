@@ -81,6 +81,8 @@ function semente(): Estado {
 export const banco = {
   estado: semente(),
   upserts: [] as { tabela: string; linha: Linha; opcoes: unknown }[],
+  /** Tabelas consultadas, na ordem, para provar o que a página busca e quando. */
+  consultadas: [] as string[],
   /** `user_id` → mensagem com que o banco recusa a troca daquela pessoa. */
   recusar: new Map<string, string>(),
 };
@@ -88,6 +90,7 @@ export const banco = {
 export function reiniciarBanco() {
   banco.estado = semente();
   banco.upserts.length = 0;
+  banco.consultadas.length = 0;
   banco.recusar.clear();
 }
 
@@ -175,6 +178,9 @@ class Consulta implements PromiseLike<{ data: unknown; error: { message: string 
 }
 
 export const supabaseFalso = {
-  from: (tabela: keyof Estado) => new Consulta(tabela),
+  from: (tabela: keyof Estado) => {
+    banco.consultadas.push(tabela);
+    return new Consulta(tabela);
+  },
   rpc: async () => ({ data: null, error: null }),
 };

@@ -160,6 +160,13 @@ describe('/configuracoes/perfis — aba Pessoas', () => {
     expect(nomesNaTabela()).toHaveLength(9);
   });
 
+  it('já busca os dados da matriz em Pessoas, para a troca de aba não esperar a rede', async () => {
+    abrir();
+    await carregado();
+    // Uma leitura é das exceções (selos); a outra é a da própria matriz, que antes só vinha no clique.
+    await waitFor(() => expect(banco.consultadas.filter((t) => t === 'role_capabilities')).toHaveLength(2));
+  });
+
   it('troca dois perfis, marca as linhas e salva as duas', async () => {
     abrir();
     await carregado();

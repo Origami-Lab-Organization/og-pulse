@@ -19,6 +19,7 @@ import { useSearchParams } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AcoesDaPagina } from '@/components/layout/AcoesDaPagina';
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
+import { useCapabilities, useRoleCapabilities } from '@/hooks/useAccessProfiles';
 import { CapacidadesDosPerfis } from './CapacidadesDosPerfis';
 import { PessoasDosPerfis } from './PessoasDosPerfis';
 import { lerAba, lerFiltroDePerfil, parametrosDosPerfis } from '@/lib/configuracoes/pessoasDosPerfis';
@@ -31,6 +32,9 @@ const ABAS = [
 ];
 
 export function AccessProfilesSettings() {
+  // Os dados da matriz já vêm ao abrir a página: trocar para Capacidades não espera a rede.
+  useCapabilities();
+  useRoleCapabilities();
   const [params, setParams] = useSearchParams();
   const aba = lerAba(params);
   const [alteracoesDePerfil, setAlteracoesDePerfil] = useState<AlteracoesDePerfil>({});
