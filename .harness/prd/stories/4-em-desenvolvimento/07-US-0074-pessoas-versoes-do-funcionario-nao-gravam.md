@@ -145,22 +145,26 @@ etapa B (fora do repositório, por ser custo).
 | 3 | `employee-versions.service.test.ts › reabre a versão fechada e lança o erro quando o INSERT falha` |
 | 4 | `employee-versions.service.test.ts › snapshotVersionForBenefitsToolsChange › lança EmployeeVersionNotSavedError em vez de seguir sem marco` |
 | 5 | `src/pages/EmployeeCreate.tsx` (toast no `catch` de `createInitialVersion`); sem teste de página |
-| 6 | Ensaio sem a Pulse Demo (transação desfeita): 12 versões criadas (51 → 63); a Demo não muda (versões idênticas por md5, 0 linhas de custo alteradas em pmm, alocação e horas lançadas); somas e os 102 projeto-meses da Origami iguais ao ensaio anterior; segunda execução acha 0 pessoas; migration + rollback voltam às mesmas 51 versões. **Aplicação em produção pendente** (ver abaixo) |
+| 6 | Ensaio sem a Pulse Demo (transação desfeita): 12 versões criadas (51 → 63); a Demo não muda (versões idênticas por md5, 0 linhas de custo alteradas em pmm, alocação e horas lançadas); somas e os 102 projeto-meses da Origami iguais ao ensaio anterior; segunda execução acha 0 pessoas; migration + rollback voltam às mesmas 51 versões. Aplicada em produção em 02/12/2026: 51 → 63 versões (Origami 41 → 49, 8020 0 → 4, Pulse Demo intacta em 10); totais reais iguais ao ensaio, com diferença de até R$ 0,03 por arredondamento |
 
 - **Etapa A:** `supabase/migrations/20261202190000_employee_versions_colunas_que_faltavam.sql`
   (rollback em `supabase/rollback/`), aplicada em produção em 02/12/2026 e registrada em
   `schema_migrations` com o texto da migration (md5 conferido).
 - **Etapa B:** `supabase/migrations/20261202191000_employee_versions_backfill_das_versoes_que_faltaram.sql`
-  (rollback em `supabase/rollback/`, ensaiado), sem a Pulse Demo por decisão do Victor. Na
-  sessão de 02/12 a aplicação direta foi negada pelo controle de permissões, e a versão **não
-  está** em `schema_migrations`. Como o build de produção roda `db push`, ela é aplicada ao
-  mesclar o PR se ninguém a aplicar antes. Efeito projetado pelo ensaio (Origami Lab), a partir
-  da data de cada versão: horas lançadas +R$ 40.762,45, alocação planejada +R$ 123.672,89, mão
-  de obra planejada +R$ 22.762,47, em 102 projeto-meses; 8020 Consultoria sem projeto.
+  (rollback em `supabase/rollback/`, ensaiado), sem a Pulse Demo por decisão do Victor.
+  Aplicada em produção em 02/12/2026 por Claude, com o OK do Victor, e registrada em
+  `schema_migrations` (md5 de `statements` igual ao do arquivo; o `db push` do merge a pula).
+  Impacto real na Origami Lab (depois − antes, todas as datas, total do projeto no mês): horas
+  lançadas +R$ 41.223,69, mão de obra planejada (`project_member_months`) +R$ 23.247,86,
+  alocação planejada +R$ 124.158,23 (inclui meses futuros até 2028), em 94 projeto-meses. Bate
+  com o ensaio (41.223,68 / 23.247,84 / 124.158,26). 8020 Consultoria e Pulse Demo: zero. O
+  maior efeito é Prumo Obras – Fase 3, de agosto a dezembro. A lista projeto × mês está no
+  relatório de impacto, fora do repositório por ter custo.
 - **Commits / PR:** branch `fix/us-0074-versoes-do-funcionario`: c86bfc11 (registro), 1ff85f14
-  (etapa A e front), 72f3cb61 (etapa B preparada), mais o commit de docs. PR ainda não aberto.
+  (etapa A e front), 72f3cb61 (etapa B preparada), 07c6ef00 (etapa B sem a Pulse Demo), mais os
+  commits de docs. PR ainda não aberto.
 - **Verificação:** `npx vitest run` com as mesmas 8 suítes falhando que no `main` (ambiente sem
   Supabase e testes de navegação); 14 testes novos passam e 7 deles falham no código antigo.
   `tsc` só com o erro preexistente do TD-0030; `eslint` sem problema novo (um `any` antigo de
   `useEmployees.ts` saiu; o de `cancelScheduledVersion` fica com o TD-0033).
-- **Implantada em:** etapa A no banco em 02/12/2026; front aguarda PR.
+- **Implantada em:** etapas A e B no banco em 02/12/2026; front aguarda PR.
