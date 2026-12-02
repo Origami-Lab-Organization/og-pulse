@@ -1,4 +1,4 @@
--- Rollback de 20261125123000_sai_cliente_editar.sql
+-- Rollback de 20261130120000_sai_cliente_editar.sql
 --
 -- A capacidade volta ao catálogo e a quem tem prospeccao:editar (Admin e Gerente na Origami em
 -- 25/11/2026), e as policies voltam a aceitar as duas, como em 20261125122000.
