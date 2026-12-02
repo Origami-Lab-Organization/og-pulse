@@ -84,9 +84,14 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
     isError: errorCells,
     refetch: refetchCells,
   } = useRoleCapabilities();
-  const { data: people = [] } = usePeopleWithRole();
+  const { data: people = [], isLoading: loadingPeople, isError: errorPeople, refetch: refetchPeople } = usePeopleWithRole();
   const { superAdminId, souSuperAdmin } = useSuperAdmin();
-  const { data: excecoes = [] } = useCapabilityOverrides();
+  const {
+    data: excecoes = [],
+    isLoading: loadingExcecoes,
+    isError: errorExcecoes,
+    refetch: refetchExcecoes,
+  } = useCapabilityOverrides();
   const pessoaSuperAdmin = people.find((p) => p.userId === superAdminId);
 
   const groups = useCapabilityGroups(capabilities);
@@ -133,8 +138,9 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
     [enabledByRole, openRoleId],
   );
 
-  const isLoading = loadingCaps || loadingRoles || loadingCells;
-  const isError = errorCaps || errorRoles || errorCells;
+  // Pessoas e exceções decidem o que a coluna do super-admin marca: entram no carregamento e no erro.
+  const isLoading = loadingCaps || loadingRoles || loadingCells || loadingPeople || loadingExcecoes;
+  const isError = errorCaps || errorRoles || errorCells || errorPeople || errorExcecoes;
 
   /**
    * Erro precisa ser distinto de vazio. Sem isso, uma consulta recusada renderiza
@@ -195,6 +201,8 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
                 void refetchCaps();
                 void refetchRoles();
                 void refetchCells();
+                void refetchPeople();
+                void refetchExcecoes();
               }}
             >
               <RefreshCw className="h-4 w-4" />
