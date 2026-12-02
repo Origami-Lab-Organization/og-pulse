@@ -34,6 +34,7 @@ import { useBudget, useCreateBudget, useUpdateBudget } from '@/hooks/useBudgets'
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { useProspect } from '@/hooks/useProspects';
+import { CHAVE_DOS_ORCAMENTOS } from '@/hooks/useEstadoDoOrcamento';
 import { opportunityName } from '@/types/prospect';
 import { useServices, useLinkServiceTemplate } from '@/hooks/useServices';
 import { serviceService } from '@/services/serviceService';
@@ -484,7 +485,7 @@ export default function BudgetForm() {
         onSuccess: async (data: any) => {
           if (needsApprovalNotif && data?.id) await sendMarginApprovalNotifications(data.id, input.title);
           if (isFromProspect && prospectId) {
-            queryClient.invalidateQueries({ queryKey: ['prospect-budgets', prospectId] });
+            queryClient.invalidateQueries({ queryKey: [CHAVE_DOS_ORCAMENTOS, prospectId] });
             navigate(`/comercial/prospeccao?contato=${prospectId}`);
           } else {
             navigate(`/budgets/${data?.id ?? ''}`);

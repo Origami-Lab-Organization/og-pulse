@@ -11,7 +11,8 @@ import { fetchProspectBudgets } from '@/services/prospectDealService';
 
 /** Estados do orçamento (US-0058): os orçamentos da Oportunidade, as ações e a validade padrão. */
 
-const CHAVE_DOS_ORCAMENTOS = 'prospect-budgets';
+/** Chave dos orçamentos de uma Oportunidade: `[CHAVE_DOS_ORCAMENTOS, prospectId]`. */
+export const CHAVE_DOS_ORCAMENTOS = 'prospect-budgets';
 const CHAVE_DA_VALIDADE = 'validade-padrao-do-orcamento';
 
 export function useOrcamentosDaOportunidade(prospectId: string | null) {
