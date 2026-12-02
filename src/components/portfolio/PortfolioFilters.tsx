@@ -4,6 +4,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { FiltroDeLinhaEServico } from '@/components/catalogo/FiltroDeLinhaEServico';
 import type { EscolhaDoFiltro } from '@/lib/catalogo';
 import type { PortfolioScope } from '@/types/portfolio';
+import { SeletorDeAno } from '@/components/layout/SeletorDeAno';
+import { intervaloDeAnos } from '@/lib/layout/seletorDeAno';
+import { useAnosDosProjetos } from '@/hooks/useAnosComDado';
 import {
   Select,
   SelectContent,
@@ -38,8 +41,10 @@ const SCOPES: { value: PortfolioScope; label: string }[] = [
 
 export function PortfolioFilters(props: PortfolioFiltersProps) {
   const { clientId, escolha, year, scope, onClientChange, onEscolhaChange, onYearChange, onScopeChange } = props;
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: currentYear - 2022 }, (_, i) => currentYear - i);
+  // A regra única do seletor (US-0081): do ano do primeiro projeto até o atual + 3, ou até o fim
+  // do último projeto, se for depois.
+  const { data: comProjeto } = useAnosDosProjetos();
+  const anos = intervaloDeAnos({ primeiroComDado: comProjeto?.primeiro, ultimoComDado: comProjeto?.ultimo, atual: new Date().getFullYear() });
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
   const [clients, setClients] = useState<ClientOption[]>([]);
@@ -54,16 +59,7 @@ export function PortfolioFilters(props: PortfolioFiltersProps) {
     <div className="flex flex-wrap items-center gap-3">
       {/* Filtro de Ano */}
       {/* O ano é sempre um ano: os indicadores falam de receita "em 2026" (US-0034). */}
-      <Select value={year} onValueChange={onYearChange}>
-        <SelectTrigger className="w-[120px]" aria-label="Ano">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {years.map(y => (
-            <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <SeletorDeAno valor={Number(year)} onChange={(ano) => onYearChange(String(ano))} min={anos.min} max={anos.max} rotuloAcessivel="Ano" />
 
       {/* Filtro de Cliente */}
       <Select value={clientId || '__all__'} onValueChange={v => onClientChange(v === '__all__' ? '' : v)}>
