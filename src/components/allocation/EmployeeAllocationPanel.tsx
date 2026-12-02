@@ -751,7 +751,7 @@ export function EmployeeAllocationPanel({
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={deallocateMutation.isPending}>Cancelar</AlertDialogCancel>
                   <AlertDialogAction
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    variant="destructive"
                     disabled={deallocateMutation.isPending}
                     onClick={(event) => {
                       event.preventDefault();

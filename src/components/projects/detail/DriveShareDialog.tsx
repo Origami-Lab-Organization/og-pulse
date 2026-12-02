@@ -11,6 +11,7 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
@@ -141,15 +142,21 @@ export function DriveShareDialog({
                     {permission.roleLabel}
                   </Badge>
                   {permission.isRevocable ? (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-                      onClick={() => removePermission.mutate(permission.id)}
-                      aria-label={`Remover acesso de ${permission.displayName}`}
-                    >
-                      <UserMinus className="h-3.5 w-3.5" />
-                    </Button>
+                    <ConfirmarAcao
+                      titulo={`Remover o acesso de ${permission.displayName}?`}
+                      rotuloConfirmar="Remover"
+                      onConfirmar={() => removePermission.mutateAsync(permission.id)}
+                      gatilho={
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                          aria-label={`Remover acesso de ${permission.displayName}`}
+                        >
+                          <UserMinus className="h-3.5 w-3.5" />
+                        </Button>
+                      }
+                    />
                   ) : (
                     <span
                       className="shrink-0 text-muted-foreground"

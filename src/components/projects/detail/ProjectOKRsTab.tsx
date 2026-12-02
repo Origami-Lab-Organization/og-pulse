@@ -12,6 +12,7 @@ import { useProjectOKRs, useDeleteOKR, useDeleteKeyResult } from '@/hooks/usePro
 import { OKR_STATUS_LABELS, CONFIDENCE_LEVEL_LABELS, CONFIDENCE_LEVEL_COLORS, ProjectOKR, ProjectKeyResult, KeyResultConfidenceLevel } from '@/types/projectOkr';
 import { OKRFormDialog } from '@/components/projects/okrs/OKRFormDialog';
 import { KeyResultFormDialog } from '@/components/projects/okrs/KeyResultFormDialog';
+import { useConfirmarAcao } from '@/hooks/useConfirmarAcao';
 import { OKRHistoryPopover } from '@/components/projects/okrs/OKRHistoryPopover';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -34,18 +35,21 @@ export function ProjectOKRsTab({ project, isReadOnly = false }: ProjectOKRsTabPr
 
   const handleAddOkr = () => { setEditingOkr(null); setOkrDialogOpen(true); };
   const handleEditOkr = (okr: ProjectOKR) => { setEditingOkr(okr); setOkrDialogOpen(true); };
-  const handleDeleteOkr = (okr: ProjectOKR) => {
-    if (confirm(`Deseja excluir o objetivo "${okr.objective}"?`)) {
-      deleteOKR.mutate({ id: okr.id, projectId: project.id });
-    }
-  };
+  const { pedir, confirmacao } = useConfirmarAcao();
+  const handleDeleteOkr = (okr: ProjectOKR) =>
+    pedir({
+      titulo: `Excluir “${okr.objective}”?`,
+      rotuloConfirmar: 'Excluir',
+      onConfirmar: () => deleteOKR.mutateAsync({ id: okr.id, projectId: project.id }),
+    });
   const handleAddKeyResult = (okrId: string) => { setSelectedOkrId(okrId); setEditingKr(null); setKrDialogOpen(true); };
   const handleEditKeyResult = (kr: ProjectKeyResult, okrId: string) => { setSelectedOkrId(okrId); setEditingKr(kr); setKrDialogOpen(true); };
-  const handleDeleteKeyResult = (kr: ProjectKeyResult) => {
-    if (confirm(`Deseja excluir o resultado-chave "${kr.description}"?`)) {
-      deleteKeyResult.mutate({ id: kr.id, projectId: project.id });
-    }
-  };
+  const handleDeleteKeyResult = (kr: ProjectKeyResult) =>
+    pedir({
+      titulo: `Excluir “${kr.description}”?`,
+      rotuloConfirmar: 'Excluir',
+      onConfirmar: () => deleteKeyResult.mutateAsync({ id: kr.id, projectId: project.id }),
+    });
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -134,7 +138,7 @@ export function ProjectOKRsTab({ project, isReadOnly = false }: ProjectOKRsTabPr
                     {!isReadOnly && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Mais ações de ${okr.objective}`}>
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -193,7 +197,7 @@ export function ProjectOKRsTab({ project, isReadOnly = false }: ProjectOKRsTabPr
                             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleEditKeyResult(kr, okr.id)}>
                               <Pencil className="h-3 w-3" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDeleteKeyResult(kr)}>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" aria-label={`Excluir ${kr.description}`} onClick={() => handleDeleteKeyResult(kr)}>
                               <Trash2 className="h-3 w-3" />
                             </Button>
                           </div>
@@ -217,6 +221,7 @@ export function ProjectOKRsTab({ project, isReadOnly = false }: ProjectOKRsTabPr
       )}
 
       <OKRFormDialog open={okrDialogOpen} onOpenChange={setOkrDialogOpen} projectId={project.id} okr={editingOkr} />
+      {confirmacao}
       <KeyResultFormDialog open={krDialogOpen} onOpenChange={setKrDialogOpen} projectId={project.id} okrId={selectedOkrId || ''} keyResult={editingKr} isPlanning={project.portfolio_stage === 'planning'} />
     </div>
   );

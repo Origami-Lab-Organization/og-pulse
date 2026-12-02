@@ -48,7 +48,7 @@ export function DeleteProjectDialog({
           <AlertDialogAction
             onClick={onConfirm}
             disabled={isDeleting}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
           >
             {isDeleting ? 'Excluindo...' : 'Excluir Projeto'}
           </AlertDialogAction>

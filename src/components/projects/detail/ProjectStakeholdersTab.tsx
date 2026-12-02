@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Users, Mail, Phone, MoreHorizontal, Pencil, Trash2, Download } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useConfirmarAcao } from '@/hooks/useConfirmarAcao';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -37,6 +38,7 @@ interface ProjectStakeholdersTabProps {
 export function ProjectStakeholdersTab({ project, isReadOnly = false }: ProjectStakeholdersTabProps) {
   const { data: stakeholders = [], isLoading } = useProjectStakeholders(project.id);
   const deleteStakeholder = useDeleteStakeholder();
+  const { pedir, confirmacao } = useConfirmarAcao();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -52,11 +54,12 @@ export function ProjectStakeholdersTab({ project, isReadOnly = false }: ProjectS
     setDialogOpen(true);
   };
 
-  const handleDelete = (stakeholder: ProjectStakeholder) => {
-    if (confirm(`Deseja remover o stakeholder "${stakeholder.name}"?`)) {
-      deleteStakeholder.mutate({ id: stakeholder.id, projectId: project.id });
-    }
-  };
+  const handleDelete = (stakeholder: ProjectStakeholder) =>
+    pedir({
+      titulo: `Remover “${stakeholder.name}”?`,
+      rotuloConfirmar: 'Remover',
+      onConfirmar: () => deleteStakeholder.mutateAsync({ id: stakeholder.id, projectId: project.id }),
+    });
 
   const getRoleLabel = (role: string) => {
     const found = STAKEHOLDER_ROLES.find((r) => r.value === role);
@@ -298,6 +301,7 @@ export function ProjectStakeholdersTab({ project, isReadOnly = false }: ProjectS
         projectId={project.id}
         stakeholder={editingStakeholder}
       />
+      {confirmacao}
 
       {project.client_id && (
         <ImportStakeholdersDialog

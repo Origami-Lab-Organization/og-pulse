@@ -231,7 +231,7 @@ export function FinanceInstallmentsTable({ project, canManage }: FinanceInstallm
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (deleting) deleteInstallment.mutate({ id: deleting.id, projectId: project.id });
                 setDeleting(null);
