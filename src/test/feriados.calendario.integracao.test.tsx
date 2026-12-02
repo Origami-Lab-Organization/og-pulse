@@ -128,13 +128,25 @@ describe('abre no calendário do ano', () => {
     expect(await diaDoCalendario(/28 de maio de 2027, Corpus Christi, feriado nacional com o dia trocado, era 27\/05/)).toBeInTheDocument();
   });
 
-  it('trocar de ano refaz o calendário', async () => {
+  it('trocar de ano pela lista refaz o calendário; a lista vai do primeiro ano com feriado ao atual + 3', async () => {
     abrir();
     await screen.findByRole('grid', { name: 'Janeiro de 2027' });
-    fireEvent.click(screen.getByRole('radio', { name: '2028' }));
+    expect(screen.queryByRole('button', { name: /Ano anterior|Próximo ano/ })).toBeNull();
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Ano' }), { key: 'Enter' });
+    const lista = within(screen.getByRole('listbox'));
+    expect(lista.getAllByRole('option').map((o) => o.textContent)).toEqual(['2030', '2029', '2028', '2027']);
+    expect(lista.queryByRole('option', { name: 'Ano atual' })).toBeNull();
+    fireEvent.click(lista.getByRole('option', { name: '2028' }));
     expect(await screen.findByRole('grid', { name: 'Janeiro de 2028' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Ano' })).toHaveTextContent('2028');
     expect(screen.getByRole('button', { name: /^terça, 29 de fevereiro de 2028/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tiradentes/ })).toBeNull();
     expect(screen.getByText('0 feriados · 0 folgas · 260 dias úteis')).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Ano' }), { key: 'Enter' });
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: '2027' }));
+    expect(await screen.findByRole('grid', { name: 'Janeiro de 2027' })).toBeInTheDocument();
+    expect(screen.getByText('2 feriados · 1 folga · 258 dias úteis')).toBeInTheDocument();
   });
 });
 

@@ -6,7 +6,6 @@ import { ptBR } from 'date-fns/locale';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -18,6 +17,8 @@ import {
 import { useHolidays, isHoliday } from '@/hooks/useHolidays';
 import { Holiday } from '@/types/holiday';
 import { todasAsPaginas } from '@/lib/paginacao';
+import { SeletorDeAno } from '@/components/layout/SeletorDeAno';
+import { anoMaisAntigo, anoMaisRecente, intervaloDeAnos } from '@/lib/layout/seletorDeAno';
 
 interface MonthlyTimesheetViewProps {
   employeeId: string;
@@ -146,6 +147,12 @@ export function MonthlyTimesheetView({ employeeId }: MonthlyTimesheetViewProps) 
   });
 
   const currentMonthKey = format(new Date(), 'yyyy-MM');
+  // A regra única do seletor (US-0081): do primeiro ano com hora lançada ou planejada até o atual
+  // + 3, ou até o último ano planejado, se for depois.
+  const anos = useMemo(() => {
+    const datas = [...(actualData ?? []).map((a) => a.work_date), ...(plannedData ?? []).map((p) => p?.monthKey)];
+    return intervaloDeAnos({ primeiroComDado: anoMaisAntigo(datas), ultimoComDado: anoMaisRecente(datas), atual: currentYear });
+  }, [actualData, plannedData, currentYear]);
   const months = useMemo(() => ALL_MONTHS.map(m => `${year}-${m}`), [year]);
 
   const monthLabels = useMemo(() =>
@@ -224,22 +231,7 @@ export function MonthlyTimesheetView({ employeeId }: MonthlyTimesheetViewProps) 
                 Planejado
               </Button>
             </div>
-            {/* Year navigator */}
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setYear(y => y - 1)}>
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="text-sm font-medium w-12 text-center">{year}</span>
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => setYear(y => y + 1)}
-                disabled={year >= currentYear}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
+            <SeletorDeAno valor={year} onChange={setYear} min={anos.min} max={anos.max} rotuloAcessivel="Ano" />
           </div>
         </div>
       </CardHeader>

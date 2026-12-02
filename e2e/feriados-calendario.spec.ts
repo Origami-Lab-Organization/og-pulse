@@ -123,3 +123,30 @@ test('teclado: tooltip no foco, setas entre os dias, Enter abre as ações e Esc
   await expect(acoes).toBeHidden();
   await expect(page.getByRole('button', { name: new RegExp(`^[^,]+, 29 de abril de ${ANO}`) })).toBeFocused();
 });
+
+test('seletor de ano (US-0081): só a lista, sem setas, do primeiro ano com feriado ao atual + 3; escolher refaz o calendário', async ({ page }) => {
+  await abrirFeriados(page);
+  const ano = page.getByRole('combobox', { name: 'Ano' });
+  await expect(ano).toHaveText(String(ANO));
+  await expect(page.getByRole('button', { name: 'Ano anterior' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Próximo ano' })).toHaveCount(0);
+
+  await ano.click();
+  const lista = page.getByRole('listbox');
+  await expect(lista.getByRole('option')).toHaveText([ANO + 3, ANO + 2, ANO + 1, ANO].map(String));
+  await expect(lista.getByRole('option', { name: 'Ano atual' })).toHaveCount(0);
+
+  // Teclado: a lista abre no ano mostrado; ↑ sobe para o seguinte, Enter escolhe.
+  await expect(lista.getByRole('option', { name: String(ANO) })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(lista.getByRole('option', { name: String(ANO + 1) })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(lista).toBeHidden();
+  await expect(ano).toHaveText(String(ANO + 1));
+  await expect(page.getByRole('grid', { name: `Janeiro de ${ANO + 1}` })).toBeVisible();
+  await expect(tiradentes(page)).toHaveCount(0);
+
+  await ano.click();
+  await page.getByRole('option', { name: String(ANO + 3) }).click();
+  await expect(page.getByRole('grid', { name: `Janeiro de ${ANO + 3}` })).toBeVisible();
+});

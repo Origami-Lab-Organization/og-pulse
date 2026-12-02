@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BarraDaLista } from '@/components/layout/BarraDaLista';
+import { SeletorDeAno } from '@/components/layout/SeletorDeAno';
+import { intervaloDeAnos } from '@/lib/layout/seletorDeAno';
 import { useAbrirPdfDoDas, useGuiasDoDas, usePrimeiroAnoDoDas } from '@/hooks/useImpostos';
-import { anosDasGuias, dataBr, moeda, percentual, rotuloDaApuracao } from '@/lib/financeiro/impostos';
+import { dataBr, moeda, percentual, rotuloDaApuracao } from '@/lib/financeiro/impostos';
 import type { GuiasDoDasProps, LinhaDoDasProps } from '@/types/impostos';
 
 /** Os DAS lançados no ano, um por apuração, com o PDF quando houver (US-0072). */
@@ -46,22 +47,12 @@ export function GuiasDoDas(props: GuiasDoDasProps) {
   const [ano, setAno] = useState(ANO_ATUAL);
   const { data: guias = [], isLoading } = useGuiasDoDas(ano);
   const { data: primeiro = null } = usePrimeiroAnoDoDas();
-  const anos = anosDasGuias(primeiro, ANO_ATUAL);
+  // A regra única do seletor (US-0081): do primeiro DAS lançado até o atual + 3.
+  const anos = intervaloDeAnos({ primeiroComDado: primeiro, atual: ANO_ATUAL });
   return (
     <CartaoDeConfiguracao titulo="Guias do DAS" semRecuo comAcoesDaPagina>
       <BarraDaLista className="border-b px-4 py-2.5">
-        <Select value={String(ano)} onValueChange={(v) => setAno(Number(v))}>
-          <SelectTrigger className="h-9 w-24 font-mono" aria-label="Ano">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {anos.map((a) => (
-              <SelectItem key={a} value={String(a)} className="font-mono">
-                {a}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SeletorDeAno valor={ano} onChange={setAno} min={anos.min} max={anos.max} rotuloAcessivel="Ano" />
       </BarraDaLista>
       {isLoading ? (
         <div className="space-y-2 p-4">

@@ -90,9 +90,42 @@ Toda ação destrutiva confirma com o `ConfirmarAcao`:
 | `AlertDialogAction variant="destructive"` | `src/components/ui/alert-dialog.tsx` | Para o AlertDialog antigo que ainda não migrou: o padrão continua o primário (confirmações não destrutivas dependem dele). |
 | `EncaixeDasAcoes` / `AcoesDaPagina` | `src/components/layout/AcoesDaPagina.tsx` | Onde as ações da página aparecem. |
 | `BarraDaLista` | `src/components/layout/BarraDaLista.tsx` | Busca, filtros e total; as ações da página à direita quando é a primeira linha. |
+| `SeletorDeAno` | `src/components/layout/SeletorDeAno.tsx` | O único jeito de escolher o ano de uma tela (seção 8). Regra em `src/lib/layout/seletorDeAno.ts`; contrato em `src/types/layout.ts`. |
 
 A vir, nas próximas levas: `ControleSegmentado` e `Tabs` (uma peça para alternar visões; abas para
 trocar de conteúdo) e o olho de ocultar valores pelo layout em toda tela com dinheiro.
+
+## 8. Seletor de ano
+
+> Decisão do Victor Couto, 02/12/2026 (US-0081). Vale para toda tela que escolhe um ano.
+
+- **Uma peça só:** o `SeletorDeAno`. Nada de setas ‹ ›, controle segmentado com anos, `Select` de ano
+  feito à mão ou "Ano atual" solto.
+- **Só a lista (drop):** um `Select` com o ano à vista, na altura da barra (`h-9`), que abre a lista dos
+  anos **do mais recente para trás**, com o mostrado marcado. Sem setas e sem o item "Ano atual": a
+  lista toda já está à vista.
+- **Os anos, igual em todas as telas:** do **primeiro ano com dado** (ou do atual, sem dado) **até o atual
+  + 3**. Se a tela já tem dado depois disso (alocação planejada mais longe), vai até o **último ano com
+  dado**. Não há limite por tela. A conta é do `intervaloDeAnos({ primeiroComDado, ultimoComDado, atual })`.
+- **Onde fica:** na `BarraDaLista` (ou no cabeçalho do cartão), como um filtro: depois da busca.
+- **Nome acessível obrigatório** (`rotuloAcessivel`: "Ano", "Ano das metas"). Teclado do `Select`:
+  setas navegam, Enter escolhe, Esc fecha. Foco visível pelo anel do tema. Sem texto explicativo.
+- **Com alteração pendente** na tela (ex.: Metas do portfólio), o seletor fica `desativado`.
+
+| Tela | Primeiro ano com dado | Último ano com dado |
+|---|---|---|
+| Feriados e folgas | feriado móvel ou pontual mais antigo | o mais recente |
+| Metas do portfólio | primeira meta gravada | a última |
+| Guias do DAS | primeiro DAS lançado | — |
+| Timesheet mensal (pessoa) | primeira hora lançada ou planejada | último mês planejado |
+| Alocação · Meu Time | início do projeto mais antigo ou primeira atividade interna | fim do último projeto ou última atividade |
+| Portfólio | início do projeto mais antigo | fim do último projeto |
+
+```tsx
+const { data: comMeta } = useAnosDasMetas();
+const anos = intervaloDeAnos({ primeiroComDado: comMeta?.primeiro, ultimoComDado: comMeta?.ultimo, atual: new Date().getFullYear() });
+<SeletorDeAno valor={ano} onChange={setAno} min={anos.min} max={anos.max} rotuloAcessivel="Ano" />
+```
 
 ## Exemplos
 
@@ -129,3 +162,4 @@ trocar de conteúdo) e o olho de ocultar valores pelo layout em toda tela com di
 - [ ] Carregando com `carregando`, sem trocar o rótulo?
 - [ ] Ícone sozinho tem nome acessível?
 - [ ] Rótulo conforme a tabela?
+- [ ] Ano escolhido pelo `SeletorDeAno`, com `intervaloDeAnos` (do primeiro ano com dado ao atual + 3)?

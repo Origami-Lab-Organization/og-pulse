@@ -50,6 +50,7 @@ vi.mock('@/hooks/useFinancialSettings', () => ({
 }));
 vi.mock('@/hooks/usePortfolioGoals', () => ({
   usePortfolioGoals: () => ({ data: metas, isLoading: false }),
+  useAnosDasMetas: () => ({ data: { primeiro: new Date().getFullYear() - 1, ultimo: new Date().getFullYear() } }),
   useSavePortfolioGoals: () => ({ mutateAsync: salvarMetas, isPending: false }),
 }));
 // O AppLayout de verdade traz menu, sino e sessão; aqui basta o provedor das ações e a reserva.
@@ -124,6 +125,20 @@ describe('Financeiro: um Salvar só', () => {
     await clicarEmSalvar();
     await waitFor(() => expect(salvarMetas).toHaveBeenCalledWith({ year: metas.year, revenueTarget: 1_000_000, grossMarginTargetPercent: 40 }));
     expect(salvarPolitica).not.toHaveBeenCalled();
+  });
+
+  it('ano das metas no SeletorDeAno: do primeiro ano com meta ao atual + 3; travado com alteração pendente (US-0081)', () => {
+    abrir();
+    const ano = new Date().getFullYear();
+    const seletor = () => screen.getByRole('combobox', { name: 'Ano das metas' });
+    expect(seletor()).toHaveTextContent(String(ano));
+    fireEvent.keyDown(seletor(), { key: 'Enter' });
+    const anos = within(screen.getByRole('listbox'));
+    expect(anos.getAllByRole('option').map((o) => o.textContent)).toEqual([ano + 3, ano + 2, ano + 1, ano, ano - 1].map(String));
+    fireEvent.click(anos.getByRole('option', { name: String(ano + 2) }));
+    expect(screen.getByText(`Receita de ${ano + 2}`)).toBeInTheDocument();
+    mudar('Margem bruta do portfólio', '40');
+    expect(seletor()).toBeDisabled();
   });
 
   it('mudar a comissão mostra "Vale a partir de" (hoje) e grava a versão na data escolhida', async () => {

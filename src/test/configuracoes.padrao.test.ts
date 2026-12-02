@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anosDoCalendario, feriadosDoAno } from '@/lib/configuracoes/feriadosDoAno';
+import { anosComFeriado, feriadosDoAno } from '@/lib/configuracoes/feriadosDoAno';
 import {
   brasiliaParaUtc,
   diaEHorarioBrasiliaParaUtc,
@@ -40,8 +40,12 @@ describe('feriados do ano', () => {
     expect(feriadosDoAno([feriado({ name: 'quebrado', fixed_day: 1 })], 2026)).toEqual([]);
   });
 
-  it('o calendário oferece o ano corrente e o seguinte', () => {
-    expect(anosDoCalendario(new Date(2026, 10, 30))).toEqual([2026, 2027]);
+  it('o seletor de ano vai do primeiro ao último ano com feriado datado; o fixo não marca ano (US-0081)', () => {
+    expect(anosComFeriado(lista)).toEqual({ primeiro: 2026, ultimo: 2027 });
+    expect(anosComFeriado([feriado({ name: 'Pontual', holiday_type: 'one_time', specific_date: '2024-11-20' }), ...lista])).toEqual({ primeiro: 2024, ultimo: 2027 });
+    expect(anosComFeriado([feriado({ name: 'Só ano', holiday_type: 'floating', reference_year: 2025 })])).toEqual({ primeiro: 2025, ultimo: 2025 });
+    expect(anosComFeriado([feriado({ name: 'Natal', fixed_day: 25, fixed_month: 12, reference_year: 2020 })])).toEqual({ primeiro: null, ultimo: null });
+    expect(anosComFeriado([])).toEqual({ primeiro: null, ultimo: null });
   });
 });
 

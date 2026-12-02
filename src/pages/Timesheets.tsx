@@ -4,7 +4,9 @@ import { Search } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { YearNavigator } from '@/components/timesheets/YearNavigator';
+import { SeletorDeAno } from '@/components/layout/SeletorDeAno';
+import { intervaloDeAnos } from '@/lib/layout/seletorDeAno';
+import { useAnosDaAlocacao } from '@/hooks/useAnosComDado';
 import {
   AllocationOverview,
   PlannerFilterOptions,
@@ -43,6 +45,10 @@ export default function Timesheets() {
 
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
+  // A regra única do seletor (US-0081): do primeiro ano com alocação até o atual + 3, ou até o
+  // último ano já planejado, se for depois.
+  const { data: comAlocacao } = useAnosDaAlocacao();
+  const anos = intervaloDeAnos({ primeiroComDado: comAlocacao?.primeiro, ultimoComDado: comAlocacao?.ultimo, atual: new Date().getFullYear() });
 
   const now = useMemo(() => new Date(), []);
   const currentMonth = now.getMonth() + 1;
@@ -105,7 +111,7 @@ export default function Timesheets() {
 
         <div className="flex flex-col gap-4">
           <div className="flex flex-col xl:flex-row xl:items-center gap-3">
-            <YearNavigator selectedYear={selectedYear} onYearChange={setSelectedYear} />
+            <SeletorDeAno valor={selectedYear} onChange={setSelectedYear} min={anos.min} max={anos.max} rotuloAcessivel="Ano" />
 
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

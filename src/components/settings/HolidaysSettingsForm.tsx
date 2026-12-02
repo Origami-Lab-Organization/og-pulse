@@ -8,9 +8,10 @@ import { HolidayFormDialog } from './HolidayFormDialog';
 import { DeleteHolidayDialog } from './DeleteHolidayDialog';
 import { CalendarioDoAno } from './feriados/CalendarioDoAno';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
-import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
 import { BarraDaLista } from '@/components/layout/BarraDaLista';
-import { anosDoCalendario } from '@/lib/configuracoes/feriadosDoAno';
+import { SeletorDeAno } from '@/components/layout/SeletorDeAno';
+import { intervaloDeAnos } from '@/lib/layout/seletorDeAno';
+import { anosComFeriado } from '@/lib/configuracoes/feriadosDoAno';
 import { montarCalendarioDoAno, novoAvulsoNoDia, textoDosTotais, totaisDoAno } from '@/lib/configuracoes/calendarioDoAno';
 
 /** Os três diálogos da tela: criar/editar, remover e trocar o dia do nacional. */
@@ -80,12 +81,16 @@ function CalendarioCarregando() {
  */
 export function HolidaysSettingsForm() {
   const { data: holidays, isLoading } = useFeriadosDaConfiguracao();
-  const anos = useMemo(() => anosDoCalendario(new Date()), []);
-  const [ano, setAno] = useState(anos[0]);
+  const [ano, setAno] = useState(() => new Date().getFullYear());
   const dialogos = useDialogosDosFeriados();
   const onAcao = useAcoesDoCalendario(dialogos);
 
   const lista = useMemo(() => holidays ?? [], [holidays]);
+  // A regra única do seletor (US-0081): do primeiro ano com feriado até o atual + 3.
+  const anos = useMemo(() => {
+    const { primeiro, ultimo } = anosComFeriado(lista);
+    return intervaloDeAnos({ primeiroComDado: primeiro, ultimoComDado: ultimo, atual: new Date().getFullYear() });
+  }, [lista]);
   const meses = useMemo(() => montarCalendarioDoAno(lista, ano), [lista, ano]);
   const total = useMemo(() => (isLoading ? null : textoDosTotais(totaisDoAno(lista, ano))), [isLoading, lista, ano]);
 
@@ -93,13 +98,7 @@ export function HolidaysSettingsForm() {
     <>
       <BotaoNovo rotulo="Feriado ou folga" onClick={() => dialogos.criar(null)} />
       <BarraDaLista className="mb-3" comAcoesDaPagina total={total}>
-        <ControleSegmentado
-          valor={String(ano)}
-          opcoes={anos.map((a) => ({ valor: String(a), rotulo: String(a) }))}
-          onChange={(v) => setAno(Number(v))}
-          rotuloAcessivel="Ano"
-          naBarraDaLista
-        />
+        <SeletorDeAno valor={ano} onChange={setAno} min={anos.min} max={anos.max} rotuloAcessivel="Ano" />
       </BarraDaLista>
 
       {isLoading ? <CalendarioCarregando /> : <CalendarioDoAno ano={ano} meses={meses} onAcao={onAcao} />}

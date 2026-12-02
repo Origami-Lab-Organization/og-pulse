@@ -65,12 +65,6 @@ function textoDoNumero(valor: number | null): string {
   return valor === null ? '' : valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-/** Anos do seletor: do primeiro DAS lançado até o atual, do mais recente para trás. */
-export function anosDasGuias(primeiro: number | null, atual: number): number[] {
-  const inicio = Math.min(primeiro ?? atual, atual);
-  return Array.from({ length: atual - inicio + 1 }, (_, i) => atual - i);
-}
-
 /** Mês anterior ao de hoje (yyyy-MM): o DAS que costuma chegar agora. */
 export function apuracaoPadrao(hoje: Date): string {
   const d = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
