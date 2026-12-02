@@ -398,3 +398,11 @@ refinar.
 - Os 35 lançamentos antigos de "Folga/Férias" ficam como estão ou são separados?
 - O custo de férias entra no custo dos projetos em que a pessoa está alocada ou fica só no
   centro Férias?
+
+### Correções (aberto em 2026-12-02)
+
+Bugs de produção, um por história, fora dos épicos de produto.
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0077](stories/4-em-desenvolvimento/08-US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Em desenvolvimento | Pronta |
