@@ -59,7 +59,8 @@ decisao pendente **P2**.
 | Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `financeiro:ler` — custo, comissao, parcela, fornecedor; Financeiro › Impostos (`/financeiro/impostos`, `das_do_mes` e bucket privado `das-guias`, US-0072) | sim | sim | — | — | `is_admin_or_manager` (ADR-0022) |
-| `financeiro:editar` — também lança o DAS do mês e muda a alíquota dos orçamentos pela RPC definer `definir_aliquota_dos_orcamentos` (nova versão do Financeiro só com o imposto; US-0072, 20261201160000) | sim | PM | — | — | `can_manage_project` (ADR-0002) |
+| `financeiro:editar` | sim | PM | — | — | `can_manage_project` (ADR-0002) |
+| `impostos:editar` — lança o DAS do mês, envia a guia e muda a alíquota dos orçamentos pela RPC definer `definir_aliquota_dos_orcamentos` (nova versão do Financeiro só com o imposto). Nasceu em 20261202217000 porque o DAS com `financeiro:editar` deixava o Gerente mudar o imposto da conta inteira; vai também para o perfil Administrativo (US-0082) | sim | — | — | — | RLS de escrita de `das_do_mes` e do bucket `das-guias` + `has_capability` na RPC |
 | `margem:ler` | sim | sim | — | — | derivado de `financeiro:ler` |
 | `margem:ler-detalhe-mao-de-obra` | sim | PM `!` | — | — | UI: `canSeeLaborBreakdown`; RLS permite a qualquer gerente — **D8** |
 | `horas-projeto:ler` | sim | sim | — | alocado | `can_read_project_hours` |
