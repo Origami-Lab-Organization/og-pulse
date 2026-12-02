@@ -25,29 +25,28 @@ export interface HolidayFormData {
   reference_year?: number;
 }
 
-export const HOLIDAY_TYPE_LABELS: Record<HolidayType, string> = {
-  fixed: 'Fixo',
-  floating: 'Móvel',
-  one_time: 'Pontual',
-};
-
 export const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
 ];
 
-export interface LinhaDoFeriadoProps {
-  feriado: Holiday;
-  onEditar: (feriado: Holiday) => void;
-  onRemover: (feriado: Holiday) => void;
-}
-
-export interface AcoesDoNacionalProps {
-  feriado: Holiday;
-  onMudarData: (feriado: Holiday) => void;
-}
-
 export interface MudarDataDoFeriadoDialogProps {
   feriado: Holiday | null;
   onOpenChange: (open: boolean) => void;
+}
+
+export interface HolidayFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  holiday?: Holiday | null;
+  /** Título ao criar a partir de um dia do calendário ("Nova folga", "Novo feriado da cidade"). */
+  titulo?: string;
+  /** Valores de partida ao criar (a data do dia clicado no calendário). */
+  inicial?: HolidayFormData | null;
+}
+
+export interface DeleteHolidayDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  holiday: Holiday | null;
 }

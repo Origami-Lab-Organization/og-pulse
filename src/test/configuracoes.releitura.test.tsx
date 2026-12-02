@@ -64,9 +64,9 @@ const ORIGAMI: DadosDaEmpresa = {
   logo_url: null,
 };
 
-function comBarra(ui: ReactNode) {
+function comBarra(ui: ReactNode, endereco = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[endereco]}>
       <div id={ALVO_DAS_ACOES_ID} data-testid="barra" />
       {ui}
     </MemoryRouter>,
@@ -166,8 +166,11 @@ describe('data original do feriado nacional', () => {
         specific_date: `${ano}-04-20`, reference_year: ano, is_active: true, feriado_nacional: 'tiradentes', created_at: '', updated_at: '',
       },
     ];
-    comBarra(<HolidaysSettingsForm />);
-    expect(screen.getByText(`era ${original.slice(8, 10)}/${original.slice(5, 7)}`)).toBeInTheDocument();
+    comBarra(<HolidaysSettingsForm />, '/configuracoes/feriados');
+    const era = `era ${original.slice(8, 10)}/${original.slice(5, 7)}`;
+    const dia = screen.getByRole('button', { name: new RegExp(`20 de abril de ${ano}, Tiradentes, feriado nacional com o dia trocado, ${era}$`) });
+    fireEvent.click(dia);
+    expect(within(screen.getByRole('dialog', { name: 'Tiradentes' })).getByText(new RegExp(`20/04/${ano} · ${era}$`))).toBeInTheDocument();
   });
 });
 

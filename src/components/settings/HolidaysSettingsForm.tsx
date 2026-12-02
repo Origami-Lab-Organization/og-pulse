@@ -1,102 +1,98 @@
 import { useMemo, useState } from 'react';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
-import { CalendarClock, Pencil, Trash2 } from 'lucide-react';
-import { Switch } from '@/components/ui/switch';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAjustarFeriadoNacional, useFeriadosDaConfiguracao } from '@/hooks/useHolidays';
-import { Holiday, HOLIDAY_TYPE_LABELS, type AcoesDoNacionalProps, type LinhaDoFeriadoProps } from '@/types/holiday';
+import type { Holiday } from '@/types/holiday';
+import { AcaoDoDia, type DiaDoCalendario, type NovoAvulsoNoDia } from '@/types/feriadosCalendario';
 import { MudarDataDoFeriadoDialog } from './MudarDataDoFeriadoDialog';
-import { cn } from '@/lib/utils';
-import { dataOriginalSeMovido } from '@/lib/configuracoes/feriadosNacionais';
 import { HolidayFormDialog } from './HolidayFormDialog';
 import { DeleteHolidayDialog } from './DeleteHolidayDialog';
+import { CalendarioDoAno } from './feriados/CalendarioDoAno';
 import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
-import { CartaoDeConfiguracao, LinhaVazia } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
 import { BarraDaLista } from '@/components/layout/BarraDaLista';
-import { anosDoCalendario, feriadosDoAno } from '@/lib/configuracoes/feriadosDoAno';
+import { anosDoCalendario } from '@/lib/configuracoes/feriadosDoAno';
+import { montarCalendarioDoAno, novoAvulsoNoDia, textoDosTotais, totaisDoAno } from '@/lib/configuracoes/calendarioDoAno';
 
-function TipoDoFeriado({ feriado }: Pick<LinhaDoFeriadoProps, 'feriado'>) {
-  if (!feriado.feriado_nacional) return <Badge variant="secondary">{HOLIDAY_TYPE_LABELS[feriado.holiday_type]}</Badge>;
-  if (!feriado.is_active) return <Badge variant="outline" className="text-muted-foreground">Desligado</Badge>;
-  return <Badge className="border-transparent bg-success-subtle text-success-emphasis hover:bg-success-subtle">Nacional</Badge>;
+/** Os três diálogos da tela: criar/editar, remover e trocar o dia do nacional. */
+function useDialogosDosFeriados() {
+  const [formAberto, setFormAberto] = useState(false);
+  const [editando, setEditando] = useState<Holiday | null>(null);
+  const [novo, setNovo] = useState<NovoAvulsoNoDia | null>(null);
+  const [removerAberto, setRemoverAberto] = useState(false);
+  const [removendo, setRemovendo] = useState<Holiday | null>(null);
+  const [mudandoData, setMudandoData] = useState<Holiday | null>(null);
+
+  const abrirFormulario = (feriado: Holiday | null, noDia: NovoAvulsoNoDia | null) => {
+    setEditando(feriado);
+    setNovo(noDia);
+    setFormAberto(true);
+  };
+  const remover = (feriado: Holiday) => {
+    setRemovendo(feriado);
+    setRemoverAberto(true);
+  };
+  return {
+    formulario: { open: formAberto, onOpenChange: setFormAberto, holiday: editando, titulo: novo?.titulo, inicial: novo?.valores },
+    remocao: { open: removerAberto, onOpenChange: setRemoverAberto, holiday: removendo },
+    mudancaDeData: { feriado: mudandoData, onOpenChange: (aberto: boolean) => !aberto && setMudandoData(null) },
+    criar: (noDia: NovoAvulsoNoDia | null) => abrirFormulario(null, noDia),
+    editar: (feriado: Holiday) => abrirFormulario(feriado, null),
+    remover,
+    mudarData: setMudandoData,
+  };
 }
 
-function DataOriginal({ feriado }: Pick<LinhaDoFeriadoProps, 'feriado'>) {
-  const era = dataOriginalSeMovido(feriado.feriado_nacional, feriado.reference_year, feriado.specific_date);
-  if (!era) return null;
-  return <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">era {era}</span>;
-}
+type Dialogos = ReturnType<typeof useDialogosDosFeriados>;
 
-function AcoesDoNacional(props: AcoesDoNacionalProps) {
-  const { feriado, onMudarData } = props;
+/** O que cada ação do Popover do dia faz: abrir um diálogo ou ligar/desligar o nacional ali mesmo. */
+function useAcoesDoCalendario(dialogos: Dialogos) {
   const ajustar = useAjustarFeriadoNacional();
-  return (
-    <div className="flex items-center justify-end gap-2">
-      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMudarData(feriado)} aria-label={`Mudar a data de ${feriado.name}`}>
-        <CalendarClock className="h-4 w-4" />
-      </Button>
-      <Switch
-        checked={feriado.is_active}
-        disabled={ajustar.isPending}
-        onCheckedChange={(ligado) => ajustar.mutate({ id: feriado.id, mudanca: { is_active: ligado } })}
-        aria-label={`${feriado.name} ligado`}
-      />
-    </div>
-  );
+  const ligar = (feriado: Holiday, ligado: boolean) => ajustar.mutate({ id: feriado.id, mudanca: { is_active: ligado } });
+  // O feriado vem do grupo clicado no Popover: num dia com dois registros, cada um tem as suas ações.
+  const comFeriado = (fazer: (feriado: Holiday) => void) => (_dia: DiaDoCalendario, feriado: Holiday | null) =>
+    feriado && fazer(feriado);
+  const porAcao: Record<AcaoDoDia, (dia: DiaDoCalendario, feriado: Holiday | null) => void> = {
+    [AcaoDoDia.TROCAR_O_DIA]: comFeriado(dialogos.mudarData),
+    [AcaoDoDia.DESLIGAR]: comFeriado((feriado) => ligar(feriado, false)),
+    [AcaoDoDia.LIGAR]: comFeriado((feriado) => ligar(feriado, true)),
+    [AcaoDoDia.CRIAR_FOLGA]: (dia) => dialogos.criar(novoAvulsoNoDia(AcaoDoDia.CRIAR_FOLGA, dia.data)),
+    [AcaoDoDia.CRIAR_FERIADO_DA_CIDADE]: (dia) => dialogos.criar(novoAvulsoNoDia(AcaoDoDia.CRIAR_FERIADO_DA_CIDADE, dia.data)),
+    [AcaoDoDia.EDITAR]: comFeriado(dialogos.editar),
+    [AcaoDoDia.REMOVER]: comFeriado(dialogos.remover),
+  };
+  return (acao: AcaoDoDia, dia: DiaDoCalendario, feriado: Holiday | null) => porAcao[acao](dia, feriado);
 }
 
-function AcoesDoAvulso(props: LinhaDoFeriadoProps) {
-  const { feriado, onEditar, onRemover } = props;
+function CalendarioCarregando() {
   return (
-    <div className="flex justify-end gap-1">
-      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEditar(feriado)} aria-label={`Editar ${feriado.name}`}>
-        <Pencil className="h-4 w-4" />
-      </Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onRemover(feriado)} aria-label={`Remover ${feriado.name}`}>
-        <Trash2 className="h-4 w-4 text-destructive" />
-      </Button>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {Array.from({ length: 12 }, (_, i) => (
+        <Skeleton key={i} className="h-56 w-full rounded-lg" />
+      ))}
     </div>
   );
 }
 
 /**
- * Feriados e folgas (US-0069, US-0066): o calendário de um ano por vez. Os nacionais entram sozinhos
- * todo ano; o admin muda a data (o combinado com a equipe) ou desliga, mas não apaga. Feriados da
- * cidade e folgas são livres. Fixo aparece em todo ano; móvel e pontual, só no ano da data.
+ * Feriados e folgas (US-0069, US-0066, US-0078): o ano inteiro num calendário, a única visão (a
+ * Lista saiu por decisão do Victor, 02/12/2026). Os nacionais entram sozinhos todo ano; o admin
+ * troca o dia (dentro do ano) ou desliga, mas não apaga. Folgas e feriados da cidade são livres.
  */
 export function HolidaysSettingsForm() {
   const { data: holidays, isLoading } = useFeriadosDaConfiguracao();
-  const [mudandoData, setMudandoData] = useState<Holiday | null>(null);
   const anos = useMemo(() => anosDoCalendario(new Date()), []);
   const [ano, setAno] = useState(anos[0]);
-  const [formDialogOpen, setFormDialogOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedHoliday, setSelectedHoliday] = useState<Holiday | null>(null);
+  const dialogos = useDialogosDosFeriados();
+  const onAcao = useAcoesDoCalendario(dialogos);
 
-  const linhas = useMemo(() => feriadosDoAno(holidays ?? [], ano), [holidays, ano]);
-
-  const editar = (holiday: Holiday) => {
-    setSelectedHoliday(holiday);
-    setFormDialogOpen(true);
-  };
-  const remover = (holiday: Holiday) => {
-    setSelectedHoliday(holiday);
-    setDeleteDialogOpen(true);
-  };
-  const novo = () => {
-    setSelectedHoliday(null);
-    setFormDialogOpen(true);
-  };
+  const lista = useMemo(() => holidays ?? [], [holidays]);
+  const meses = useMemo(() => montarCalendarioDoAno(lista, ano), [lista, ano]);
+  const total = useMemo(() => (isLoading ? null : textoDosTotais(totaisDoAno(lista, ano))), [isLoading, lista, ano]);
 
   return (
     <>
-      <BotaoNovo rotulo="Feriado ou folga" onClick={novo} />
-      <BarraDaLista className="mb-3" comAcoesDaPagina>
+      <BotaoNovo rotulo="Feriado ou folga" onClick={() => dialogos.criar(null)} />
+      <BarraDaLista className="mb-3" comAcoesDaPagina total={total}>
         <ControleSegmentado
           valor={String(ano)}
           opcoes={anos.map((a) => ({ valor: String(a), rotulo: String(a) }))}
@@ -106,58 +102,11 @@ export function HolidaysSettingsForm() {
         />
       </BarraDaLista>
 
-      <CartaoDeConfiguracao
-        titulo={`Calendário de ${ano}`}
-        extra={<span className="font-mono text-xs text-muted-foreground">{linhas.length}</span>}
-        semRecuo
-      >
-        {isLoading ? (
-          <div className="space-y-2 p-4">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-28">Data</TableHead>
-                <TableHead className="w-20">Dia</TableHead>
-                <TableHead>Nome</TableHead>
-                <TableHead className="w-32">Tipo</TableHead>
-                <TableHead className="w-28" aria-label="Ações" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {linhas.length === 0 && <LinhaVazia colunas={5} texto={`Nenhum feriado em ${ano}`} />}
-              {linhas.map(({ feriado, data }) => (
-                <TableRow key={feriado.id} className={cn(!feriado.is_active && 'text-muted-foreground')}>
-                  <TableCell className="font-mono tabular-nums">{format(data, 'dd/MM')}</TableCell>
-                  <TableCell className="text-muted-foreground">{format(data, 'EEE', { locale: ptBR })}</TableCell>
-                  <TableCell>
-                    <span className={cn('font-medium', !feriado.is_active && 'line-through')}>{feriado.name}</span>
-                    <DataOriginal feriado={feriado} />
-                  </TableCell>
-                  <TableCell>
-                    <TipoDoFeriado feriado={feriado} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {feriado.feriado_nacional ? (
-                      <AcoesDoNacional feriado={feriado} onMudarData={setMudandoData} />
-                    ) : (
-                      <AcoesDoAvulso feriado={feriado} onEditar={editar} onRemover={remover} />
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CartaoDeConfiguracao>
+      {isLoading ? <CalendarioCarregando /> : <CalendarioDoAno ano={ano} meses={meses} onAcao={onAcao} />}
 
-      <HolidayFormDialog open={formDialogOpen} onOpenChange={setFormDialogOpen} holiday={selectedHoliday} />
-      <DeleteHolidayDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} holiday={selectedHoliday} />
-      <MudarDataDoFeriadoDialog feriado={mudandoData} onOpenChange={(aberto) => !aberto && setMudandoData(null)} />
+      <HolidayFormDialog {...dialogos.formulario} />
+      <DeleteHolidayDialog {...dialogos.remocao} />
+      <MudarDataDoFeriadoDialog {...dialogos.mudancaDeData} />
     </>
   );
 }

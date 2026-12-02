@@ -208,23 +208,38 @@ describe('Perfis de acesso › Capacidades (US-0075: Pessoas abre primeiro)', ()
   });
 });
 
+/** Feriados e folgas é só o calendário do ano desde 02/12/2026 (US-0078). */
+const FERIADOS = '/configuracoes/feriados';
+const dia = (nome: RegExp) => screen.queryByRole('button', { name: nome });
+
 describe('Feriados', () => {
   it('um ano por vez: fixo nos dois, móvel só no ano dele', () => {
-    comBarra(<HolidaysSettingsForm />);
+    comBarra(<HolidaysSettingsForm />, FERIADOS);
     const ano = new Date().getFullYear();
-    expect(screen.getByText(`Calendário de ${ano}`)).toBeInTheDocument();
-    expect(screen.getByText('Natal')).toBeInTheDocument();
-    expect(screen.queryByText('Carnaval')).toBeNull();
+    expect(screen.getByRole('grid', { name: `Janeiro de ${ano}` })).toBeInTheDocument();
+    expect(dia(new RegExp(`25 de dezembro de ${ano}, Natal`))).toBeInTheDocument();
+    expect(dia(/Carnaval/)).toBeNull();
     // O ano é filtro da lista: fica na barra da lista, não no topo.
     expect(barra().queryByRole('radio')).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: String(ano + 1) }));
-    expect(screen.getByText('Carnaval')).toBeInTheDocument();
-    expect(screen.getByText('Natal')).toBeInTheDocument();
+    expect(dia(new RegExp(`9 de fevereiro de ${ano + 1}, Carnaval`))).toBeInTheDocument();
+    expect(dia(new RegExp(`25 de dezembro de ${ano + 1}, Natal`))).toBeInTheDocument();
   });
 
-  it('ações com nome acessível e "+ Feriado ou folga" na barra', () => {
-    comBarra(<HolidaysSettingsForm />);
-    expect(screen.getByRole('button', { name: 'Editar Natal' })).toBeInTheDocument();
+  it('ações do dia com nome acessível e "+ Feriado ou folga" na barra', () => {
+    comBarra(<HolidaysSettingsForm />, FERIADOS);
+    fireEvent.click(dia(/25 de dezembro de \d{4}, Natal/)!);
+    const acoes = within(screen.getByRole('dialog', { name: 'Natal' }));
+    expect(acoes.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    expect(acoes.getByRole('button', { name: 'Remover' })).toBeInTheDocument();
     expect(barra().getByRole('button', { name: 'Feriado ou folga' })).toBeInTheDocument();
+  });
+
+  it('só o calendário: sem o "Calendário | Lista" e sem tabela, mesmo com ?visao=lista', () => {
+    comBarra(<HolidaysSettingsForm />, `${FERIADOS}?visao=lista`);
+    expect(screen.getAllByRole('grid')).toHaveLength(12);
+    expect(screen.queryByRole('radio', { name: 'Lista' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Calendário' })).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });
