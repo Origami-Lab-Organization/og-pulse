@@ -15,19 +15,20 @@
 
 ### Causa (investigação de 02/12/2026, provada em teste jsdom)
 
-Cada linha da grade semanal entra num laço de renderização que nunca para:
+Antes do #162 (código de 5e05f388, 22/07/2026), cada linha da grade semanal entrava num laço de
+renderização que nunca parava:
 
-- `src/components/timesheets/weekly/WeeklyGridRow.tsx:65` cria `dates` novo a cada render
-  (`weekDays.map(...)`), e o padrão `suggestions = {}` (linha 51, e `useCellAutosave.ts:74`) cria um
-  objeto novo a cada render nas linhas de atividade.
-- `src/hooks/useCellAutosave.ts:153-183`: o efeito depende de `[dates, entryHours, suggestions,
-  isSuggestedDate]` e sempre grava `hours` e `suggestedDates` novos, o que renderiza a linha de novo.
+- `WeeklyGridRow` criava `dates` novo a cada render (`weekDays.map(...)`), e o padrão
+  `suggestions = {}` (na linha e no `useCellAutosave`) criava um objeto novo a cada render nas linhas
+  de atividade.
+- No `useCellAutosave`, o efeito dependia de `[dates, entryHours, suggestions, isSuggestedDate]` e
+  sempre gravava `hours` e `suggestedDates` novos, o que renderizava a linha de novo.
 - Medido: ~5.000 renders/s por linha com o React de produção (8 linhas ≈ 41 mil/s); em
   desenvolvimento, aviso "Maximum update depth exceeded … at WeeklyGridRow" sem parar.
 - Depois de forçar a coleta de lixo a memória fica estável: é lixo gerado sem trégua, não retenção.
   O que a aba mostra (60 a 240 MB no teste, +400 MB relatado) é heap ainda não coletado, com CPU alta.
-- O mesmo padrão está na tela do gestor: `src/components/timesheets/TimesheetWeekRow.tsx:74-75`
-  (`suggestions = {}`, `allDailyTotals = {}`) com o efeito em 157-190; `TimesheetByEmployee.tsx:398`
+- O mesmo padrão estava na tela do gestor: `TimesheetWeekRow` (`suggestions = {}`,
+  `allDailyTotals = {}`) com o mesmo efeito; `TimesheetByEmployee`
   não passa `suggestions`.
 
 Agravante possível, não fonte: `src/lib/analytics.ts:56-57` liga o Session Replay do Amplitude em

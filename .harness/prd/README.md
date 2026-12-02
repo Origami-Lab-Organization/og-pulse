@@ -53,8 +53,9 @@ capacidade que governa a ação.
 
 ## Roadmap (Victor Couto, 02/12/2026)
 
-A ordem de desenvolvimento. Cada épico é refinado até as histórias ficarem PRONTAS antes de virar
-código, um refino por vez.
+A ordem de desenvolvimento. Substitui a ordem do roadmap de 25/11
+(`refino-fluxo-comercial-a-projeto.md`), que segue valendo como detalhe dos épicos 4, 5, 6 e 7. Cada
+épico é refinado até as histórias ficarem PRONTAS antes de virar código, um refino por vez.
 
 | Ordem | Épico | O que entra | Situação |
 |---|---|---|---|

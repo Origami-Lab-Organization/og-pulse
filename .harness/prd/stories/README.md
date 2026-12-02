@@ -25,7 +25,7 @@ merge pelo tech lead é a implantação.
 Nas pastas `1-a-fazer/` a `4-em-desenvolvimento/`, o nome do arquivo começa pela posição na fila:
 `01-US-0052-…`, `02-US-0057-…`. O explorador mostra a pasta já na ordem de prioridade. Repriorizar
 é renomear com `git mv`; o ID não muda. Em `5-pronto/` e `9-arquivadas/` o nome fica sem número.
-A ordem segue o roadmap de `refino-fluxo-comercial-a-projeto.md` e o que o Victor pedir.
+A ordem segue o roadmap de 02/12/2026 (`../README.md`, seção Roadmap) e o que o Victor pedir.
 
 Histórias de Projetos que já estão no código (decisão do Victor, 27/11/2026): US-0031, US-0034 a
 US-0037, US-0039 e US-0046 a US-0048 foram para `5-pronto/`. US-0027, US-0029, US-0030 e US-0032
