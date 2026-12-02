@@ -1,6 +1,6 @@
 # US-0067 — Configuração inicial da conta nova, num diálogo sobre o Pulse
 
-- **Status:** Pronta para desenvolver
+- **Status:** Desenvolvida, aguardando teste do Victor
 - **Tipo:** história
 - **Prontidão:** PRONTA (refino de 01/12/2026)
 - **Épico:** Configurações do admin e conta nova (ADR-0058), 3 de 3
@@ -122,3 +122,50 @@ curto sobre o próprio Pulse, cujos passos gravam dado real.
   complexidade ≤ 7 por função; props em `src/types`.
 - **Provas esperadas:** cenários 1 a 7 com uma conta de teste criada e removida.
 - **Fora do escopo:** preços e percentuais; conteúdo do tour.
+
+## Decisões tomadas no desenvolvimento
+
+- **Conta nova voltava a não nascer.** No ensaio, criar a conta de teste falhou: o seed de atividades
+  internas da US-0066 (20261201170000) grava sem `cost_center_id`, obrigatório desde 20260921120000, e o
+  INSERT da conta inteira caía. Desde 01/12/2026 o cadastro (`register-tenant`) não conseguia criar conta.
+  A migration desta história corrige o seed: Administrativo, Atestado médico e Férias no centro
+  Administrativo; Comercial e Marketing no Comercial (os centros padrão da conta nova).
+- **Linha "Geral":** a conta nova já nasce com a linha "Serviços Prestados" (padrão do produto). Os
+  serviços do diálogo vão para a linha "Geral", criada quando a conta não tem uma com esse nome.
+- **Centro de custo do serviço** (obrigatório): "Operação", onde a hora de projeto cai; sem ele, o
+  primeiro centro ativo.
+- **Formas de cobrança** com os nomes do protótipo (Escopo fechado, Êxito, Por hora, Indicação,
+  Cortesia); escolher mais de uma cria um modelo de receita com a composição, como no catálogo.
+- **Você no time:** cargo, vínculo e o valor mensal do vínculo (salário, pró-labore, contrato PJ ou
+  bolsa), porque o item "Seu cadastro no time" da Visão geral só fica pronto com os três. Grava pelo
+  cadastro de sempre, sem versão do funcionário (ver o achado sobre `employee_versions` na US-0070).
+- **Convites:** o cadastro de pessoa exige CPF, admissão e valores; o passo tem "Convidar pessoas", que
+  abre o cadastro em outra aba, sem fechar o diálogo.
+- **Serviço grava ao adicionar;** a lixeira apaga. "Concluir" com nome e forma preenchidos adiciona o
+  serviço antes de ir ao resumo.
+- **Clique fora não fecha** (só Esc, X ou os botões do resumo), para não perder o diálogo sem querer.
+- **Resumo:** os itens obrigatórios da Visão geral, em "Pronto" e "Falta", e "X de Y".
+
+## Implementação
+
+Branch `feat/us-0067-configuracao-inicial`. Migration `20261202130000_configuracao_inicial` (aplicada em
+produção em 02/12/2026; rollback em `supabase/rollback/20261202130000_configuracao_inicial_rollback.sql`).
+
+- **Banco:** `tenants.configuracao_inicial_vista_em` (as 3 contas existentes marcadas na migration); RPC
+  `marcar_configuracao_inicial_vista(p_tenant_id)` (definer, `assert_tenant_access` e só o super-admin);
+  `seed_tenant_activity_types` com centro de custo.
+- **Front:** `ConfiguracaoInicial` no `AppLayout`, antes do `GuidedTour`; `useConfiguracaoInicial`
+  (abre para o super-admin sem a marca; leitura com falha vira "vista"); `useTour` espera o diálogo
+  (`pendente`). Passos em `src/components/configuracoes/inicial/`: Empresa (o `FormularioDaEmpresa`,
+  extraído da tela Empresa, e o logo), Alíquota do mês (`useDefinirAliquota`), Você no time,
+  O que vocês vendem (`configuracaoInicialService.criarServico` → `catalogoService.salvarServico`) e o
+  resumo (`useConfiguracaoMinima`). "Terminar nas configurações" vai para `/configuracoes`.
+- **Provas** (ensaio em produção numa transação desfeita, com uma conta de teste criada como o
+  `register-tenant` cria — usuário, conta, dono e uma segunda pessoa — e desfeita no fim):
+  - C1: as 3 contas existentes marcadas; a conta nova sem marca, com o dono como super-admin.
+  - C2/C3: empresa, alíquota (11,2 no Financeiro vigente) e cadastro (cargo, Sócio, pró-labore) gravados
+    pelo dono.
+  - C5: serviço sem modelo nasce inativo; com a forma, ativo; a lixeira apaga (modelos em cascata).
+  - C7: o dono marca; outra pessoa da conta e o admin de outra conta → 42501.
+  - Seed corrigido: as 5 atividades padrão com centro (Administrativo ou Comercial).
+  - C4 e C6 e o tour depois do diálogo: conferir na tela (as pendências vêm da Visão geral).

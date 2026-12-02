@@ -5,6 +5,7 @@ import { AppSidebar } from './AppSidebar';
 import { ConfiguracoesSidebar } from './ConfiguracoesSidebar';
 import { AppFooter } from './AppFooter';
 import { GuidedTour } from '@/components/onboarding/GuidedTour';
+import { ConfiguracaoInicial } from '@/components/configuracoes/inicial/ConfiguracaoInicialDialog';
 import { OwnerGuide } from '@/components/onboarding/OwnerGuide';
 import { OnboardingBanner } from '@/components/onboarding/OnboardingBanner';
 import { AppHeader } from '@/components/layout/AppHeader';
@@ -157,6 +158,8 @@ export function AppLayout(props: AppLayoutProps) {
         {/* Fora do <main> de propósito: são `fixed` e não devem rolar com o conteúdo.
             O tour APRESENTA a casa na primeira entrada; o guia ACOMPANHA a montagem depois.
             Convivem porque respondem perguntas diferentes (PUL-251 e PUL-250). */}
+        {/* Conta nova: a configuração inicial vem antes do tour (US-0067). */}
+        <ConfiguracaoInicial />
         <GuidedTour />
         <OwnerGuide />
         {/* Anúncio de entrega nova (ADR-0048): espera o tour e qualquer diálogo aberto. */}

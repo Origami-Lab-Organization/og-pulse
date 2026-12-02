@@ -145,6 +145,9 @@ sources:
 #  pedidos e auth.users: uma versão por geração, temas em jsonb só com itens com fonte) e
 #  prospect_porte_propostas (FK tenants, prospect_companies, insights e employees: faixa proposta,
 #  aceita ou recusada pela pessoa). Conferidas contra src/types/insights.ts.
+# 02/12/2026: 20261202130000 — US-0067: tenants.configuracao_inicial_vista_em (contas existentes
+#  marcadas); RPC marcar_configuracao_inicial_vista; seed_tenant_activity_types volta a gravar o centro
+#  de custo (obrigatório desde 20260921120000; sem ele a conta nova não era criada).
 # 02/12/2026: 20261202120000 — US-0070: payroll_profiles ganha effective_from (linhas atuais em
 #  1900-01-01) e created_by (FK employees); UNIQUE(tenant_id) vira UNIQUE(tenant_id, effective_from);
 #  payroll_profile_at(tenant, data); escolher_regime_tributario grava versão de hoje; RPC
