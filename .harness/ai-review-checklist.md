@@ -88,7 +88,9 @@
   aplicada em lugar nenhum, trocar o timestamp e seguro (nao ha registro dela em
   `schema_migrations`). (Aprendido em 30/11: #127 e #128 levaram ao main migrations ate
   20261129110000; a `20261125123000_sai_cliente_editar`, deixada de fora de proposito,
-  derrubou o deploy do #129 e do #122 ate virar 20261130120000 no #130.)
+  derrubou o deploy do #129 e do #122 ate virar 20261130120000 no #130. Duas migrations com a
+  mesma versao tambem nao rodam: producao registrou a `orcamento_parcelas` em 20261130120000 e
+  a `sai_cliente_editar` ficou de fora ate virar 20261202214000. Confira versao repetida antes do merge.)
 - Migrations Supabase sao versionadas, revisaveis e incluem policies quando necessario?
 - Edge Functions validam entrada e tratam erros de forma segura?
 - Componentes possuem estados de loading, empty e error quando consomem dados?

@@ -4,6 +4,10 @@
 -- `cliente:editar`. Esta migration vai junto com o front da US-0049: o front anterior ainda guarda
 -- as rotas de criar e editar cliente com `cliente:editar`.
 
+-- Versão própria (02/12/2026): esta migration estava em 20261130120000, a mesma versão da
+-- orcamento_parcelas; produção registrou a outra e esta nunca rodou. Vai depois da última
+-- aplicada (20261202212000) e antes da 20261202230000 do orçamento.
+
 -- Policies só com prospeccao:editar --------------------------------------------------------------
 
 DROP POLICY IF EXISTS "Admins and managers can insert clients" ON public.clients;
