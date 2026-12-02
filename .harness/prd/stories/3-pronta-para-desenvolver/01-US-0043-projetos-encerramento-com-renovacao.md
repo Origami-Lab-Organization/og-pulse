@@ -1,19 +1,21 @@
 # US-0043 — Encerrar o projeto decidindo a renovação e entregando os resultados
 
-- **Status:** Em refinamento
+- **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA COM RESSALVAS
+- **Prontidão:** PRONTA
 - **Épico:** Portfólio de projetos
 - **Prioridade:** 6
-- **Aprovada por / em:** —
-- **Depende de:** US-0045 (empresa e cliente num cadastro só)
+- **Aprovada por / em:** Victor Couto, 02/12/2026 (refino das ressalvas)
+- **Depende de:** US-0045 (empresa e cliente num cadastro só), pronta
 - **Relacionadas:** US-0022, US-0035, US-0037, US-0038, US-0039, US-0045, ADR-0019, ADR-0021, ADR-0027, ADR-0040, ADR-0049
 
-> **Em espera (25/11/2026):** aguarda os épicos 1 a 4 do roadmap em `prd/refino-fluxo-comercial-a-projeto.md`. Será revisada como a história 5.4 (renovação na linha Projetos vira projeto novo por Oportunidade de expansão; Lei do Bem renova no card do ano-base, no épico 6).
+> **Revisada em 02/12/2026** como a história 5.4 do roadmap de 25/11
+> (`prd/refino-fluxo-comercial-a-projeto.md`): vale só para a linha Projetos; a renovação vira
+> projeto novo pela Oportunidade de expansão; Governo e Fomento têm épicos próprios.
 
 ## Descrição
 
-**Como** GP do projeto ou admin,
+**Como** GP de um projeto da linha Projetos, ou admin,
 **quero** decidir a tempo se o projeto vai ter continuidade e concluí-lo só depois de entregar
 os resultados ao cliente, o value book e o case,
 **para** que nenhum cliente termine o projeto sem uma conversa de renovação e todo projeto
@@ -57,6 +59,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - fim do arrasto para Concluído no quadro;
   - "Reabrir projeto" do admin, que devolve o projeto concluído ao Encerramento.
 - Não inclui:
+  - projetos das linhas Governo e Fomento, que têm épicos próprios (a Lei do Bem renova no card do
+    ano-base, no épico de Fomento);
   - projeto contínuo, sem data de fim, que renova o contrato pela data de renovação;
   - projeto interno e produto interno (ADR-0049), que não têm cliente para renovar;
   - visão do membro e matriz de permissões do protótipo, que serão histórias próprias;
@@ -68,7 +72,7 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 1: quatro fases no cabeçalho**
 
-- **Dado** qualquer projeto de cliente;
+- **Dado** qualquer projeto de cliente, de qualquer linha;
 - **Quando** abro o projeto;
 - **Então** o stepper mostra Planejamento → Entrega de Valor → Encerramento → Concluído;
 - **E** o projeto está em Encerramento quando faltam 20 dias ou menos para a data de fim, ou
@@ -79,8 +83,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 2: hora de decidir a renovação**
 
-- **Dado** um projeto de cliente, não contínuo, em Entrega de Valor ou Encerramento, com
-  45 dias ou menos até a data de fim;
+- **Dado** um projeto da linha Projetos (o serviço do projeto é da linha Projetos no catálogo),
+  não contínuo, em Entrega de Valor ou Encerramento, com 45 dias ou menos até a data de fim;
 - **Quando** o GP do projeto ou o admin abre a Visão Geral;
 - **Então** vê o bloco "Este projeto vai ter continuidade?" com "Abrir Oportunidade de
   renovação" e "Confirmar que encerra";
@@ -102,6 +106,7 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - com a alavanca Expansão;
   - com o GP do projeto como responsável;
   - ligada ao projeto de origem;
+  - sem pessoa de contato (a Oportunidade exige só a empresa): o comercial completa;
 - **E** a Oportunidade entra em Oportunidade qualificada sem a exigência do BANT comprovado
   (US-0038), por ser de cliente ativo;
 - **E** quem tem acesso para editar a Prospecção recebe no sino o aviso da renovação aberta,
@@ -110,6 +115,15 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **E** a pendência de renovação sai do sino;
 - **E** o GP não precisa ter acesso à Prospecção. Abrir a renovação não lhe dá acesso ao resto
   do Pipeline.
+
+**Cenário 4a: a empresa já tem outra Oportunidade em andamento**
+
+- **Dado** que a empresa do cliente já tem outra Oportunidade em andamento no Pipeline (por
+  exemplo, de outro serviço);
+- **Quando** o GP abre a Oportunidade de renovação;
+- **Então** a renovação é aberta mesmo assim, como no cenário 4;
+- **E** o aviso no sino a quem edita a Prospecção diz que a empresa já tem outra Oportunidade em
+  andamento, com o link dela.
 
 **Cenário 5: confirmar que encerra**
 
@@ -124,6 +138,15 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **Dado** um projeto com a renovação já decidida;
 - **Então** as duas opções não aparecem de novo;
 - **E** quem não é GP do projeto nem admin vê o aviso da decisão, sem os botões.
+
+**Cenário 6a: o admin desfaz a decisão**
+
+- **Dado** um projeto com a renovação decidida e ainda não concluído;
+- **Quando** o admin escolhe "Desfazer decisão" no aviso e confirma;
+- **Então** o bloco volta com as duas opções;
+- **E** a pendência de renovação volta ao sino, se o projeto estiver na janela dos 45 dias;
+- **E** a Oportunidade já aberta, se houver, continua no Pipeline: desfazer não a apaga;
+- **E** quem não é admin não vê "Desfazer decisão".
 
 **Cenário 7: entregáveis de encerramento**
 
@@ -179,6 +202,7 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **Quando** o GP do projeto ou o admin clica em "Concluir projeto";
 - **Então** abre a confirmação com um calendário para escolher a data de conclusão, já
   preenchida com hoje, porque o GP pode ter esquecido de concluir no dia;
+- **E** a data de conclusão não pode ser futura nem anterior ao início do projeto;
 - **E** a data de conclusão é diferente da data de fim do projeto, que foi informada na
   abertura e não muda;
 - **E** ao confirmar, o projeto vai para Concluído com a data escolhida;
@@ -203,7 +227,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **Quando** o admin escolhe "Reabrir projeto" e confirma;
 - **Então** o projeto volta para Encerramento;
 - **E** a data de conclusão é apagada;
-- **E** os entregáveis e a decisão de renovação continuam como estavam;
+- **E** os entregáveis e a decisão de renovação continuam como estavam, inclusive a confirmação
+  dos OKRs: o GP só confirma de novo se quiser;
 - **E** o GP pode corrigir o que faltou e concluir de novo;
 - **E** quem não é admin não vê "Reabrir projeto".
 
@@ -230,22 +255,18 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - Empresa e cliente: unificar o cadastro na empresa antes desta história (US-0045). A empresa
   da renovação é a ligada ao cliente do projeto.
 
+## Decisões (Victor Couto, 02/12/2026)
+
+- Vale só para a linha **Projetos**. Governo e Fomento ficam com os épicos próprios.
+- Empresa com outra Oportunidade em andamento: a renovação abre mesmo assim, e o aviso ao comercial
+  diz que já existe outra (cenário 4a).
+- A decisão de renovação é única para o GP; o admin pode desfazer (cenário 6a).
+- Data de conclusão entre o início do projeto e hoje; a confirmação dos OKRs continua depois de
+  reabrir (cenários 11 e 14).
+
 ## Pontos em aberto
 
-### Hipóteses para validar
-
-- **Limites da data de conclusão.** A data não pode ser futura nem anterior ao início do
-  projeto.
-- **Confirmação dos OKRs depois de reabrir.** Ao reabrir, a confirmação dos OKRs continua
-  valendo; o GP só confirma de novo se quiser.
-
-### Provocações para produto
-
-- **Oportunidade da mesma empresa já aberta.** A empresa pode já ter uma Oportunidade aberta,
-  por exemplo outro serviço. Impacto possível: duas Oportunidades da mesma empresa no Pipeline.
-  A Prospecção permite isso desde 09/10/2026, mas pode confundir.
-- **"Confirmar que encerra" por engano.** A decisão é única (cenário 6). Se o cliente mudar de
-  ideia depois, o caminho é o comercial abrir a Oportunidade pela Prospecção, fora do projeto.
+Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 (acima).
 
 ## Contexto técnico
 
@@ -266,7 +287,12 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - PROVADO: a coluna Encerramento do quadro é derivada da data (`boardColumnOf` e
     `isInClosingWindow` em `src/lib/portfolioBoard.ts`, janela de 20 dias).
   - PROVADO: o stepper de cinco fases fica em `StageStepper`
-    (`src/components/projects/detail/ProjectHeader.tsx`).
+    (`src/components/projects/detail/ProjectHeader.tsx`), ainda com as cinco fases em 02/12/2026;
+    o quadro já tem quatro colunas desde a US-0035.
+  - PROVADO: a linha do projeto sai do serviço gravado em `projects.service_line`, resolvido pelo
+    catálogo (`servicoDoProjeto` em `src/lib/catalogo`, US-0048).
+  - PROVADO: a Oportunidade (`prospects`) exige `company_id`; `contact_id` e `owner_id` são
+    opcionais.
   - PROVADO: a conclusão é pelo arrasto para Concluído, com a data
     (`src/components/portfolio/PortfolioKanbanBoard.tsx`, diálogo "Concluir projeto?").
   - PROVADO: o projeto liga à Oportunidade de origem por `projects.prospect_id`.
@@ -277,7 +303,7 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - PROVADO: o BANT só é exigido no `BEFORE UPDATE OF stage` de `prospects`
     (`20261124100000_bant_para_qualificar.sql`).
   - PROVADO: o GP não tem `prospeccao:editar` (`.harness/capability-matrix.md`).
-- **Comportamento esperado:** cenários 1 a 14.
+- **Comportamento esperado:** cenários 1 a 14, com 4a e 6a.
 - **Superfícies conhecidas:**
   - cabeçalho do projeto (stepper);
   - Visão Geral do projeto (blocos de renovação e de entregáveis);
@@ -321,7 +347,7 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - projeto concluído editável só pelo admin.
   - renovação em Oportunidade qualificada sem o BANT, e o BANT continua exigido em qualquer
     outra entrada nessa etapa.
-- **Fora do escopo:** projeto contínuo, projeto interno e produto interno; visão do membro;
+- **Fora do escopo:** linhas Governo e Fomento; projeto contínuo, projeto interno e produto interno; visão do membro;
   matriz de permissões; gerar value book ou case; ferramenta nova no MCP.
 
 ## Implementação
