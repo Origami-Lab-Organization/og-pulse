@@ -53,6 +53,8 @@ sources:
   - supabase/migrations/20261124120000_metas_do_portfolio.sql
   - supabase/migrations/20261124180000_aprovacao_do_planejamento.sql
   - supabase/migrations/20261124190000_linha_de_base_do_resultado_chave.sql
+  - supabase/migrations/20261202190000_employee_versions_colunas_que_faltavam.sql
+  - supabase/migrations/20261202191000_employee_versions_backfill_das_versoes_que_faltaram.sql
   - supabase/migrations/20261202192000_baseline_marcos_agendados_do_funcionario.sql
   - supabase/migrations/20261202192500_baseline_timesheet_apagar_o_proprio_lancamento.sql
   - supabase/migrations/20261202193000_baseline_comentarios_do_ponto.sql
@@ -63,6 +65,13 @@ sources:
   - src/types/prospect.ts
   - src/types/prospectMetrics.ts
   - src/types/portfolio.ts
+# 02/12/2026: employee_versions recebe as 18 colunas de 20260721190000 (dados pessoais) e
+#  20260721200000 (valor_contrato_pj, dividendos, total_annual_cost_estimated, breakdown_json) por
+#  20261202190000 (US-0074): as duas constavam em schema_migrations pelo baseline do ADR-0026 sem
+#  nunca terem rodado. Sem relação nova; employee_versions não é desenhada aqui. Ensaiada em
+#  transação desfeita e aplicada em produção. 20261202191000 recompõe as versões que faltaram
+#  (Origami Lab e 8020; Pulse Demo fora, decisão do Victor) e recalcula o custo/hora dos
+#  projetos; só dado, nenhuma coluna ou relação nova.
 # 02/12/2026: US-0077, drift do baseline do ADR-0026 (baseline-drift-2026-12.md). employee_versions
 #  ganha o índice único employee_versions_one_open_per_employee (uma versão aberta por pessoa) e
 #  cancel_scheduled_employee_version(uuid, date); activate_scheduled_employee_versions volta ao corpo
