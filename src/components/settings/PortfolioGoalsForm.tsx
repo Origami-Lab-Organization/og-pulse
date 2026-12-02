@@ -44,7 +44,7 @@ export function PortfolioGoalsForm() {
   };
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <BarraDeSalvar
         sujo={sujo}
         salvando={save.isPending}

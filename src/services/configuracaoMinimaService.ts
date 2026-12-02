@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { ContagensDeConfiguracao } from '@/types/configuracao';
+import { CAMPOS_OBRIGATORIOS_DA_EMPRESA, camposQueFaltam } from '@/lib/configuracoes/empresa';
+import { empresaService } from '@/services/empresaService';
 
 /**
  * As contagens da Visão geral das Configurações (US-0065, ADR-0058).
@@ -38,7 +40,17 @@ function contar(tabela: string, tenantId: string, label: string) {
   return db.from(tabela).select('*', { count: 'exact', head: true }).eq('tenant_id', tenantId).then(countOf(label));
 }
 
-export async function fetchContagensDeConfiguracao(tenantId: string, ano: number): Promise<ContagensDeConfiguracao> {
+/**
+ * Empresa e cadastro (US-0066) não são contagens: leem campos de texto da conta e da própria
+ * pessoa. Nenhum valor financeiro: o valor mensal vira só "preenchido ou não".
+ */
+export async function fetchContagensDeConfiguracao(
+  tenantId: string,
+  ano: number,
+  userId: string,
+): Promise<ContagensDeConfiguracao> {
+  const empresaP = empresaService.buscar(tenantId);
+  const cadastroP = empresaService.buscarMeuCadastro(tenantId, userId);
   const perfisP = contar('tenant_roles', tenantId, 'os perfis');
   const excecoesP = contar('user_capability_overrides', tenantId, 'as exceções');
   const encargosP = contar('payroll_profiles', tenantId, 'os encargos');
@@ -109,5 +121,22 @@ export async function fetchContagensDeConfiguracao(tenantId: string, ano: number
     feriadosDoAno: await feriadosP,
     atividadesAtivas: await atividadesP,
     contaAzulConectada: (await contaAzulP) > 0,
+    ...(await resumoDaEmpresaEDoCadastro(empresaP, cadastroP)),
+  };
+}
+
+async function resumoDaEmpresaEDoCadastro(
+  empresaP: ReturnType<typeof empresaService.buscar>,
+  cadastroP: ReturnType<typeof empresaService.buscarMeuCadastro>,
+): Promise<Pick<ContagensDeConfiguracao, 'empresaFaltando' | 'empresaObrigatorios' | 'cadastroCompleto' | 'cadastroComecado'>> {
+  const empresa = await empresaP;
+  const cadastro = await cadastroP;
+  const temCargo = !!cadastro?.cargo?.trim();
+  const temVinculo = !!cadastro?.vinculo;
+  return {
+    empresaFaltando: camposQueFaltam(empresa).length,
+    empresaObrigatorios: CAMPOS_OBRIGATORIOS_DA_EMPRESA.length,
+    cadastroCompleto: temCargo && temVinculo && !!cadastro?.valorPreenchido,
+    cadastroComecado: temVinculo,
   };
 }

@@ -41,6 +41,7 @@ import AdminLembretes from "./pages/AdminLembretes";
 import AdminIntegracoes from "./pages/AdminIntegracoes";
 import ConfiguracoesVisaoGeral from "./pages/ConfiguracoesVisaoGeral";
 import MinhaConta from "./pages/MinhaConta";
+import ConfiguracoesEmpresa from "./pages/ConfiguracoesEmpresa";
 import { RedirecionaAdminParaConfiguracoes } from "./components/layout/RedirecionaAdminParaConfiguracoes";
 import ContaAzulRetorno from "./pages/ContaAzulRetorno";
 import FinanceiroConciliacao from "./pages/FinanceiroConciliacao";
@@ -518,6 +519,14 @@ const App = () => (
                 }
               />
               <Route path="/configuracoes/minha-conta" element={<ProtectedRoute><MinhaConta /></ProtectedRoute>} />
+              <Route
+                path="/configuracoes/empresa"
+                element={
+                  <RoleProtectedRoute requireCapability="configuracao:editar">
+                    <ConfiguracoesEmpresa />
+                  </RoleProtectedRoute>
+                }
+              />
               <Route
                 path="/configuracoes/perfis"
                 element={

@@ -3,6 +3,8 @@ import type { CapabilityRequirement } from '@/lib/access/capabilities';
 /** Contratos do mínimo para a conta funcionar (US-0065). Regras em `src/lib/configuracoes/minimoParaFuncionar.ts`. */
 
 export type ItemConfiguracaoId =
+  | 'cadastro'
+  | 'empresa'
   | 'perfis'
   | 'excecoes'
   | 'servicos'
@@ -43,6 +45,14 @@ export interface ContagensDeConfiguracao {
   feriadosDoAno: number;
   atividadesAtivas: number;
   contaAzulConectada: boolean;
+  /** Campos obrigatórios da empresa ainda vazios (US-0066). */
+  empresaFaltando: number;
+  /** Quantos campos obrigatórios a empresa tem, para o resumo. */
+  empresaObrigatorios: number;
+  /** Cadastro de quem está na tela: cargo, vínculo e valor mensal (US-0066). */
+  cadastroCompleto: boolean;
+  /** Já tem vínculo, mas falta cargo ou valor. */
+  cadastroComecado: boolean;
 }
 
 /** Coluna do kanban da Visão geral (US-0065). */

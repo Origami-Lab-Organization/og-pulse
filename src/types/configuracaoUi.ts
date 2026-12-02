@@ -54,31 +54,23 @@ export interface LinhaDeAjusteProps {
   desligado?: boolean;
 }
 
-/** Um dado da própria pessoa em Minha conta; só aparece quando tem valor. */
-export interface DadoDaPessoa {
+/** Uma linha de "Dados da conta" em Minha conta; só aparece quando tem valor (US-0065, US-0066). */
+export interface LinhaDeDadoProps {
   rotulo: string;
-  valor: string;
+  children: ReactNode;
 }
 
-export interface OpcaoDeTemaProps {
-  rotulo: string;
-  icone: import('lucide-react').LucideIcon;
-  selecionado: boolean;
-  onEscolher: () => void;
-}
-
-export interface AtalhoDaContaProps {
+/** Uma linha de "Ações" em Minha conta: a linha inteira é o botão. */
+export interface LinhaDeAcaoProps {
   icone: import('lucide-react').LucideIcon;
   rotulo: string;
-  acao: string;
   onClick: () => void;
 }
 
-/** Cartão do topo da Minha conta: quem é a pessoa e os dados que existirem (US-0065, US-0066). */
+/** Topo da Minha conta: quem é a pessoa (US-0065, US-0066). */
 export interface CartaoDaPessoaProps {
   nome: string;
   cargo: string | null | undefined;
   foto: string | undefined;
   superAdmin: boolean;
-  dados: DadoDaPessoa[];
 }
