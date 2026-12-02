@@ -34,7 +34,6 @@ import { useBudget, useCreateBudget, useUpdateBudget } from '@/hooks/useBudgets'
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { useProspect } from '@/hooks/useProspects';
-import { linkBudgetToProspect } from '@/services/prospectDealService';
 import { opportunityName } from '@/types/prospect';
 import { useServices, useLinkServiceTemplate } from '@/hooks/useServices';
 import { serviceService } from '@/services/serviceService';
@@ -420,6 +419,8 @@ export default function BudgetForm() {
     const isNoRevenue = billingType === 'no_revenue';
     const input: CreateBudgetInput = {
       title: values.title,
+      // US-0058: grava a Oportunidade no próprio insert; o banco recusa orçamento sem ela.
+      prospectId,
       clientId: values.clientId,
       leadName: nomeSemCliente(values.clientId, prospect),
       startDate: values.startDate || format(new Date(), 'yyyy-MM-dd'),
@@ -482,17 +483,8 @@ export default function BudgetForm() {
       createMutation.mutate(input, {
         onSuccess: async (data: any) => {
           if (needsApprovalNotif && data?.id) await sendMarginApprovalNotifications(data.id, input.title);
-          if (isFromProspect && prospectId && data?.id) {
-            try {
-              await linkBudgetToProspect(data.id, prospectId);
-              queryClient.invalidateQueries({ queryKey: ['prospect-budgets', prospectId] });
-            } catch {
-              toast({
-                title: 'Orçamento salvo sem vínculo',
-                description: 'Não foi possível ligar o orçamento ao contato. Tente de novo pela ficha do contato.',
-                variant: 'destructive',
-              });
-            }
+          if (isFromProspect && prospectId) {
+            queryClient.invalidateQueries({ queryKey: ['prospect-budgets', prospectId] });
             navigate(`/comercial/prospeccao?contato=${prospectId}`);
           } else {
             navigate(`/budgets/${data?.id ?? ''}`);

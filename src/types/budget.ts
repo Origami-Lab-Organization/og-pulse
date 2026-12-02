@@ -144,6 +144,12 @@ export interface BudgetRoleInput {
 
 export interface CreateBudgetInput {
   title: string;
+  /**
+   * US-0058: a Oportunidade (qualificada ou Ganho) de que o orçamento nasce. Obrigatória fora do
+   * modelo de serviço: o gatilho `budgets_nasce_na_oportunidade` (20261202230000) recusa o insert
+   * sem ela. Não muda depois de criado.
+   */
+  prospectId?: string | null;
   /** US-0058: serviço e modelo de receita do catálogo. */
   serviceId?: string | null;
   revenueModelId?: string | null;
@@ -186,7 +192,7 @@ export interface CreateBudgetInput {
   isRecurring?: boolean;
 }
 
-export interface UpdateBudgetInput extends Partial<CreateBudgetInput> {
+export interface UpdateBudgetInput extends Partial<Omit<CreateBudgetInput, 'prospectId'>> {
   status?: BudgetStatus;
 }
 

@@ -31,12 +31,3 @@ export async function fetchProspectProject(prospectId: string): Promise<Prospect
   if (error) throw error;
   return (data as ProspectProjectLite | null) ?? null;
 }
-
-/** Liga um orçamento recém-criado ao contato — o equivalente de `leads.budget_id`. */
-export async function linkBudgetToProspect(budgetId: string, prospectId: string): Promise<void> {
-  const { error } = await supabase
-    .from('budgets')
-    .update({ prospect_id: prospectId })
-    .eq('id', budgetId);
-  if (error) throw error;
-}

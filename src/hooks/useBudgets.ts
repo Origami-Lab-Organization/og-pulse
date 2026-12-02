@@ -104,30 +104,3 @@ export function useDeleteBudget() {
     },
   });
 }
-
-export function useDuplicateBudget() {
-  const queryClient = useQueryClient();
-  const { employee } = useAuth();
-  const { toast } = useToast();
-  const tenantId = employee?.tenant_id;
-  const createdBy = employee?.id;
-
-  return useMutation({
-    mutationFn: (id: string) =>
-      budgetService.duplicate(id, tenantId!, createdBy!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['budgets'] });
-      toast({
-        title: 'Sucesso',
-        description: 'Orçamento duplicado com sucesso!',
-      });
-    },
-    onError: () => {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao duplicar orçamento. Tente novamente.',
-        variant: 'destructive',
-      });
-    },
-  });
-}

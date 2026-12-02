@@ -89,6 +89,9 @@ type BudgetSupplierRow = {
   created_at: string;
 };
 
+/** Mesmo texto do gatilho `budgets_nasce_na_oportunidade` (20261202230000). */
+export const ERRO_SEM_OPORTUNIDADE = 'O orçamento nasce de uma Oportunidade qualificada.';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const fromTable = (table: string) => supabase.from(table as any);
 
@@ -304,6 +307,10 @@ export const budgetService = {
     createdBy: string,
     options?: { isTemplate?: boolean; templateForServiceId?: string }
   ): Promise<BudgetDB> {
+    // US-0058: fora do modelo de serviço, o orçamento nasce da Oportunidade. O banco recusa sem ela
+    // (gatilho budgets_nasce_na_oportunidade); aqui o erro sai antes de gastar o número.
+    if (!options?.isTemplate && !input.prospectId) throw new Error(ERRO_SEM_OPORTUNIDADE);
+
     // Generate budget number
     const budgetNumber = await this.generateBudgetNumber(tenantId);
 
@@ -315,6 +322,7 @@ export const budgetService = {
       .insert({
         tenant_id: tenantId,
         budget_number: budgetNumber,
+        prospect_id: input.prospectId ?? null,
         title: input.title,
         valid_until: input.validUntil || null,
         client_id: input.clientId || null,
@@ -671,54 +679,5 @@ export const budgetService = {
       console.error('Error deleting budget:', error);
       throw error;
     }
-  },
-
-  async duplicate(id: string, tenantId: string, createdBy: string): Promise<BudgetDB> {
-    // Get original budget with details
-    const original = await this.getById(id);
-    if (!original) {
-      throw new Error('Budget not found');
-    }
-
-    // Create input from original
-    const input: CreateBudgetInput = {
-      title: `${original.title} (Cópia)`,
-      validUntil: original.valid_until || undefined,
-      clientId: original.client_id || undefined,
-      leadName: original.lead_name || undefined,
-      leadContact: original.lead_contact || undefined,
-      startDate: original.start_date,
-      durationMonths: original.duration_months,
-      adminExpensesPercent: original.admin_expenses_percent,
-      taxesPercent: original.taxes_percent,
-      commissionPercent: original.commission_percent,
-      netMarginPercent: 0,
-      discountValue: (original as any).discount_value ?? 0,
-      notes: original.notes || undefined,
-      roles: original.roles.map((role) => ({
-        tempId: crypto.randomUUID(),
-        roleRateId: role.role_rate_id || '',
-        roleName: role.role_name,
-        seniority: role.seniority,
-        hourlyRate: role.hourly_rate,
-        months: role.months.map((m) => ({
-          monthNumber: m.month_number,
-          hours: m.hours,
-        })),
-      })),
-      materials: (original.materials || []).map((m) => ({
-        tempId: crypto.randomUUID(),
-        description: m.description,
-        value: m.value,
-      })),
-      suppliers: (original.suppliers || []).map((s) => ({
-        tempId: crypto.randomUUID(),
-        name: s.name,
-        description: s.description || '',
-        monthlyValue: s.monthly_value,
-      })),
-    };
-
-    return this.create(input, tenantId, createdBy);
   },
 };
