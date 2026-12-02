@@ -59,11 +59,11 @@ A ordem de desenvolvimento. Substitui a ordem do roadmap de 25/11
 
 | Ordem | Épico | O que entra | Situação |
 |---|---|---|---|
-| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha | Correção no ar (Lucas, #162); falta o teste do Cenário 3 |
+| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha | Correção no ar (Lucas, #162); teste do Cenário 3 no #163 |
 | 2 | Portfólio de projetos | US-0043 (encerramento com renovação); visão do membro e permissões por capacidade (no protótipo) | A refinar |
-| 3 | Do Pipeline ao fim do projeto | Épico 4 (Do Pipeline ao projeto), épico 5 (Portfólio de Projetos e Governo) e épico 7 (projetos e produtos internos), do roadmap de 25/11 | Histórias a escrever |
-| 4 | Fomento | Pipeline de Fomento, que nasce no Pipeline comercial com gestão própria, e o portfólio de Fomento (épico 6 de 25/11) | A refinar |
-| 5 | Governo | Pipeline de editais de governo | A refinar |
+| 3 | Do Pipeline ao fim do projeto | Épico 4 (Do Pipeline ao projeto), épico 5 (Portfólio de Projetos, menos o 5.4, que é a US-0043 da ordem 2, e menos o Portfólio de Governo, que vai para a ordem 5) e épico 7 (projetos e produtos internos), do roadmap de 25/11 | Histórias a escrever |
+| 4 | Fomento | Pipeline de Fomento, que nasce no Pipeline comercial com gestão própria, e o portfólio de Fomento (épico 6 de 25/11), para onde migram os projetos de Lei do Bem | A refinar |
+| 5 | Governo | Menu próprio, com pipeline de editais e portfólio de Governo com fluxo próprio, para onde migram os projetos do Sebrae | A refinar |
 | 6 | Meu espaço sem Kanban, Agenda e E-mails | Saem as páginas Meu Kanban, Agenda e E-mails do Meu espaço | A refinar |
 | 7 | Projetos sem agenda e e-mail | Saem as abas de agenda e de e-mail dos projetos | A refinar |
 | 8 | Férias lançadas pelo sistema | Já aberto (25/11) | A refinar |
@@ -334,8 +334,9 @@ membro e permissões por capacidade. Protótipo: `prototipos/portfolio-de-projet
 | [US-0045](stories/5-pronto/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | A empresa é o cadastro do cliente (pré-requisito da US-0043; épico 2 abaixo) | Pessoa do comercial ou GP | Pronto | Pronta |
 
 O modo planejamento foi aprovado pelo Victor em 23/11/2026 (protótipo versão 8) e virou a
-US-0039. O encerramento com renovação virou a US-0043 em 24/11/2026 e está em espera pelo
-refino "Do Pipeline ao fim do projeto" (abaixo). A US-0045, pré-requisito dela, saiu da espera em
+US-0039. O encerramento com renovação virou a US-0043 em 24/11/2026; pelo roadmap de 02/12 ela é
+refinada com o Portfólio (ordem 2), antes do restante do refino "Do Pipeline ao fim do projeto"
+(abaixo), de que era a história 5.4. A US-0045, pré-requisito dela, saiu da espera em
 25/11/2026: foi reescrita e está pronta para desenvolver, com o épico 2. As telas de visão do
 membro e permissões estão no protótipo e aguardam a validação do Victor para virar histórias.
 
@@ -344,8 +345,9 @@ membro e permissões estão no protótipo e aguardam a validação do Victor par
 Refino do fluxo inteiro, da qualificação da empresa ao encerramento e à renovação: catálogo de
 2027 e formas de receita, empresa e cliente, orçamento composto, Ganho amarrado ao orçamento,
 portfólio de Projetos e Governo, portfólio de Fomento e projetos internos. Decisões e roadmap em
-[`refino-fluxo-comercial-a-projeto.md`](refino-fluxo-comercial-a-projeto.md). A US-0043 e a
-US-0045 aguardam os épicos anteriores do roadmap.
+[`refino-fluxo-comercial-a-projeto.md`](refino-fluxo-comercial-a-projeto.md). A ordem dos épicos
+segue o roadmap de 02/12 (acima): a US-0043 (5.4) sobe para o Portfólio e o Portfólio de Governo
+passa para o épico Governo.
 
 **Épico 1 — Catálogo e formas de receita**
 
@@ -448,10 +450,17 @@ da Origami ligado ao projeto de Dev. de Software (opção A: dois cards ligados)
 Linha Governo do catálogo 2027 (Workshop Sebrae, Dev. de Software), cliente Sebrae. O refino de
 25/11 deixou o pipeline de editais fora daquele roadmap, "em construção".
 
+Decisão do Victor Couto (02/12/2026): Governo tem portfólio próprio, num menu separado, com fluxo
+próprio. Os projetos do Sebrae migram do Portfólio de projetos para lá, e os projetos de Lei do Bem
+migram para o Fomento.
+
 **Para refinar**
 - O edital é uma Oportunidade do Pipeline atual ou um pipeline próprio? Quais etapas?
 - O que o edital guarda (órgão, número, prazos de submissão, documentos, resultado)?
-- Ganho em edital abre projeto no Portfólio de projetos, como hoje?
+- Ganho em edital abre projeto no portfólio de Governo: quais fases tem esse portfólio, e o que
+  muda em relação ao de projetos (entregáveis, renovação, P&L)?
+- A migração dos projetos do Sebrae (para Governo) e de Lei do Bem (para Fomento): quais projetos,
+  e o que acontece com o histórico (horas, custos, parcelas) que já está neles?
 
 ### Meu espaço sem Kanban, Agenda e E-mails (aberto em 2026-12-02, a refinar)
 

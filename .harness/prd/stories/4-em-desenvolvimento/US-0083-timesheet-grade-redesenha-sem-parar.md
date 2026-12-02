@@ -67,7 +67,15 @@ Gerenciador de tarefas do Chrome (Shift+Esc) com a tela parada em "Semanas": CPU
 todo; em "Meses" cai para perto de zero. DevTools > Performance monitor: CPU perto de 100% e heap em
 dente de serra; DOM e listeners estáveis.
 
-## Entrega
+## Implementação
+
+| Cenário | Prova (teste ou evidência) |
+|---|---|
+| 1 | `src/test/timesheet.autosave-sem-loop.test.tsx › WeeklyGridRow sem suggestions não reporta valores a cada render` |
+| 2 | `src/test/timesheet.autosave-sem-loop.test.tsx › TimesheetWeekRow (telas de gestão) sem suggestions estabiliza` |
+| 3 | `src/test/timesheet.autosave-cenario-3.test.tsx` (PR #163): lançar, gravar no blur e no debounce, apagar, aceitar sugestão, total do dia sem a sugestão, releitura do servidor e linha com sugestão sem laço |
+
+### Entrega
 
 Corrigido no PR #162 (Lucas Ribeiro, 02/12/2026), com post-mortem em
 `.harness/incident-log/2026-12-02-timesheet-memoria-crescente.md`: `dates` memorizado em
@@ -75,9 +83,9 @@ Corrigido no PR #162 (Lucas Ribeiro, 02/12/2026), com post-mortem em
 só gravam quando o conteúdo muda (em `useCellAutosave` e `TimesheetWeekRow`), com teste de
 regressão (`timesheet.autosave-sem-loop.test.tsx`), que prova os Cenários 1 e 2.
 
-**Falta provar o Cenário 3** (lançar, apagar e aceitar sugestão continuam gravando): o teste do #162
-monta as linhas sem sugestão e não exercita a gravação. Fica em desenvolvimento até um teste com
-uma linha de projeto com sugestão (`trackSuggestions` ligado, `suggestions` preenchida) e o
-`handleBlur` gravando, ou a conferência do Victor na tela. Ficou de fora, sem efeito no laço: memorizar
+O Cenário 3 (lançar, apagar e aceitar sugestão continuam gravando) é provado no PR #163, numa linha
+de projeto com sugestão (`trackSuggestions` ligado, `suggestions` preenchida) e o `handleBlur`
+gravando: o teste do #162 monta as linhas sem sugestão e não exercita a gravação. A história fica em
+desenvolvimento até o #163 entrar no main. Ficou de fora, sem efeito no laço: memorizar
 `weekDays` pela data de início em `WeeklyTimesheetGrid` e `EmployeeTimesheetPage`.
 
