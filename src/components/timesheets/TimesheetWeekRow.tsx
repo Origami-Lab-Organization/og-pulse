@@ -18,6 +18,7 @@ import { Lock } from 'lucide-react';
 import { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { usePwaEnvironment } from '@/hooks/use-pwa-environment';
+import { EMPTY_HOURS_BY_DATE, sameDateSet, sameHours } from '@/lib/timesheet/horasPorData';
 
 export type SaveStatus = 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
 export interface SaveStatusInfo {
@@ -71,8 +72,8 @@ export function TimesheetWeekRow({
   isAdmin = false,
   actionSlot,
   statusSlot,
-  suggestions = {},
-  allDailyTotals = {},
+  suggestions = EMPTY_HOURS_BY_DATE,
+  allDailyTotals = EMPTY_HOURS_BY_DATE,
   dailyWorkHours = 8,
   onLocalTotalChange,
   onLocalDayHoursChange,
@@ -185,8 +186,9 @@ export function TimesheetWeekRow({
       }
     });
 
-    setHours(nextHours);
-    setSuggestedDates(nextSuggested);
+    // Conteúdo igual mantém a referência: senão, dependência instável vira loop de effects.
+    setHours((cur) => (sameHours(cur, nextHours) ? cur : nextHours));
+    setSuggestedDates((cur) => (sameDateSet(cur, nextSuggested) ? cur : nextSuggested));
   }, [existingEntries, weekDays, memberId, suggestions, isSuggestedDate]);
 
   const MAX_HOURS_PER_DAY = 12;
