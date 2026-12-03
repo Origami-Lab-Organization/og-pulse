@@ -1,6 +1,6 @@
 # US-0090 — Projeto cancelado nos avisos de parcela e no filtro de cliente das Análises
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** correção
 - **Prontidão:** PRONTA
 - **Módulo:** Financeiro
