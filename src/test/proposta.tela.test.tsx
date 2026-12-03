@@ -26,6 +26,7 @@ const { servicos, toast } = vi.hoisted(() => ({
   },
   toast: vi.fn(),
 }));
+const { registrarGanhoComProjeto } = vi.hoisted(() => ({ registrarGanhoComProjeto: vi.fn(async () => 'proj1') }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1' }, employee: { id: 'e1', tenant_id: 't1' }, can: () => true }),
@@ -62,6 +63,15 @@ vi.mock('@/hooks/useServicoDaOportunidade', () => ({
 }));
 vi.mock('@/hooks/useProspectActivities', () => ({ useRegisterActivity: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock('@/components/prospeccao/ProspectProjectDialog', () => ({ ProspectProjectDialog: () => null }));
+// Desde a US-0093 o Ganho novo cria o projeto: aqui o GP, as datas e o CNPJ já estão confirmados
+// (o diálogo do projeto tem o teste dele em ganho-com-projeto.tela.test.tsx).
+const DECISOES = { gpId: 'g1', datas: [], cnpj: '', cnpjConfirmado: false };
+vi.mock('@/hooks/useProjetoDoGanho', () => ({
+  useProjetoDoGanho: () => ({ decisoes: DECISOES, mudar: vi.fn(), parcelas: [], gestores: [], carregando: false, erro: null, pronto: true }),
+}));
+vi.mock('@/services/ganhoComProjetoService', () => ({ registrarGanhoComProjeto }));
+const ganhoCom = (budgetId: string) =>
+  expect.objectContaining({ prospectId: 'p1', budgetId, serviceId: null, gpId: 'g1' });
 
 import { ProspectAdvanceButton } from '@/components/prospeccao/ProspectAdvanceButton';
 import { ProspectWonDialog } from '@/components/prospeccao/ProspectWonDialog';
@@ -169,10 +179,12 @@ describe('Cenário 4: Ganho é o aceite do orçamento enviado', () => {
 
     const registrar = screen.getByRole('button', { name: 'Registrar ganho' });
     await waitFor(() => expect(registrar).toBeEnabled());
-    expect(screen.getByLabelText('Valor vendido')).toBeDisabled();
+    expect(screen.getByLabelText('Valor do contrato')).toBeDisabled();
     fireEvent.click(registrar);
 
-    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 12345.67, 'e1', null));
+    // Desde a US-0093, o Ganho e o projeto numa função só; o banco aceita o orçamento e grava o valor dele.
+    await waitFor(() => expect(registrarGanhoComProjeto).toHaveBeenCalledWith(ganhoCom('e1')));
+    expect(servicos.markProspectWon).not.toHaveBeenCalled();
   });
 
   it('corrigir um Ganho que já existe continua como antes (valor digitado, e "sem valor" possível)', async () => {
@@ -200,7 +212,7 @@ describe('Decisão 4: o Ganho com o orçamento escolhido', () => {
     await waitFor(() => expect(registrar).toBeEnabled());
     fireEvent.click(registrar);
 
-    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 900, 'e2', null));
+    await waitFor(() => expect(registrarGanhoComProjeto).toHaveBeenCalledWith(ganhoCom('e2')));
   });
 
   it('com um Enviado só, mostra as condições e os valores dele para conferir, sem escolha', async () => {
@@ -219,7 +231,7 @@ describe('Decisão 4: o Ganho com o orçamento escolhido', () => {
 
     expect(await screen.findByLabelText('Condições do orçamento')).toHaveTextContent('Orçamento e1');
     fireEvent.click(screen.getByRole('button', { name: 'Registrar ganho' }));
-    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 500, 'e1', null));
+    await waitFor(() => expect(registrarGanhoComProjeto).toHaveBeenCalledWith(ganhoCom('e1')));
   });
 });
 

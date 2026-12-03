@@ -53,6 +53,9 @@ import { ProspectActivityTimeline } from './ProspectActivityTimeline';
 import { ProspectDealCard } from './ProspectDealCard';
 import { ProspectFilesList, ProspectFilesUploader } from './ProspectFilesPanel';
 import { ProspectProjectDialog } from './ProspectProjectDialog';
+import { ProjetoDoGanhoDialog } from './ganho/ProjetoDoGanhoDialog';
+import { useOrcamentoAceitoDoGanho } from '@/hooks/useGanhoComProjeto';
+import type { PropsDoCriarProjeto } from '@/types/ganhoComProjeto';
 import { ProspectTaskComposer } from './ProspectTaskComposer';
 import { ProspectTaskTimeline } from './ProspectTaskTimeline';
 import { RegisterMeetingDialog } from './RegisterMeetingDialog';
@@ -244,7 +247,7 @@ function Ficha(props: ProspectDetailDialogProps & { prospect: ProspectWithCompan
 
       <RegisterMeetingDialog prospect={prospect} open={reuniaoAberta} onOpenChange={setReuniaoAberta} />
       <QualificarOportunidadeDialog prospect={prospect} open={qualificando} onOpenChange={setQualificando} />
-      <ProspectProjectDialog prospect={prospect} open={projetoAberto} onOpenChange={setProjetoAberto} />
+      <CriarProjetoDoGanho prospect={prospect} open={projetoAberto} onOpenChange={setProjetoAberto} />
       <ConfirmarAcao
         aberto={confirmarExclusao}
         onAbertoChange={setConfirmarExclusao}
@@ -659,4 +662,19 @@ function negocioDoRascunho(rascunho: Record<string, string>, prospect: ProspectW
 /** Sem escolha, fica o que está: a Oportunidade qualificada não fica sem serviço (US-0091). */
 function servicoDoRascunho(rascunho: Record<string, string>, prospect: ProspectWithCompany): string | null {
   return rascunho.service_id || prospect.service_id || null;
+}
+
+/**
+ * Ganho sem projeto (US-0093): com o orçamento Aceito, o projeto do Ganho, com tudo herdado; os
+ * Ganhos antigos sem orçamento continuam no diálogo antigo.
+ */
+function CriarProjetoDoGanho(props: PropsDoCriarProjeto) {
+  // Fechado, nada a consultar: o orçamento aceito só é lido quando a pessoa pede o projeto.
+  return props.open ? <EscolhaDoDialogoDoProjeto {...props} /> : null;
+}
+
+function EscolhaDoDialogoDoProjeto(props: PropsDoCriarProjeto) {
+  const { aceito } = useOrcamentoAceitoDoGanho(props.prospect.id);
+  if (aceito) return <ProjetoDoGanhoDialog {...props} budgetId={aceito} />;
+  return <ProspectProjectDialog {...props} />;
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { OPORTUNIDADE, VALOR_DO_ORCAMENTO } from './fakes/propostaFalso';
+import { GP, OPORTUNIDADE, VALOR_DO_ORCAMENTO } from './fakes/propostaFalso';
 import { ligarSupabaseFalso } from './fakes/supabaseFalso';
 import type { Gravacao } from './fakes/tipos';
 
@@ -41,20 +41,24 @@ test('a Oportunidade qualificada vai para Proposta confirmando o envio e o Ganho
   // Cenário 4: o Ganho é o aceite do orçamento enviado, com o valor dele.
   await ficha.getByRole('button', { name: 'Marcar ganho' }).click();
   const ganho = page.getByRole('dialog', { name: 'Registrar ganho' });
-  const valor = ganho.getByLabel('Valor vendido');
+  const valor = ganho.getByLabel('Valor do contrato');
   await expect(valor).toBeDisabled();
   await expect(valor).toHaveValue(/12\.345,67/);
   const condicoes = ganho.getByLabel('Condições do orçamento');
   await expect(condicoes).toContainText('Portal da Acme');
   await expect(condicoes).toContainText('6 meses');
   await expect(ganho.getByRole('radio')).toHaveCount(0);
+  // Desde a US-0093 o Ganho cria o projeto: o GP é escolhido aqui (o resto em ganho-cria-o-projeto.spec.ts).
+  await ganho.getByRole('combobox', { name: 'GP do projeto' }).click();
+  await page.getByRole('option', { name: GP.nome }).click();
   await ganho.getByRole('button', { name: 'Registrar ganho' }).click();
 
   await expect(etapa(ficha, 'Ganho')).toBeVisible();
   await expect(ficha.getByText(/^Ganho em \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
-  expect(chamadas(gravacoes, 'mark_prospect_won')).toEqual([
-    { p_prospect_id: OPORTUNIDADE, p_won_on: expect.any(String), p_value: VALOR_DO_ORCAMENTO, p_budget_id: 'orc-proposta' },
+  expect(chamadas(gravacoes, 'registrar_ganho_com_projeto')).toEqual([
+    expect.objectContaining({ p_prospect_id: OPORTUNIDADE, p_budget_id: 'orc-proposta', p_gp_id: GP.id }),
   ]);
+  expect(chamadas(gravacoes, 'mark_prospect_won')).toEqual([]);
   const tabelas = conta as unknown as Record<string, Record<string, unknown>[]>;
   expect(tabelas.prospects[0]).toMatchObject({ stage: 'ganho', won_value: VALOR_DO_ORCAMENTO });
   expect(tabelas.budgets[0]).toMatchObject({ status: 'approved' });
