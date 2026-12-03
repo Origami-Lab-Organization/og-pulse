@@ -50,7 +50,9 @@
 ## Contexto técnico
 
 - Dados comerciais em `projects`: a RLS é por linha; para esconder colunas, mover para
-  `project_financials` (já protegido por `financeiro:ler`) ou expor por view. Conferir quem lê essas
-  colunas hoje (portfólio, Meus Projetos, MCP, relatórios) antes de mover. Migration com ensaio.
+  `project_financials` (já protegido por `financeiro:ler`) ou expor por view. Conferir quem lê e
+  quem ESCREVE essas colunas hoje (portfólio, Meus Projetos, MCP, relatórios, formulário do
+  projeto e `aplicar_aditivo` em `20261130160000`, que soma `installments_count`) antes de mover.
+  Migration com ensaio.
 - **Provas:** testes de tela por capacidade; ensaio em produção impersonando pessoa sem
   `financeiro:ler`.

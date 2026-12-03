@@ -71,8 +71,10 @@
 
 - Esconder o próprio custo/hora exige separar, na RLS, as colunas de custo das linhas do próprio
   membro (`cost_per_hour` em `project_member_months` e `project_timesheets`; custo em
-  `project_role_allocations`): view sem as colunas de custo para o membro, ou mover o custo para
-  tabela própria. Decidir no desenvolvimento e registrar ADR (revisa a PUL-164).
+  `project_role_allocations`): caminho padrão é a view sem as colunas de custo para o membro. Mover
+  o custo para tabela própria foi REJEITADO no ADR-0025 (triggers BEFORE e
+  `recalculate_employee_cost_snapshots`: "cirurgia em matemática de custo"); só entra se o ADR novo
+  responder por que aquela rejeição não vale mais. Registrar ADR (revisa a PUL-164/ADR-0025).
 - `projectService.getById` embute `employees` com `total_monthly_cost_estimated` e lê
   `project_members.*` (com `hourly_rate`): a visão do membro não pode pedir esses campos.
 - RPCs de horas por membro (`get_member_planned_hours`, `get_member_actual_hours`): restringir ao

@@ -118,8 +118,10 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - ligada ao projeto de origem;
   - sem pessoa de contato (a Oportunidade exige só a empresa): o comercial completa;
 - **E** a Oportunidade entra em Oportunidade qualificada sem a exigência do BANT comprovado
-  (US-0038), por ser de cliente ativo — e essa é a única entrada dispensada: a guarda do BANT
-  passa a valer também no INSERT, hoje só no `UPDATE OF stage`, com a exceção da renovação;
+  (US-0038), por ser de cliente ativo — e essa é a única entrada dispensada na aplicação: a guarda
+  do BANT passa a valer também no INSERT, hoje só no `UPDATE OF stage`, com a exceção da renovação
+  e das cargas por service role (o seed do tenant demo, `supabase/functions/seed-demo-tenant`,
+  cria Oportunidades já em `qualificado` sem evidência de BANT);
 - **E** quem tem acesso para editar a Prospecção recebe no sino o aviso da renovação aberta,
   com o link da Oportunidade;
 - **E** o bloco vira o aviso "Oportunidade de renovação aberta", com a data e quem abriu;

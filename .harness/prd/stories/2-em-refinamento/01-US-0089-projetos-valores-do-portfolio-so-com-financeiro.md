@@ -17,10 +17,12 @@ valor que não deveria.
 
 ### Contexto
 
-Achado da US-0087 (02/12/2026). Com a US-0087, o banco deixa de entregar o valor do contrato e as
-condições comerciais a quem não tem `financeiro:ler`. O Portfólio e as Análises continuam abertos
-a quem tem `portfolio:ler` e somam esses valores: sem a capacidade, mostrariam R$ 0 onde há
-dinheiro. Decisão do Victor Couto (02/12/2026): fica fora da US-0087, numa história própria.
+Achado da US-0087 (02/12/2026). O valor do contrato já está em `project_financials`, protegido por
+`financeiro:ler` desde a PUL-164, e o Portfólio lê o que a RLS esconde como zero
+(`usePortfolioProjects.ts:123`); a US-0087 acrescenta a esse grupo os dados comerciais do projeto.
+O Portfólio e as Análises continuam abertos a quem tem `portfolio:ler` e somam esses valores: sem
+a capacidade, mostram R$ 0 onde há dinheiro — hoje, não a partir da US-0087. Decisão do Victor
+Couto (02/12/2026): fica fora da US-0087, numa história própria.
 
 ## Para refinar
 
