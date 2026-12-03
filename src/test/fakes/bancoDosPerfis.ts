@@ -85,6 +85,8 @@ export const banco = {
   consultadas: [] as string[],
   /** `user_id` → mensagem com que o banco recusa a troca daquela pessoa. */
   recusar: new Map<string, string>(),
+  /** Tabelas cuja leitura o banco recusa (falha de rede ou de consulta). */
+  falharLeitura: new Set<string>(),
 };
 
 export function reiniciarBanco() {
@@ -92,6 +94,7 @@ export function reiniciarBanco() {
   banco.upserts.length = 0;
   banco.consultadas.length = 0;
   banco.recusar.clear();
+  banco.falharLeitura.clear();
 }
 
 type Filtro = (linha: Linha) => boolean;
@@ -163,6 +166,7 @@ class Consulta implements PromiseLike<{ data: unknown; error: { message: string 
 
   private executar() {
     if (this.gravar) return this.executarGravacao();
+    if (banco.falharLeitura.has(this.tabela)) return { data: null, error: { message: 'Falha de rede' } };
     const linhas = banco.estado[this.tabela]
       .filter((l) => this.filtros.every((f) => f(l)))
       .map((l) => comEmbutidos(this.tabela, this.colunas, l));

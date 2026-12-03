@@ -90,6 +90,18 @@ export const CAPABILITY_KEYS = [
 
 export type CapabilityKey = (typeof CAPABILITY_KEYS)[number];
 
+/**
+ * Capacidades que nunca vão a cliente: o atalho do super-admin em `has_capability` não as dá
+ * (20261202215000). Nelas o super-admin segue a regra comum, pelo perfil ou por exceção. Mantenha
+ * igual à lista da migration.
+ */
+export const CAPACIDADES_SO_DA_PLATAFORMA: readonly CapabilityKey[] = ['plataforma:ler-uso', 'prospeccao:gerar-insights'];
+
+/** O super-admin tem a capacidade pelo atalho dele? Só não tem nas da plataforma. */
+export function superAdminTemPeloAtalho(capability: string): boolean {
+  return !(CAPACIDADES_SO_DA_PLATAFORMA as readonly string[]).includes(capability);
+}
+
 /** Uma capacidade, ou uma lista em que QUALQUER uma basta. */
 export type CapabilityRequirement = CapabilityKey | readonly CapabilityKey[];
 

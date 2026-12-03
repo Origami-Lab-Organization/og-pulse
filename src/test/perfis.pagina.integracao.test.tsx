@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
 import { Toaster } from '@/components/ui/toaster';
-import { banco, EU, MENSAGEM_RLS, reiniciarBanco } from './fakes/bancoDosPerfis';
+import { banco, EU, MENSAGEM_RLS, reiniciarBanco, SUPER_ADMIN, TENANT } from './fakes/bancoDosPerfis';
 
 /**
  * US-0075 — integração da página /configuracoes/perfis.
@@ -245,6 +245,77 @@ describe('/configuracoes/perfis — aba Pessoas', () => {
 });
 
 describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
+  it('coluna do super-admin: capacidade da plataforma pelo perfil dele marca; exceção de outra pessoa não', async () => {
+    banco.estado.capabilities.push(
+      { key: 'plataforma:ler-uso', domain: 'plataforma', label: 'Ler uso da plataforma', description: null, is_sensitive: false },
+      { key: 'prospeccao:gerar-insights', domain: 'prospeccao', label: 'Gerar insights de IA', description: null, is_sensitive: false },
+    );
+    banco.estado.role_capabilities.push({ role_id: 'admin', capability: 'plataforma:ler-uso', enabled: true, tenant_roles: { tenant_id: TENANT } });
+    banco.estado.user_capability_overrides.push({
+      user_id: 'auth-bruno', tenant_id: TENANT, capability: 'prospeccao:gerar-insights', enabled: true, reason: 'IA', valid_until: null, updated_at: '', updated_by: EU,
+    });
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    const coluna = (rotulo: string) => screen.findByRole('checkbox', { name: `${rotulo} · Super-admin` });
+    expect(await coluna('Ler uso da plataforma')).toBeChecked();
+    expect(await coluna('Gerar insights de IA')).not.toBeChecked();
+    expect(await coluna('Gerir perfis')).toBeChecked();
+  });
+
+  it('coluna do super-admin: a exceção vigente dele marca a capacidade da plataforma', async () => {
+    banco.estado.capabilities.push(
+      { key: 'prospeccao:gerar-insights', domain: 'prospeccao', label: 'Gerar insights de IA', description: null, is_sensitive: false },
+    );
+    banco.estado.user_capability_overrides.push({
+      user_id: SUPER_ADMIN, tenant_id: TENANT, capability: 'prospeccao:gerar-insights', enabled: true, reason: 'Roda o runner', valid_until: null, updated_at: '', updated_by: EU,
+    });
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    expect(await screen.findByRole('checkbox', { name: 'Gerar insights de IA · Super-admin' })).toBeChecked();
+  });
+
+  it('coluna do super-admin acompanha a alteração ainda não salva do perfil dele', async () => {
+    banco.estado.capabilities.push(
+      { key: 'plataforma:ler-uso', domain: 'plataforma', label: 'Ler uso da plataforma', description: null, is_sensitive: false },
+    );
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    const superAdmin = await screen.findByRole('checkbox', { name: 'Ler uso da plataforma · Super-admin' });
+    expect(superAdmin).not.toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ler uso da plataforma · Admin' }));
+    expect(screen.getByRole('checkbox', { name: 'Ler uso da plataforma · Super-admin' })).toBeChecked();
+  });
+
+  it('sem gerir perfis, a coluna do super-admin não aparece (a RLS não deixa ler perfil e exceções)', async () => {
+    sessao.podeTrocarPerfil = false;
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    expect(await screen.findByRole('checkbox', { name: 'Gerir perfis · Admin' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Gerir perfis · Super-admin' })).not.toBeInTheDocument();
+  });
+
+  it('sem gerir perfis, a falha ao ler as exceções não derruba a matriz (a coluna que as usa nem aparece)', async () => {
+    sessao.podeTrocarPerfil = false;
+    banco.falharLeitura.add('user_capability_overrides');
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    expect(await screen.findByRole('checkbox', { name: 'Gerir perfis · Admin' })).toBeInTheDocument();
+    expect(screen.queryByText('Não foi possível carregar os perfis.')).not.toBeInTheDocument();
+  });
+
+  it('quem gere perfis vê o erro quando as exceções não carregam (a coluna do super-admin mentiria)', async () => {
+    banco.falharLeitura.add('user_capability_overrides');
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    expect(await screen.findByText('Não foi possível carregar os perfis.')).toBeInTheDocument();
+  });
+
   it('"N pessoas" de um perfil abre Pessoas já filtrada; o voltar volta a Capacidades', async () => {
     abrir();
     await carregado();
