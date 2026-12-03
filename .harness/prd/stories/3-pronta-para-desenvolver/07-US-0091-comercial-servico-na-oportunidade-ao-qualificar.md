@@ -1,13 +1,13 @@
 # US-0091 — O serviço é escolhido na Oportunidade, ao qualificar
 
-- **Status:** Em refinamento
+- **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA (aguarda o ok do Victor)
+- **Prontidão:** PRONTA
 - **Módulo:** Comercial
 - **Pipe:** Projetos (e Fomento para clientes)
 - **Épico:** Do Pipeline ao projeto (épico 4 de 25/11, item 4.1)
-- **Prioridade:** 1
-- **Aprovada por / em:** —
+- **Prioridade:** 7
+- **Aprovada por / em:** Victor Couto, 03/12/2026
 - **Relacionadas:** US-0046, US-0047, US-0058, US-0038, US-0024, ADR-0055
 
 ## Descrição
