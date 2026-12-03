@@ -9,7 +9,9 @@ import type { ProspectWithCompany } from '@/types/prospect';
  * (Cenário 2), e o Ganho é o aceite do orçamento enviado, com o valor dele (Cenário 4). Decisões de
  * 03/12/2026: com mais de um Enviado a pessoa escolhe qual foi aceito; com um, confere as condições;
  * "Aceito" na página do orçamento abre o Ganho; o aviso do orçamento vencido ou recusado aparece na
- * ficha com a nova versão e a Perda; o motivo da recusa aparece no orçamento.
+ * ficha com a nova versão e a Perda; o motivo da recusa aparece no orçamento. Decisões de 03/12 (2ª
+ * rodada): o Aceito fora de Proposta fica travado com o motivo, e os outros Enviados do Ganho
+ * mostram "Outra versão aceita".
  */
 
 const { servicos, toast } = vi.hoisted(() => ({
@@ -47,10 +49,16 @@ vi.mock('@/services/prospectService', () => ({
 vi.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DropdownMenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onSelect }: { children: ReactNode; onSelect?: () => void }) => (
-    <button type="button" onClick={onSelect}>{children}</button>
+  DropdownMenuItem: (p: { children: ReactNode; onSelect?: () => void; disabled?: boolean; 'aria-describedby'?: string }) => (
+    <button type="button" onClick={p.onSelect} disabled={p.disabled} aria-describedby={p['aria-describedby']}>{p.children}</button>
   ),
   DropdownMenuTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
+// O catálogo de serviços (US-0091) não é desta história: as Oportunidades daqui já têm serviço.
+vi.mock('@/hooks/useServicoDaOportunidade', () => ({
+  useServicoSugerido: () => '',
+  useServicosParaEscolher: () => [],
+  useRotuloDoServico: () => null,
 }));
 vi.mock('@/hooks/useProspectActivities', () => ({ useRegisterActivity: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock('@/components/prospeccao/ProspectProjectDialog', () => ({ ProspectProjectDialog: () => null }));
@@ -62,8 +70,19 @@ import { AcoesDoOrcamento } from '@/components/budgets/AcoesDoOrcamento';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { OrcamentoComEstado } from '@/types/estadoDoOrcamento';
 
+// Com o serviço da Oportunidade (US-0091): a qualificada e a Proposta já o têm; o Ganho não o pede.
 const oportunidade = (stage: string, extra: Partial<ProspectWithCompany> = {}) =>
-  ({ id: 'p1', stage, contact_name: 'Ana', primary_channel: 'email', won_on: null, won_value: null, company: { name: 'ACME' }, ...extra }) as unknown as ProspectWithCompany;
+  ({
+    id: 'p1',
+    stage,
+    contact_name: 'Ana',
+    primary_channel: 'email',
+    won_on: null,
+    won_value: null,
+    service_id: 's1',
+    company: { name: 'ACME' },
+    ...extra,
+  }) as unknown as ProspectWithCompany;
 
 const orcamento = (id: string, status: string, final_total = 1000, extra: Record<string, unknown> = {}) => ({
   id,
@@ -118,7 +137,7 @@ describe('Cenário 2: mover para Proposta confirma o envio', () => {
     servicos.fetchProspectBudgets.mockResolvedValue([orcamento('e1', 'sent')]);
     await avancar();
 
-    await waitFor(() => expect(servicos.updateProspectStage).toHaveBeenCalledWith('p1', 'proposta', undefined));
+    await waitFor(() => expect(servicos.updateProspectStage).toHaveBeenCalledWith('p1', 'proposta', undefined, undefined));
     expect(screen.queryByText('O orçamento já foi enviado ao cliente?')).not.toBeInTheDocument();
   });
 
@@ -153,7 +172,7 @@ describe('Cenário 4: Ganho é o aceite do orçamento enviado', () => {
     expect(screen.getByLabelText('Valor vendido')).toBeDisabled();
     fireEvent.click(registrar);
 
-    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 12345.67, 'e1'));
+    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 12345.67, 'e1', null));
   });
 
   it('corrigir um Ganho que já existe continua como antes (valor digitado, e "sem valor" possível)', async () => {
@@ -181,7 +200,7 @@ describe('Decisão 4: o Ganho com o orçamento escolhido', () => {
     await waitFor(() => expect(registrar).toBeEnabled());
     fireEvent.click(registrar);
 
-    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 900, 'e2'));
+    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 900, 'e2', null));
   });
 
   it('com um Enviado só, mostra as condições e os valores dele para conferir, sem escolha', async () => {
@@ -200,7 +219,7 @@ describe('Decisão 4: o Ganho com o orçamento escolhido', () => {
 
     expect(await screen.findByLabelText('Condições do orçamento')).toHaveTextContent('Orçamento e1');
     fireEvent.click(screen.getByRole('button', { name: 'Registrar ganho' }));
-    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 500, 'e1'));
+    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 500, 'e1', null));
   });
 });
 
@@ -224,6 +243,20 @@ describe('Decisão 4: "Aceito" na página do orçamento abre o Ganho', () => {
     expect(servicos.registrarResposta).not.toHaveBeenCalled();
   });
 
+  it.each(['respondeu', 'reuniao_feita', 'qualificado'])(
+    'da Oportunidade em "%s", o Aceito fica travado com o motivo: qualificar e enviar antes',
+    async (etapa) => {
+      servicos.fetchProspectById.mockResolvedValue(oportunidade(etapa));
+      comConsulta(<MemoryRouter><AcoesDoOrcamento orcamento={enviado} /></MemoryRouter>);
+
+      await waitFor(() => expect(screen.getByRole('button', { name: /Registrar resposta/ })).toBeEnabled());
+      const aceito = screen.getByRole('button', { name: 'Aceito' });
+      expect(aceito).toBeDisabled();
+      expect(aceito).toHaveAccessibleDescription('Qualifique a Oportunidade e envie o orçamento antes de registrar o aceite.');
+      expect(screen.getByRole('button', { name: 'Recusado' })).toBeEnabled();
+    },
+  );
+
   it('sem Oportunidade, registra só a resposta, como antes', async () => {
     const solto = { ...enviado, prospect_id: null } as unknown as OrcamentoComEstado;
     comConsulta(<MemoryRouter><AcoesDoOrcamento orcamento={solto} /></MemoryRouter>);
@@ -240,6 +273,13 @@ describe('Decisão 6: o motivo da recusa no orçamento', () => {
     comConsulta(<MemoryRouter><AcoesDoOrcamento orcamento={recusado} /></MemoryRouter>);
 
     expect(screen.getByText(/^Motivo: /)).toBeInTheDocument();
+  });
+
+  it('o Enviado recusado no Ganho de outro mostra "Outra versão aceita" (decisão de 03/12)', () => {
+    const recusado = { ...orcamento('r1', 'rejected'), motivo_da_recusa: 'outra_versao_aceita', valid_until: null } as unknown as OrcamentoComEstado;
+    comConsulta(<MemoryRouter><AcoesDoOrcamento orcamento={recusado} /></MemoryRouter>);
+
+    expect(screen.getByText('Motivo: Outra versão aceita')).toBeInTheDocument();
   });
 });
 

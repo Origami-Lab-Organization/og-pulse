@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * US-0091 — o MCP da Prospecção qualifica com o serviço, pela mesma regra da tela (TD-0022):
  * `move_contact_stage` manda a etapa e o serviço no mesmo UPDATE (`stageUpdate`), sem serviço o
- * banco recusa e a frase dele chega ao chat, `mark_contact_won` grava o serviço antes do Ganho e
+ * banco recusa e a frase dele chega ao chat, `mark_contact_won` grava o serviço antes do Ganho (com o orçamento aceito, US-0092) e
  * `list_prospecting_options` lista os serviços ativos.
  */
 
@@ -77,18 +77,21 @@ describe('move_contact_stage com o serviço', () => {
 
 describe('mark_contact_won com o serviço', () => {
   it('grava o serviço antes do Ganho', async () => {
-    await marcarGanho('p1', '2026-12-03', 1000, 's-mvp');
+    // Desde a US-0092, o Ganho leva também o orçamento aceito.
+    await marcarGanho('p1', '2026-12-03', 1000, 'e1', 's-mvp');
 
     expect(banco.chamadas).toEqual([
       { tabela: 'prospects', mudanca: { service_id: 's-mvp' } },
-      { rpc: 'mark_prospect_won', args: { p_prospect_id: 'p1', p_won_on: '2026-12-03', p_value: 1000 } },
+      { rpc: 'mark_prospect_won', args: { p_prospect_id: 'p1', p_won_on: '2026-12-03', p_value: 1000, p_budget_id: 'e1' } },
     ]);
   });
 
   it('sem serviço, só o Ganho (o banco decide se pode)', async () => {
     await marcarGanho('p1', '2026-12-03', null);
 
-    expect(banco.chamadas).toEqual([{ rpc: 'mark_prospect_won', args: { p_prospect_id: 'p1', p_won_on: '2026-12-03', p_value: null } }]);
+    expect(banco.chamadas).toEqual([
+      { rpc: 'mark_prospect_won', args: { p_prospect_id: 'p1', p_won_on: '2026-12-03', p_value: null, p_budget_id: null } },
+    ]);
   });
 });
 

@@ -4,7 +4,10 @@ import { calculateProspectingFunnel } from '@/lib/prospecting/metrics';
 import {
   AVISO_DA_PROPOSTA,
   ENTRADA_EM_PROPOSTA,
+  FRASE_ACEITO_PEDE_PROPOSTA,
+  FRASE_GANHO_SO_SAI_POR_DESFAZER,
   FRASE_PROPOSTA_SO_SAI_PARA_DESFECHO,
+  MOTIVO_OUTRA_VERSAO_ACEITA,
   ROTULO_DO_AVISO,
   aceitoAbreOGanho,
   avisoDaProposta,
@@ -13,7 +16,10 @@ import {
   opcoesDoGanho,
   orcamentoDoAviso,
   orcamentoDoGanho,
+  rotuloDoMotivoDaRecusa,
   travaDaProposta,
+  travaDoAceito,
+  travaDoGanho,
 } from '@/lib/prospecting/proposta';
 import { podeTerOrcamento } from '@/lib/budget/estadoDoOrcamento';
 import {
@@ -52,9 +58,9 @@ describe('etapa Proposta', () => {
     expect(advanceModeFor('proposta')).toBe('proposal');
   });
 
-  it('de Proposta não há volta (decisão 1, 03/12); de Ganho, a correção ainda volta para Proposta', () => {
+  it('de Proposta e de Ganho não há "Voltar para…" (decisões de 03/12): o Ganho só sai por Desfazer ou Perda', () => {
     expect(previousStagesOf('proposta')).toEqual([]);
-    expect(previousStagesOf('ganho')).toContain('proposta');
+    expect(previousStagesOf('ganho')).toEqual([]);
   });
 
   it('o orçamento nasce também em Proposta', () => {
@@ -181,11 +187,51 @@ describe('Decisão 2: aviso do orçamento vencido ou recusado', () => {
 });
 
 describe('Decisão 4: Aceito abre o Ganho', () => {
-  it('abre para a Oportunidade fora de Ganho; sem Oportunidade ou já em Ganho, só registra a resposta', () => {
+  it('abre só para a Oportunidade em Proposta; sem Oportunidade ou já em Ganho, só registra a resposta', () => {
     expect(aceitoAbreOGanho('proposta')).toBe(true);
     expect(aceitoAbreOGanho('ganho')).toBe(false);
+    expect(aceitoAbreOGanho('qualificado')).toBe(false);
     expect(aceitoAbreOGanho(null)).toBe(false);
     expect(aceitoAbreOGanho(undefined)).toBe(false);
+  });
+});
+
+describe('Decisão de 03/12: Aceito pede a qualificação antes', () => {
+  it.each(['respondeu', 'reuniao_feita', 'qualificado'])('em "%s", o Aceito fica travado com o motivo', (etapa) => {
+    expect(travaDoAceito(etapa)).toBe(FRASE_ACEITO_PEDE_PROPOSTA);
+  });
+
+  it('em Proposta, em Ganho ou sem Oportunidade, o Aceito fica livre', () => {
+    expect(travaDoAceito('proposta')).toBeNull();
+    expect(travaDoAceito('ganho')).toBeNull();
+    expect(travaDoAceito(null)).toBeNull();
+    expect(travaDoAceito(undefined)).toBeNull();
+  });
+});
+
+describe('Decisão de 03/12: o Ganho só sai por Desfazer ou Perda', () => {
+  it('do Ganho, o arrasto para qualquer etapa aberta é recusado com a frase', () => {
+    expect(travaDoGanho('ganho', 'qualificado')).toBe(FRASE_GANHO_SO_SAI_POR_DESFAZER);
+    expect(travaDoGanho('ganho', 'proposta')).toBe(FRASE_GANHO_SO_SAI_POR_DESFAZER);
+    expect(travaDoGanho('ganho', 'reuniao_feita')).toBe(FRASE_GANHO_SO_SAI_POR_DESFAZER);
+  });
+
+  it('a Perda sai do Ganho; fora do Ganho, a trava não se aplica', () => {
+    expect(travaDoGanho('ganho', 'descartado')).toBeNull();
+    expect(travaDoGanho('ganho', 'ganho')).toBeNull();
+    expect(travaDoGanho('qualificado', 'reuniao_feita')).toBeNull();
+  });
+});
+
+describe('Decisão de 03/12: os outros Enviados recusados como "outra versão aceita"', () => {
+  const rotuloDaPerda = (m: string) => `Perda: ${m}`;
+
+  it('o motivo próprio tem rótulo próprio, fora da lista de Perda', () => {
+    expect(rotuloDoMotivoDaRecusa(MOTIVO_OUTRA_VERSAO_ACEITA, rotuloDaPerda)).toBe('Outra versão aceita');
+  });
+
+  it('os demais motivos usam o rótulo da Perda', () => {
+    expect(rotuloDoMotivoDaRecusa('preco', rotuloDaPerda)).toBe('Perda: preco');
   });
 });
 

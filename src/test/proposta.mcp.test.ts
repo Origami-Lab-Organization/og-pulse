@@ -16,13 +16,20 @@ const { db } = vi.hoisted(() => {
       orcamentosDoContato: vi.fn(),
       enviarOrcamento: vi.fn(async () => undefined),
       moverEtapa: vi.fn(async () => undefined),
+      definirServico: vi.fn(async () => undefined),
     },
   };
 });
 
 vi.mock('../../apps/mcp-prospeccao/src/data', () => db);
 
-import { exigirSaidaDaProposta, levarParaProposta, orcamentoParaOGanho } from '../../apps/mcp-prospeccao/src/proposta';
+import {
+  exigirSaidaDaProposta,
+  exigirSaidaDoGanho,
+  ganhoPeloOrcamento,
+  levarParaProposta,
+  orcamentoParaOGanho,
+} from '../../apps/mcp-prospeccao/src/proposta';
 import { negocio } from '../../apps/mcp-prospeccao/src/format';
 import type { ProspectWithCompany } from '@/types/prospect';
 import type { ContactDeal } from '../../apps/mcp-prospeccao/src/types';
@@ -57,12 +64,27 @@ describe('move_contact_stage para Proposta', () => {
   it('com o Enviado, move direto; sem orçamento, tenta e o banco recusa com a frase', async () => {
     db.orcamentosDoContato.mockResolvedValue([orc('e1', 'sent')]);
     await expect(levarParaProposta('p1', false, '2026-12-02')).resolves.toBeNull();
-    expect(db.moverEtapa).toHaveBeenCalledWith('p1', 'proposta', '2026-12-02');
+    expect(db.moverEtapa).toHaveBeenCalledWith('p1', 'proposta', '2026-12-02', undefined);
 
     db.orcamentosDoContato.mockResolvedValue([]);
     db.moverEtapa.mockRejectedValueOnce(new db.ProspeccaoError('Para ir para Proposta, envie o orçamento ao cliente.'));
     await expect(levarParaProposta('p1', true)).rejects.toThrow('Para ir para Proposta, envie o orçamento ao cliente.');
     expect(db.enviarOrcamento).not.toHaveBeenCalled();
+  });
+});
+
+describe('move_contact_stage para Proposta com o serviço (US-0091)', () => {
+  it('com o Enviado, o serviço vai junto com a etapa', async () => {
+    db.orcamentosDoContato.mockResolvedValue([orc('e1', 'sent')]);
+    await levarParaProposta('p1', false, undefined, 's-mvp');
+    expect(db.moverEtapa).toHaveBeenCalledWith('p1', 'proposta', undefined, 's-mvp');
+  });
+
+  it('confirmando o envio do Rascunho, grava o serviço antes de enviar', async () => {
+    db.orcamentosDoContato.mockResolvedValue([orc('r1', 'draft')]);
+    await levarParaProposta('p1', true, undefined, 's-mvp');
+    expect(db.definirServico).toHaveBeenCalledWith('p1', 's-mvp');
+    expect(db.definirServico.mock.invocationCallOrder[0]).toBeLessThan(db.enviarOrcamento.mock.invocationCallOrder[0]);
   });
 });
 
@@ -135,5 +157,32 @@ describe('get_contact: o aviso do orçamento vencido ou recusado (decisão 2)', 
   it('com a nova versão em Rascunho, o aviso fica; com o Enviado, sai', () => {
     expect(negocio(contato('proposta'), negocioCom([{ status: 'draft', estado_da_versao_anterior: 'expired' }]))).toContain('Orçamento vencido');
     expect(negocio(contato('proposta'), negocioCom([{ status: 'sent' }]))).not.toContain('Aviso');
+  });
+});
+
+describe('mark_contact_won: os outros Enviados viram Recusado (decisão de 03/12)', () => {
+  it('conta os outros Enviados que o banco recusa como "outra versão aceita"', async () => {
+    db.orcamentosDoContato.mockResolvedValue([orc('e1', 'sent'), orc('e2', 'sent'), orc('r1', 'draft')]);
+    const ganho = await ganhoPeloOrcamento('p1', 'e2');
+    expect(ganho.orcamento?.id).toBe('e2');
+    expect(ganho.outrosEnviados).toBe(1);
+  });
+
+  it('com um Enviado só, nenhum outro', async () => {
+    db.orcamentosDoContato.mockResolvedValue([orc('e1', 'sent')]);
+    expect((await ganhoPeloOrcamento('p1')).outrosEnviados).toBe(0);
+  });
+});
+
+describe('move_contact_stage: o Ganho só sai por Desfazer ou Perda (decisão de 03/12)', () => {
+  it('de Ganho, recusa antes de chamar o banco, com a frase e o caminho', () => {
+    expect(() => exigirSaidaDoGanho('Ana', 'ganho')).toThrow(
+      'Ana: Do Ganho, a Oportunidade só sai por Desfazer ganho ou Perda. Use undo_contact_win (volta a Proposta) ou discard_contact.',
+    );
+  });
+
+  it('fora de Ganho, passa', () => {
+    expect(() => exigirSaidaDoGanho('Ana', 'proposta')).not.toThrow();
+    expect(() => exigirSaidaDoGanho('Ana', 'descartado')).not.toThrow();
   });
 });
