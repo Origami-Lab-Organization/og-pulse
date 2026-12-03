@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { Holiday } from '@/lib/workingDays';
 import { todasAsPaginas } from '@/lib/paginacao';
+import { cortesDosProjetos, soLancadoAteOCorte } from '@/lib/projetoCancelado';
 
 /**
  * Busca crua para o custo por centro de custo (`useCostByCostCenter`, PUL-215).
@@ -68,6 +69,8 @@ export interface EmployeeCostRow {
 export interface ProjectServiceRow {
   id: string;
   name: string;
+  status?: string | null;
+  cancelled_at?: string | null;
 }
 
 export interface ProjectMemberRow {
@@ -133,7 +136,7 @@ export async function fetchCostInputs(tenantId: string, startDate: string, endDa
     .then(rowsOf<Holiday>('os feriados da empresa'));
   const projectsP = db
     .from('projects')
-    .select('id, name')
+    .select('id, name, status, cancelled_at')
     .eq('tenant_id', tenantId)
     .then(rowsOf<ProjectServiceRow>('os projetos'));
   // Sem `tenant_id`: `project_members` se isola pelo projeto (e pela RLS), como
@@ -167,14 +170,16 @@ export async function fetchCostInputs(tenantId: string, startDate: string, endDa
       .range(de, ate),
   );
 
+  const projects = await projectsP;
   return {
     centers: await centersP,
     employees: await employeesP,
     holidays: await holidaysP,
-    projects: await projectsP,
+    projects,
     members: await membersP,
     activities: await activitiesP,
     activityHours: await activityHoursP,
-    projectHours: await projectHoursP,
+    // US-0088: do projeto cancelado, só a hora lançada até o cancelamento.
+    projectHours: soLancadoAteOCorte(await projectHoursP, cortesDosProjetos(projects), (h) => h.work_date),
   };
 }
