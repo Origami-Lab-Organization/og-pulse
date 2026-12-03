@@ -7,6 +7,7 @@ import { useBudgetVersions } from '@/hooks/useBudgetVersions';
 import { useBudget } from '@/hooks/useBudgets';
 import { useProjectWonOn } from '@/hooks/useProjectPlanning';
 import type { ProjectWithRelations } from '@/types/project';
+import type { PlanningHeaderMetaProps } from '@/types/projectPlanning';
 
 /**
  * O que veio da venda, na linha de metadados do cabeçalho do projeto em planejamento
@@ -69,7 +70,8 @@ function Origin({ project }: { project: ProjectWithRelations }) {
   return <MetaItem icon={Handshake}>{parts.join(' · ')}</MetaItem>;
 }
 
-export function PlanningHeaderMeta({ project }: { project: ProjectWithRelations }) {
+/** Contrato e parcelas só para quem tem `financeiro:ler` (US-0087); a origem, para todos. */
+function ContratoEParcelas({ project }: { project: ProjectWithRelations }) {
   const money = useMaskedCurrency();
   return (
     <>
@@ -77,6 +79,14 @@ export function PlanningHeaderMeta({ project }: { project: ProjectWithRelations 
         <span className="font-mono font-medium tabular-nums text-foreground">{money(project.total_value)}</span>
       </MetaItem>
       <Installments project={project} />
+    </>
+  );
+}
+
+export function PlanningHeaderMeta({ project, mostrarValores = true }: PlanningHeaderMetaProps) {
+  return (
+    <>
+      {mostrarValores && <ContratoEParcelas project={project} />}
       <Origin project={project} />
     </>
   );

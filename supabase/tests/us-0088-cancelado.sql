@@ -667,18 +667,28 @@ SELECT
 $function$;
 
 CREATE OR REPLACE FUNCTION public.project_hours_by_person_unguarded(p_tenant_id uuid, p_from date, p_to date)
- RETURNS TABLE(project_id uuid, project_name text, client_name text, employee_id uuid, employee_name text, planned_hours numeric, logged_hours numeric)
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-  WITH projetos AS (
+RETURNS TABLE (
+  project_id uuid, project_name text, client_name text,
+  employee_id uuid, employee_name text,
+  planned_hours numeric, logged_hours numeric
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  -- Parte da US-0086 (20261203120000): o membro vê só a própria linha. Parte da US-0088: o corte
+  -- do cancelado. Recriar a partir de uma versão sem a da US-0086 desfaria a regra dela.
+  WITH eu AS (
+    SELECT e.id FROM public.employees e WHERE e.auth_id = auth.uid()
+  ), projetos AS (
     -- US-0088: status e data do cancelamento, para o corte.
-    SELECT p.id, p.name, cl.company_name, p.status::text AS status, p.cancelled_at
+    SELECT p.id, p.name, cl.company_name, public.can_read_project_hours(p.id) AS le_a_equipe,
+           p.status::text AS status, p.cancelled_at
       FROM public.projects p
       LEFT JOIN public.clients cl ON cl.id = p.client_id
      WHERE p.tenant_id = p_tenant_id
-       AND public.can_read_project_hours(p.id)
+       AND (public.can_read_project_hours(p.id) OR public.is_project_team_member(auth.uid(), p.id))
   ), lancado AS (
     SELECT ts.project_id, pm.employee_id, sum(ts.hours) AS horas
       FROM public.project_timesheets ts
@@ -708,8 +718,9 @@ AS $function$
     LEFT JOIN public.employees e ON e.id = k.employee_id
     LEFT JOIN planejado pl ON pl.project_id = k.project_id AND pl.employee_id IS NOT DISTINCT FROM k.employee_id
     LEFT JOIN lancado la ON la.project_id = k.project_id AND la.employee_id IS NOT DISTINCT FROM k.employee_id
-   WHERE coalesce(pl.horas, 0) > 0 OR coalesce(la.horas, 0) > 0
-$function$;
+   WHERE (coalesce(pl.horas, 0) > 0 OR coalesce(la.horas, 0) > 0)
+     AND (pr.le_a_equipe OR k.employee_id IN (SELECT eu.id FROM eu))
+$$;
 
 -- ---------------------------------------------------------------------------------------
 -- 3. Cancelar não é concluir

@@ -188,7 +188,8 @@ export const useUpdatePortfolioStage = () => {
         .from('projects')
         .update(updateData)
         .eq('id', projectId)
-        .select()
+        // Colunas explícitas: `select()` pediria as condições comerciais, que dão 42501 (US-0087).
+        .select('id, portfolio_stage, status, completed_date')
         .single();
 
       if (error) {

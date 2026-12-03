@@ -24,6 +24,8 @@ import {
   soParcelasQueContam,
 } from '@/lib/projetoCancelado';
 import type { CorteDe } from '@/types/projetoCancelado';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 export interface FinancialMonthlyPoint {
   monthIndex: number;
@@ -316,8 +318,7 @@ export function useFinancialEvolution(
           .gte('invoice_date', yearStart)
           .lte('invoice_date', yearEnd),
         todasAsPaginas<TimesheetCostRow>((de, ate) =>
-          supabase
-            .from('project_timesheets')
+          leituraComCusto(FonteComCusto.LANCAMENTOS)
             .select('project_id, project_member_id, work_date, hours, cost_per_hour')
             .in('project_id', projectIds)
             .gte('work_date', yearStart)
@@ -330,8 +331,7 @@ export function useFinancialEvolution(
           .select('id, project_id, employee:employees(total_monthly_cost_estimated, jornada_diaria)')
           .in('project_id', projectIds),
         todasAsPaginas<PlannedRoleAllocationRow>((de, ate) =>
-          supabase
-            .from('project_role_allocations')
+          leituraComCusto(FonteComCusto.ALOCACOES)
             .select('project_id, employee_id, year, month, planned_hours, cost_per_hour, employee:employees(total_monthly_cost_estimated, jornada_diaria)')
             .in('project_id', projectIds)
             .eq('year', year)

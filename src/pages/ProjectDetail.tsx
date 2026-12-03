@@ -13,7 +13,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { ProjectHeader } from "@/components/projects/detail/ProjectHeader";
+import { projectTabClass } from "@/components/projects/detail/projectTabClass";
 import { ProjectOverviewTab } from "@/components/projects/detail/ProjectOverviewTab";
+import { AcoesDeEncerramentoDoProjeto } from "@/components/projects/detail/encerramento/AcoesDeEncerramento";
 import { ProjectCostsTab } from "@/components/projects/detail/ProjectCostsTab";
 import { ProjectFinancialTab } from "@/components/projects/detail/ProjectFinancialTab";
 import { ProjectOKRsTab } from "@/components/projects/detail/ProjectOKRsTab";
@@ -28,6 +30,16 @@ import { ProjectEmailsTab } from "@/components/projects/detail/ProjectEmailsTab"
 import { ProjectFilesTab } from "@/components/projects/detail/ProjectFilesTab";
 import { ProjectMeetingsTab } from "@/components/projects/detail/meetings/ProjectMeetingsTab";
 import { useProjectAllocations } from "@/hooks/useProjectRoles";
+import { ProjetoVistoPeloMembro } from "@/components/projects/membro/ProjetoVistoPeloMembro";
+import { trilhaDoProjeto } from "@/lib/visaoDoMembro";
+import {
+  abaPermitida,
+  acessoAsParcelas,
+  podeVerValoresDoProjeto,
+  semCamposFinanceiros,
+  telaDoProjeto,
+} from "@/lib/acessoAoProjeto";
+import { TelaDoProjeto } from "@/types/acessoAoProjeto";
 import { ProjectFormDialog } from "@/components/projects/ProjectFormDialog";
 import { ProjectRemoveDialog } from "@/components/projects/ProjectRemoveDialog";
 import {
@@ -46,10 +58,6 @@ import { useState } from "react";
 import { rotuloDoMotivo, type MotivoDoArquivamento } from "@/lib/projetoRemocao.constants";
 import { useQueryClient } from "@tanstack/react-query";
 
-// Tab estilo underline para o detalhe do projeto. Anula o visual de pílula do
-// TabsTrigger base (bg/shadow) e aplica sublinhado verde escuro no estado ativo.
-const projectTabClass =
-  "relative rounded-none border-b-2 border-transparent bg-transparent px-3 py-2.5 font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary-deep data-[state=active]:bg-transparent data-[state=active]:text-primary-deep data-[state=active]:shadow-none";
 
 type ProjectCancellationFields = {
   cancellation_reason?: string | null;
@@ -89,7 +97,20 @@ function pickInitialTab(rawRequested: string | null, canAccessFullProject: boole
   return requested && LINKABLE_TABS.has(requested) ? requested : "activities";
 }
 
-export default function ProjectDetail() {
+function CarregandoProjeto() {
+  return (
+    <AppLayout title="Carregando..." hideHeader>
+      <div className="space-y-6">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-10 w-96" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    </AppLayout>
+  );
+}
+
+/** A tela completa: quem administra ou edita projetos (GP, gerente, admin) ou lê o financeiro. */
+function ProjetoCompleto() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -100,10 +121,13 @@ export default function ProjectDetail() {
   const isManager = can('projeto:editar');
   /** Alcanca projeto de que nao e o gerente responsavel — metade de `can_manage_project`. */
   const canManageAnyProject = can('projeto:gerir-qualquer');
-  const canAccessFullProject = isAdmin || isManager;
+  const canAccessFullProject = telaDoProjeto(can) === TelaDoProjeto.COMPLETA;
+  // Custos, Financeiro, o olho e os cartões de valor: a mesma pergunta da RLS do financeiro (US-0087).
+  const podeVerValores = podeVerValoresDoProjeto(can);
   const canAccessPortfolio = can('portfolio:ler');
   const homeRoute = canAccessPortfolio ? '/projetos/portfolio' : '/my-projects';
-  const initialTab = pickInitialTab(searchParams.get("tab"), canAccessFullProject);
+  const homeCrumb = { label: canAccessPortfolio ? 'Portfólio' : 'Meus Projetos', href: homeRoute };
+  const initialTab = abaPermitida(pickInitialTab(searchParams.get("tab"), canAccessFullProject), podeVerValores);
   const { data: project, isLoading, error: projectError, refetch } = useProject(id);
   const { data: allocations = [] } = useProjectAllocations(id ?? '', false);
   const updateProject = useUpdateProject();
@@ -119,7 +143,7 @@ export default function ProjectDetail() {
   const handleUpdate = (data: CreateProjectInput, justification?: string) => {
     if (!project) return;
     updateProject.mutate(
-      { id: project.id, updates: data, justification },
+      { id: project.id, updates: podeVerValores ? data : semCamposFinanceiros(data), justification },
       { onSuccess: () => setEditDialogOpen(false) },
     );
   };
@@ -140,10 +164,7 @@ export default function ProjectDetail() {
     return (
       <AppLayout
         title="Carregando..."
-        breadcrumbs={[
-          { label: "Portfólio", href: "/projetos/portfolio" },
-          { label: "Carregando..." },
-        ]}
+        breadcrumbs={[homeCrumb, { label: "Carregando..." }]}
       >
         <div className="space-y-6">
           <Skeleton className="h-32 w-full" />
@@ -167,7 +188,7 @@ export default function ProjectDetail() {
     return (
       <AppLayout
         title="Não foi possível abrir o projeto"
-        breadcrumbs={[{ label: "Portfólio", href: "/projetos/portfolio" }, { label: "Erro" }]}
+        breadcrumbs={[homeCrumb, { label: "Erro" }]}
       >
         <div className="flex h-64 flex-col items-center justify-center gap-3 text-center">
           <p className="text-muted-foreground">
@@ -195,10 +216,7 @@ export default function ProjectDetail() {
     return (
       <AppLayout
         title="Projeto não encontrado"
-        breadcrumbs={[
-          { label: "Portfólio", href: "/projetos/portfolio" },
-          { label: "Não encontrado" },
-        ]}
+        breadcrumbs={[homeCrumb, { label: "Não encontrado" }]}
       >
         <div className="flex h-64 flex-col items-center justify-center gap-4 text-center">
           <p className="text-muted-foreground">
@@ -232,7 +250,9 @@ export default function ProjectDetail() {
   // mas escrita no detalhe depende do projeto especifico.
   const canEdit = canManageProject && (isAdmin || !isCompleted);
   const isReadOnly = !canManageProject || (isCompleted && !isAdmin);
-  const canManageInstallments = canManageProject && !isReadOnly;
+  // Gerir parcelas é de quem gere o projeto; registrar NF e recebimento também é do financeiro
+  // (`conciliacao:receber`), em qualquer projeto (US-0087).
+  const parcelas = acessoAsParcelas(can, canManageProject && !isReadOnly);
   // Equipe vem de project_role_allocations (ADR-0006); project.members está
   // vazio em todo projeto montado pela aba Equipe.
   const isMember = allocations.some((a) => a.employeeId === employee?.id);
@@ -246,15 +266,24 @@ export default function ProjectDetail() {
   const filesReadOnly = isCompleted && !isAdmin;
   const canManageFolders = canManageProject && !filesReadOnly;
   const cancellation = project as typeof project & ProjectCancellationFields;
+  const trilha = trilhaDoProjeto({
+    produtoInterno: Boolean(project.is_internal_product),
+    podeVerPortfolio: canAccessPortfolio,
+    podeVerProdutos: can('produto:ler'),
+  });
 
   const showMenu = canAccessFullProject && (canEdit || canDeleteProject);
   // O olho de ocultar valores vem do `AppLayout` agora — antes havia DOIS na mesma tela,
-  // com máscaras diferentes e preferências que não conversavam.
-  const showHideValuesToggle = canAccessFullProject;
+  // com máscaras diferentes e preferências que não conversavam. Só para quem vê valor (US-0087).
+  const showHideValuesToggle = podeVerValores;
+  // Quem não lê o financeiro vê todo valor que escapar mascarado, como com o olho fechado.
+  const mascararValores = hideValues || !podeVerValores;
 
   const headerActions =
     showMenu || showHideValuesToggle ? (
       <div className="flex items-center gap-2">
+        {/* Concluir e reabrir no projeto, nunca pelo arrasto no quadro (US-0043). */}
+        <AcoesDeEncerramentoDoProjeto project={project} podeGerir={canManageProject} />
         {showHideValuesToggle && <HideValuesToggle />}
         {showMenu && (
           <DropdownMenu>
@@ -296,6 +325,7 @@ export default function ProjectDetail() {
         isSubmitting={updateProject.isPending}
         requireJustification={isCompleted && isAdmin}
         canChangeManager={isAdmin}
+        podeVerFinanceiro={podeVerValores}
       />
       <ProjectRemoveDialog
         open={removeDialogOpen}
@@ -310,20 +340,21 @@ export default function ProjectDetail() {
     </>
   );
 
-  // Projeto em planejamento abre no planejamento guiado por checklist (US-0039). O que o
-  // membro da equipe vê fica de fora desta história: ele segue com as abas de sempre.
+  // Projeto em planejamento abre no planejamento guiado por checklist (US-0039). O membro da
+  // equipe vê a tela dele, com o aviso de planejamento (US-0086).
   if (isPlanning && canAccessFullProject) {
     return (
       <AppLayout title={project.name} hideHeader>
-        <HideValuesProvider value={hideValues}>
+        <HideValuesProvider value={mascararValores}>
           <div className="space-y-4">
             <ProjectHeader
               project={project}
+              trilha={trilha}
               actions={headerActions}
               subtitle={planningSinceText(project.created_at, project.start_date, new Date())}
-              extraMeta={<PlanningHeaderMeta project={project} />}
+              extraMeta={<PlanningHeaderMeta project={project} mostrarValores={podeVerValores} />}
             />
-            <ProjectPlanningView project={project} canEdit={canEdit} />
+            <ProjectPlanningView project={project} canEdit={canEdit} podeVerValores={podeVerValores} />
           </div>
           {projectDialogs}
         </HideValuesProvider>
@@ -345,9 +376,9 @@ export default function ProjectDetail() {
 
   return (
     <AppLayout title={project.name} hideHeader>
-      <HideValuesProvider value={hideValues}>
+      <HideValuesProvider value={mascararValores}>
         <div className="space-y-4">
-          <ProjectHeader project={project} />
+          <ProjectHeader project={project} trilha={trilha} />
 
         {isCancelled && cancellation.cancellation_reason && (
           <div className="flex items-start gap-3 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm">
@@ -389,8 +420,12 @@ export default function ProjectDetail() {
                     <TabsTrigger value="okrs" className={projectTabClass}>Objetivos</TabsTrigger>
                     <TabsTrigger value="roadmap" className={projectTabClass}>Roadmap</TabsTrigger>
                     <TabsTrigger value="team" className={projectTabClass}>Equipe</TabsTrigger>
-                    <TabsTrigger value="costs" className={projectTabClass}>Custos</TabsTrigger>
-                    <TabsTrigger value="financial" className={projectTabClass}>Financeiro</TabsTrigger>
+                    {podeVerValores && (
+                      <>
+                        <TabsTrigger value="costs" className={projectTabClass}>Custos</TabsTrigger>
+                        <TabsTrigger value="financial" className={projectTabClass}>Financeiro</TabsTrigger>
+                      </>
+                    )}
                     <TabsTrigger value="stakeholders" className={projectTabClass}>Stakeholders</TabsTrigger>
                   </>
                 )}
@@ -416,7 +451,7 @@ export default function ProjectDetail() {
           {canAccessFullProject && (
             <>
               <TabsContent value="overview" className="mt-6">
-                <ProjectOverviewTab project={project} onNavigateToTab={setActiveTab} podeGerir={canManageProject} />
+                <ProjectOverviewTab project={project} onNavigateToTab={setActiveTab} podeGerir={canManageProject} mostrarValores={podeVerValores} />
               </TabsContent>
 
               <TabsContent value="okrs" className="mt-6">
@@ -431,28 +466,33 @@ export default function ProjectDetail() {
                 <EquipeTab project={project} isReadOnly={isReadOnly} />
               </TabsContent>
 
-              <TabsContent value="costs" className="mt-6">
-                <ProjectCostsTab
-                  project={project}
-                  isEditable={isPlanning && !isReadOnly}
-                  canEditActuals={
-                    // Em projeto concluído, só quem o banco deixa lançar: `projeto:gerir-qualquer`
-                    // (US-0030, trigger guard_project_cost_entry). Os demais só leem.
-                    !isPlanning &&
-                    !isReadOnly &&
-                    (!isCompleted || canManageAnyProject)
-                  }
-                />
-              </TabsContent>
+              {podeVerValores && (
+                <>
+                  <TabsContent value="costs" className="mt-6">
+                    <ProjectCostsTab
+                      project={project}
+                      isEditable={isPlanning && !isReadOnly}
+                      canEditActuals={
+                        // Em projeto concluído, só quem o banco deixa lançar: `projeto:gerir-qualquer`
+                        // (US-0030, trigger guard_project_cost_entry). Os demais só leem.
+                        !isPlanning &&
+                        !isReadOnly &&
+                        (!isCompleted || canManageAnyProject)
+                      }
+                    />
+                  </TabsContent>
 
-              <TabsContent value="financial" className="mt-6">
-                <ProjectFinancialTab
-                  project={project}
-                  isReadOnly={isReadOnly}
-                  canManageInstallments={canManageInstallments}
-                  onNavigateToTab={setActiveTab}
-                />
-              </TabsContent>
+                  <TabsContent value="financial" className="mt-6">
+                    <ProjectFinancialTab
+                      project={project}
+                      isReadOnly={isReadOnly}
+                      canManageInstallments={parcelas.gerir}
+                      canRegisterInstallments={parcelas.registrar}
+                      onNavigateToTab={setActiveTab}
+                    />
+                  </TabsContent>
+                </>
+              )}
 
               <TabsContent value="stakeholders" className="mt-6">
                 <ProjectStakeholdersTab
@@ -500,4 +540,20 @@ export default function ProjectDetail() {
       </HideValuesProvider>
     </AppLayout>
   );
+}
+
+/**
+ * `/projects/:id` — e `/my-projects/:id`, que redireciona para cá (US-0086). Quem administra ou
+ * edita projetos vê a tela completa; quem está alocado sem gerenciar, a tela do membro: as mesmas
+ * abas de leitura, sem horas dos colegas e sem nenhum dado financeiro.
+ */
+export default function ProjectDetail() {
+  const { id } = useParams<{ id: string }>();
+  const { can, loading } = useAuth();
+  // Só decide depois das capacidades: antes disso, nenhuma leitura do projeto sai — a completa
+  // pediria custo para quem vai ver a tela do membro.
+  if (loading) return <CarregandoProjeto />;
+  // Sem editar projeto, gerir perfis nem ler o financeiro: a tela do membro (US-0086, US-0087).
+  if (telaDoProjeto(can) === TelaDoProjeto.DO_MEMBRO && id) return <ProjetoVistoPeloMembro projectId={id} />;
+  return <ProjetoCompleto />;
 }

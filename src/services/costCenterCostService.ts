@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Holiday } from '@/lib/workingDays';
 import { todasAsPaginas } from '@/lib/paginacao';
 import { cortesDosProjetos, soLancadoAteOCorte } from '@/lib/projetoCancelado';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 /**
  * Busca crua para o custo por centro de custo (`useCostByCostCenter`, PUL-215).
@@ -161,8 +163,7 @@ export async function fetchCostInputs(tenantId: string, startDate: string, endDa
       .range(de, ate),
   );
   const projectHoursP = allRowsOf<ProjectHourRow>('as horas de projeto', (de, ate) =>
-    db
-      .from('project_timesheets')
+    leituraComCusto(FonteComCusto.LANCAMENTOS)
       .select('project_id, project_member_id, hours, cost_per_hour, work_date, cost_center_id')
       .gte('work_date', startDate)
       .lte('work_date', endDate)

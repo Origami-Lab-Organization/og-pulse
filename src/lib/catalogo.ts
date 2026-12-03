@@ -184,7 +184,7 @@ export function rotuloDoServicoDoProjeto(
 
 /** Linha e serviço do projeto, separados para o ícone e a etiqueta (US-0048). */
 export interface ServicoDoProjeto {
-  linha: { nome: string; icone: ServiceLine['icone'] } | null;
+  linha: { nome: string; icone: ServiceLine['icone']; portfolio: ServiceLine['portfolio'] } | null;
   servico: string;
 }
 
@@ -201,5 +201,5 @@ export function servicoDoProjeto(
     return antigo ? { linha: null, servico: antigo } : null;
   }
   const linha = lines.find((l) => l.id === service.serviceLineId);
-  return { linha: linha ? { nome: linha.name, icone: linha.icone } : null, servico: service.name };
+  return { linha: linha ? { nome: linha.name, icone: linha.icone, portfolio: linha.portfolio } : null, servico: service.name };
 }

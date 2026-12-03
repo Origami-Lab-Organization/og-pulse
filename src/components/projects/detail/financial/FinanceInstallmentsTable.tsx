@@ -27,11 +27,13 @@ import { GenerateInstallmentsWizard } from './GenerateInstallmentsWizard';
 interface FinanceInstallmentsTableProps {
   project: ProjectWithRelations;
   canManage: boolean;
+  /** Marcar NF emitida e recebimento, sem criar nem apagar (o financeiro, US-0087). */
+  canRegister?: boolean;
 }
 
 const COLUMN_LABELS = ['#', 'Valor', 'Vencimento', 'Status', 'Nota Fiscal', 'Recebimento', 'Ações'];
 
-export function FinanceInstallmentsTable({ project, canManage }: FinanceInstallmentsTableProps) {
+export function FinanceInstallmentsTable({ project, canManage, canRegister = canManage }: FinanceInstallmentsTableProps) {
   const formatCurrency = useMaskedCurrency();
   const today = useMemo(() => new Date(), []);
   const isPlanning = project.portfolio_stage === 'planning';
@@ -189,6 +191,7 @@ export function FinanceInstallmentsTable({ project, canManage }: FinanceInstallm
             installment={inst}
             today={today}
             canManage={canManage}
+            canRegister={canRegister}
             editing={editingId === inst.id}
             saving={saving}
             formatCurrency={formatCurrency}

@@ -12,16 +12,22 @@ import { ProjectPendingPanel } from './ProjectPendingPanel';
 import { ProjectTeamThisMonth } from './ProjectTeamThisMonth';
 import { AditivosDoProjeto } from '@/components/projects/aditivo/AditivosDoProjeto';
 import { alertsOf } from '@/lib/portfolioBoard';
+import { pendenciasDeEncerramento } from '@/lib/encerramento';
+import { useSituacaoDoEncerramento } from '@/hooks/useEncerramento';
+import { EncerramentoNaVisaoGeral } from './encerramento/EncerramentoNaVisaoGeral';
 import { buildProjectForecast } from '@/lib/projectForecast';
 import { useHideValues } from '@/contexts/HideValuesContext';
 import { format } from 'date-fns';
+import { VisaoGeralSemValores } from './VisaoGeralSemValores';
 
 interface ProjectOverviewTabProps {
   project: ProjectWithRelations;
   /** Abre outra aba do projeto (o "Ver equipe" do bloco da equipe). */
   onNavigateToTab?: (tab: string) => void;
-  /** Quem gere este projeto: registra aditivo (US-0064). */
+  /** Quem gere este projeto (GP ou admin): registra aditivo (US-0064), decide a renovação e entrega o encerramento (US-0043). */
   podeGerir: boolean;
+  /** `financeiro:ler`: sem ela, nenhum cartão de valor nem leitura do financeiro (US-0087). */
+  mostrarValores?: boolean;
 }
 
 const executedPercent = (actual: number, planned: number) => (planned > 0 ? (actual / planned) * 100 : 0);
@@ -51,7 +57,16 @@ function computeOverviewKpis(input: {
   };
 }
 
-export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir }: ProjectOverviewTabProps) {
+/**
+ * Visão Geral da tela completa. Quem não lê o financeiro vê o projeto e a equipe do mês, sem os
+ * indicadores, o contrato, as condições de pagamento e as pendências (que são de NF e margem).
+ */
+export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir, mostrarValores = true }: ProjectOverviewTabProps) {
+  if (!mostrarValores) return <VisaoGeralSemValores project={project} onNavigateToTab={onNavigateToTab} podeGerir={podeGerir} />;
+  return <VisaoGeralComValores project={project} onNavigateToTab={onNavigateToTab} podeGerir={podeGerir} />;
+}
+
+function VisaoGeralComValores({ project, onNavigateToTab, podeGerir }: ProjectOverviewTabProps) {
   const formatCurrency = useMaskedCurrency();
   const formatPercent = useMaskedPercent();
   // Custo, comissão e margem PLANEJADOS e custo REALIZADO: regra única do custo do
@@ -94,6 +109,8 @@ export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir }: Proj
 
   // Pendências: as mesmas do sino do portfólio, com o forecast da aba Financeiro (US-0037).
   const hideValues = useHideValues();
+  // Renovação e entregáveis de encerramento entram nas mesmas pendências (US-0043).
+  const { portfolioDaLinha, encerramento } = useSituacaoDoEncerramento(project);
   const alerts = useMemo(() => {
     const forecast = buildProjectForecast({
       months: plannedMargin.costSummary.months,
@@ -115,12 +132,12 @@ export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir }: Proj
       forecastMargin: forecast.forecastMargin,
       hasCostPlanned: plannedMargin.costSummary.totalPlanned > 0,
       target: financialSettings?.gross_margin_target_percent ?? 0,
-    }, hideValues), ...nfDue];
-  }, [project, metrics.contractValue, plannedMargin.costSummary, plannedMargin.commissionPlanned, financialSettings, hideValues]);
+    }, hideValues), ...nfDue, ...pendenciasDeEncerramento(project, portfolioDaLinha, encerramento, format(new Date(), 'yyyy-MM-dd'))];
+  }, [project, metrics.contractValue, plannedMargin.costSummary, plannedMargin.commissionPlanned, financialSettings, hideValues, portfolioDaLinha, encerramento]);
 
-  const getPaymentMethodLabel = (method: string) => {
+  const getPaymentMethodLabel = (method: string | null) => {
     const found = PAYMENT_METHOD_OPTIONS.find((m) => m.value === method);
-    return found?.label || method;
+    return found?.label || method || '—';
   };
 
   return (
@@ -140,6 +157,12 @@ export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir }: Proj
         marginActual={kpiData.marginActual}
         marginVar={kpiData.marginVar}
         marginTarget={financialSettings?.gross_margin_target_percent ?? undefined}
+      />
+
+      <EncerramentoNaVisaoGeral
+        project={project}
+        podeGerir={podeGerir}
+        onAbrirObjetivos={onNavigateToTab ? () => onNavigateToTab('okrs') : undefined}
       />
 
       {/* Financeiro à esquerda, pendências à direita. Cliente, GP e período já estão no cabeçalho. */}

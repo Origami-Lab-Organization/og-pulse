@@ -7,6 +7,8 @@ import { countWorkingDays } from '@/lib/workingDays';
 import { getFallbackHourlyCost } from '@/lib/employeeCost';
 import { todasAsPaginas } from '@/lib/paginacao';
 import type { AnalyticsFilters } from './useAnalyticsData';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 export interface MonthlyPoint {
   monthIndex: number;
@@ -136,8 +138,7 @@ export function useYearlyEvolution(
           .lte('due_date', yearEnd),
 
         todasAsPaginas<YearlyTimesheetRow>((de, ate) =>
-          supabase
-            .from('project_timesheets')
+          leituraComCusto(FonteComCusto.LANCAMENTOS)
             .select('project_member_id, work_date, hours, cost_per_hour')
             .in('project_id', projectIds)
             .gte('work_date', yearStart)

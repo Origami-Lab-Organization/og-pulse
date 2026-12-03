@@ -541,18 +541,26 @@ SELECT
   (SELECT hours FROM act_actual_month)    AS activity_actual_month
 $function$;
 
+-- Volta à versão da US-0086 (20261203120000), que estava antes desta migration.
 CREATE OR REPLACE FUNCTION public.project_hours_by_person_unguarded(p_tenant_id uuid, p_from date, p_to date)
- RETURNS TABLE(project_id uuid, project_name text, client_name text, employee_id uuid, employee_name text, planned_hours numeric, logged_hours numeric)
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-  WITH projetos AS (
-    SELECT p.id, p.name, cl.company_name
+RETURNS TABLE (
+  project_id uuid, project_name text, client_name text,
+  employee_id uuid, employee_name text,
+  planned_hours numeric, logged_hours numeric
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  WITH eu AS (
+    SELECT e.id FROM public.employees e WHERE e.auth_id = auth.uid()
+  ), projetos AS (
+    SELECT p.id, p.name, cl.company_name, public.can_read_project_hours(p.id) AS le_a_equipe
       FROM public.projects p
       LEFT JOIN public.clients cl ON cl.id = p.client_id
      WHERE p.tenant_id = p_tenant_id
-       AND public.can_read_project_hours(p.id)
+       AND (public.can_read_project_hours(p.id) OR public.is_project_team_member(auth.uid(), p.id))
   ), lancado AS (
     SELECT ts.project_id, pm.employee_id, sum(ts.hours) AS horas
       FROM public.project_timesheets ts
@@ -578,8 +586,9 @@ AS $function$
     LEFT JOIN public.employees e ON e.id = k.employee_id
     LEFT JOIN planejado pl ON pl.project_id = k.project_id AND pl.employee_id IS NOT DISTINCT FROM k.employee_id
     LEFT JOIN lancado la ON la.project_id = k.project_id AND la.employee_id IS NOT DISTINCT FROM k.employee_id
-   WHERE coalesce(pl.horas, 0) > 0 OR coalesce(la.horas, 0) > 0
-$function$;
+   WHERE (coalesce(pl.horas, 0) > 0 OR coalesce(la.horas, 0) > 0)
+     AND (pr.le_a_equipe OR k.employee_id IN (SELECT eu.id FROM eu))
+$$;
 
 DROP TRIGGER IF EXISTS validate_project_completion_on_projects ON public.projects;
 CREATE TRIGGER validate_project_completion_on_projects
