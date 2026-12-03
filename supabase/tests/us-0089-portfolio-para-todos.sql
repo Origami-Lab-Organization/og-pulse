@@ -9,10 +9,12 @@
 --        reunião, rito, GPO e log
 --   G  = Gerente: `portfolio:ler` e `financeiro:ler`, não é super-admin
 --   P  = o mesmo G com uma exceção que nega `financeiro:ler` (gravada só nesta transação)
+--   F  = o mesmo G com exceções que negam `portfolio:ler` e mantêm `financeiro:ler` (só nesta
+--        transação): quem lê o financeiro sem o alcance a todos os projetos
 --   Para C ficar exatamente como o Colaborador da história, o preparo grava exceções em
 --   `user_capability_overrides` dentro da transação (a linha "elenco" diz quantas).
 --
---   catálogo  k1   a policy de leitura de portfolio_goals pede portfolio:ler E financeiro:ler
+--   catálogo  k1   a policy de leitura de portfolio_goals pede só financeiro:ler (sem portfolio:ler)
 --   C  c1      metas do portfólio ...................................................... 0
 --   C  c2-c10  de Y: e-mails, reuniões, ritos, ocorrências de rito, relatórios, ações e revisões
 --              do GPO, log de edição .................................................. 0 cada
@@ -26,6 +28,8 @@
 --   P  p1      metas do portfólio (portfolio:ler sem financeiro:ler) ............................ 0
 --   P  p2      ritos de Y (portfolio:ler continua o alcance a todos) .................... o total
 --   P  p3      relatórios do GPO de Y .................................................... o total
+--   F  f1      metas do portfólio (financeiro:ler sem portfolio:ler: as metas da empresa) .. o total
+--   F  f2      ritos de Y (sem portfolio:ler não há alcance a todos) ..... 0 (o total se F é da equipe de Y)
 --   ("o total" = a contagem feita como postgres, sem RLS, gravada no caso.)
 --   Preparo: uma meta de 2099 no tenant, um e-mail e um log de edição em Y, só nesta transação, para
 --   o "0" de C e de P ser recusa e não ausência de linha.
@@ -38,18 +42,16 @@
 
 BEGIN;
 
--- ════════════ migration: 20261203150000_metas_do_portfolio_so_com_financeiro.sql ════════════
+-- ════════════ migration: 20261203150000_metas_do_portfolio_com_financeiro.sql ════════════
 DROP POLICY IF EXISTS "Portfolio readers can view portfolio goals" ON public.portfolio_goals;
+DROP POLICY IF EXISTS "Financial readers can view portfolio goals" ON public.portfolio_goals;
 
-CREATE POLICY "Portfolio readers can view portfolio goals"
+CREATE POLICY "Financial readers can view portfolio goals"
   ON public.portfolio_goals FOR SELECT TO authenticated
-  USING (
-    public.has_capability(auth.uid(), tenant_id, 'portfolio:ler')
-    AND public.has_capability(auth.uid(), tenant_id, 'financeiro:ler')
-  );
+  USING (public.has_capability(auth.uid(), tenant_id, 'financeiro:ler'));
 
-COMMENT ON POLICY "Portfolio readers can view portfolio goals" ON public.portfolio_goals IS
-  'Metas do portfólio (receita do ano e margem bruta): portfolio:ler e financeiro:ler no tenant (US-0089).';
+COMMENT ON POLICY "Financial readers can view portfolio goals" ON public.portfolio_goals IS
+  'Metas do portfólio (receita do ano e margem bruta da empresa): financeiro:ler no tenant (US-0089, Victor Couto, 03/12/2026).';
 -- ════════════ fim da migration ════════════
 
 CREATE TEMP TABLE us0089_ensaio (
@@ -66,7 +68,7 @@ CREATE TEMP TABLE us0089_elenco ON COMMIT DROP AS
 SELECT t.id AS tenant_id,
        c.id AS c_emp, c.auth_id AS c_uid, c.nome AS c_nome,
        y.id AS y_id, y.name AS y_nome,
-       g.auth_id AS g_uid, g.nome AS g_nome
+       g.id AS g_emp, g.auth_id AS g_uid, g.nome AS g_nome
   FROM public.tenants t
  CROSS JOIN LATERAL (
    SELECT e.id, e.auth_id, e.nome FROM public.employees e
@@ -94,7 +96,7 @@ SELECT t.id AS tenant_id,
              p.created_at DESC
     LIMIT 1) y
  CROSS JOIN LATERAL (
-   SELECT e.auth_id, e.nome FROM public.employees e
+   SELECT e.id, e.auth_id, e.nome FROM public.employees e
     WHERE e.tenant_id = t.id AND e.auth_id IS NOT NULL AND e.id <> c.id
       AND e.status IS DISTINCT FROM 'desligado'
       AND e.auth_id IS DISTINCT FROM t.super_admin_user_id
@@ -145,7 +147,7 @@ SELECT 'elenco', 'quem e onde',
 
 -- ---------- catálogo (como postgres) ----------
 INSERT INTO us0089_ensaio (quem, caso, esperado, obtido)
-SELECT 'catálogo', 'k1 policy de leitura das metas: portfolio:ler e financeiro:ler', 't t',
+SELECT 'catálogo', 'k1 policy de leitura das metas: só financeiro:ler (portfolio:ler? financeiro:ler?)', 'f t',
        concat_ws(' ', qual ~ 'portfolio:ler', qual ~ 'financeiro:ler')
   FROM pg_policies
  WHERE schemaname = 'public' AND tablename = 'portfolio_goals' AND cmd = 'SELECT';
@@ -192,6 +194,7 @@ DECLARE
   el us0089_elenco%ROWTYPE;
   q text;
   existe text;
+  f_na_equipe boolean;
   da_equipe text;
   lista_do_front text;
 BEGIN
@@ -293,6 +296,29 @@ BEGIN
 
   q := format('SELECT count(*)::text FROM public.project_gpo_reports WHERE project_id = %L', el.y_id);
   PERFORM pg_temp.tentar('P (portfolio:ler sem financeiro:ler)', el.g_uid, 'p3 relatórios do GPO de Y', pg_temp.contar(q), q);
+
+  -- ---------- F: o mesmo G com financeiro:ler e sem portfolio:ler (exceções só nesta transação) ----------
+  INSERT INTO public.user_capability_overrides (user_id, tenant_id, capability, enabled, reason)
+  VALUES (el.g_uid, el.tenant_id, 'financeiro:ler', true, 'ensaio US-0089 (transação desfeita)'),
+         (el.g_uid, el.tenant_id, 'portfolio:ler', false, 'ensaio US-0089 (transação desfeita)')
+  ON CONFLICT (user_id, tenant_id, capability) DO UPDATE SET enabled = EXCLUDED.enabled, valid_until = NULL;
+
+  q := format('SELECT count(*)::text FROM public.portfolio_goals WHERE tenant_id = %L', el.tenant_id);
+  PERFORM pg_temp.tentar('F (financeiro:ler sem portfolio:ler)', el.g_uid,
+    format('f1 metas do portfólio (capacidades: portfolio:ler=%s, financeiro:ler=%s)',
+           public.has_capability(el.g_uid, el.tenant_id, 'portfolio:ler'),
+           public.has_capability(el.g_uid, el.tenant_id, 'financeiro:ler')),
+    pg_temp.contar(q), q);
+
+  SELECT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = el.y_id AND p.manager_id = el.g_emp)
+      OR EXISTS (SELECT 1 FROM public.project_members pm WHERE pm.project_id = el.y_id AND pm.employee_id = el.g_emp)
+      OR EXISTS (SELECT 1 FROM public.project_role_allocations ra WHERE ra.project_id = el.y_id AND ra.employee_id = el.g_emp)
+    INTO f_na_equipe;
+  q := format('SELECT count(*)::text FROM public.project_ritos WHERE project_id = %L', el.y_id);
+  existe := pg_temp.contar(q);
+  PERFORM pg_temp.tentar('F (financeiro:ler sem portfolio:ler)', el.g_uid,
+    format('f2 ritos de Y (existem %s; F na equipe de Y: %s)', existe, f_na_equipe),
+    CASE WHEN f_na_equipe THEN existe ELSE '0' END, q);
 END;
 $prova$;
 
