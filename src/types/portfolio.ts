@@ -109,7 +109,7 @@ export interface AcessoAoPortfolio {
   todosOsProjetos: boolean;
   /** `financeiro:ler`: indicadores do topo, olho, valor e sino do card, coluna de valor. */
   valores: boolean;
-  /** As metas do ano: as duas capacidades, como a policy de `portfolio_goals` (20261203150000). */
+  /** As metas do ano, da empresa: `financeiro:ler`, como a policy de `portfolio_goals` (20261203150000). */
   metas: boolean;
 }
 

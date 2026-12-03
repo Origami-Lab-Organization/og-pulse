@@ -111,6 +111,7 @@ vi.mock('@/hooks/usePortfolioProjects', () => ({
 const COLABORADOR: CapabilityKey[] = ['projeto:ler', 'timesheet-proprio:apontar'];
 const GERENTE: CapabilityKey[] = ['projeto:ler', 'projeto:editar', 'portfolio:ler', 'financeiro:ler'];
 const PORTFOLIO_SEM_FINANCEIRO: CapabilityKey[] = ['projeto:ler', 'portfolio:ler'];
+const FINANCEIRO_SEM_PORTFOLIO: CapabilityKey[] = ['projeto:ler', 'financeiro:ler'];
 
 const tela = () => screen.getByRole('main');
 
@@ -187,5 +188,18 @@ describe('US-0089 — o Portfólio por capacidade', () => {
     expect(tela()).not.toHaveTextContent('R$');
     expect(estado.metasAtivas).toBe(false);
     expect(estado.forecastsAtivos).toBe(false);
+  });
+
+  it('cenário 5 — financeiro:ler sem portfolio:ler: só os projetos dele, com valores e as metas da empresa', async () => {
+    estado.capacidades = FINANCEIRO_SEM_PORTFOLIO;
+    await abrir();
+
+    expect(nomesDosCards().sort()).toEqual(['Compete Minas', 'Plano 2027']);
+    expect(estado.filtros).toMatchObject({ equipeDe: 'emp-bruno', managerId: '', comValores: true });
+    expect(screen.queryByRole('group', { name: 'Alcance' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Indicadores do portfólio' })).toBeInTheDocument();
+    expect(tela()).toHaveTextContent('R$');
+    expect(tela()).toHaveTextContent(/da meta/);
+    expect(estado.metasAtivas).toBe(true);
   });
 });

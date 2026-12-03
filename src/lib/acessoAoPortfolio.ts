@@ -9,7 +9,9 @@
  * `projects` deixa a empresa ler nome, datas e fase): é a lista certa para a pessoa.
  *
  * Os valores seguem `financeiro:ler`, a mesma regra da US-0087: sem ela, a consulta nem pede o
- * financeiro, e não há R$ 0 calculado no lugar de um valor que o banco esconde.
+ * financeiro, e não há R$ 0 calculado no lugar de um valor que o banco esconde. As metas do ano são
+ * da empresa e também seguem `financeiro:ler` (decisão do Victor Couto, 03/12/2026): quem lê o
+ * financeiro vê as metas mesmo sem `portfolio:ler`, como a policy de `portfolio_goals`.
  */
 import type { PerguntaDeCapacidade } from '@/types/acessoAoProjeto';
 import type { AcessoAoPortfolio, PortfolioScope } from '@/types/portfolio';
@@ -17,7 +19,7 @@ import type { AcessoAoPortfolio, PortfolioScope } from '@/types/portfolio';
 export function acessoAoPortfolio(can: PerguntaDeCapacidade): AcessoAoPortfolio {
   const todosOsProjetos = can('portfolio:ler');
   const valores = can('financeiro:ler');
-  return { todosOsProjetos, valores, metas: todosOsProjetos && valores };
+  return { todosOsProjetos, valores, metas: valores };
 }
 
 const COLUNAS_SEM_VALOR = `

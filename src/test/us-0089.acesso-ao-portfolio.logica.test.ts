@@ -33,8 +33,8 @@ describe('acessoAoPortfolio', () => {
     expect(acessoAoPortfolio(com(...PORTFOLIO_SEM_FINANCEIRO))).toEqual({ todosOsProjetos: true, valores: false, metas: false });
   });
 
-  it('financeiro:ler sem portfolio:ler: valores dos projetos dele, sem as metas', () => {
-    expect(acessoAoPortfolio(com('projeto:ler', 'financeiro:ler'))).toEqual({ todosOsProjetos: false, valores: true, metas: false });
+  it('financeiro:ler sem portfolio:ler: valores dos projetos dele e as metas da empresa', () => {
+    expect(acessoAoPortfolio(com('projeto:ler', 'financeiro:ler'))).toEqual({ todosOsProjetos: false, valores: true, metas: true });
   });
 });
 
