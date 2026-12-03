@@ -29,8 +29,8 @@ test('o Ganho cria o projeto com o GP, as datas confirmadas e o CNPJ de faturame
   await ficha.getByRole('button', { name: 'Marcar ganho' }).click();
   const ganho = page.getByRole('dialog', { name: 'Registrar ganho' });
   await expect(ganho.getByLabel('Valor do contrato')).toBeDisabled();
-  await expect(ganho.getByText('R$ 6.172,83')).toBeVisible();
-  await expect(ganho.getByText('R$ 6.172,84')).toBeVisible();
+  await expect(ganho.getByRole('cell', { name: 'R$ 6.172,83' })).toBeVisible();
+  await expect(ganho.getByRole('cell', { name: 'R$ 6.172,84' })).toBeVisible();
   await expect(ganho.getByRole('spinbutton')).toHaveCount(0);
   await expect(ganho.getByLabel('Vencimento da parcela 1')).toHaveValue(PARCELAS_DO_ORCAMENTO[0].vencimento);
   await expect(ganho.getByLabel('CNPJ de faturamento')).toHaveValue('93.009.300/0001-12');
@@ -44,7 +44,7 @@ test('o Ganho cria o projeto com o GP, as datas confirmadas e o CNPJ de faturame
 
   // Cenário 1: um passo só.
   await registrar.click();
-  await expect(page.getByText('Ganho registrado e projeto criado')).toBeVisible();
+  await expect(page.getByText('Ganho registrado e projeto criado', { exact: true })).toBeVisible();
   await expect(ficha.getByRole('link', { name: /Portal da Acme/ })).toHaveAttribute('href', `/projects/${PROJETO_DO_GANHO}`);
   await expect(page.getByRole('dialog', { name: 'Ganho registrado' })).toHaveCount(0);
 
