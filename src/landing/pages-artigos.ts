@@ -269,7 +269,7 @@ const precificarSoftware: ContentPage = {
     {
       title: 'Como o Origami Pulse ajuda',
       paragraphs: [
-        'No Pulse, o valor hora por papel e senioridade fica na Tabela de Preços do Portal do Admin, e o orçamento é montado sobre o catálogo de serviços, com versões e margem calculada em cada uma. Ao longo do projeto, as horas apontadas produzem a margem realizada, comparável à que o orçamento prometeu.',
+        'No Pulse, o custo da hora por papel e senioridade fica na tela Custo da Hora, o orçamento aplica o markup para chegar ao preço da hora e é montado sobre o catálogo de serviços, com versões e margem calculada em cada uma. Ao longo do projeto, as horas apontadas produzem a margem realizada, comparável à que o orçamento prometeu.',
         'É essa comparação que transforma estimativa em aprendizado: depois de alguns projetos, a software house sabe o próprio fator de erro e passa a orçar com ele embutido, em vez de descobrir no fechamento.',
       ],
     },

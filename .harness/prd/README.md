@@ -51,6 +51,30 @@ capacidade que governa a ação.
   projeto. O custo de mão de obra por pessoa é só do admin ou do GP do próprio
   projeto.
 
+## Roadmap (Victor Couto, 02/12/2026)
+
+A ordem de desenvolvimento. Substitui a ordem do roadmap de 25/11
+(`refino-fluxo-comercial-a-projeto.md`), que segue valendo como detalhe dos épicos 4, 5, 6 e 7. Cada
+épico é refinado até as histórias ficarem PRONTAS antes de virar código, um refino por vez.
+
+| Ordem | Épico | O que entra | Situação |
+|---|---|---|---|
+| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha | Pronto: correção no ar (Lucas, #162) e Cenário 3 provado (#163) |
+| 2 | Portfólio de projetos | US-0043 (encerramento com renovação); visão do membro e permissões por capacidade (no protótipo) | A refinar |
+| 3 | Do Pipeline ao fim do projeto | Épico 4 (Do Pipeline ao projeto), épico 5 (Portfólio de Projetos, menos o 5.4, que é a US-0043 da ordem 2, e menos o Portfólio de Governo, que vai para a ordem 5) e épico 7 (projetos e produtos internos), do roadmap de 25/11 | Histórias a escrever |
+| 4 | Fomento | Pipeline de Fomento, que nasce no Pipeline comercial com gestão própria, e o portfólio de Fomento (épico 6 de 25/11), para onde migram os projetos de Lei do Bem | A refinar |
+| 5 | Governo | Menu próprio, com pipeline de editais e portfólio de Governo com fluxo próprio, para onde migram os projetos do Sebrae | A refinar |
+| 6 | Meu espaço sem Kanban, Agenda e E-mails | Saem as páginas Meu Kanban, Agenda e E-mails do Meu espaço | A refinar |
+| 7 | Projetos sem agenda e e-mail | Saem as abas de agenda e de e-mail dos projetos | A refinar |
+| 8 | Férias lançadas pelo sistema | Já aberto (25/11) | A refinar |
+| 9 | Solicitação de reembolso | O reembolso volta ao produto | A refinar |
+| 10 | Minha área | Reembolso, timesheet e bater ponto num lugar só da pessoa | A refinar |
+
+Fora da ordem por enquanto: US-0082 (perfil Administrativo) e US-0084 (painel do admin separado de
+"Minha conta", que conversa com a Minha área), as próximas levas do padrão de botões, a TD-0034
+(pacote do app por tela) e as US-0027, US-0029, US-0030 e US-0032 (Custos do projeto), em
+`4-em-desenvolvimento/` até o Victor conferir na tela os cenários pendentes.
+
 ## Épicos e histórias
 
 ### Empresas da Receita (aberto em 2026-11-15)
@@ -327,9 +351,10 @@ comparativo viraram a US-0085, em Correções.
 Refino do fluxo inteiro, da qualificação da empresa ao encerramento e à renovação: catálogo de
 2027 e formas de receita, empresa e cliente, orçamento composto, Ganho amarrado ao orçamento,
 portfólio de Projetos e Governo, portfólio de Fomento e projetos internos. Decisões e roadmap em
-[`refino-fluxo-comercial-a-projeto.md`](refino-fluxo-comercial-a-projeto.md). Pela decisão do
-Victor Couto de 02/12/2026, a US-0043 (5.4) sobe para o Portfólio, o Portfólio de Governo passa para
-o épico Governo (portfólio e menu próprios) e os projetos de Lei do Bem migram para o Fomento.
+[`refino-fluxo-comercial-a-projeto.md`](refino-fluxo-comercial-a-projeto.md). A ordem dos épicos
+segue o roadmap de 02/12 (acima). Pela decisão do Victor Couto de 02/12/2026, a US-0043 (5.4) sobe
+para o Portfólio, o Portfólio de Governo passa para o épico Governo (portfólio e menu próprios) e os
+projetos de Lei do Bem migram para o Fomento.
 
 **Épico 1 — Catálogo e formas de receita**
 
@@ -407,6 +432,88 @@ refinar.
 - O custo de férias entra no custo dos projetos em que a pessoa está alocada ou fica só no
   centro Férias?
 
+### Fomento (aberto em 2026-12-02, a refinar)
+
+Pedido do Victor Couto (02/12/2026): o fomento nasce no Pipeline comercial, mas tem um fluxo de
+gestão diferente do de projetos. Quando a Origami busca fomento para ela mesma, há um card de gestão
+no Fomento e um card de execução no Portfólio de projetos, ligados.
+
+Base já decidida no refino de 25/11 ([`refino-fluxo-comercial-a-projeto.md`](refino-fluxo-comercial-a-projeto.md),
+épico 6): portfólio de Fomento com dois quadros (Lei do Bem e Acesso a Capital); Lei do Bem com um
+card por ano-base **ou** renovando no mesmo card (o item 6.2 e a decisão da terceira rodada se
+contradizem; ver "Para refinar"), aberto com aprovação do GP, benefício potencial e utilizado pela NF e FORMP&D;
+Acesso a Capital com pleito, liberação em parcelas e taxa de sucesso; indicação a parceiro; fomento
+da Origami ligado ao projeto de Dev. de Software (opção A: dois cards ligados).
+
+**Para refinar**
+- Lei do Bem: um card por ano-base (item 6.2 de 25/11) ou o mesmo card renovado a cada ano, com os
+  valores e o percentual do novo ano (decisão da terceira rodada de 25/11)?
+- Em que etapa do Pipeline a Oportunidade de fomento sai para o quadro de Fomento (Ganho? antes?) e
+  o que ela leva (orçamento, taxa de sucesso, parceiro)?
+- Quais etapas tem a gestão de cada quadro, e quem move o card?
+- No fomento da própria Origami: o card de execução nasce junto com o de gestão? O que um mostra do
+  outro (prazos, parcelas liberadas, horas)?
+- Como a receita do fomento (taxa de sucesso, parcelas) entra no financeiro e no P&L?
+
+### Governo (aberto em 2026-12-02, a refinar)
+
+Linha Governo do catálogo 2027 (Workshop Sebrae, Dev. de Software), cliente Sebrae. O refino de
+25/11 deixou o pipeline de editais fora daquele roadmap, "em construção".
+
+Decisão do Victor Couto (02/12/2026): Governo tem portfólio próprio, num menu separado, com fluxo
+próprio. Os projetos do Sebrae migram do Portfólio de projetos para lá, e os projetos de Lei do Bem
+migram para o Fomento.
+
+**Para refinar**
+- O edital é uma Oportunidade do Pipeline atual ou um pipeline próprio? Quais etapas?
+- O que o edital guarda (órgão, número, prazos de submissão, documentos, resultado)?
+- Ganho em edital abre projeto no portfólio de Governo: quais fases tem esse portfólio, e o que
+  muda em relação ao de projetos (entregáveis, renovação, P&L)?
+- A migração dos projetos do Sebrae (para Governo) e de Lei do Bem (para Fomento): quais projetos,
+  e o que acontece com o histórico (horas, custos, parcelas) que já está neles?
+
+### Meu espaço sem Kanban, Agenda e E-mails (aberto em 2026-12-02, a refinar)
+
+Decisão do Victor Couto (02/12/2026): o Pulse não terá funcionalidades de agenda e e-mail. Saem do
+Meu espaço as páginas Meu Kanban (`/my-kanban`), Agenda (`/minha-agenda`) e E-mails
+(`/meus-emails`). Revisa a ADR-0050 (Meu Kanban configurável e lembretes) e a ADR-0047 (e-mail salvo
+no projeto).
+
+**Para refinar**
+- Os lembretes do Meu Kanban (ADR-0050) somem junto ou vão para outro lugar?
+- Endereços antigos redirecionam para onde (timesheet)?
+- Dados já gravados (cards, e-mails salvos): ficam guardados sem tela, ou saem do banco?
+
+### Projetos sem agenda e e-mail (aberto em 2026-12-02, a refinar)
+
+Mesma decisão: saem do projeto as abas de agenda e de e-mail. Revisa a ADR-0011 (ritos do projeto
+ligados ao calendário) e a ADR-0047.
+
+**Para refinar**
+- Os ritos do projeto (ADR-0011) saem inteiros ou ficam sem o calendário?
+- A integração com o OneDrive (arquivos do projeto, ADR-0019) continua? (não é agenda nem e-mail)
+
+### Solicitação de reembolso (aberto em 2026-12-02, a refinar)
+
+O reembolso volta ao produto. Ele foi removido em 01/07/2026 pela ADR-0007 (tela, relatórios de
+custo e backend). Volta com ADR nova que revisa a 0007.
+
+**Para refinar**
+- Quem solicita, quem aprova (gestor do projeto? DP? admin?) e quem paga?
+- O reembolso vira custo do projeto e entra nos relatórios, como antes da ADR-0007?
+- Comprovante obrigatório? Categorias e limites?
+- Liga com a conciliação do Conta Azul (contas a pagar)?
+
+### Minha área (aberto em 2026-12-02, a refinar)
+
+Um lugar só da pessoa com reembolso, timesheet e bater ponto. Substitui o Meu espaço enxuto.
+Conversa com a US-0084 (separar "Minha conta" do painel do admin).
+
+**Para refinar**
+- Minha área e "Minha conta" são a mesma coisa ou duas?
+- O bater ponto (jornada) entra para todos ou só para quem tem ponto ligado?
+- O que a pessoa vê de cara: a semana do timesheet, o ponto do dia, os reembolsos pendentes?
+
 ### Configurações do admin e conta nova (aberto em 2026-11-30)
 
 Refino do Victor Couto em 30/11/2026, sobre o protótipo
@@ -426,6 +533,8 @@ https://claude.ai/artifact/1xSgZDgBCmveXnoCTWRS7F. Decisão de arquitetura na AD
 | [US-0075](stories/5-pronto/US-0075-configuracoes-perfis-quem-tem-cada-perfil.md) | Perfis de acesso: ver e trocar quem tem cada perfil | Admin | Pronto | Pronta |
 | [US-0078](stories/5-pronto/US-0078-configuracoes-feriados-no-calendario.md) | Feriados e folgas no calendário do ano | Admin | Pronto | Pronta |
 | [US-0079](stories/5-pronto/US-0079-configuracoes-atividades-padrao-e-da-empresa.md) | Atividades internas padrão do Pulse e personalizadas da conta | Admin | Pronto | Pronta |
+| [US-0082](stories/1-a-fazer/US-0082-configuracoes-perfil-administrativo.md) | Perfil Administrativo: folha, impostos e recebimentos da conta | Dono da conta | A fazer | Precisa de refino |
+| [US-0084](stories/1-a-fazer/US-0084-configuracoes-painel-do-admin-separado-de-minha-conta.md) | Painel do admin separado de "Minha conta" | Todos | A fazer | Precisa de refino |
 
 **Decisões do Victor (30/11/2026)**
 - Configurações sai do menu lateral; entra pelo avatar; página própria com menu igual ao do Pulse.
@@ -464,4 +573,5 @@ Bugs de produção, um por história, fora dos épicos de produto.
 |---|---|---|---|---|
 | [US-0074](stories/5-pronto/US-0074-pessoas-versoes-do-funcionario-nao-gravam.md) | Toda mudança na ficha do funcionário volta a gravar o marco financeiro | Admin ou DP | Pronto | Pronta |
 | [US-0077](stories/5-pronto/US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Pronto | Pronta |
+| [US-0083](stories/5-pronto/US-0083-timesheet-grade-redesenha-sem-parar.md) | A grade do timesheet para de se redesenhar sozinha e a aba não passa de 400 MB | Quem lança horas e o gestor | Pronto (#162 e #163) | Pronta |
 | US-0085 | Custos, parcelas, horas e exclusão do projeto só por quem pode | Dono da conta | Pronto (PR #165; o link entra com o arquivo) | Pronta |

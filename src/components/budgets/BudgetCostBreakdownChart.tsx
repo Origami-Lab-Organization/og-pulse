@@ -2,13 +2,8 @@ import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { PieChart, Pie, Cell, Legend } from 'recharts';
-import { BudgetWithDetails, BudgetCalculation } from '@/types/budget';
+import type { BudgetCostBreakdownChartProps, RotuloDaFatia } from '@/types/budgetCharts';
 import { formatCurrency } from '@/lib/formatters';
-
-interface BudgetCostBreakdownChartProps {
-  budget: BudgetWithDetails;
-  calculation: BudgetCalculation;
-}
 
 const COLORS = {
   laborCost: 'hsl(var(--chart-1))',     // Pine Teal
@@ -19,14 +14,16 @@ const COLORS = {
   commission: 'hsl(160 47% 30%)',       // Variação Pine Teal
   netMargin: 'hsl(145 55% 55%)',        // Variação Celadon
   discount: 'hsl(var(--destructive))',  // Vermelho para desconto
+  paidCommissions: 'hsl(var(--chart-3) / 0.6)',
 };
 
-export function BudgetCostBreakdownChart({ budget, calculation }: BudgetCostBreakdownChartProps) {
+export function BudgetCostBreakdownChart({ budget, calculation, custoDasComissoes = 0 }: BudgetCostBreakdownChartProps) {
   const chartData = useMemo(() => {
     const data = [
       { name: 'Mão de Obra', value: calculation.laborCost, color: COLORS.laborCost },
       { name: 'Fornecedores', value: calculation.suppliersTotal, color: COLORS.suppliers },
       { name: 'Materiais', value: calculation.materialsTotal, color: COLORS.materials },
+      { name: 'Comissões pagas', value: custoDasComissoes, color: COLORS.paidCommissions },
       { name: 'Despesas Adm.', value: calculation.adminExpenses, color: COLORS.adminExpenses },
       { name: 'Impostos', value: calculation.taxes, color: COLORS.taxes },
       { name: 'Comissão', value: calculation.commission, color: COLORS.commission },
@@ -34,12 +31,13 @@ export function BudgetCostBreakdownChart({ budget, calculation }: BudgetCostBrea
     ];
 
     return data.filter((d) => d.value > 0);
-  }, [calculation]);
+  }, [calculation, custoDasComissoes]);
 
   const chartConfig = useMemo(() => ({
     laborCost: { label: 'Mão de Obra', color: COLORS.laborCost },
     suppliers: { label: 'Fornecedores', color: COLORS.suppliers },
     materials: { label: 'Materiais', color: COLORS.materials },
+    paidCommissions: { label: 'Comissões pagas', color: COLORS.paidCommissions },
     adminExpenses: { label: 'Despesas Administrativas', color: COLORS.adminExpenses },
     taxes: { label: 'Impostos', color: COLORS.taxes },
     commission: { label: 'Comissão', color: COLORS.commission },
@@ -60,7 +58,7 @@ export function BudgetCostBreakdownChart({ budget, calculation }: BudgetCostBrea
     );
   }
 
-  const CustomLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+  const CustomLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: RotuloDaFatia) => {
     const RADIAN = Math.PI / 180;
     const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
     const x = cx + radius * Math.cos(-midAngle * RADIAN);
@@ -121,8 +119,8 @@ export function BudgetCostBreakdownChart({ budget, calculation }: BudgetCostBrea
               }}
             />
             <Legend
-              formatter={(value, entry: any) => (
-                <span className="text-sm text-foreground">{entry.payload.name}</span>
+              formatter={(_value, entry) => (
+                <span className="text-sm text-foreground">{(entry.payload as { name?: string } | undefined)?.name}</span>
               )}
             />
           </PieChart>

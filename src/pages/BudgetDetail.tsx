@@ -22,50 +22,34 @@ import {
 } from 'lucide-react';
 import { useBudget } from '@/hooks/useBudgets';
 import { BudgetStatusBadge } from '@/components/budgets/BudgetStatusBadge';
+import { AcoesDoOrcamento } from '@/components/budgets/AcoesDoOrcamento';
+import { ParcelasNoDetalhe } from '@/components/budgets/ParcelasDoOrcamento';
+import { PercentualNoDetalhe } from '@/components/budgets/PercentualDoOrcamento';
+import { CobrancaPorHoraNoDetalhe } from '@/components/budgets/CobrancaPorHora';
+import { IndicacaoNoDetalhe } from '@/components/budgets/ComissaoPorIndicacao';
+import { ComissoesPagasNoDetalhe } from '@/components/budgets/ComissoesPagas';
+import { descricaoDoCusto } from '@/lib/budget/custosDoOrcamento';
+import type { OrcamentoComEstado } from '@/types/estadoDoOrcamento';
 import { BudgetHoursChart } from '@/components/budgets/BudgetHoursChart';
 import { BudgetCostBreakdownChart } from '@/components/budgets/BudgetCostBreakdownChart';
 import { BudgetVersionsSection } from '@/components/budgets/BudgetVersionsSection';
 import { formatCurrency, parseDateString } from '@/lib/formatters';
-import { calculateBudgetTotals } from '@/types/budget';
+import { resumoDoOrcamento } from '@/lib/budget/calculoDoFormulario';
+import { useComissoesGravadas } from '@/hooks/useComissoesPagas';
 
 export default function BudgetDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: budget, isLoading } = useBudget(id || null);
 
-  const calculation = useMemo(() => {
-    if (!budget) return null;
-    const roles = budget.roles.map((r) => ({
-      tempId: r.id,
-      roleRateId: r.role_rate_id || '',
-      roleName: r.role_name,
-      seniority: r.seniority,
-      hourlyRate: r.hourly_rate,
-      months: r.months.map((m) => ({ monthNumber: m.month_number, hours: m.hours })),
-    }));
-    const materials = (budget.materials || []).map((m) => ({
-      tempId: m.id,
-      description: m.description,
-      value: m.value,
-    }));
-    const suppliers = (budget.suppliers || []).map((s) => ({
-      tempId: s.id,
-      name: s.name,
-      description: s.description || '',
-      monthlyValue: s.monthly_value,
-    }));
-    return calculateBudgetTotals(
-      roles,
-      materials,
-      suppliers,
-      budget.duration_months,
-      budget.admin_expenses_percent,
-      budget.taxes_percent,
-      budget.commission_percent,
-      (budget as any).net_margin_percent ?? 0, // Use stored net_margin_percent from budget
-      (budget as any).discount_value ?? 0
-    );
-  }, [budget]);
+  // O Resumo usa a mesma regra do formulário e do que foi gravado (calcularOrcamento), em todo
+  // formulário: o "Valor Final" dele é o `final_total` do orçamento.
+  const { data: comissoes, isLoading: carregandoComissoes } = useComissoesGravadas(budget?.id);
+  const resumo = useMemo(
+    () => (budget && !carregandoComissoes ? resumoDoOrcamento(budget, comissoes ?? []) : null),
+    [budget, comissoes, carregandoComissoes],
+  );
+  const calculation = resumo?.calculo ?? null;
 
   const totalHours = useMemo(() => {
     if (!budget) return 0;
@@ -75,7 +59,7 @@ export default function BudgetDetail() {
   }, [budget]);
 
 
-  if (isLoading || !budget) {
+  if (isLoading || !budget || !calculation) {
     return (
       <AppLayout
         title="Carregando..."
@@ -96,18 +80,7 @@ export default function BudgetDetail() {
         { label: 'Orçamentos', href: '/budgets' },
         { label: budget.budget_number },
       ]}
-      actions={
-        budget.status === 'active' ? (
-          <Badge variant="secondary" className="text-sm">
-            Orçamento fechado - não pode ser editado
-          </Badge>
-        ) : (
-          <Button onClick={() => navigate(`/budgets/${id}/edit`)}>
-            <Edit className="mr-2 h-4 w-4" />
-            Editar
-          </Button>
-        )
-      }
+      actions={<AcoesDoOrcamento orcamento={budget as unknown as OrcamentoComEstado} />}
     >
       <div className="space-y-6">
         {/* Status and basic info cards */}
@@ -117,7 +90,7 @@ export default function BudgetDetail() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Status</p>
-                  <div className="mt-1"><BudgetStatusBadge status={budget.status} /></div>
+                  <div className="mt-1"><BudgetStatusBadge status={budget.status} validade={budget.valid_until} /></div>
                 </div>
               </div>
             </CardContent>
@@ -235,6 +208,12 @@ export default function BudgetDetail() {
                   <span className="font-medium">{formatCurrency(calculation?.materialsTotal || 0)}</span>
                 </div>
               )}
+              {(resumo?.custoDasComissoes ?? 0) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Comissões pagas</span>
+                  <span className="font-medium">{formatCurrency(resumo?.custoDasComissoes ?? 0)}</span>
+                </div>
+              )}
               <div className="flex justify-between bg-muted/50 rounded-md p-2 -mx-2">
                 <span className="font-medium">Custo Total</span>
                 <span className="font-semibold">{formatCurrency(calculation?.totalCost || 0)}</span>
@@ -254,7 +233,7 @@ export default function BudgetDetail() {
               </div>
               {(calculation?.netMargin || 0) > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Margem Líquida ({(budget as any).net_margin_percent ?? 0}%)</span>
+                  <span className="text-muted-foreground">Margem Líquida ({budget.net_margin_percent ?? 0}%)</span>
                   <span>{formatCurrency(calculation?.netMargin || 0)}</span>
                 </div>
               )}
@@ -274,6 +253,11 @@ export default function BudgetDetail() {
                 <span className="font-bold">Valor Final</span>
                 <span className="font-bold text-primary">{formatCurrency(calculation?.finalTotal || 0)}</span>
               </div>
+              <ParcelasNoDetalhe formulario={budget.billing_type} parcelas={(budget as { parcelas?: number | null }).parcelas ?? null} total={budget.final_total} />
+              <PercentualNoDetalhe orcamento={budget} />
+              <CobrancaPorHoraNoDetalhe orcamento={budget} />
+              <IndicacaoNoDetalhe orcamento={budget} />
+              <ComissoesPagasNoDetalhe budgetId={budget.id} receita={budget.final_total} />
             </div>
           </CardContent>
         </Card>
@@ -281,7 +265,7 @@ export default function BudgetDetail() {
         {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <BudgetHoursChart budget={budget} />
-          <BudgetCostBreakdownChart budget={budget} calculation={calculation!} />
+          <BudgetCostBreakdownChart budget={budget} calculation={calculation} custoDasComissoes={resumo?.custoDasComissoes} />
         </div>
 
         {/* Roles table */}
@@ -297,7 +281,7 @@ export default function BudgetDetail() {
                   <tr className="border-b">
                     <th className="text-left p-2 font-medium">Papel</th>
                     <th className="text-left p-2 font-medium">Senioridade</th>
-                    <th className="text-right p-2 font-medium">Valor/Hora</th>
+                    <th className="text-right p-2 font-medium">Custo da Hora</th>
                     {Array.from({ length: budget.duration_months }, (_, i) => (
                       <th key={i} className="text-center p-2 font-medium">Mês {i + 1}</th>
                     ))}
@@ -400,7 +384,7 @@ export default function BudgetDetail() {
                   <tbody>
                     {budget.materials.map((material) => (
                       <tr key={material.id} className="border-b hover:bg-muted/50">
-                        <td className="p-2">{material.description}</td>
+                        <td className="p-2">{descricaoDoCusto(material)}</td>
                         <td className="p-2 text-right font-medium">{formatCurrency(material.value)}</td>
                       </tr>
                     ))}

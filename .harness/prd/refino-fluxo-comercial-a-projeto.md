@@ -199,6 +199,9 @@
 
 ## Roadmap proposto (25/11/2026)
 
+> A ordem abaixo foi substituída pelo roadmap de 02/12/2026, em `README.md`; os épicos valem
+> como detalhe.
+
 Os números de US são dados ao escrever cada história (US-0046 a US-0048 reservadas em 25/11/2026). A US-0043 e a US-0045 existem e serão
 revisadas.
 
@@ -211,7 +214,7 @@ revisadas.
 | 5 | **Portfólio de Projetos** (até 02/12/2026: "de Projetos e Governo") | 5.1 Situação única, com Pausado e Cancelado como marcas · 5.2 De-para dos ativos e marca "sem orçamento"; planejado vira linha de base · 5.3 Alerta do teto de horas · 5.4 Encerramento com renovação (US-0043 revisada; desde 02/12/2026 no épico Portfólio, antes deste roadmap) |
 | 6 | **Portfólio de Fomento** | 6.1 Portfólio de Fomento com dois quadros (Lei do Bem, Acesso a Capital) · 6.2 Lei do Bem: um card por ano-base, aberto com aprovação do GP; benefício potencial e utilizado pela NF; FORMP&D · 6.3 Acesso a Capital: pleito, liberação em parcelas, taxa de sucesso · 6.4 Indicação a parceiro · 6.5 Fomento da Origami ligado ao projeto de Dev. de Software |
 | 7 | **Projetos e produtos internos** | 7.1 Criação só pelo admin, planejamento de Dev. de Software, gerente obrigatório, horas liberadas |
-| — | Governo | Desde 02/12/2026 (Victor Couto): menu próprio, com pipeline de editais e portfólio de Governo com fluxo próprio; os projetos do Sebrae migram para lá e os de Lei do Bem para o Fomento. Épico Governo a abrir no `README.md` (vem com o roadmap de 02/12/2026, PR #161) |
+| — | Governo | Desde 02/12/2026 (Victor Couto): menu próprio, com pipeline de editais e portfólio de Governo com fluxo próprio; os projetos do Sebrae migram para lá e os de Lei do Bem para o Fomento. Épico Governo em `README.md` (roadmap de 02/12/2026) |
 
 ## Brechas levantadas em 24/11/2026 (respondidas nas rodadas acima)
 

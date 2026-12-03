@@ -8,6 +8,8 @@ import { BudgetWithDetails } from '@/types/budget';
 import { supabase } from '@/integrations/supabase/client';
 import { markProspectWon } from '@/services/prospectService';
 import { calculateCloseBusinessTotal, CloseBusinessInstallment } from '@/lib/closeBusinessFinancials';
+import { aceitarNoGanho } from '@/services/estadoDoOrcamentoService';
+import { CHAVE_DOS_ORCAMENTOS } from '@/hooks/useEstadoDoOrcamento';
 import { ProjectType } from '@/types/project';
 
 interface CloseBusinessInput {
@@ -96,8 +98,8 @@ export function useCloseBusinessDeal() {
 
       // --- Standard mode (with budget) ---
 
-      // 1. Update budget status to 'active'
-      await budgetService.updateStatus(budget.id, 'active');
+      // 1. O Ganho é o aceite do cliente (US-0058): registra pela função do banco, se ainda não foi.
+      await aceitarNoGanho(budget);
 
       // 2. Create project linked to budget
       const resolvedClientId = budget.client_id || input.clientId;
@@ -263,6 +265,10 @@ export function useCloseBusinessDeal() {
       }
 
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      // O Ganho aceita o orçamento (aceitarNoGanho): a lista da Oportunidade e a página do orçamento
+      // mostram o estado novo.
+      queryClient.invalidateQueries({ queryKey: [CHAVE_DOS_ORCAMENTOS, input.prospectId] });
+      queryClient.invalidateQueries({ queryKey: ['budget'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['prospects'] });
       queryClient.invalidateQueries({ queryKey: ['prospect-project', input.prospectId] });

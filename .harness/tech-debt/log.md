@@ -8,6 +8,41 @@
 
 ## Aberto
 
+- TD-0036 (aberto na revisão do PR #151, orçamento composto, 02/12/2026): o seed do tenant de
+  demonstração (`supabase/functions/seed-demo-tenant/index.ts`, seção 12) insere os dois orçamentos
+  dos projetos de exemplo sem `prospect_id` e ignora o erro. Depois da migration 20261202230000, o
+  gatilho `budgets_nasce_na_oportunidade` recusa esses inserts: a conta de demonstração nasce sem
+  orçamento (`budget1`/`budget2` nulos, projetos sem `budget_id`), sem derrubar o seed. Não é uma
+  troca simples: (1) os orçamentos são do cliente Tech e do Meridian, e as Oportunidades do seed
+  (seção 13, criadas depois) são de outras empresas; (2) o gatilho força Rascunho no insert, e o
+  seed quer um Aceito (projeto em andamento) e um Enviado, estados que só mudam pelas funções do
+  banco (`enviar_orcamento`, `registrar_resposta_do_orcamento`), que exigem `auth.uid()` com a
+  capacidade, e o seed roda com a service role. Próximo passo: criar no seed as Oportunidades
+  (Oportunidade qualificada e Ganho) das empresas desses clientes antes dos orçamentos, gravar
+  `prospect_id` e levar os estados por uma função de seed `security definer` que ligue
+  `pulse.orcamento_estado` na transação (ou aceitar os dois como Rascunho), e passar a checar o
+  erro do insert.
+
+- TD-0035 (aberto no teste de ponta a ponta das US-0058 a US-0064, 01/12/2026; **decisão do
+  Victor em 02/12/2026: corrigir antes de lançar o Pulse como produto para outras empresas**):
+  a aprovação do orçamento fora da regra é garantida pela **tela**, não pelo banco. Fora da regra
+  significa margem abaixo do mínimo ou comissões acima do máximo. Quem tem `orcamento:editar`
+  consegue, com um UPDATE direto pela API, limpar `budgets.margin_override_pending` (e marcar
+  `margin_override_approved`) e depois enviar e aceitar o orçamento sem a decisão do admin. O
+  banco não sabe calcular a margem: a regra está em TS (BudgetForm, custos e comissões da
+  US-0063). O aceite com a pendência marcada já é recusado (`registrar_resposta_do_orcamento`,
+  20261201120000), mas a marca pode ser apagada antes. Hoje o risco é aceito porque só o time
+  interno usa o sistema e o contorno exige chamar a API. Próximo passo: calcular a margem no banco
+  a cada gravação, ou travar as colunas da aprovação para que só o admin as altere por uma função
+  definer. É uma história própria; a garantia no banco pede ADR. Mesmo tipo de dívida da TD-0032.
+
+- TD-0034 (aberto em 02/12/2026, fila de Configurações): o app sai num pacote só
+  (`assets/app-*.js`), já com cerca de 5 MiB, e o service worker do PWA (ADR-0043) pré-carrega
+  esse arquivo inteiro. O limite do pré-carregamento subiu de 5 para 8 MiB em `vite.config.ts`
+  porque, acima dele, o `vite-plugin-pwa` derruba o build de produção. Próximo passo: carregar
+  as rotas sob demanda (`React.lazy` por página, começando por Configurações, Orçamento e
+  Analytics) e voltar o limite para 5 MiB; conferir que o PWA continua abrindo as telas sem rede.
+
 - TD-0033 (aberto na US-0074, 02/12/2026): **migration registrada sem efeito.** O baseline da
   migração para o Supabase próprio (ADR-0026) gravou em `supabase_migrations.schema_migrations`
   as 55 migrations de 17/07 a 31/08 com `created_by = 'baseline-migracao-supabase-proprio'` e
@@ -27,13 +62,6 @@
   migration que reaplique 20260721150000 (índice e cron), 20260721220000 e 20260721240000 depois
   do backfill da US-0074, e um `supabase db diff` contra o replay das migrations para fechar o
   resto do baseline.
-
-- TD-0034 (aberto em 02/12/2026, fila de Configurações): o app sai num pacote só
-  (`assets/app-*.js`), já com cerca de 5 MiB, e o service worker do PWA (ADR-0043) pré-carrega
-  esse arquivo inteiro. O limite do pré-carregamento subiu de 5 para 8 MiB em `vite.config.ts`
-  porque, acima dele, o `vite-plugin-pwa` derruba o build de produção. Próximo passo: carregar
-  as rotas sob demanda (`React.lazy` por página, começando por Configurações, Orçamento e
-  Analytics) e voltar o limite para 5 MiB; conferir que o PWA continua abrindo as telas sem rede.
 
 - TD-0032 (aberto na US-0039, 24/11/2026): "abaixo do orçado, o planejamento só conclui com
   aprovação do admin" é garantido pela **tela**, não pelo banco. O resultado planejado depende
