@@ -1,14 +1,11 @@
 import { BillingType } from './service';
+import { ESTILO_DO_ESTADO, ROTULO_DO_ESTADO } from '@/lib/budget/estadoDoOrcamento.constants';
+import { estadoDoOrcamento } from '@/lib/budget/estadoDoOrcamento';
+import type { CategoriaDoCusto, ComissaoPaga } from '@/types/custosDoOrcamento';
 
-// CRM Status Types
+// Estados do orçamento: os de antes da US-0058 (proposal, negotiation, active) até o de-para.
 export type BudgetStatus = 'proposal' | 'negotiation' | 'active' | 'draft' | 'sent' | 'approved' | 'rejected' | 'expired';
 
-// CRM Kanban Columns
-export const CRM_COLUMNS = [
-  { id: 'proposal' as const, label: 'Proposta', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
-  { id: 'negotiation' as const, label: 'Negociação', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400' },
-  { id: 'active' as const, label: 'Negócio Fechado', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
-] as const;
 
 export interface BudgetDB {
   id: string;
@@ -45,6 +42,15 @@ export interface BudgetDB {
   margin_override_pending?: boolean;
   is_template: boolean;
   template_for_service_id: string | null;
+  /** US-0061: o combinado ao bater o teto de horas (cobrança por hora). */
+  ao_bater_o_teto?: string | null;
+  /** A Oportunidade do orçamento (desde 29/09/2026). */
+  prospect_id?: string | null;
+  /** US-0062: comissão por indicação. */
+  empresa_atendida_id?: string | null;
+  valor_do_pleito?: number | null;
+  percentual_do_parceiro?: number | null;
+  percentual_da_origami?: number | null;
 }
 
 export interface BudgetRoleDB {
@@ -54,6 +60,13 @@ export interface BudgetRoleDB {
   role_name: string;
   seniority: string;
   hourly_rate: number;
+  /** US-0061/US-0076: o preço da hora enviado ao cliente (Custo da Hora com markup, menos o desconto). */
+  tarifa?: number | null;
+  /** US-0076: desconto em reais no preço da hora. */
+  desconto_hora?: number | null;
+  /** US-0061: piso e teto de horas por mês do cargo. */
+  piso_horas_mes?: number | null;
+  teto_horas_mes?: number | null;
   created_at: string;
 }
 
@@ -69,6 +82,8 @@ export interface BudgetMaterialDB {
   budget_id: string;
   description: string;
   value: number;
+  /** US-0063: material, viagem ou outros. */
+  categoria?: CategoriaDoCusto;
   created_at: string;
 }
 
@@ -101,6 +116,8 @@ export interface BudgetMaterialInput {
   tempId: string;
   description: string;
   value: number;
+  /** US-0063: material, viagem ou outros; ausente = material. */
+  categoria?: CategoriaDoCusto;
 }
 
 export interface BudgetSupplierInput {
@@ -117,10 +134,36 @@ export interface BudgetRoleInput {
   seniority: string;
   hourlyRate: number;
   months: { monthNumber: number; hours: number }[];
+  /** US-0061/US-0076 (cobrança por hora): o preço da hora enviado, calculado ao gravar. */
+  tarifa?: number | null;
+  /** US-0076: desconto em reais no preço da hora do cargo. */
+  descontoHora?: number | null;
+  pisoHorasMes?: number | null;
+  tetoHorasMes?: number | null;
 }
 
 export interface CreateBudgetInput {
   title: string;
+  /**
+   * US-0058: a Oportunidade (qualificada ou Ganho) de que o orçamento nasce. Obrigatória fora do
+   * modelo de serviço: o gatilho `budgets_nasce_na_oportunidade` (20261202230000) recusa o insert
+   * sem ela. Não muda depois de criado.
+   */
+  prospectId?: string | null;
+  /** US-0058: serviço e modelo de receita do catálogo. */
+  serviceId?: string | null;
+  revenueModelId?: string | null;
+  /** US-0059: parcelas iguais do escopo fixo. */
+  parcelas?: number | null;
+  /** US-0061: o combinado ao bater o teto de horas (cobrança por hora). */
+  aoBaterOTeto?: string | null;
+  /** US-0062 (comissão por indicação): a empresa atendida, o pleito e os percentuais. */
+  empresaAtendidaId?: string | null;
+  valorDoPleito?: number | null;
+  percentualDoParceiro?: number | null;
+  percentualDaOrigami?: number | null;
+  /** US-0063: comissões pagas; ausente = não mexe nas gravadas. */
+  comissoes?: ComissaoPaga[];
   validUntil?: string;
   clientId?: string;
   leadName?: string;
@@ -140,16 +183,16 @@ export interface CreateBudgetInput {
   marginOverrideApproved?: boolean;
   marginOverridePending?: boolean;
   billingType?: BillingType;
-  successFeePercent?: number;
+  successFeePercent?: number | null;
   estimatedBase?: number;
-  expectedRevenue12m?: number;
-  plannedCosts?: number;
+  expectedRevenue12m?: number | null;
+  plannedCosts?: number | null;
   successFeeType?: 'pontual' | 'continuo';
   monthlyValue?: number;
   isRecurring?: boolean;
 }
 
-export interface UpdateBudgetInput extends Partial<CreateBudgetInput> {
+export interface UpdateBudgetInput extends Partial<Omit<CreateBudgetInput, 'prospectId'>> {
   status?: BudgetStatus;
 }
 
@@ -376,18 +419,8 @@ export function calculateSuccessFeeTotals(
   };
 }
 
-export const BUDGET_STATUS_OPTIONS = [
-  { value: 'proposal', label: 'Proposta', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
-  { value: 'negotiation', label: 'Negociação', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400' },
-  { value: 'active', label: 'Ativo', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
-  // Legacy statuses (for compatibility)
-  { value: 'draft', label: 'Rascunho', color: 'bg-muted text-muted-foreground' },
-  { value: 'sent', label: 'Enviado', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
-  { value: 'approved', label: 'Aprovado', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
-  { value: 'rejected', label: 'Rejeitado', color: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' },
-  { value: 'expired', label: 'Expirado', color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400' },
-] as const;
-
+/** Rótulo e cor do estado (US-0058), lendo os de antes do de-para como os novos. */
 export function getBudgetStatusOption(status: BudgetStatus) {
-  return BUDGET_STATUS_OPTIONS.find((s) => s.value === status) || BUDGET_STATUS_OPTIONS[0];
+  const estado = estadoDoOrcamento(status);
+  return { value: estado, label: ROTULO_DO_ESTADO[estado] ?? status, color: ESTILO_DO_ESTADO[estado] ?? '' };
 }

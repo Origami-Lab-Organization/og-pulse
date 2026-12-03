@@ -426,7 +426,7 @@ export default function ProjectDetail() {
           {canAccessFullProject && (
             <>
               <TabsContent value="overview" className="mt-6">
-                <ProjectOverviewTab project={project} onNavigateToTab={setActiveTab} />
+                <ProjectOverviewTab project={project} onNavigateToTab={setActiveTab} podeGerir={canManageProject} />
               </TabsContent>
 
               <TabsContent value="okrs" className="mt-6">

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,7 +17,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, Save, Info } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Checkbox } from '@/components/ui/checkbox';
 import { BudgetRolesEditor } from '@/components/budgets/BudgetRolesEditor';
 import { BudgetSuppliersEditor } from '@/components/budgets/BudgetSuppliersEditor';
 import { BudgetMaterialsEditor } from '@/components/budgets/BudgetMaterialsEditor';
@@ -25,7 +24,7 @@ import { MarginGauge } from '@/components/budgets/MarginGauge';
 import { BudgetWizardFooter } from '@/components/budgets/BudgetWizardFooter';
 import { Separator } from '@/components/ui/separator';
 import { formatCurrency, truncateToCents } from '@/lib/formatters';
-import { CreateBudgetInput, BudgetRoleInput, BudgetMaterialInput, BudgetSupplierInput, BudgetCalculation, RecurringCalculation, SuccessFeeCalculation, calculateBudgetTotals, calculateRecurringTotals, calculateSuccessFeeTotals } from '@/types/budget';
+import { CreateBudgetInput, BudgetDB, BudgetRoleInput, BudgetMaterialInput, BudgetSupplierInput, BudgetCalculation, RecurringCalculation, SuccessFeeCalculation } from '@/types/budget';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useClients } from '@/hooks/useClients';
@@ -35,12 +34,34 @@ import { useBudget, useCreateBudget, useUpdateBudget } from '@/hooks/useBudgets'
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { useProspect } from '@/hooks/useProspects';
-import { linkBudgetToProspect } from '@/services/prospectDealService';
+import { CHAVE_DOS_ORCAMENTOS } from '@/hooks/useEstadoDoOrcamento';
 import { opportunityName } from '@/types/prospect';
 import { useServices, useLinkServiceTemplate } from '@/hooks/useServices';
 import { serviceService } from '@/services/serviceService';
 import { supabase } from '@/integrations/supabase/client';
 import { BillingType, BILLING_TYPE_LABELS } from '@/types/service';
+import { DadosComerciaisDoOrcamento } from '@/components/budgets/DadosComerciaisDoOrcamento';
+import { useChanceDoServico, useDadosComerciaisDoOrcamento, useFormularioPeloModelo, useModeloComPercentual } from '@/hooks/useDadosComerciaisDoOrcamento';
+import { camposDoPercentual, margemDaRegra } from '@/lib/budget/percentual';
+import { calcularOrcamento, custosGravados } from '@/lib/budget/calculoDoFormulario';
+import { camposDaCobrancaPorHora, cargoDaHoraGravado, eCobrancaPorHora } from '@/lib/budget/cobrancaPorHora';
+import { camposDaIndicacao, eComissaoPorIndicacao } from '@/lib/budget/comissaoPorIndicacao';
+import { nomeSemCliente, oportunidadeDoOrcamento, salvarBloqueado } from '@/lib/budget/salvarOrcamento';
+import { useComissaoPorIndicacao } from '@/hooks/useComissaoPorIndicacao';
+import { useComissoesPagas } from '@/hooks/useComissoesPagas';
+import {
+  abasDaComposicao, comissaoAcimaDoMaximo, custosDaCategoria, precisaDeAprovacao,
+  somaDosValores, totalDaCategoria, trocarCustos, type AbaDaComposicao,
+} from '@/lib/budget/custosDoOrcamento';
+import { CATEGORIAS_DE_MATERIAIS } from '@/lib/budget/custosDoOrcamento.constants';
+import { AbasNovasDaComposicao, ColunasDosCustos, NovosCustosNoResumo } from '@/components/budgets/AbasNovasDaComposicao';
+import { ComissaoPorIndicacao } from '@/components/budgets/ComissaoPorIndicacao';
+import { useAoBaterOTeto } from '@/hooks/useCobrancaPorHora';
+import { CobrancaPorHora } from '@/components/budgets/CobrancaPorHora';
+import { AlertaDeMargem } from '@/components/budgets/AlertaDeMargem';
+import { PercentualAdicional, ReceitaPonderada } from '@/components/budgets/PercentualDoOrcamento';
+import { podeEditarNoFormulario, podeTerOrcamento } from '@/lib/budget/estadoDoOrcamento';
+import { ParcelasDoOrcamento } from '@/components/budgets/ParcelasDoOrcamento';
 import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
@@ -73,7 +94,20 @@ const WIZARD_STEPS_BY_TYPE: Record<BillingType, { id: number; title: string }[]>
     { id: 1, title: 'Dados Básicos' },
     { id: 2, title: 'Equipe Interna' },
   ],
+  hourly: [
+    { id: 1, title: 'Dados Básicos' },
+    { id: 2, title: 'Composição' },
+    { id: 3, title: 'Cobrança por hora' },
+  ],
+  indication: [
+    { id: 1, title: 'Dados Básicos' },
+    { id: 2, title: 'Comissão' },
+  ],
 };
+
+/** RPC que ainda não está nos tipos gerados do Supabase. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const rpcSemTipo = (nome: string, args: Record<string, unknown>) => supabase.rpc(nome as any, args as any);
 
 function getWizardSteps(billingType: BillingType, isContinuous: boolean) {
   if (billingType === 'no_revenue' && isContinuous) {
@@ -90,6 +124,8 @@ const TYPE_BADGE_CLASSES: Record<BillingType, string> = {
   recurring: 'bg-blue-100 text-blue-800 border-blue-200',
   success_fee: 'bg-amber-100 text-amber-800 border-amber-200',
   no_revenue: 'bg-gray-100 text-gray-600 border-gray-200',
+  hourly: 'bg-accent text-accent-foreground border-border',
+  indication: 'bg-accent text-accent-foreground border-border',
 };
 
 export default function BudgetForm() {
@@ -109,6 +145,12 @@ export default function BudgetForm() {
   const { data: roleRates = [] } = useActiveRoleRates();
   const { data: financialSettings } = useFinancialSettings();
   const { data: prospect } = useProspect(prospectId);
+  const comercial = useDadosComerciaisDoOrcamento(isEditing ? budget : null, isTemplateMode);
+  // US-0060: a chance do serviço pondera o percentual; o modelo pode juntar o percentual ao fixo.
+  const chance = useChanceDoServico(comercial.dados.serviceId);
+  const comPercentual = useModeloComPercentual(comercial.dados.revenueModelId);
+  const { aoBaterOTeto, setAoBaterOTeto } = useAoBaterOTeto(budget);
+  const indicacao = useComissaoPorIndicacao(budget);
   const queryClient = useQueryClient();
   const { data: services = [] } = useServices();
   const createMutation = useCreateBudget(
@@ -124,6 +166,13 @@ export default function BudgetForm() {
   const [overrideBillingType, setOverrideBillingType] = useState<BillingType | null>(null);
   // Whether the budget uses continuous (monthly) mode — relevant for no_revenue budgets
   const [isContinuous, setIsContinuous] = useState(false);
+  // US-0058: o modelo de receita decide o formulário (no lugar do "Tipo de orçamento").
+  // Contínua ou pontual só se zera quando a pessoa troca o modelo; no carregamento vale o gravado.
+  const aplicarFormulario = useCallback((tipo: BillingType, trocou: boolean) => {
+    setOverrideBillingType(tipo);
+    if (trocou) setIsContinuous(false);
+  }, []);
+  useFormularioPeloModelo(comercial.dados.revenueModelId, aplicarFormulario);
 
   const billingType = useMemo<BillingType>(() => {
     // Manual override always wins (user changed the selector)
@@ -141,11 +190,12 @@ export default function BudgetForm() {
   const wizardSteps = getWizardSteps(billingType, isContinuous);
 
   const [currentStep, setCurrentStep] = useState(1);
-  const [compositionTab, setCompositionTab] = useState<'roles' | 'suppliers' | 'materials'>('roles');
+  const [compositionTab, setCompositionTab] = useState<AbaDaComposicao>('roles');
   const [roles, setRoles] = useState<BudgetRoleInput[]>([]);
   const [materials, setMaterials] = useState<BudgetMaterialInput[]>([]);
   const [suppliers, setSuppliers] = useState<BudgetSupplierInput[]>([]);
   const [commissionPercent, setCommissionPercent] = useState(0);
+  const comissoes = useComissoesPagas(id, setCommissionPercent);
   const [netMarginPercent, setNetMarginPercent] = useState(0);
   const [discountValue, setDiscountValue] = useState(0);
   const [snapshotAdminExpenses, setSnapshotAdminExpenses] = useState(0);
@@ -179,6 +229,13 @@ export default function BudgetForm() {
 
   const durationMonths = form.watch('durationMonths');
   const watchedTitle = form.watch('title');
+
+  // US-0058: o orçamento nasce de uma Oportunidade qualificada (ou Ganho).
+  useEffect(() => {
+    if (isEditing || !prospect || podeTerOrcamento(prospect.stage)) return;
+    toast({ title: 'O orçamento nasce de uma Oportunidade qualificada', variant: 'destructive' });
+    navigate(`/comercial/prospeccao?contato=${prospect.id}`);
+  }, [isEditing, prospect, navigate, toast]);
 
   // Guard: orçamento novo nasce de um contato da Prospecção ou é template de serviço
   useEffect(() => {
@@ -214,27 +271,21 @@ export default function BudgetForm() {
 
   const isMonthlyMode = billingType === 'recurring' || (billingType === 'no_revenue' && isContinuous);
 
-  const calculation = useMemo<BudgetCalculation>(() => {
-    if (billingType === 'success_fee') {
-      return calculateSuccessFeeTotals(roles, materials, suppliers, durationMonths, successFeePercent, expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent);
-    }
-    // For recurring/continuous modes, BudgetRolesEditor uses a single column (monthlyMode).
-    // Expand roles to N months so calculateRecurringTotals receives the correct total hours.
-    const expandedRoles = isMonthlyMode
-      ? roles.map((r) => ({
-          ...r,
-          months: Array.from({ length: durationMonths }, (_, i) => ({
-            monthNumber: i + 1,
-            hours: r.months[0]?.hours ?? 0,
-          })),
-        }))
-      : roles;
-    // For no_revenue, all markup percentages are 0 — monthlyCost === monthlySellingPrice
-    const args = [expandedRoles, materials, suppliers, durationMonths, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, discountValue] as const;
-    return isMonthlyMode
-      ? calculateRecurringTotals(...args)
-      : calculateBudgetTotals(...args);
-  }, [roles, materials, suppliers, durationMonths, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, discountValue, billingType, isContinuous, isMonthlyMode, successFeePercent, expectedRevenue12m, plannedCosts]);
+  // A regra única do orçamento (calcularOrcamento): a mesma que o service grava e a página do
+  // orçamento resume. As comissões em valor (e, no percentual, todas) entram no custo (US-0063).
+  // No mensal o desconto da tela é por mês; a regra recebe o do contrato.
+  const resultado = useMemo(
+    () =>
+      calcularOrcamento({
+        formulario: billingType, mensal: isMonthlyMode, roles, materials, suppliers, comissoes: comissoes.lista, durationMonths,
+        desconto: isMonthlyMode ? discountValue * durationMonths : discountValue,
+        successFeePercent, expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent,
+        indicacao: indicacao.dados,
+      }),
+    [billingType, isMonthlyMode, roles, materials, suppliers, comissoes.lista, durationMonths, discountValue, successFeePercent, expectedRevenue12m, plannedCosts, adminExpensesPercent, taxesPercent, commissionPercent, netMarginPercent, indicacao.dados],
+  );
+  const calculation: BudgetCalculation = resultado.calculo;
+  const custoComissoes = resultado.custoDasComissoes;
 
   const initializedRef = useRef(false);
 
@@ -249,8 +300,8 @@ export default function BudgetForm() {
         notes: budget.notes || '',
       });
       setCommissionPercent(budget.commission_percent);
-      setDiscountValue((budget as any).discount_value ?? 0);
-      const storedNetMargin = (budget as any).net_margin_percent ?? financialSettings?.net_margin_percent ?? 0;
+      setDiscountValue(budget.discount_value ?? 0);
+      const storedNetMargin = budget.net_margin_percent ?? financialSettings?.net_margin_percent ?? 0;
       setNetMarginPercent(storedNetMargin);
       setSnapshotAdminExpenses(budget.admin_expenses_percent);
       setSnapshotTaxes(budget.taxes_percent);
@@ -275,19 +326,13 @@ export default function BudgetForm() {
         roleName: r.role_name,
         seniority: r.seniority,
         hourlyRate: r.hourly_rate,
+        ...cargoDaHoraGravado(r),
         months: r.months.map((m) => ({ monthNumber: m.month_number, hours: m.hours })),
       })));
-      setMaterials(budget.materials?.map((m) => ({
-        tempId: crypto.randomUUID(),
-        description: m.description,
-        value: m.value,
-      })) || []);
-      setSuppliers((budget.suppliers || []).map((s) => ({
-        tempId: crypto.randomUUID(),
-        name: s.name,
-        description: s.description || '',
-        monthlyValue: s.monthly_value,
-      })));
+      // Os custos como gravados, com a categoria (US-0063): sem ela, viagem e outros voltavam como material.
+      const custos = custosGravados(budget);
+      setMaterials(custos.materials);
+      setSuppliers(custos.suppliers);
     } else if (!budget && financialSettings && !initializedRef.current) {
       initializedRef.current = true;
       setNetMarginPercent(financialSettings.net_margin_percent);
@@ -296,49 +341,46 @@ export default function BudgetForm() {
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
-  const isMarginBelowMinimum = billingType !== 'no_revenue' && billingType !== 'success_fee' && calculation.effectiveMarginPercent < minNetMarginPercent;
+  const despesas = { administrativas: adminExpensesPercent, impostos: taxesPercent };
+  const margemConferida = margemDaRegra({
+    formulario: billingType, calculo: calculation, chance, comPercentual,
+    percentualCheio: expectedRevenue12m * (successFeePercent / 100), despesas,
+  });
+  const comissaoAcima = comissaoAcimaDoMaximo({
+    percentual: commissionPercent, valores: somaDosValores(comissoes.lista), receita: calculation.finalTotal, maximo: maxCommissionPercent,
+  });
+  // Margem abaixo do mínimo ou comissões acima do máximo (US-0063) pedem a aprovação do admin.
+  const isMarginBelowMinimum = precisaDeAprovacao(margemConferida, minNetMarginPercent, comissaoAcima);
   const isAdmin = employee?.isAdmin ?? false;
   const canSaveWithLowMargin = isAdmin && marginOverrideConfirmed;
   // Non-admins can save with pending flag (sends notification to admins); admins must confirm checkbox
-  const isSaveBlocked = isMarginBelowMinimum && isAdmin && !marginOverrideConfirmed;
+  // US-0061: a cobrança por hora só salva com o combinado do teto e nenhum piso acima do teto.
+  const isSaveBlocked = salvarBloqueado({
+    abaixo: isMarginBelowMinimum, isAdmin, confirmado: marginOverrideConfirmed, formulario: billingType, cargos: roles, aoBater: aoBaterOTeto,
+    indicacao: indicacao.dados, comissoes: comissoes.lista,
+  });
 
   const sendMarginApprovalNotifications = async (budgetId: string, budgetTitle: string) => {
     try {
-      // Quem aprova margem abaixo do mínimo é quem edita orçamento com alçada de admin —
-      // a capacidade responde isso, e sobrevive a papel customizado (PUL-206).
-      const { data: adminRoles } = await supabase.rpc('users_with_capability' as any, {
-        _tenant_id: employee!.tenant_id,
-        _capability: 'orcamento:editar',
-      } as any);
-      if (!adminRoles || (adminRoles as any[]).length === 0) return;
-      const adminUserIds = (adminRoles as any[]).map((a: any) => a.user_id);
-      const { data: adminEmps } = await supabase
-        .from('employees').select('id').in('auth_id', adminUserIds);
-      if (!adminEmps || adminEmps.length === 0) return;
+      // Quem aprova é o admin (a mesma alçada da caixa de entrada). O banco escolhe os destinatários:
+      // o comercial sem ficha completa não lê `employees` dos colegas.
       const fmtCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(truncateToCents(v));
       const effectiveMargin = calculation.effectiveMarginPercent.toFixed(1);
       const discountDisplay = isMonthlyMode ? fmtCurrency(discountValue) + '/mês' : fmtCurrency(discountValue);
-      await supabase.from('notifications' as any).insert(
-        (adminEmps as any[]).map((emp: any) => ({
-          tenant_id: employee!.tenant_id,
-          recipient_id: emp.id,
-          type: 'budget_margin_pending',
-          category: 'budget',
-          priority: 'high',
-          action_type: 'approve_reject',
-          title: `Margem abaixo do mínimo — ${budgetTitle}`,
-          message: `${employee!.nome} configurou o orçamento "${budgetTitle}" com margem líquida efetiva de ${effectiveMargin}% (mínimo: ${minNetMarginPercent}%).${discountValue > 0 ? ` Desconto aplicado: ${discountDisplay}.` : ''} Aprovação necessária.`,
-          reference_id: budgetId,
-          metadata: {
-            budget_title: budgetTitle,
-            requester_id: employee!.id,
-            requester_name: employee!.nome,
-            effective_margin: calculation.effectiveMarginPercent,
-            min_margin: minNetMarginPercent,
-            discount_value: discountValue,
-          },
-        })) as any
-      );
+      const { error } = await rpcSemTipo('avisar_aprovadores_do_orcamento', {
+        p_budget_id: budgetId,
+        p_titulo: `Orçamento fora da regra — ${budgetTitle}`,
+        p_mensagem: `${employee!.nome} configurou o orçamento "${budgetTitle}" com margem líquida efetiva de ${effectiveMargin}% (mínimo: ${minNetMarginPercent}%) e comissões de ${fmtCurrency(calculation.commission + custoComissoes)} (máximo: ${maxCommissionPercent}% da receita).${discountValue > 0 ? ` Desconto aplicado: ${discountDisplay}.` : ''} Aprovação necessária.`,
+        p_metadata: {
+          budget_title: budgetTitle,
+          requester_id: employee!.id,
+          requester_name: employee!.nome,
+          effective_margin: calculation.effectiveMarginPercent,
+          min_margin: minNetMarginPercent,
+          discount_value: discountValue,
+        },
+      });
+      if (error) throw error;
     } catch (e) {
       console.error('Erro ao enviar notificações de aprovação de margem:', e);
     }
@@ -366,7 +408,10 @@ export default function BudgetForm() {
     const isNoRevenue = billingType === 'no_revenue';
     const input: CreateBudgetInput = {
       title: values.title,
+      // US-0058: grava a Oportunidade no próprio insert; o banco recusa orçamento sem ela.
+      prospectId,
       clientId: values.clientId,
+      leadName: nomeSemCliente(values.clientId, prospect),
       startDate: values.startDate || format(new Date(), 'yyyy-MM-dd'),
       durationMonths: values.durationMonths,
       adminExpensesPercent: isNoRevenue ? 0 : adminExpensesPercent,
@@ -374,7 +419,8 @@ export default function BudgetForm() {
       commissionPercent: isNoRevenue ? 0 : commissionPercent,
       netMarginPercent: isNoRevenue ? 0 : netMarginPercent,
       // For recurring, discountValue state is monthly — save total to DB. For success_fee/no_revenue, no discount.
-      discountValue: (billingType === 'success_fee' || isNoRevenue) ? 0 : billingType === 'recurring' ? discountValue * values.durationMonths : discountValue,
+      // Na cobrança por hora o desconto é por hora, em cada cargo (US-0076).
+      discountValue: (billingType === 'success_fee' || isNoRevenue || eCobrancaPorHora(billingType)) ? 0 : billingType === 'recurring' ? discountValue * values.durationMonths : discountValue,
       notes: values.notes,
       roles,
       materials,
@@ -382,12 +428,14 @@ export default function BudgetForm() {
       marginOverrideApproved: isMarginBelowMinimum && canSaveWithLowMargin,
       marginOverridePending: isMarginBelowMinimum && !isAdmin,
       billingType,
-      successFeePercent: billingType === 'success_fee' ? successFeePercent : undefined,
-      expectedRevenue12m: billingType === 'success_fee' ? expectedRevenue12m : undefined,
-      plannedCosts: billingType === 'success_fee' ? plannedCosts : undefined,
+      ...camposDoPercentual(billingType, comPercentual, { successFeePercent, expectedRevenue12m, plannedCosts }),
+      ...camposDaCobrancaPorHora(billingType, roles, aoBaterOTeto, { impostos: taxesPercent, administrativas: adminExpensesPercent, comissao: commissionPercent, margem: netMarginPercent }),
+      comissoes: comissoes.lista,
+      ...camposDaIndicacao(billingType, indicacao.dados),
       successFeeType: billingType === 'success_fee' ? successFeeType : undefined,
       monthlyValue: isMonthlyMode ? (calculation as RecurringCalculation).monthlyFinalPrice : undefined,
       isRecurring: isMonthlyMode,
+      ...comercial.paraSalvar(),
     };
 
     const needsApprovalNotif = isMarginBelowMinimum && !isAdmin;
@@ -396,8 +444,8 @@ export default function BudgetForm() {
         onSuccess: async () => {
           if (needsApprovalNotif) await sendMarginApprovalNotifications(id, input.title);
           // If editing a template budget, sync default_value on the service
-          if (budget && (budget as any).is_template && (budget as any).template_for_service_id) {
-            await serviceService.update((budget as any).template_for_service_id, {
+          if (budget?.is_template && budget.template_for_service_id) {
+            await serviceService.update(budget.template_for_service_id, {
               defaultValue: calculation.finalTotal,
             });
             navigate('/services');
@@ -408,7 +456,7 @@ export default function BudgetForm() {
       });
     } else if (isTemplateMode && templateForServiceId) {
       createMutation.mutate(input, {
-        onSuccess: async (data: any) => {
+        onSuccess: async (data: BudgetDB) => {
           if (data?.id) {
             await linkServiceTemplate.mutateAsync({ serviceId: templateForServiceId, budgetId: data.id });
             await serviceService.update(templateForServiceId, {
@@ -422,19 +470,10 @@ export default function BudgetForm() {
       });
     } else {
       createMutation.mutate(input, {
-        onSuccess: async (data: any) => {
+        onSuccess: async (data: BudgetDB) => {
           if (needsApprovalNotif && data?.id) await sendMarginApprovalNotifications(data.id, input.title);
-          if (isFromProspect && prospectId && data?.id) {
-            try {
-              await linkBudgetToProspect(data.id, prospectId);
-              queryClient.invalidateQueries({ queryKey: ['prospect-budget', prospectId] });
-            } catch {
-              toast({
-                title: 'Orçamento salvo sem vínculo',
-                description: 'Não foi possível ligar o orçamento ao contato. Tente de novo pela ficha do contato.',
-                variant: 'destructive',
-              });
-            }
+          if (isFromProspect && prospectId) {
+            queryClient.invalidateQueries({ queryKey: [CHAVE_DOS_ORCAMENTOS, prospectId] });
             navigate(`/comercial/prospeccao?contato=${prospectId}`);
           } else {
             navigate(`/budgets/${data?.id ?? ''}`);
@@ -488,8 +527,8 @@ export default function BudgetForm() {
     );
   }
 
-  // Block editing of active (closed) budgets (but allow template budgets)
-  if (isEditing && budget && budget.status === 'active' && !(budget as any).is_template) {
+  // US-0058: só o Rascunho se edita; o resto passa pelas ações da página (nova versão). Modelo edita.
+  if (isEditing && budget && !podeEditarNoFormulario(budget)) {
     navigate(`/budgets/${id}`);
     return null;
   }
@@ -547,8 +586,8 @@ export default function BudgetForm() {
                 </Alert>
               )}
 
-              {/* Tipo de orçamento: o contato não guarda serviço, então a pessoa escolhe */}
-              <div className="space-y-1">
+              {/* Tipo de orçamento: só no modelo de serviço; no orçamento da Oportunidade, o modelo de receita decide (US-0058) */}
+              {comercial.eModelo && <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Tipo de Orçamento</p>
                 <Select
                   value={billingType}
@@ -564,7 +603,9 @@ export default function BudgetForm() {
                     <SelectItem value="no_revenue">Interno (sem receita)</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
+
+              <DadosComerciaisDoOrcamento dados={comercial.dados} mudar={comercial.mudar} oculto={comercial.eModelo} />
 
               {/* Segmented control Pontual/Contínuo — for success_fee */}
               {billingType === 'success_fee' && (
@@ -727,16 +768,22 @@ export default function BudgetForm() {
           </Card>
         );
       case 2: {
+        if (eComissaoPorIndicacao(billingType)) {
+          return (
+            <Card className="overflow-hidden">
+              <CardContent className="pt-5">
+                <ComissaoPorIndicacao dados={indicacao.dados} onDados={indicacao.setDados} oportunidadeId={oportunidadeDoOrcamento(prospectId, budget)} />
+              </CardContent>
+            </Card>
+          );
+        }
         const recCalc2 = isMonthlyMode ? calculation as RecurringCalculation : null;
         const monthlyLaborCost2 = recCalc2
           ? recCalc2.monthlyCost - suppliers.reduce((a, s) => a + s.monthlyValue, 0) - (durationMonths > 0 ? recCalc2.materialsTotal / durationMonths : 0)
           : 0;
 
-        const compositionTabs = [
-          { key: 'roles' as const, label: 'Mão de Obra', count: roles.length },
-          { key: 'suppliers' as const, label: 'Fornecedores', count: suppliers.length },
-          { key: 'materials' as const, label: 'Materiais', count: materials.length },
-        ];
+        // US-0063: viagem e outros, e comissões pagas, em abas próprias.
+        const compositionTabs = abasDaComposicao(billingType, { cargos: roles.length, fornecedores: suppliers.length, materiais: materials, comissoes: comissoes.lista.length });
 
         return (
           <Card className="overflow-hidden">
@@ -821,12 +868,17 @@ export default function BudgetForm() {
 
               {compositionTab === 'materials' && (
                 <BudgetMaterialsEditor
-                  materials={materials}
-                  onMaterialsChange={setMaterials}
+                  materials={custosDaCategoria(materials, CATEGORIAS_DE_MATERIAIS)}
+                  onMaterialsChange={(novos) => setMaterials(trocarCustos(materials, novos, CATEGORIAS_DE_MATERIAIS))}
                   isRecurring={isMonthlyMode}
                   durationMonths={durationMonths}
                 />
               )}
+
+              <AbasNovasDaComposicao
+                aba={compositionTab} materiais={materials} onMateriais={setMaterials}
+                comissoes={comissoes.lista} onComissoes={comissoes.mudar} receita={calculation.finalTotal} maximo={maxCommissionPercent}
+              />
             </CardContent>
 
             {/* Planned costs — success_fee only, entered here so Step 3 is purely fee config */}
@@ -892,8 +944,9 @@ export default function BudgetForm() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Materiais</span>
-                    <span>{formatCurrency(calculation.materialsTotal)}</span>
+                    <span>{formatCurrency(totalDaCategoria(materials, CATEGORIAS_DE_MATERIAIS))}</span>
                   </div>
+                  <NovosCustosNoResumo materiais={materials} comissoesEmValor={custoComissoes} />
                   {billingType === 'success_fee' && plannedCosts > 0 && (
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Custos planejados</span>
@@ -918,22 +971,12 @@ export default function BudgetForm() {
         );
       }
       case 3: {
-        const marginAlert = isMarginBelowMinimum && (
-          <div className="rounded-lg border border-destructive bg-destructive/5 p-4 space-y-3">
-            <p className="text-sm text-destructive font-medium">
-              Margem efetiva ({calculation.effectiveMarginPercent.toFixed(1)}%) abaixo do mínimo ({minNetMarginPercent}%).
-            </p>
-            {isAdmin ? (
-              <div className="flex items-center gap-2">
-                <Checkbox id="margin-override" checked={marginOverrideConfirmed} onCheckedChange={(c) => setMarginOverrideConfirmed(c === true)} />
-                <label htmlFor="margin-override" className="text-sm cursor-pointer">Aprovar margem abaixo do mínimo configurado</label>
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Ao salvar, uma solicitação de aprovação será enviada automaticamente aos administradores.
-              </p>
-            )}
-          </div>
+        const marginAlert = (
+          <AlertaDeMargem
+            abaixo={isMarginBelowMinimum} margem={margemConferida ?? calculation.effectiveMarginPercent} minimo={minNetMarginPercent}
+            comissaoAcima={comissaoAcima} maximoDeComissao={maxCommissionPercent}
+            isAdmin={isAdmin} confirmado={marginOverrideConfirmed} onConfirmado={setMarginOverrideConfirmed}
+          />
         );
 
         const stepHeader = (stepTitle: string) => (
@@ -970,14 +1013,9 @@ export default function BudgetForm() {
                 </span>
               </div>
               <div className="flex justify-between items-center py-2">
-                <Label className="text-sm font-normal">Comissão (máx. {maxCommissionPercent}%)</Label>
+                <span className="text-sm text-muted-foreground">Comissões (máx. {maxCommissionPercent}%)</span>
                 <div className="flex items-center gap-2">
-                  <Input
-                    type="number" min={0} max={maxCommissionPercent} step={0.1}
-                    className="w-20 h-8 text-right" value={commissionPercent}
-                    onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                    onChange={(e) => setCommissionPercent(Math.min(parseFloat(e.target.value) || 0, maxCommissionPercent))}
-                  />
+                  <span className="w-20 text-right text-sm tabular-nums">{commissionPercent}</span>
                   <span className="text-sm text-muted-foreground">%</span>
                   <span className="text-sm font-medium w-28 text-right">
                     = {formatCurrency(isMonthly ? recCalc.monthlySellingPrice * commissionPercent / 100 : calculation.commission)}
@@ -1006,6 +1044,23 @@ export default function BudgetForm() {
           );
         };
 
+        if (eCobrancaPorHora(billingType)) {
+          return (
+            <Card className="overflow-hidden">
+              {stepHeader('Cobrança por hora')}
+              <CardContent className="pt-5 space-y-6">
+                <CobrancaPorHora
+                  cargos={roles} onCargos={setRoles} aoBaterOTeto={aoBaterOTeto} onAoBaterOTeto={setAoBaterOTeto}
+                  calculo={calculation} meses={durationMonths} administrativas={adminExpensesPercent} impostos={taxesPercent}
+                  comissao={commissionPercent} comissaoMaxima={maxCommissionPercent} minimo={minNetMarginPercent}
+                  margem={netMarginPercent} onMargem={setNetMarginPercent}
+                />
+                {marginAlert}
+              </CardContent>
+            </Card>
+          );
+        }
+
         if (billingType === 'success_fee') {
           const sf = calculation as SuccessFeeCalculation;
           const teamCost = sf.laborCost + sf.suppliersTotal + sf.materialsTotal;
@@ -1016,20 +1071,7 @@ export default function BudgetForm() {
                 {/* Block 1: Support team costs */}
                 <div>
                   <p className="text-sm font-medium mb-3">Custos do projeto</p>
-                  <div className="grid grid-cols-3 gap-4 text-center">
-                    <div>
-                      <span className="text-xs text-muted-foreground">Mão de Obra</span>
-                      <p className="text-base font-semibold mt-1">{formatCurrency(sf.laborCost)}</p>
-                    </div>
-                    <div>
-                      <span className="text-xs text-muted-foreground">Fornecedores</span>
-                      <p className="text-base font-semibold mt-1">{formatCurrency(sf.suppliersTotal)}</p>
-                    </div>
-                    <div>
-                      <span className="text-xs text-muted-foreground">Materiais</span>
-                      <p className="text-base font-semibold mt-1">{formatCurrency(sf.materialsTotal)}</p>
-                    </div>
-                  </div>
+                  <ColunasDosCustos maoDeObra={sf.laborCost} fornecedores={sf.suppliersTotal} totalDosMateriais={sf.materialsTotal} materiais={materials} comissoesEmValor={custoComissoes} />
                   <div className="flex justify-between items-center mt-4 pt-4 border-t">
                     <span className="text-sm font-medium">Subtotal custos</span>
                     <span className="text-base font-semibold">{formatCurrency(teamCost)}</span>
@@ -1105,12 +1147,14 @@ export default function BudgetForm() {
                       {formatCurrency(sf.estimatedMargin)}
                     </span>
                   </div>
+                  <ReceitaPonderada cheia={sf.estimatedRevenue} chance={chance} custos={sf.totalCost} despesas={despesas} minimo={minNetMarginPercent} />
                   {sf.estimatedRevenue === 0 && (
                     <p className="text-xs text-muted-foreground text-center mt-2">
                       Preencha o percentual e a expectativa de faturamento para ver o resultado projetado.
                     </p>
                   )}
                 </div>
+                {marginAlert}
               </CardContent>
             </Card>
           );
@@ -1199,20 +1243,7 @@ export default function BudgetForm() {
               {/* Block 1: Total costs */}
               <div>
                 <p className="text-sm font-medium mb-3">Custos totais</p>
-                <div className="grid grid-cols-3 gap-4 text-center">
-                  <div>
-                    <span className="text-xs text-muted-foreground">Mão de Obra</span>
-                    <p className="text-base font-semibold mt-1">{formatCurrency(calculation.laborCost)}</p>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground">Fornecedores</span>
-                    <p className="text-base font-semibold mt-1">{formatCurrency(calculation.suppliersTotal)}</p>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground">Materiais</span>
-                    <p className="text-base font-semibold mt-1">{formatCurrency(calculation.materialsTotal)}</p>
-                  </div>
-                </div>
+                <ColunasDosCustos maoDeObra={calculation.laborCost} fornecedores={calculation.suppliersTotal} totalDosMateriais={calculation.materialsTotal} materiais={materials} comissoesEmValor={custoComissoes} />
                 <div className="flex justify-between items-center mt-4 pt-4 border-t">
                   <span className="text-sm font-medium">Custo Total</span>
                   <span className="text-lg font-bold">{formatCurrency(calculation.totalCost)}</span>
@@ -1258,6 +1289,18 @@ export default function BudgetForm() {
                   <span className="text-xl font-semibold">Valor Final</span>
                   <span className="text-2xl font-bold text-primary">{formatCurrency(calculation.finalTotal)}</span>
                 </div>
+                <ParcelasDoOrcamento formulario={billingType} parcelas={comercial.dados.parcelas} total={calculation.finalTotal} mudar={comercial.mudar} />
+                <PercentualAdicional
+                  ativo={comPercentual}
+                  percentual={successFeePercent}
+                  base={expectedRevenue12m}
+                  onPercentual={(v) => setSuccessFeePercent(Math.min(v, 100))}
+                  onBase={setExpectedRevenue12m}
+                  chance={chance}
+                  calculo={calculation}
+                  despesas={despesas}
+                  minimo={minNetMarginPercent}
+                />
                 <MarginGauge effectiveMarginPercent={calculation.effectiveMarginPercent} minMarginPercent={minNetMarginPercent} netMarginPercent={netMarginPercent} />
                 {marginAlert}
               </div>
@@ -1319,6 +1362,7 @@ export default function BudgetForm() {
                 wizardSteps={wizardSteps}
                 isSubmitting={isSubmitting}
                 isSaveDisabled={isSaveBlocked}
+                isNextDisabled={comercial.faltaModelo}
                 onPrevious={handlePrevious}
                 onNext={handleNext}
                 onCancel={() => navigate(prospectId ? `/comercial/prospeccao?contato=${prospectId}` : '/comercial/prospeccao')}

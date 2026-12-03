@@ -41,10 +41,12 @@ interface CurrencyInputProps {
   id?: string;
   /** Disabled state */
   disabled?: boolean;
+  /** Nome acessível do campo quando não há <label> visível */
+  'aria-label'?: string;
 }
 
 const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputProps>(
-  ({ value, onValueChange, showPrefix = false, placeholder = '0,00', className, compact = false, id, disabled }, ref) => {
+  ({ value, onValueChange, showPrefix = false, placeholder = '0,00', className, compact = false, id, disabled, 'aria-label': ariaLabel }, ref) => {
     const [displayValue, setDisplayValue] = React.useState('');
 
     // Sync display from external value
@@ -86,6 +88,7 @@ const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputProps>(
             value={displayValue}
             onChange={handleChange}
             disabled={disabled}
+            aria-label={ariaLabel}
             className={cn('pl-10', compact && 'h-8 text-center', className)}
           />
         </div>
@@ -102,6 +105,7 @@ const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputProps>(
         value={displayValue}
         onChange={handleChange}
         disabled={disabled}
+        aria-label={ariaLabel}
         className={cn(compact && 'h-8 text-center', className)}
       />
     );

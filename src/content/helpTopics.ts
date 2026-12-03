@@ -559,7 +559,7 @@ export const HELP_GROUPS: HelpGroup[] = [
         route: '/configuracoes/precos',
         requiresCapability: 'configuracao:editar',
         what:
-          'Tabela de preços por cargo, encargos e perfil de folha, configurações financeiras, feriados, centros de custo, tipos de atividade e lembretes.',
+          'Custo da Hora por cargo, encargos e perfil de folha, configurações financeiras, feriados, centros de custo, tipos de atividade e lembretes.',
         how: [
           'Cada item do menu Configurações é um parâmetro que o resto do sistema consome — mudança aqui reflete em orçamento, custo e folha.',
           'Feriado cadastrado entra no cálculo de capacidade e de dias úteis.',
