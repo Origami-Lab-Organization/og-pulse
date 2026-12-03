@@ -1171,7 +1171,9 @@ REVOKE EXECUTE ON FUNCTION
   public.travar_meses_dos_custos_do_ganho(),
   public.travar_comissoes_do_ganho(),
   public.registrar_quem_mudou_as_datas_da_parcela(),
-  public.nf_exige_cnpj_de_faturamento()
+  public.nf_exige_cnpj_de_faturamento(),
+  -- só a conciliação a usa (Edge Function, chave de serviço): sem guarda de tenant, fica fora da API.
+  public.cnpjs_de_faturamento_do_projeto(uuid)
 FROM PUBLIC, anon, authenticated;
 
 REVOKE EXECUTE ON FUNCTION
@@ -1180,7 +1182,6 @@ REVOKE EXECUTE ON FUNCTION
   public.criar_projeto_do_ganho(uuid, uuid, jsonb, text, boolean),
   public.registrar_ganho_com_projeto(uuid, date, uuid, jsonb, uuid, text, boolean, uuid),
   public.informar_cnpj_de_faturamento(uuid, text),
-  public.cnpjs_de_faturamento_do_projeto(uuid),
   public.projeto_nasceu_do_ganho(uuid)
 FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION
@@ -1189,7 +1190,6 @@ GRANT EXECUTE ON FUNCTION
   public.criar_projeto_do_ganho(uuid, uuid, jsonb, text, boolean),
   public.registrar_ganho_com_projeto(uuid, date, uuid, jsonb, uuid, text, boolean, uuid),
   public.informar_cnpj_de_faturamento(uuid, text),
-  public.cnpjs_de_faturamento_do_projeto(uuid),
   public.projeto_nasceu_do_ganho(uuid)
 TO authenticated;
 
@@ -1963,6 +1963,14 @@ EXCEPTION WHEN OTHERS THEN
 END $$;
 
 RESET ROLE;
+
+INSERT INTO us0093_ensaio (prova, esperado, resultado)
+SELECT 't48b os CNPJs de faturamento do projeto só pela conciliação: fora da API, com a chave de serviço',
+       'authenticated não · anon não · service_role sim',
+       'authenticated ' || CASE WHEN has_function_privilege('authenticated', 'public.cnpjs_de_faturamento_do_projeto(uuid)', 'EXECUTE') THEN 'sim' ELSE 'não' END
+       || ' · anon ' || CASE WHEN has_function_privilege('anon', 'public.cnpjs_de_faturamento_do_projeto(uuid)', 'EXECUTE') THEN 'sim' ELSE 'não' END
+       || ' · service_role ' || CASE WHEN has_function_privilege('service_role', 'public.cnpjs_de_faturamento_do_projeto(uuid)', 'EXECUTE')
+                                      AND has_function_privilege('service_role', 'public.conta_azul_reconcile_receivables(uuid)', 'EXECUTE') THEN 'sim' ELSE 'não' END;
 
 -- ---------- o rollback desfaz tudo (como postgres) ----------
 -- ════════════ rollback: início — 20261203190000_ganho_cria_o_projeto_rollback.sql ════════════
