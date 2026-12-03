@@ -59,6 +59,7 @@ import { diasTravadosPelaSaida, linhaDeProjetoVisivelNaSemana } from '@/lib/said
 import { datesOutsideProjectPeriod } from '@/lib/projectPeriod';
 import { ehDiaDeEnvio, ultimoDiaUtilDaSemana } from '@/lib/workingDays';
 import type { SaveStatusInfo } from '@/hooks/useCellAutosave';
+import { EMPTY_HOURS_BY_DATE } from '@/lib/timesheet/horasPorData';
 import { toast } from 'sonner';
 
 const WEEKDAY_LABELS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
@@ -774,7 +775,7 @@ export function WeeklyTimesheetGrid({
                   isOnline={isOnline}
                   trackSuggestions
                   suggestions={suggestionsByRow[rowId]}
-                  entryHours={entryHoursByRow[rowId] ?? {}}
+                  entryHours={entryHoursByRow[rowId] ?? EMPTY_HOURS_BY_DATE}
                   persist={(date, hours) =>
                     upsertProject.mutateAsync({
                       projectId: p.projectId,
@@ -831,7 +832,7 @@ export function WeeklyTimesheetGrid({
                         gridCols={GRID_COLS}
                         isOnline={isOnline}
                         trackSuggestions={false}
-                        entryHours={entryHoursByRow[rowId] ?? {}}
+                        entryHours={entryHoursByRow[rowId] ?? EMPTY_HOURS_BY_DATE}
                         persist={(date, hours) =>
                           upsertActivity.mutateAsync({
                             employeeId: employee!.id,

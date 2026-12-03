@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmployeeAllocationPanel } from '@/components/allocation/EmployeeAllocationPanel';
 import { AllocationMonth, AllocationPanelData, AllocationPerson } from '@/types/allocation';
 
@@ -147,7 +147,17 @@ function renderPanel(person = employee()) {
 }
 
 describe('EmployeeAllocationPanel', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    // O painel decide pelo relógio se o mês focado já fechou (a09065a5: mês
+    // fechado avalia o realizado e trava a edição; atual/futuro avalia o planejado). O
+    // cenário foi escrito com SET em curso e OUT futuro (workingDaysElapsed 0): fixa a data
+    // para o teste não virar ao passar de outubro.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 8, 15, 12));
     mutateMock.mockReset();
     availabilityCapacity = 184;
     panelData = {
