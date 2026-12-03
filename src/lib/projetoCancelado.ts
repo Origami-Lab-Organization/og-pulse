@@ -1,0 +1,195 @@
+import { addMonths, format, getDaysInMonth, parseISO, startOfMonth } from 'date-fns';
+import type {
+  AlocacaoNoMes,
+  ComissaoDoProjeto,
+  CorteDe,
+  CorteDoCancelamento,
+  CustoNoMesDoAno,
+  FornecedorPorMes,
+  MaterialPorMes,
+  MesDoCalendario,
+  ProjetoComCancelamento,
+  ValorNoMesDoProjeto,
+} from '@/types/projetoCancelado';
+
+/**
+ * Projeto cancelado nos números (US-0088, regra do Victor Couto, 02 e 03/12/2026).
+ *
+ * - O realizado até a data do cancelamento (`projects.cancelled_at`) conta: horas lançadas, custos
+ *   lançados ou pagos, parcelas recebidas.
+ * - O previsto que não aconteceu não conta: parcela não recebida sai da receita prevista, do a
+ *   receber e do faturado; custo planejado a partir do cancelamento sai.
+ * - Alocação: no mês do cancelamento conta a parte proporcional aos dias corridos até a data
+ *   (80 h × 17/31 ≈ 44 h); nos meses seguintes, nada.
+ *
+ * O mesmo corte vive no banco em `fracao_do_mes_ate_o_cancelamento` e
+ * `lancamento_conta_no_cancelado` (20261203140000).
+ */
+
+export const STATUS_CANCELADO = 'cancelled';
+const PARCELA_RECEBIDA = 'received';
+
+/** O corte do projeto; `null` quando ele não está cancelado. */
+export function corteDoProjeto(projeto: Omit<ProjetoComCancelamento, 'id'>): CorteDoCancelamento | null {
+  if (projeto.status !== STATUS_CANCELADO) return null;
+  return { data: projeto.cancelled_at ? format(parseISO(projeto.cancelled_at), 'yyyy-MM-dd') : null };
+}
+
+/** O corte de cada projeto da lista, pelo id. Projeto fora da lista não tem corte. */
+export function cortesDosProjetos(projetos: readonly ProjetoComCancelamento[]): CorteDe {
+  const mapa = new Map(projetos.map((p) => [p.id, corteDoProjeto(p)]));
+  return (projectId) => mapa.get(projectId) ?? null;
+}
+
+/** Lançamento numa data: conta se foi até o dia do cancelamento. Sem data de corte, o realizado fica. */
+export function lancamentoConta(corte: CorteDoCancelamento | null, data: string | null | undefined): boolean {
+  if (!corte?.data || !data) return true;
+  return data.slice(0, 10) <= corte.data;
+}
+
+function inicioDoMes({ ano, mes }: MesDoCalendario): string {
+  return `${ano}-${String(mes + 1).padStart(2, '0')}-01`;
+}
+
+/** Realizado guardado só por mês (sem dia): conta se o mês começou até o cancelamento. */
+export function mesLancadoConta(corte: CorteDoCancelamento | null, mes: MesDoCalendario): boolean {
+  return lancamentoConta(corte, inicioDoMes(mes));
+}
+
+/**
+ * Quanto do planejado de um mês ainda conta: 1 antes do mês do cancelamento, os dias corridos até
+ * ele sobre os dias do mês no próprio mês, 0 depois. Cancelado sem data: 0 (nada mais vai acontecer).
+ */
+export function fracaoDoPlanejado(corte: CorteDoCancelamento | null, mes: MesDoCalendario): number {
+  if (!corte) return 1;
+  if (!corte.data) return 0;
+  const doMes = inicioDoMes(mes).slice(0, 7);
+  const doCorte = corte.data.slice(0, 7);
+  if (doMes < doCorte) return 1;
+  if (doMes > doCorte) return 0;
+  return Number(corte.data.slice(8, 10)) / getDaysInMonth(new Date(mes.ano, mes.mes, 1));
+}
+
+/** Parcela de projeto cancelado só conta recebida; a de projeto não cancelado, sempre. */
+export function parcelaConta(corte: CorteDoCancelamento | null, status: string | null | undefined): boolean {
+  return !corte || status === PARCELA_RECEBIDA;
+}
+
+/** O mês do calendário de um mês relativo do projeto (1 = mês do início). */
+export function mesDoProjeto(inicio: string, monthNumber: number): MesDoCalendario {
+  const data = addMonths(startOfMonth(parseISO(inicio)), monthNumber - 1);
+  return { ano: data.getFullYear(), mes: data.getMonth() };
+}
+
+/** Só as parcelas que contam (ver `parcelaConta`). */
+export function soParcelasQueContam<T extends { project_id: string; status?: string | null }>(
+  parcelas: readonly T[],
+  corteDe: CorteDe,
+): T[] {
+  return parcelas.filter((p) => parcelaConta(corteDe(p.project_id), p.status));
+}
+
+/** Só o que foi lançado até o corte do projeto, pela data que `dataDe` devolve. */
+export function soLancadoAteOCorte<T extends { project_id: string }>(
+  linhas: readonly T[],
+  corteDe: CorteDe,
+  dataDe: (linha: T) => string | null | undefined,
+): T[] {
+  return linhas.filter((l) => lancamentoConta(corteDe(l.project_id), dataDe(l)));
+}
+
+/** Hora planejada por mês, reduzida à fração que conta (ver `fracaoDoPlanejado`). */
+export function alocacaoAteOCorte<T extends AlocacaoNoMes>(linhas: readonly T[], corteDe: CorteDe): T[] {
+  return linhas.map((l) => {
+    const corte = corteDe(l.project_id);
+    if (!corte) return l;
+    const fracao = fracaoDoPlanejado(corte, { ano: Number(l.year), mes: Number(l.month) - 1 });
+    return { ...l, planned_hours: Number(l.planned_hours ?? 0) * fracao };
+  });
+}
+
+function realizadoPorMes<T extends ValorNoMesDoProjeto>(meses: T[] | undefined, corte: CorteDoCancelamento, inicio: string) {
+  return meses?.filter((m) => mesLancadoConta(corte, mesDoProjeto(inicio, m.month_number)));
+}
+
+function planejadoPorMes<T extends ValorNoMesDoProjeto>(meses: T[] | undefined, corte: CorteDoCancelamento, inicio: string) {
+  return meses?.map((m) => ({ ...m, value: Number(m.value ?? 0) * fracaoDoPlanejado(corte, mesDoProjeto(inicio, m.month_number)) }));
+}
+
+/** Fornecedor: realizado até o mês do cancelamento; saldo e plano cheio na fração do mês. */
+export function fornecedoresAteOCorte<T extends FornecedorPorMes>(
+  linhas: readonly T[],
+  corteDe: CorteDe,
+  inicioDe: (projectId: string) => string | null | undefined,
+): T[] {
+  return linhas.map((l) => {
+    const corte = corteDe(l.project_id);
+    const inicio = inicioDe(l.project_id);
+    if (!corte || !inicio) return l;
+    return {
+      ...l,
+      actuals: realizadoPorMes(l.actuals, corte, inicio),
+      plannedMonths: planejadoPorMes(l.plannedMonths, corte, inicio),
+      plannedMonthsFull: planejadoPorMes(l.plannedMonthsFull, corte, inicio),
+    };
+  });
+}
+
+function materialAteOCorte<T extends MaterialPorMes>(m: T, corte: CorteDoCancelamento, inicio: string): T | null {
+  if (!m.month_number) return m;
+  const mes = mesDoProjeto(inicio, m.month_number);
+  if (m.is_realized) return mesLancadoConta(corte, mes) ? m : null;
+  return { ...m, value: Number(m.value) * fracaoDoPlanejado(corte, mes) };
+}
+
+/** Material: realizado até o mês do cancelamento; previsto na fração do mês. */
+export function materiaisAteOCorte<T extends MaterialPorMes>(
+  linhas: readonly T[],
+  corteDe: CorteDe,
+  inicioDe: (projectId: string) => string | null | undefined,
+): T[] {
+  return linhas.flatMap((m) => {
+    const corte = corteDe(m.project_id);
+    const inicio = inicioDe(m.project_id);
+    if (!corte || !inicio) return [m];
+    const cortado = materialAteOCorte(m, corte, inicio);
+    return cortado ? [cortado] : [];
+  });
+}
+
+function vencimentoDa(comissao: ComissaoDoProjeto): string | null {
+  const parcela = Array.isArray(comissao.installment) ? comissao.installment[0] : comissao.installment;
+  return parcela?.due_date ?? null;
+}
+
+function comissaoAteOCorte<T extends ComissaoDoProjeto>(c: T, corte: CorteDoCancelamento): T | null {
+  if (c.is_paid !== false) return lancamentoConta(corte, c.paid_date) ? c : null;
+  const vencimento = vencimentoDa(c);
+  if (!vencimento) return c;
+  const data = parseISO(vencimento);
+  const fracao = fracaoDoPlanejado(corte, { ano: data.getFullYear(), mes: data.getMonth() });
+  return { ...c, planned_value: Number(c.planned_value ?? 0) * fracao };
+}
+
+/** Comissão: paga até o cancelamento; a prevista, na fração do mês do vencimento da parcela. */
+export function comissoesAteOCorte<T extends ComissaoDoProjeto>(linhas: readonly T[], corteDe: CorteDe): T[] {
+  return linhas.flatMap((c) => {
+    const corte = corteDe(c.project_id);
+    if (!corte) return [c];
+    const cortado = comissaoAteOCorte(c, corte);
+    return cortado ? [cortado] : [];
+  });
+}
+
+/** Custo por categoria já no mês do ano: realizado até o mês do cancelamento. */
+export function custosLancadosAteOCorte<T extends CustoNoMesDoAno>(linhas: readonly T[], corteDe: CorteDe, ano: number): T[] {
+  return linhas.filter((c) => mesLancadoConta(corteDe(c.project_id), { ano, mes: c.monthIndex }));
+}
+
+/** Custo por categoria previsto no mês do ano, na fração que conta. */
+export function custosPrevistosAteOCorte<T extends CustoNoMesDoAno>(linhas: readonly T[], corteDe: CorteDe, ano: number): T[] {
+  return linhas.map((c) => {
+    const corte = corteDe(c.project_id);
+    return corte ? { ...c, value: c.value * fracaoDoPlanejado(corte, { ano, mes: c.monthIndex }) } : c;
+  });
+}
