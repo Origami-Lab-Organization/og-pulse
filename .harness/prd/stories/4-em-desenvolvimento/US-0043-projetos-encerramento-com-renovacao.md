@@ -122,9 +122,10 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - ligada ao projeto de origem;
   - sem pessoa de contato (a Oportunidade exige só a empresa): o comercial completa;
 - **E** a Oportunidade entra em Oportunidade qualificada sem a exigência do BANT comprovado
-  (US-0038), por ser de cliente ativo — e essa é a única entrada dispensada na aplicação: a guarda
-  do BANT passa a valer também no INSERT, hoje só no `UPDATE OF stage`, com a exceção da renovação
-  e das cargas por service role (o seed do tenant demo, `supabase/functions/seed-demo-tenant`,
+  (US-0038), por ser de cliente ativo — e essa é a única entrada NOVA dispensada na aplicação: a
+  correção que volta de Ganho, Perda, Sem resposta ou Convertido já é dispensada pelo `WHEN` de
+  20261124100000 e continua como está. A guarda do BANT passa a valer também no INSERT, hoje só no
+  `UPDATE OF stage`, com a exceção da renovação e das cargas por service role (o seed do tenant demo, `supabase/functions/seed-demo-tenant`,
   cria Oportunidades já em `qualificado` sem evidência de BANT);
 - **E** quem tem acesso para editar a Prospecção recebe no sino o aviso da renovação aberta,
   com o link da Oportunidade;
@@ -387,7 +388,8 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - arrasto para Concluído recusado;
   - projeto concluído editável só pelo admin.
   - renovação em Oportunidade qualificada sem o BANT, e o BANT continua exigido em qualquer
-    outra entrada nessa etapa, por mudança de etapa ou por Oportunidade criada já qualificada.
+    outra entrada nessa etapa, por mudança de etapa ou por Oportunidade criada já qualificada, menos
+    a correção que volta de Ganho, Perda, Sem resposta ou Convertido, dispensada desde a US-0038.
 - **Fora do escopo:** renovação e entregáveis das linhas Governo e Fomento, de projeto contínuo, de
   projeto interno e de produto interno (todos concluem pelo cenário 12a); visão do membro;
   matriz de permissões; gerar value book ou case; ferramenta nova no MCP.
