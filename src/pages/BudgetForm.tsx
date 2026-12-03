@@ -46,7 +46,13 @@ import { camposDoPercentual, margemDaRegra } from '@/lib/budget/percentual';
 import { calcularOrcamento, custosGravados } from '@/lib/budget/calculoDoFormulario';
 import { camposDaCobrancaPorHora, cargoDaHoraGravado, eCobrancaPorHora } from '@/lib/budget/cobrancaPorHora';
 import { camposDaIndicacao, eComissaoPorIndicacao } from '@/lib/budget/comissaoPorIndicacao';
-import { nomeSemCliente, oportunidadeDoOrcamento, salvarBloqueado } from '@/lib/budget/salvarOrcamento';
+import {
+  motivoParaNaoOrcar,
+  nomeSemCliente,
+  oportunidadeDoOrcamento,
+  salvarBloqueado,
+  servicoDoNovoOrcamento,
+} from '@/lib/budget/salvarOrcamento';
 import { useComissaoPorIndicacao } from '@/hooks/useComissaoPorIndicacao';
 import { useComissoesPagas } from '@/hooks/useComissoesPagas';
 import {
@@ -60,7 +66,7 @@ import { useAoBaterOTeto } from '@/hooks/useCobrancaPorHora';
 import { CobrancaPorHora } from '@/components/budgets/CobrancaPorHora';
 import { AlertaDeMargem } from '@/components/budgets/AlertaDeMargem';
 import { PercentualAdicional, ReceitaPonderada } from '@/components/budgets/PercentualDoOrcamento';
-import { podeEditarNoFormulario, podeTerOrcamento } from '@/lib/budget/estadoDoOrcamento';
+import { podeEditarNoFormulario } from '@/lib/budget/estadoDoOrcamento';
 import { ParcelasDoOrcamento } from '@/components/budgets/ParcelasDoOrcamento';
 import { cn } from '@/lib/utils';
 
@@ -230,10 +236,11 @@ export default function BudgetForm() {
   const durationMonths = form.watch('durationMonths');
   const watchedTitle = form.watch('title');
 
-  // US-0058: o orçamento nasce de uma Oportunidade qualificada (ou Ganho).
+  // US-0058: o orçamento nasce de uma Oportunidade qualificada (ou Ganho); US-0091: com o serviço dela.
   useEffect(() => {
-    if (isEditing || !prospect || podeTerOrcamento(prospect.stage)) return;
-    toast({ title: 'O orçamento nasce de uma Oportunidade qualificada', variant: 'destructive' });
+    const titulo = motivoParaNaoOrcar(isEditing, prospect);
+    if (!titulo || !prospect) return;
+    toast({ title: titulo, variant: 'destructive' });
     navigate(`/comercial/prospeccao?contato=${prospect.id}`);
   }, [isEditing, prospect, navigate, toast]);
 
@@ -605,7 +612,13 @@ export default function BudgetForm() {
                 </Select>
               </div>}
 
-              <DadosComerciaisDoOrcamento dados={comercial.dados} mudar={comercial.mudar} oculto={comercial.eModelo} />
+              <DadosComerciaisDoOrcamento
+                dados={comercial.dados}
+                mudar={comercial.mudar}
+                oculto={comercial.eModelo}
+                servicoTravado={!!oportunidadeDoOrcamento(prospectId, budget)}
+                servicoDaOportunidade={servicoDoNovoOrcamento(isEditing, prospect)}
+              />
 
               {/* Segmented control Pontual/Contínuo — for success_fee */}
               {billingType === 'success_fee' && (
