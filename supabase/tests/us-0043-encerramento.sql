@@ -18,6 +18,7 @@
 --   r10b Oportunidade nova nascendo qualificada pela API ...................... recusa (BANT, PU001)
 --   r11 admin desfaz a decisão ................................................ grava
 --   r12 GP decide de novo: reaproveita a mesma Oportunidade (não abre outra)
+--   r12b com a ligada em Perda, decidir de novo cria uma nova
 --   r13 concluir sem os três entregáveis (pela função) ........................ recusa (PU001)
 --   r14 concluir sem os três pelo UPDATE direto (arrasto do front antigo) ..... recusa (PU001)
 --   r15 GP confirma os resultados; r16 registra value book e case ............. grava
@@ -992,6 +993,30 @@ DO $$ DECLARE v uuid; BEGIN
           CASE WHEN v::text = current_setting('us0043.renovacao', true) THEN 'ok' ELSE 'OUTRA (erro)' END, v::text);
 EXCEPTION WHEN OTHERS THEN
   INSERT INTO us0043_ensaio (prova, resultado, detalhe) VALUES ('r12 GP decide de novo depois de desfeita', 'recusou', SQLSTATE || ' ' || SQLERRM);
+END $$;
+
+-- r12b: com a renovação ligada já encerrada (Perda), decidir de novo cria uma nova.
+RESET ROLE;
+UPDATE public.prospects
+   SET stage = 'descartado', discard_reason = 'momento_errado', discarded_at = now(), closed_at = now(), next_activity_on = NULL
+ WHERE id::text = current_setting('us0043.renovacao', true);
+
+SELECT pg_temp.us0043_como(current_setting('us0043.admin', true));
+SET LOCAL ROLE authenticated;
+DO $$ BEGIN
+  PERFORM public.desfazer_decisao_de_renovacao(current_setting('us0043.projeto')::uuid);
+END $$;
+RESET ROLE;
+
+SELECT pg_temp.us0043_como(current_setting('us0043.gp', true));
+SET LOCAL ROLE authenticated;
+DO $$ DECLARE v uuid; BEGIN
+  v := public.decidir_renovacao(current_setting('us0043.projeto')::uuid, 'renovacao');
+  INSERT INTO us0043_ensaio (prova, resultado, detalhe)
+  VALUES ('r12b com a renovação ligada em Perda, decidir de novo cria uma nova',
+          CASE WHEN v IS NOT NULL AND v::text <> current_setting('us0043.renovacao', true) THEN 'ok' ELSE 'MESMA (erro)' END, v::text);
+EXCEPTION WHEN OTHERS THEN
+  INSERT INTO us0043_ensaio (prova, resultado, detalhe) VALUES ('r12b com a renovação ligada em Perda, decidir de novo cria uma nova', 'recusou', SQLSTATE || ' ' || SQLERRM);
 END $$;
 
 -- ---------- concluir sem os três (20261203112000) ----------

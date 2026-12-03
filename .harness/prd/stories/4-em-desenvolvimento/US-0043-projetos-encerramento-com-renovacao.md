@@ -67,8 +67,10 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
     de Fomento, valem para eles o stepper (cenário 1), "Concluir projeto" sem exigir os
     entregáveis (cenário 11), o fim do arrasto para Concluído (cenário 13) e "Reabrir projeto"
     (cenário 14);
-  - projeto contínuo, sem data de fim, que renova o contrato pela data de renovação;
-  - projeto interno e produto interno (ADR-0049), que não têm cliente para renovar;
+  - a decisão de renovação e os entregáveis do projeto contínuo, sem data de fim, que renova o
+    contrato pela data de renovação, e do projeto interno e do produto interno (ADR-0049), que não
+    têm cliente para renovar. Eles concluem por "Concluir projeto", sem os entregáveis
+    (cenário 12a);
   - visão do membro e matriz de permissões do protótipo, que serão histórias próprias;
   - gerar o value book ou o case (há skills para isso fora do Pulse);
   - ferramenta nova no MCP. O arquivo fica identificável no Pulse para o MCP achar, mas
@@ -159,8 +161,9 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **Então** o bloco volta com as duas opções;
 - **E** a pendência de renovação volta ao sino, se o projeto estiver na janela dos 45 dias;
 - **E** a Oportunidade já aberta, se houver, continua no Pipeline: desfazer não a apaga;
-- **E** com uma Oportunidade de renovação já ligada ao projeto, "Abrir Oportunidade de renovação"
-  não cria outra: o bloco mostra o link da que existe;
+- **E** com uma Oportunidade de renovação em andamento ligada ao projeto, "Abrir Oportunidade de
+  renovação" não cria outra: o bloco mostra o link da que existe; se a ligada já se encerrou
+  (Ganho ou Perda), abrir cria uma nova;
 - **E** quem não é admin não vê "Desfazer decisão".
 
 **Cenário 7: entregáveis de encerramento**
@@ -372,8 +375,9 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - data de conclusão recusada no futuro e antes do início do projeto;
   - "Desfazer decisão" só do admin, com o bloco e a pendência de volta, e sem segunda
     Oportunidade ao abrir a renovação de novo;
-  - projeto de Governo ou Fomento sem os blocos de renovação e de entregáveis, concluído pelo
-    calendário; projeto de linha antiga ou sem serviço com os dois blocos;
+  - projeto de Governo ou Fomento, contínuo ou interno sem os blocos de renovação e de
+    entregáveis, concluído pelo calendário; projeto de linha antiga ou sem serviço com os dois
+    blocos;
   - "Reabrir projeto" só do admin, de volta ao Encerramento;
   - aviso no sino de quem edita a Prospecção;
   - entregáveis de arquivo registrados;
@@ -382,7 +386,8 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - projeto concluído editável só pelo admin.
   - renovação em Oportunidade qualificada sem o BANT, e o BANT continua exigido em qualquer
     outra entrada nessa etapa, por mudança de etapa ou por Oportunidade criada já qualificada.
-- **Fora do escopo:** renovação e entregáveis das linhas Governo e Fomento; projeto contínuo, projeto interno e produto interno; visão do membro;
+- **Fora do escopo:** renovação e entregáveis das linhas Governo e Fomento, de projeto contínuo, de
+  projeto interno e de produto interno (todos concluem pelo cenário 12a); visão do membro;
   matriz de permissões; gerar value book ou case; ferramenta nova no MCP.
 
 ## Implementação
@@ -391,8 +396,8 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
 
 Branch `feat/us-0043-encerramento-com-renovacao`. Migrations `20261203110000_renovacao_do_projeto`,
 `20261203111000_entregaveis_de_encerramento` e `20261203112000_concluir_e_reabrir_projeto` (rollbacks em
-`supabase/rollback/`); ensaio em produção em `supabase/tests/us-0043-encerramento.sql` (r00 a r26, com r10b), rodado em 03/12/2026
-dentro de BEGIN…ROLLBACK: os 28 casos passaram. Em produção nenhum GP de projeto da linha Projetos
+`supabase/rollback/`); ensaio em produção em `supabase/tests/us-0043-encerramento.sql` (r00 a r26, com r10b e r12b), rodado em 03/12/2026
+dentro de BEGIN…ROLLBACK: os 29 casos passaram. Em produção nenhum GP de projeto da linha Projetos
 está sem a Prospecção (o perfil Gerente nasce com ela); o preparo do ensaio cria esse GP dentro da
 transação, com a exceção individual que nega `prospeccao:ler` e `prospeccao:editar`.
 Testes: `src/test/encerramento.regras.test.ts` (regras), `src/test/encerramento.telas.test.tsx` (telas por
@@ -412,7 +417,7 @@ antiga sem linha e projeto sem serviço seguem a linha Projetos.
 | 4a. Empresa com outra Oportunidade em andamento | `avisar_renovacao_aberta` (20261203110000): a renovação abre e um segundo aviso aponta para a outra; ensaio r08 (`avisos_de_outra_em_andamento`, quando a empresa escolhida tem outra) |
 | 5. Confirmar que encerra | telas: "confirmar que encerra pede confirmação e grava a decisão de encerrar"; e2e: "GP confirma que o projeto encerra" |
 | 6. A renovação se decide uma vez | telas: "decidida … sem as opções", "quem não é GP nem admin vê o aviso da decisão, sem botões"; ensaio r02 (segunda decisão recusada), r09 (uma renovação só); índice único `project_renovacoes_uma_valendo` e trava do projeto |
-| 6a. O admin desfaz a decisão | telas: "o admin vê Desfazer decisão, vermelho, com confirmação", Visão Geral "o admin vê Desfazer decisão; o GP não"; regras: "desfeita, volta"; ensaio r06 (GP recusado), r11 (admin desfaz), r12 (decidir de novo reaproveita a mesma Oportunidade, que continuou no Pipeline) |
+| 6a. O admin desfaz a decisão | telas: "o admin vê Desfazer decisão, vermelho, com confirmação", Visão Geral "o admin vê Desfazer decisão; o GP não"; regras: "desfeita, volta"; ensaio r06 (GP recusado), r11 (admin desfaz), r12 (decidir de novo reaproveita a mesma Oportunidade, que continuou no Pipeline), r12b (com a ligada em Perda, decidir de novo cria uma nova) |
 | 7. Entregáveis de encerramento | telas: "mostra N de 3, o prazo e os três entregáveis"; regras: "prazo uma semana depois da data de fim" |
 | 8. Resultados confirmados pelo GP | telas: "confirmar os resultados não pede lançamento", "o atalho abre a aba Objetivos"; e2e; ensaio r15 |
 | 8a. Projeto sem resultado-chave | regras: "cenário 8a" (corte de 24/11/2026 no fuso da empresa); telas: "pede o cadastro e não deixa confirmar", "projeto antigo … confirma mesmo assim"; `confirmar_resultados_do_projeto` recusa no banco |
