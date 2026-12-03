@@ -93,10 +93,12 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 - **Dado** um projeto da linha Projetos, não contínuo, em Entrega de Valor ou Encerramento, com
   45 dias ou menos até a data de fim;
-- (é da linha Projetos todo projeto de cliente cujo serviço não é das linhas Governo ou Fomento:
-  o da linha Projetos, o de linha antiga como Serviços Gerais, o de chave antiga sem linha no
-  catálogo e o sem serviço. Em 02/12/2026, o Clube de Benefícios, em Serviços Gerais, é o caso
-  real em produção.)
+- (a linha não vem do nome: cada linha do catálogo ganha a marca `service_lines.portfolio`
+  ('projetos' | 'governo' | 'fomento'; nasce 'projetos'), no modelo de `services.regra_de_fit`
+  (US-0047). É da linha Projetos todo projeto de cliente cujo serviço não está numa linha marcada
+  como Governo ou Fomento: o da linha Projetos, o de linha antiga como Serviços Gerais, o de chave
+  antiga sem linha no catálogo e o sem serviço. Em 02/12/2026, o Clube de Benefícios, em Serviços
+  Gerais, é o caso real em produção.)
 - **Quando** o GP do projeto ou o admin abre a Visão Geral;
 - **Então** vê o bloco "Este projeto vai ter continuidade?" com "Abrir Oportunidade de
   renovação" e "Confirmar que encerra";
@@ -235,8 +237,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 12a: projeto fora da renovação e dos entregáveis**
 
-- **Dado** um projeto cujo serviço é das linhas Governo ou Fomento (até migrar para o portfólio
-  dele), um projeto contínuo ou um projeto interno;
+- **Dado** um projeto cujo serviço está numa linha marcada Governo ou Fomento (até migrar para o
+  portfólio dele), um projeto contínuo ou um projeto interno;
 - **Então** o bloco de renovação e o de entregáveis não aparecem;
 - **E** "Concluir projeto" fica habilitado, com o calendário do cenário 11.
 

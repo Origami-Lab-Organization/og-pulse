@@ -81,6 +81,10 @@
   próprio para quem não gerencia nem lê o financeiro. O card de "Meus Projetos" hoje soma o
   realizado por `get_project_actual_hours` (total do projeto, `useMyProjects.ts:116`): precisa de
   uma fonte por pessoa no lugar dela.
+- O lançamento de horas do próprio membro lê `project_timesheets` com `select('*')`
+  (`useTimesheetData.ts:218`, usado por `WeeklyTimesheetGrid` e `EmployeeTimesheetPage`): é por onde
+  o `cost_per_hour` próprio sai hoje e é o que quebra se a tabela deixar de entregar a coluna. Entra
+  no inventário e nas provas (o membro continua vendo e lançando as próprias horas).
 - **Provas:** ensaio em produção impersonando um membro (não lê custo/hora nem horas de colegas);
   testes de tela da visão do membro; e2e do caminho por "Meus Projetos" e por `/projects/:id`;
   `capability-matrix.md` atualizada (`horas-projeto:ler` do Colab. passa de `alocado` para
