@@ -220,14 +220,16 @@ export const PROSPECT_NEXT_STAGE: Partial<Record<ProspectStage, ProspectStage>> 
  *   trigger no banco, a mesma fonte que decide a cadência. Se a tela escrevesse a etapa,
  *   existiriam dois donos da mesma regra e a taxa de resposta mediria otimismo;
  * - `reuniao_feita` abre o registro de como a reunião foi, antes de mover;
+ * - `qualificado` abre a escolha do serviço (US-0091), que o banco exige;
  * - `ganho` abre o registro da venda (data e valor); `descartado` (Perda), o do motivo.
  */
-export type ProspectAdvanceMode = 'activity' | 'response' | 'prompt' | 'win' | 'loss' | 'stage';
+export type ProspectAdvanceMode = 'activity' | 'response' | 'prompt' | 'qualify' | 'win' | 'loss' | 'stage';
 
 const PROSPECT_ADVANCE_MODE: Partial<Record<ProspectStage, ProspectAdvanceMode>> = {
   em_cadencia: 'activity',
   respondeu: 'response',
   reuniao_feita: 'prompt',
+  qualificado: 'qualify',
   ganho: 'win',
   descartado: 'loss',
 };
@@ -493,6 +495,11 @@ export interface ProspectDB {
   estimated_value: number | null;
   /** Observações livres. Recebeu, na migração, título, serviços e Stand By da oportunidade. */
   notes: string | null;
+  /**
+   * O serviço do catálogo que a Oportunidade vende (US-0091): escolhido ao qualificar, obrigatório
+   * em Oportunidade qualificada e Ganho (o banco recusa sem ele). O orçamento nasce com ele.
+   */
+  service_id?: string | null;
   closed_at: string | null;
   created_by: string | null;
   created_at: string;

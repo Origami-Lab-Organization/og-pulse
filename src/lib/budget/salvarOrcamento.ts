@@ -1,3 +1,4 @@
+import { podeTerOrcamento } from './estadoDoOrcamento';
 import type { SalvarDoOrcamento } from '@/types/comissaoPorIndicacao';
 import { cobrancaPorHoraIncompleta } from './cobrancaPorHora';
 import { indicacaoIncompleta } from './comissaoPorIndicacao';
@@ -31,3 +32,25 @@ export function nomeSemCliente(clientId: string | undefined, oportunidade: { com
 /** A Oportunidade do orçamento: a do endereço ao criar, a gravada ao editar. */
 export const oportunidadeDoOrcamento = (doEndereco: string | null, salvo: { prospect_id?: string | null } | null | undefined): string | null =>
   doEndereco ?? salvo?.prospect_id ?? null;
+
+/**
+ * Por que o orçamento novo não nasce desta Oportunidade, ou nulo: só de Oportunidade qualificada ou
+ * Ganho (US-0058) e com o serviço dela escolhido (US-0091). Ao editar, não se pergunta.
+ */
+export function motivoParaNaoOrcar(
+  editando: boolean,
+  oportunidade: { stage: string; service_id?: string | null } | null | undefined,
+): string | null {
+  if (editando || !oportunidade) return null;
+  if (!podeTerOrcamento(oportunidade.stage)) return 'O orçamento nasce de uma Oportunidade qualificada';
+  return oportunidade.service_id ? null : 'Escolha o serviço da Oportunidade antes de criar o orçamento';
+}
+
+/** O orçamento novo nasce com o serviço da Oportunidade (US-0091); o que já existe fica com o gravado. */
+export function servicoDoNovoOrcamento(
+  editando: boolean,
+  oportunidade: { service_id?: string | null } | null | undefined,
+): string | null {
+  if (editando) return null;
+  return oportunidade?.service_id ?? null;
+}

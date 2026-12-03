@@ -1,7 +1,7 @@
 import { rpc, tabela } from '@/services/prospectingTables';
 import { todasAsPaginas } from '@/lib/paginacao';
 import type { ProspectAttachment } from '@/lib/prospectAttachments';
-import { discardUpdate, reopenUpdate } from '@/lib/prospecting/transitions';
+import { discardUpdate, reopenUpdate, stageUpdate } from '@/lib/prospecting/transitions';
 import {
   PROSPECT_OUTCOME_STAGES,
   toISODate,
@@ -64,7 +64,10 @@ export interface CreateProspectInput {
  */
 export type UpdateProspectInput = Partial<
   Pick<CreateProspectInput, 'company_id' | 'title' | 'primary_channel' | 'owner_id' | 'lever' | 'estimated_value' | 'notes'>
->;
+> & {
+  /** O serviço da Oportunidade (US-0091); o banco recusa trocar com orçamento enviado ou aceito. */
+  service_id?: string | null;
+};
 
 /** Página a página: o PostgREST corta em 1000 linhas sem erro, e o quadro perderia cards. */
 export async function fetchProspects(tenantId: string): Promise<ProspectWithCompany[]> {
@@ -191,11 +194,23 @@ async function exigirBantParaQualificar(id: string): Promise<void> {
   if (falta) throw new BantInsuficiente(falta);
 }
 
-export async function updateProspectStage(id: string, stage: ProspectStage, occurredOn?: string): Promise<void> {
+/**
+ * `serviceId` (US-0091): o serviço escolhido ao qualificar (ou ao registrar Ganho sem serviço). Sem
+ * data do fato, vai no mesmo UPDATE da etapa; com data, a RPC só move a etapa, então o serviço é
+ * gravado antes.
+ */
+export async function updateProspectStage(id: string, stage: ProspectStage, occurredOn?: string, serviceId?: string | null): Promise<void> {
   if (stage === ETAPA_QUALIFICADA) await exigirBantParaQualificar(id);
+  if (occurredOn && serviceId) await definirServico(id, serviceId);
   const { error } = occurredOn
     ? await rpc('set_prospect_stage', { p_prospect_id: id, p_stage: stage, p_occurred_on: occurredOn })
-    : await tabela('prospects').update({ stage }).eq('id', id);
+    : await tabela('prospects').update(stageUpdate(stage, serviceId)).eq('id', id);
+  if (error) throw error;
+}
+
+/** Grava o serviço da Oportunidade (US-0091). */
+export async function definirServico(id: string, serviceId: string): Promise<void> {
+  const { error } = await tabela('prospects').update({ service_id: serviceId }).eq('id', id);
   if (error) throw error;
 }
 
@@ -460,7 +475,9 @@ export async function deleteTask(id: string): Promise<void> {
  * `value` nulo é o ganho registrado sem valor — o card sinaliza até alguém preencher.
  * Chamar de novo em quem já está em Ganho corrige data e valor.
  */
-export async function markProspectWon(id: string, wonOn: string, value: number | null): Promise<void> {
+/** Ganho de quem ainda não tem serviço (US-0091): o serviço é gravado antes do Ganho. */
+export async function markProspectWon(id: string, wonOn: string, value: number | null, serviceId?: string | null): Promise<void> {
+  if (serviceId) await definirServico(id, serviceId);
   const { error } = await rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: wonOn, p_value: value });
   if (error) throw error;
 }

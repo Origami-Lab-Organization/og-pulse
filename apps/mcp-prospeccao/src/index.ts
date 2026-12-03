@@ -130,11 +130,11 @@ const INSTRUCOES = [
   'Prospecção (este servidor) é o quadro comercial de ponta a ponta: do primeiro toque ao fechamento. Todo pedido comercial pelo chat — empresa, contato, atividade, reunião, venda ou perda — é feito aqui.',
   'Cada contato termina em Ganho (fechamos negócio: mark_contact_won, com data e valor, de Reunião feita em diante) ou Perda (discard_contact, com motivo de lista fechada). Nenhum desfecho é automático: quem decide é a pessoa.',
   'Antes de cadastrar, confira duplicidade com check_company_duplicates e list_contacts. Não chute valores: list_prospecting_options traz etapas, canais, alavancas, motivos de perda e responsáveis válidos.',
-  'O fluxo começa na tela Empresas: a empresa escolhida entra em Qualificação, onde é estudada (desk research, site, LinkedIn, Instagram, pessoas em comum) antes de ir para A abordar. Cada oportunidade tem um BANT (Budget, Authority, Need, Timing): leia com get_bant e proponha evidências com propose_bant_evidence, sempre com a fonte. Você só sugere; quem aceita ou recusa é a pessoa, na tela. Para entrar em Oportunidade qualificada, o BANT precisa de nota comprovada 75 — só evidências aceitas contam, os indícios do Pulse não — e nenhum "Não atende"; o banco também confere.',
+  'O fluxo começa na tela Empresas: a empresa escolhida entra em Qualificação, onde é estudada (desk research, site, LinkedIn, Instagram, pessoas em comum) antes de ir para A abordar. Cada oportunidade tem um BANT (Budget, Authority, Need, Timing): leia com get_bant e proponha evidências com propose_bant_evidence, sempre com a fonte. Você só sugere; quem aceita ou recusa é a pessoa, na tela. Para entrar em Oportunidade qualificada, o BANT precisa de nota comprovada 75 — só evidências aceitas contam, os indícios do Pulse não — e nenhum "Não atende"; o banco também confere. Ao levar para Oportunidade qualificada (move_contact_stage) ou registrar Ganho de quem ainda não tem serviço (mark_contact_won), envie servico_id: um serviço ativo de list_prospecting_options, de preferência o de maior fit da empresa (get_company). Sem ele, o banco recusa. O orçamento nasce com o serviço da Oportunidade, e o serviço não muda depois que um orçamento dela foi enviado ou aceito.',
   'Ao falar com a pessoa, use Prospecção, Ganho, Perda e Oportunidade qualificada — nunca "lead", "CRM" ou "funil".',
 ].join('\n');
 
-const server = new McpServer({ name: 'og-pulse-prospeccao', version: '1.3.0' }, { instructions: INSTRUCOES });
+const server = new McpServer({ name: 'og-pulse-prospeccao', version: '1.4.0' }, { instructions: INSTRUCOES });
 
 const camposDeEmpresa = {
   cnpj: textoOpcional('CNPJ com ou sem máscara. Evita empresa duplicada.'),
@@ -466,10 +466,10 @@ function secaoDePessoas(pessoas: Map<string, string>): string[] {
 
 server.tool(
   'list_prospecting_options',
-  'Valores válidos da Prospecção, com id e rótulo: etapas (e como se chega a cada uma, inclusive Ganho e Perda), canais, alavancas, motivos de perda, períodos das métricas e responsáveis. Consulte antes de cadastrar ou mover, para nunca chutar valor. A empresa se segmenta pelo tipo de conta (lista fechada) e pela distância de Formiga; Anel e Tier não existem mais.',
+  'Valores válidos da Prospecção, com id e rótulo: etapas (e como se chega a cada uma, inclusive Ganho e Perda), canais, alavancas, motivos de perda, períodos das métricas, responsáveis e os serviços ativos do catálogo (servico_id, para qualificar). Consulte antes de cadastrar ou mover, para nunca chutar valor. A empresa se segmenta pelo tipo de conta (lista fechada) e pela distância de Formiga; Anel e Tier não existem mais.',
   {},
   executar(async () => {
-    const pessoas = await db.nomesDasPessoas();
+    const [pessoas, servicos] = await Promise.all([db.nomesDasPessoas(), db.servicosAtivos()]);
     return [
       ...secaoDeEtapas(),
       '',
@@ -482,6 +482,8 @@ server.tool(
       ...secaoDeLista('Períodos das métricas', PERIOD_PRESET_OPTIONS),
       '',
       ...secaoDePessoas(pessoas),
+      '',
+      ...fmt.servicosParaQualificar(servicos),
     ].join('\n');
   }),
 );
@@ -700,15 +702,16 @@ const REABRE = new Set<ProspectStage>(['descartado', 'sem_resposta']);
 
 server.tool(
   'move_contact_stage',
-  `Move um contato para uma etapa conduzida à mão: ${rotuloDasEtapas(ETAPAS_MANUAIS)}. "Em cadência" e "Respondeu" NÃO se alcançam aqui — só registrando atividade (register_activity). Ganho e Perda têm ferramenta própria: mark_contact_won e discard_contact. Envie \`data\` quando o fato foi em outro dia (a reunião foi ontem): é ela que conta nas métricas. Para "reuniao_feita", envie relato_reuniao para registrar como foi (vira atividade com resposta, na mesma data).`,
+  `Move um contato para uma etapa conduzida à mão: ${rotuloDasEtapas(ETAPAS_MANUAIS)}. "Em cadência" e "Respondeu" NÃO se alcançam aqui — só registrando atividade (register_activity). Ganho e Perda têm ferramenta própria: mark_contact_won e discard_contact. Envie \`data\` quando o fato foi em outro dia (a reunião foi ontem): é ela que conta nas métricas. Para "reuniao_feita", envie relato_reuniao para registrar como foi (vira atividade com resposta, na mesma data). Para "qualificado", envie servico_id (serviço ativo de list_prospecting_options): sem serviço, o banco recusa.`,
   {
     prospect_id: uuid('prospect_id'),
     etapa: z.enum(ETAPAS_MANUAIS),
+    servico_id: uuid('servico_id').optional().describe('O serviço da Oportunidade (list_prospecting_options). Obrigatório para ir a "qualificado" se ela ainda não tem.'),
     data: dataISO.optional().describe('Dia em que aconteceu (AAAA-MM-DD). Padrão: hoje. Não pode ser futura.'),
     relato_reuniao: z.string().trim().max(20000).optional().describe('Só para reuniao_feita: como foi a reunião.'),
     formato_reuniao: z.enum(CANAIS).default('video_call').describe('Só para reuniao_feita: formato da reunião.'),
   },
-  executar(async ({ prospect_id, etapa, data, relato_reuniao, formato_reuniao }) => {
+  executar(async ({ prospect_id, etapa, servico_id, data, relato_reuniao, formato_reuniao }) => {
     if (!isManualStage(etapa)) throw new db.ProspeccaoError('Etapa não pode ser definida à mão.');
     exigirPassado(data, 'da etapa');
     const contato = await db.buscarContato(prospect_id);
@@ -720,7 +723,7 @@ server.tool(
     if (comRelato) {
       await db.registrarAtividade({ prospectId: prospect_id, channel: formato_reuniao, notes: relato_reuniao, gotResponse: true, activityDate: data });
     }
-    await db.moverEtapa(prospect_id, etapa, data);
+    await db.moverEtapa(prospect_id, etapa, data, servico_id);
     const quando = data ? ` em ${fmt.data(data)}` : '';
     const registro = comRelato ? ' Relato registrado na linha do tempo.' : '';
     return `✅ ${contato.contact_name}: ${getProspectStageLabel(contato.stage)} → **${getProspectStageLabel(etapa)}**${quando}.${registro}`;
@@ -749,13 +752,14 @@ function exigirAberto(p: ProspectWithCompany): void {
 
 server.tool(
   'mark_contact_won',
-  'Registra o Ganho: fechamos negócio, o cliente aceitou a proposta. Só de "Reunião feita" ou "Oportunidade qualificada" — venda sem reunião não existe, e o banco recusa. A data é obrigatória (padrão: hoje; não pode ser futura). O valor é opcional: sem ele, o card fica sinalizado como "Sem valor" até alguém preencher. Chamar de novo em quem já está em Ganho corrige data e valor — o que não for enviado fica como está.',
+  'Registra o Ganho: fechamos negócio, o cliente aceitou a proposta. Só de "Reunião feita" ou "Oportunidade qualificada" — venda sem reunião não existe, e o banco recusa. A data é obrigatória (padrão: hoje; não pode ser futura). O valor é opcional: sem ele, o card fica sinalizado como "Sem valor" até alguém preencher. Chamar de novo em quem já está em Ganho corrige data e valor — o que não for enviado fica como está. Quem ainda não tem serviço precisa de servico_id (list_prospecting_options): sem ele, o banco recusa.',
   {
     prospect_id: uuid('prospect_id'),
+    servico_id: uuid('servico_id').optional().describe('O serviço da Oportunidade, se ela ainda não tem (list_prospecting_options).'),
     data: dataISO.optional().describe('Dia do fechamento (AAAA-MM-DD). Padrão: hoje.'),
     valor: z.number().min(0, 'O valor não pode ser negativo.').optional().describe('Valor vendido, em reais. Omita se ainda não souber.'),
   },
-  executar(async ({ prospect_id, data, valor }) => {
+  executar(async ({ prospect_id, servico_id, data, valor }) => {
     exigirPassado(data, 'do ganho');
     const contato = await db.buscarContato(prospect_id);
     exigirEditavel(contato);
@@ -764,7 +768,7 @@ server.tool(
     // Corrigir só o valor não pode apagar a data, nem corrigir a data apagar o valor.
     const dia = data ?? (corrigindo ? contato.won_on : null) ?? toISODate(new Date());
     const quanto = valor ?? (corrigindo ? contato.won_value : null);
-    await db.marcarGanho(prospect_id, dia, quanto);
+    await db.marcarGanho(prospect_id, dia, quanto, servico_id);
     return resumoDoGanho(contato, dia, quanto, corrigindo);
   }),
 );

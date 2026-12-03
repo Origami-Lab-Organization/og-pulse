@@ -27,6 +27,14 @@ export function isManualStage(stage: string): stage is ProspectStage {
   return PROSPECT_MANUAL_STAGES.includes(stage as ProspectStage);
 }
 
+/**
+ * A linha da mudança de etapa: com o serviço (US-0091), os dois vão no mesmo UPDATE — o gatilho
+ * que exige o serviço ao qualificar lê o serviço novo junto com a etapa nova.
+ */
+export function stageUpdate(stage: ProspectStage, serviceId?: string | null) {
+  return serviceId ? { stage, service_id: serviceId } : { stage };
+}
+
 export function discardUpdate(reason: string, agora = new Date()) {
   const quando = agora.toISOString();
   return {

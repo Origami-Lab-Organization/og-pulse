@@ -89,8 +89,8 @@ export function useUpdateProspect() {
 export function useUpdateProspectStage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, stage, occurredOn }: { id: string; stage: ProspectStage; occurredOn?: string }) =>
-      updateProspectStage(id, stage, occurredOn),
+    mutationFn: ({ id, stage, occurredOn, serviceId }: { id: string; stage: ProspectStage; occurredOn?: string; serviceId?: string | null }) =>
+      updateProspectStage(id, stage, occurredOn, serviceId),
     onSuccess: (_data, variables) => {
       invalidarProspeccao(qc);
       toast({ title: 'Oportunidade movida', description: `Agora em ${getProspectStageLabel(variables.stage)}.` });
@@ -146,8 +146,8 @@ export function useDeleteProspect() {
 export function useMarkProspectWon() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, wonOn, value }: { id: string; wonOn: string; value: number | null }) =>
-      markProspectWon(id, wonOn, value),
+    mutationFn: ({ id, wonOn, value, serviceId }: { id: string; wonOn: string; value: number | null; serviceId?: string | null }) =>
+      markProspectWon(id, wonOn, value, serviceId),
     onSuccess: (_data, variables) => {
       invalidarProspeccao(qc);
       toast({

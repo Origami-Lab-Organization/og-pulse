@@ -12,7 +12,11 @@
  * `tenant_id` e autoria vêm SEMPRE da sessão (`currentEmployee`), nunca de parâmetro de tool.
  */
 
-import { discardUpdate, reopenUpdate } from '@/lib/prospecting/transitions';
+import { discardUpdate, reopenUpdate, stageUpdate } from '@/lib/prospecting/transitions';
+import { servicosParaEscolher } from '@/lib/prospecting/servicoDaOportunidade';
+import type { OpcaoSimples } from '@/lib/catalogo';
+import type { Service } from '@/types/service';
+import type { ServiceLine } from '@/types/serviceLine';
 import type { ActivityLite, DecisaoDasMetricas, MetricsSource, ProspectStageChangeDB } from '@/types/prospectMetrics';
 import {
   PROSPECT_FUNNEL_STAGES,
@@ -460,20 +464,65 @@ export async function atualizarContato(id: string, campos: ContactFields): Promi
  * Com `dia`, o histórico de etapa guarda o dia do fato em vez do dia do registro — a reunião
  * que aconteceu ontem. É o mesmo `set_prospect_stage` da tela (20260928160000).
  */
-export async function moverEtapa(id: string, etapa: ProspectStage, dia?: string): Promise<void> {
+/**
+ * Move a etapa. `servicoId` (US-0091): o serviço escolhido ao qualificar; sem data, vai no mesmo
+ * UPDATE da etapa (`stageUpdate`, o mesmo da tela); com data, a RPC só move a etapa, e o serviço é
+ * gravado antes. Sem serviço, o banco recusa qualificar com a frase do PU001.
+ */
+export async function moverEtapa(id: string, etapa: ProspectStage, dia?: string, servicoId?: string): Promise<void> {
   const supabase = await getSupabase();
+  if (dia && servicoId) await definirServico(id, servicoId);
   const { error } = dia
     ? await supabase.rpc('set_prospect_stage', { p_prospect_id: id, p_stage: etapa, p_occurred_on: dia })
-    : await supabase.from('prospects').update({ stage: etapa }).eq('id', id);
+    : await supabase.from('prospects').update(stageUpdate(etapa, servicoId)).eq('id', id);
   if (error) throw explicar(error);
+}
+
+/** Grava o serviço da Oportunidade (US-0091); serviço inativo ou de outra conta, o banco recusa. */
+export async function definirServico(id: string, servicoId: string): Promise<void> {
+  const supabase = await getSupabase();
+  const { error } = await supabase.from('prospects').update({ service_id: servicoId }).eq('id', id);
+  if (error) throw explicar(error);
+}
+
+interface ServicoDB {
+  id: string;
+  name: string;
+  is_active: boolean;
+  service_line_id: string | null;
+}
+
+interface LinhaDB {
+  id: string;
+  name: string;
+  is_active: boolean;
+}
+
+/** Só o que a regra de escolha (`servicosParaEscolher`) lê do catálogo. */
+const comoServico = (s: ServicoDB) => ({ id: s.id, name: s.name, isActive: s.is_active, serviceLineId: s.service_line_id }) as Service;
+const comoLinha = (l: LinhaDB) => ({ id: l.id, name: l.name, isActive: l.is_active }) as ServiceLine;
+
+/** Os serviços que se escolhem na Oportunidade (US-0091), como na tela: ativos, "Linha › Serviço". */
+export async function servicosAtivos(): Promise<OpcaoSimples[]> {
+  const supabase = await getSupabase();
+  const eu = await currentEmployee();
+  const [servicos, linhas] = await Promise.all([
+    supabase.from('services').select('id, name, is_active, service_line_id').eq('tenant_id', eu.tenantId),
+    supabase.from('service_lines').select('id, name, is_active').eq('tenant_id', eu.tenantId),
+  ]);
+  if (servicos.error) throw explicar(servicos.error);
+  if (linhas.error) throw explicar(linhas.error);
+  return servicosParaEscolher(((servicos.data ?? []) as ServicoDB[]).map(comoServico), ((linhas.data ?? []) as LinhaDB[]).map(comoLinha));
 }
 
 /**
  * Registra (ou corrige) o Ganho: mesma RPC da tela. `valor` nulo é o ganho sem valor, que o
  * card sinaliza até alguém preencher. Data futura e valor negativo o banco recusa.
  */
-export async function marcarGanho(id: string, dia: string, valor: number | null): Promise<void> {
+export async function marcarGanho(id: string, dia: string, valor: number | null, servicoId?: string): Promise<void> {
   const supabase = await getSupabase();
+  // Ganho de quem não tem serviço (US-0091): o serviço antes, como na tela.
+  if (servicoId) await definirServico(id, servicoId);
   const { error } = await supabase.rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: dia, p_value: valor });
   if (error) throw explicar(error);
 }
