@@ -42,7 +42,7 @@ Agravante possível, não fonte: `src/lib/analytics.ts:56-57` liga o Session Rep
 **Cenário 1: grade parada não renderiza**
 Dado a tela de timesheet aberta em "Semanas", sem interação
 Quando passam 5 segundos
-Então cada linha renderiza no máximo poucas vezes (teste de regressão: menos de 5 renders em 1 s)
+Então cada linha renderiza no máximo poucas vezes (teste de regressão: `onRealValuesChange` no máximo 2 vezes no mount e nenhuma a mais no rerender, com corte em 50 chamadas)
 E o console não mostra "Maximum update depth exceeded"
 
 **Cenário 2: tela do gestor**

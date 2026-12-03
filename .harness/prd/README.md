@@ -71,8 +71,9 @@ A ordem de desenvolvimento. Substitui a ordem do roadmap de 25/11
 | 10 | Minha área | Reembolso, timesheet e bater ponto num lugar só da pessoa | A refinar |
 
 Fora da ordem por enquanto: US-0082 (perfil Administrativo) e US-0084 (painel do admin separado de
-"Minha conta", que conversa com a Minha área), as próximas levas do padrão de botões e a TD-0034
-(pacote do app por tela).
+"Minha conta", que conversa com a Minha área), as próximas levas do padrão de botões, a TD-0034
+(pacote do app por tela) e as US-0027, US-0029, US-0030 e US-0032 (Custos do projeto), em
+`4-em-desenvolvimento/` até o Victor conferir na tela os cenários pendentes.
 
 ## Épicos e histórias
 
