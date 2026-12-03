@@ -6,12 +6,17 @@
 -- US-0091 (decisão 4 e "Decididos"): orçamento recusado ou vencido NÃO devolve a Oportunidade (ela
 -- fica em Proposta com o aviso, que a tela mostra); de Proposta só se sai para Ganho ou Perda;
 -- desfazer o Ganho volta a Proposta e devolve o orçamento Aceito a Enviado; com mais de um Enviado,
--- a pessoa escolhe qual o cliente aceitou; os Enviados das Perdas antigas viram Recusado.
+-- a pessoa escolhe qual o cliente aceitou; os Enviados das Perdas antigas viram Recusado. Decididos
+-- de 03/12/2026 (depois): aceito um orçamento no Ganho, os outros Enviados viram Recusado com o
+-- motivo próprio "outra versão aceita"; o Ganho só sai por Desfazer (→ Proposta) ou Perda; "Aceito"
+-- num orçamento de Oportunidade fora de Proposta é recusado (qualificar e enviar antes).
 --
 -- 1. Etapa `proposta` em `prospects.stage` (CHECK `prospects_stage_valid`), entre `qualificado` e
 --    `ganho`; o índice da agenda (`prospects_today_idx`) a inclui entre as etapas de trabalho.
 -- 2. Orçamento:
---    - `budgets.motivo_da_recusa`: o motivo da Perda que recusou o orçamento (lista dos motivos de Perda);
+--    - `budgets.motivo_da_recusa`: o motivo da Perda que recusou o orçamento (lista dos motivos de
+--      Perda), ou o motivo próprio `outra_versao_aceita` (outro Enviado foi aceito no Ganho), que não
+--      é motivo de Perda;
 --    - `budgets.estado_da_versao_anterior`: como a versão anterior terminou (Enviado, Recusado ou
 --      Vencido) quando o orçamento vira versão nova em Rascunho — o aviso da Proposta continua até a
 --      versão nova ser enviada, e a `nova_versao_do_orcamento` apaga o estado (gatilho, sem mexer nela).
@@ -26,17 +31,30 @@
 --    - entrar em `proposta` exige um orçamento Enviado (UPDATE e INSERT); desfazer o Ganho entra com
 --      o Aceito, que volta a Enviado (item 5);
 --    - de `proposta` só se sai para `ganho` ou `descartado` (Perda);
+--    - de `ganho` só se sai por Desfazer (→ `proposta`) ou Perda (`descartado`);
+--    - "Aceito" num orçamento de Oportunidade fora de Proposta (e de Ganho) é recusado: qualificar e
+--      enviar antes. A resposta passa pela `registrar_resposta_do_orcamento` (definer), então a
+--      pessoa é reconhecida por `auth.uid()` (o JWT da requisição), não por `current_user`;
 --    - Ganho só a partir de `proposta`, com orçamento Enviado (ou já Aceito); o Ganho leva o valor
 --      dele (`won_value` = `final_total`). Com mais de um Enviado, vale o escolhido pela pessoa
 --      (`mark_prospect_won(..., p_budget_id)`); sem a escolha, o banco recusa. Corrigir data e valor
 --      de quem já está em Ganho não muda.
+-- 4b. Serviço da Oportunidade também em Proposta (junção com a US-0091, migration 20261203170000,
+--    que roda antes desta): entrar em `proposta` sem serviço é recusado como entrar em
+--    `qualificado` ou `ganho` (com frase própria: "…para levá-la a Proposta."), e a Oportunidade em
+--    Proposta não fica sem serviço. Não há dispensa de origem `proposta` (de Proposta não se volta).
+--    `prospects_exige_servico` e os três gatilhos dela são recriados a partir da versão da 170000 (a
+--    de produção ainda não existe), só com a etapa `proposta`.
 -- 5. Efeitos (para todos, sempre que a transição acontece):
---    - Ganho a partir de Proposta aceita o orçamento (o escolhido, ou o único Enviado) na mesma transação;
+--    - Ganho a partir de Proposta aceita o orçamento (o escolhido, ou o único Enviado) na mesma
+--      transação, e os outros Enviados viram Recusado com o motivo `outra_versao_aceita`;
 --    - desfazer o Ganho (Ganho → Proposta) devolve o Aceito a Enviado; o Ganho de antes da US-0092
 --      sem orçamento Aceito nem Enviado não tem Proposta para onde voltar e volta a "Oportunidade
 --      qualificada", como antes;
 --    - Perda recusa todo orçamento Enviado da Oportunidade, com o motivo da Perda;
---    - orçamento Enviado (enviar ou prorrogar) leva a Oportunidade qualificada a Proposta.
+--    - orçamento Enviado (enviar ou prorrogar) leva a Oportunidade qualificada a Proposta; enviado
+--      pela pessoa numa qualificada sem serviço (as de antes da US-0091), é recusado com a frase do
+--      serviço, como mover para Proposta.
 --    O estado do orçamento continua mudando só com a marca `pulse.orcamento_estado` (US-0058); os
 --    gatilhos ligam a marca e a devolvem como estava.
 -- 6. `mark_prospect_won` ganha `p_budget_id` (o orçamento que o cliente aceitou), com padrão nulo.
@@ -85,10 +103,12 @@ ALTER TABLE public.budgets DROP CONSTRAINT IF EXISTS budgets_motivo_da_recusa_va
 ALTER TABLE public.budgets ADD CONSTRAINT budgets_motivo_da_recusa_valido CHECK (
   motivo_da_recusa IS NULL OR motivo_da_recusa IN (
     'sem_resposta', 'proposta_preco', 'proposta_escopo', 'concorrente', 'sem_orcamento',
-    'momento_errado', 'sem_fit', 'sem_interesse', 'contato_invalido', 'pediu_para_parar'));
+    'momento_errado', 'sem_fit', 'sem_interesse', 'contato_invalido', 'pediu_para_parar',
+    'outra_versao_aceita'));
 
 COMMENT ON COLUMN public.budgets.motivo_da_recusa IS
-  'US-0092: o motivo da Perda que recusou o orçamento enviado (mesma lista de prospects.discard_reason).';
+  'US-0092: o motivo da Perda que recusou o orçamento enviado (mesma lista de prospects.discard_reason), '
+  'ou outra_versao_aceita: outro Enviado da Oportunidade foi aceito no Ganho (não é motivo de Perda).';
 
 ALTER TABLE public.budgets ADD COLUMN IF NOT EXISTS estado_da_versao_anterior text;
 ALTER TABLE public.budgets DROP CONSTRAINT IF EXISTS budgets_estado_da_versao_anterior_valido;
@@ -308,6 +328,61 @@ CREATE TRIGGER prospects_de_proposta_so_para_ganho_ou_perda
     AND current_user IN ('authenticated', 'anon'))
   EXECUTE FUNCTION public.prospects_de_proposta_so_para_ganho_ou_perda();
 
+-- Sair de Ganho: só por Desfazer (→ Proposta) ou Perda (decidido em 03/12/2026). O nome a põe antes
+-- de `prospects_desfazer_ganho_sem_orcamento` (ordem alfabética): o WHEN vê a etapa pedida
+-- (`proposta`), não a que o desfazer do Ganho antigo grava (`qualificado`).
+CREATE OR REPLACE FUNCTION public.prospects_de_ganho_so_por_desfazer_ou_perda()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Do Ganho, a Oportunidade só sai por Desfazer ganho ou Perda.' USING ERRCODE = 'PU001';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prospects_de_ganho_so_por_desfazer_ou_perda() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS prospects_de_ganho_so_por_desfazer_ou_perda ON public.prospects;
+CREATE TRIGGER prospects_de_ganho_so_por_desfazer_ou_perda
+  BEFORE UPDATE OF stage ON public.prospects
+  FOR EACH ROW
+  WHEN (OLD.stage = 'ganho'
+    AND NEW.stage NOT IN ('ganho', 'proposta', 'descartado')
+    AND current_user IN ('authenticated', 'anon'))
+  EXECUTE FUNCTION public.prospects_de_ganho_so_por_desfazer_ou_perda();
+
+-- "Aceito" só com a Oportunidade em Proposta (ou já em Ganho): fora dela, qualificar e enviar antes
+-- (decidido em 03/12/2026). O Ganho aceita o orçamento depois de a Oportunidade ir a Ganho, então
+-- passa. A pessoa chega pela `registrar_resposta_do_orcamento` (definer): é reconhecida pelo JWT
+-- (`auth.uid()`); o cron, a carga de demonstração e as migrations não têm JWT e passam.
+CREATE OR REPLACE FUNCTION public.budgets_aceito_pede_proposta()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF auth.uid() IS NULL OR EXISTS (
+       SELECT 1 FROM public.prospects p WHERE p.id = NEW.prospect_id AND p.stage IN ('proposta', 'ganho')) THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'Qualifique a Oportunidade e envie o orçamento antes de registrar o aceite.' USING ERRCODE = 'PU001';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.budgets_aceito_pede_proposta() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS budgets_aceito_pede_proposta ON public.budgets;
+CREATE TRIGGER budgets_aceito_pede_proposta
+  BEFORE UPDATE OF status ON public.budgets
+  FOR EACH ROW
+  WHEN (NEW.status = 'approved'
+    AND OLD.status IS DISTINCT FROM 'approved'
+    AND NEW.prospect_id IS NOT NULL
+    AND NOT coalesce(NEW.is_template, false))
+  EXECUTE FUNCTION public.budgets_aceito_pede_proposta();
+
 -- Ganho: só de Proposta e com o orçamento Enviado (ou já Aceito), cujo valor ele leva.
 CREATE OR REPLACE FUNCTION public.prospects_ganho_pelo_orcamento()
 RETURNS trigger
@@ -348,10 +423,65 @@ CREATE TRIGGER prospects_ganho_pelo_orcamento_ao_nascer
   WHEN (NEW.stage = 'ganho' AND current_user IN ('authenticated', 'anon'))
   EXECUTE FUNCTION public.prospects_ganho_pelo_orcamento();
 
+-- ── 4b. Serviço da Oportunidade também em Proposta (US-0091) ──────────────────────────────────
+
+-- Versão da 20261203170000 (US-0091), com a frase de Proposta. Só recusa: quem decide quando vale
+-- é o WHEN de cada gatilho.
+CREATE OR REPLACE FUNCTION public.prospects_exige_servico()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_etapa text := CASE NEW.stage WHEN 'ganho' THEN 'Ganho' WHEN 'proposta' THEN 'Proposta' ELSE 'Oportunidade qualificada' END;
+  v_onde text := CASE NEW.stage WHEN 'ganho' THEN 'em Ganho' WHEN 'proposta' THEN 'em Proposta' ELSE 'qualificada' END;
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.stage = NEW.stage THEN
+    RAISE EXCEPTION 'Escolha outro serviço: a Oportunidade % não fica sem serviço.', v_onde
+      USING ERRCODE = 'PU001';
+  END IF;
+  RAISE EXCEPTION 'Escolha o serviço da Oportunidade para levá-la a %.', v_etapa
+    USING ERRCODE = 'PU001';
+END;
+$$;
+
+-- Voltar de Ganho ou Perda continua sendo correção (como o BANT); de Proposta não se volta, então
+-- não há dispensa de origem `proposta`. Desfazer o Ganho (Ganho → Proposta) é correção.
+DROP TRIGGER IF EXISTS prospects_exige_servico_para_qualificar ON public.prospects;
+CREATE TRIGGER prospects_exige_servico_para_qualificar
+  BEFORE UPDATE OF stage ON public.prospects
+  FOR EACH ROW
+  WHEN (NEW.stage IN ('qualificado', 'proposta', 'ganho')
+    AND NEW.service_id IS NULL
+    AND OLD.stage IS DISTINCT FROM NEW.stage
+    AND OLD.stage NOT IN ('ganho', 'descartado', 'sem_resposta', 'convertido')
+    AND current_user IN ('authenticated', 'anon'))
+  EXECUTE FUNCTION public.prospects_exige_servico();
+
+DROP TRIGGER IF EXISTS prospects_exige_servico_ao_nascer_qualificada ON public.prospects;
+CREATE TRIGGER prospects_exige_servico_ao_nascer_qualificada
+  BEFORE INSERT ON public.prospects
+  FOR EACH ROW
+  WHEN (NEW.stage IN ('qualificado', 'proposta', 'ganho')
+    AND NEW.service_id IS NULL
+    AND current_user IN ('authenticated', 'anon'))
+  EXECUTE FUNCTION public.prospects_exige_servico();
+
+DROP TRIGGER IF EXISTS prospects_nao_fica_sem_servico ON public.prospects;
+CREATE TRIGGER prospects_nao_fica_sem_servico
+  BEFORE UPDATE OF service_id ON public.prospects
+  FOR EACH ROW
+  WHEN (OLD.service_id IS NOT NULL
+    AND NEW.service_id IS NULL
+    AND NEW.stage IN ('qualificado', 'proposta', 'ganho')
+    AND current_user IN ('authenticated', 'anon'))
+  EXECUTE FUNCTION public.prospects_exige_servico();
+
 -- ── 5. Efeitos ────────────────────────────────────────────────────────────────────────────────
 
 -- Ganho a partir de Proposta: o Enviado (o escolhido pela pessoa, ou o único) vira Aceito, se nenhum
--- já foi aceito, como a resposta do cliente registrada por `registrar_resposta_do_orcamento`.
+-- já foi aceito, como a resposta do cliente registrada por `registrar_resposta_do_orcamento`. Os
+-- outros Enviados viram Recusado, com o motivo próprio `outra_versao_aceita` (decidido em 03/12/2026).
 CREATE OR REPLACE FUNCTION public.prospects_ganho_aceita_o_orcamento()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -362,7 +492,7 @@ DECLARE
   v_orcamento public.budgets%ROWTYPE := public.orcamento_do_ganho(NEW.id);
   v_marca text := current_setting('pulse.orcamento_estado', true);
 BEGIN
-  IF v_orcamento.id IS NULL OR v_orcamento.status <> 'sent' THEN
+  IF v_orcamento.id IS NULL THEN
     RETURN NULL;
   END IF;
   PERFORM set_config('pulse.orcamento_estado', 'on', true);
@@ -370,7 +500,16 @@ BEGIN
      SET status = 'approved',
          respondido_em = now(),
          respondido_por = public.prospect_employee_da_sessao(v_orcamento.tenant_id)
-   WHERE id = v_orcamento.id;
+   WHERE id = v_orcamento.id AND status = 'sent';
+  UPDATE public.budgets
+     SET status = 'rejected',
+         motivo_da_recusa = 'outra_versao_aceita',
+         respondido_em = now(),
+         respondido_por = public.prospect_employee_da_sessao(v_orcamento.tenant_id)
+   WHERE prospect_id = NEW.id
+     AND id <> v_orcamento.id
+     AND NOT coalesce(is_template, false)
+     AND status = 'sent';
   PERFORM set_config('pulse.orcamento_estado', coalesce(v_marca, 'off'), true);
   RETURN NULL;
 END;
@@ -426,6 +565,11 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
+  -- A pessoa (JWT) não leva a Proposta a qualificada sem serviço (US-0091): a mesma frase de mover.
+  IF auth.uid() IS NOT NULL AND EXISTS (
+       SELECT 1 FROM public.prospects p WHERE p.id = NEW.prospect_id AND p.stage = 'qualificado' AND p.service_id IS NULL) THEN
+    RAISE EXCEPTION 'Escolha o serviço da Oportunidade para levá-la a Proposta.' USING ERRCODE = 'PU001';
+  END IF;
   UPDATE public.prospects SET stage = 'proposta'
    WHERE id = NEW.prospect_id AND stage = 'qualificado';
   RETURN NULL;

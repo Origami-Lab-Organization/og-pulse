@@ -2,9 +2,11 @@
 -- As Oportunidades em Proposta voltam a "Oportunidade qualificada" (onde estavam antes da US-0092);
 -- o histórico de etapa grava essa volta. Os orçamentos aceitos pelo Ganho, recusados pela Perda e
 -- pelo de-para das Perdas continuam como ficaram (estado e respondido_em); só o motivo da recusa e
--- o estado da versão anterior se perdem (colunas removidas).
+-- o estado da versão anterior se perdem (colunas removidas); os Recusados por "outra versão
+-- aceita" continuam Recusados.
 -- As funções voltam ao corpo de 20260928200000 (prospects_outcome_rules e mark_prospect_won, este
--- conferido com o de produção em 03/12/2026) e 20261202230000 (budgets_nasce_na_oportunidade).
+-- conferido com o de produção em 03/12/2026) e 20261202230000 (budgets_nasce_na_oportunidade);
+-- prospects_exige_servico e os gatilhos dela, à versão de 20261203170000 (US-0091).
 -- Sem BEGIN/COMMIT próprio (ver ai-review-checklist): rodar com psql --single-transaction.
 
 DROP TRIGGER IF EXISTS budgets_enviado_leva_a_proposta ON public.budgets;
@@ -16,6 +18,8 @@ DROP TRIGGER IF EXISTS prospects_ganho_aceita_o_orcamento ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_ganho_pelo_orcamento_ao_nascer ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_ganho_pelo_orcamento ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_de_proposta_so_para_ganho_ou_perda ON public.prospects;
+DROP TRIGGER IF EXISTS prospects_de_ganho_so_por_desfazer_ou_perda ON public.prospects;
+DROP TRIGGER IF EXISTS budgets_aceito_pede_proposta ON public.budgets;
 DROP TRIGGER IF EXISTS prospects_proposta_exige_orcamento_ao_nascer ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_proposta_exige_orcamento_enviado ON public.prospects;
 
@@ -27,6 +31,8 @@ DROP FUNCTION IF EXISTS public.prospects_perda_recusa_o_orcamento();
 DROP FUNCTION IF EXISTS public.prospects_ganho_aceita_o_orcamento();
 DROP FUNCTION IF EXISTS public.prospects_ganho_pelo_orcamento();
 DROP FUNCTION IF EXISTS public.prospects_de_proposta_so_para_ganho_ou_perda();
+DROP FUNCTION IF EXISTS public.prospects_de_ganho_so_por_desfazer_ou_perda();
+DROP FUNCTION IF EXISTS public.budgets_aceito_pede_proposta();
 DROP FUNCTION IF EXISTS public.prospects_proposta_exige_orcamento_enviado();
 DROP FUNCTION IF EXISTS public.oportunidade_tem_orcamento_enviado(uuid);
 DROP FUNCTION IF EXISTS public.orcamento_do_ganho(uuid);
@@ -143,3 +149,52 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+-- O serviço da Oportunidade volta à regra da 20261203170000 (US-0091): só qualificada e Ganho.
+CREATE OR REPLACE FUNCTION public.prospects_exige_servico()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_etapa text := CASE NEW.stage WHEN 'ganho' THEN 'Ganho' ELSE 'Oportunidade qualificada' END;
+  v_onde text := CASE NEW.stage WHEN 'ganho' THEN 'em Ganho' ELSE 'qualificada' END;
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.stage = NEW.stage THEN
+    RAISE EXCEPTION 'Escolha outro serviço: a Oportunidade % não fica sem serviço.', v_onde
+      USING ERRCODE = 'PU001';
+  END IF;
+  RAISE EXCEPTION 'Escolha o serviço da Oportunidade para levá-la a %.', v_etapa
+    USING ERRCODE = 'PU001';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS prospects_exige_servico_para_qualificar ON public.prospects;
+CREATE TRIGGER prospects_exige_servico_para_qualificar
+  BEFORE UPDATE OF stage ON public.prospects
+  FOR EACH ROW
+  WHEN (NEW.stage IN ('qualificado', 'ganho')
+    AND NEW.service_id IS NULL
+    AND OLD.stage IS DISTINCT FROM NEW.stage
+    AND OLD.stage NOT IN ('ganho', 'descartado', 'sem_resposta', 'convertido')
+    AND current_user IN ('authenticated', 'anon'))
+  EXECUTE FUNCTION public.prospects_exige_servico();
+
+DROP TRIGGER IF EXISTS prospects_exige_servico_ao_nascer_qualificada ON public.prospects;
+CREATE TRIGGER prospects_exige_servico_ao_nascer_qualificada
+  BEFORE INSERT ON public.prospects
+  FOR EACH ROW
+  WHEN (NEW.stage IN ('qualificado', 'ganho')
+    AND NEW.service_id IS NULL
+    AND current_user IN ('authenticated', 'anon'))
+  EXECUTE FUNCTION public.prospects_exige_servico();
+
+DROP TRIGGER IF EXISTS prospects_nao_fica_sem_servico ON public.prospects;
+CREATE TRIGGER prospects_nao_fica_sem_servico
+  BEFORE UPDATE OF service_id ON public.prospects
+  FOR EACH ROW
+  WHEN (OLD.service_id IS NOT NULL
+    AND NEW.service_id IS NULL
+    AND NEW.stage IN ('qualificado', 'ganho')
+    AND current_user IN ('authenticated', 'anon'))
+  EXECUTE FUNCTION public.prospects_exige_servico();
