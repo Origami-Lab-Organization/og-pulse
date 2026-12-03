@@ -60,7 +60,7 @@ export function MeusProjetosWidget() {
               variant="ghost"
               size="sm"
               className="h-auto p-0 text-xs text-muted-foreground gap-1 hover:text-foreground"
-              onClick={() => navigate('/my-projects')}
+              onClick={() => navigate('/projetos/portfolio')}
             >
               Ver todos
               <ArrowRight className="h-3 w-3" />

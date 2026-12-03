@@ -46,11 +46,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'my-projects',
     title: 'Onde você está alocado',
-    body: 'Seus projetos, com o que se espera de você em cada um. É a lista que alimenta a sua semana de horas.',
-    selectors: ['[data-tour="nav-/my-projects"]'],
-    fallback: 'Meus Projetos, no menu lateral, lista onde você está alocado.',
-    // Quem enxerga o portfólio inteiro tem o passo de Projetos, não este. Mesmo par que o
-    // menu já trata com `hiddenWhenCan`.
+    body: 'Seus projetos no Portfólio, por fase, com o que se espera de você em cada um. É a lista que alimenta a sua semana de horas.',
+    selectors: ['[data-tour="nav-/projetos/portfolio"]', '[data-tour="nav-group-/projetos"]'],
+    fallback: 'Projetos > Portfólio, no menu lateral, lista os projetos de que você faz parte.',
+    // US-0089: "Meus Projetos" virou o Portfólio. Quem enxerga o portfólio inteiro tem o passo
+    // seguinte, não este.
+    requiresCapability: 'projeto:ler',
     hiddenWhenCan: 'portfolio:ler',
   },
   {

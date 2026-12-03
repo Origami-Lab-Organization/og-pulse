@@ -10,15 +10,20 @@ import { PORTFOLIO_STAGE, type PortfolioProjectForecast } from '@/types/portfoli
 /**
  * Forecast dos projetos em andamento do portfólio (margem do portfólio e sino de pendências).
  * Um projeto por consulta, em paralelo e com cache: abrir o projeto depois reaproveita pouco,
- * mas voltar ao portfólio não recalcula.
+ * mas voltar ao portfólio não recalcula. `ativo: false` (sem `financeiro:ler`, US-0089) não pede
+ * forecast nem configuração financeira.
  */
-export function usePortfolioForecasts(projects: PortfolioProject[]) {
+/** Os projetos que pedem forecast: os em andamento, e nenhum quando a tela não mostra valores. */
+const emAndamento = (projects: PortfolioProject[], ativo: boolean) =>
+  ativo ? projects.filter((p) => p.portfolio_stage !== PORTFOLIO_STAGE.COMPLETED) : [];
+
+export function usePortfolioForecasts(projects: PortfolioProject[], { ativo = true }: { ativo?: boolean } = {}) {
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
   const { data: holidays } = useHolidays();
-  const { data: settingsVersions } = useFinancialSettingsVersions();
-  const active = useMemo(() => projects.filter((p) => p.portfolio_stage !== PORTFOLIO_STAGE.COMPLETED), [projects]);
-  const ready = !!tenantId && !!holidays && !!settingsVersions;
+  const { data: settingsVersions } = useFinancialSettingsVersions({ ativo });
+  const active = useMemo(() => emAndamento(projects, ativo), [projects, ativo]);
+  const ready = [tenantId, holidays, settingsVersions].every(Boolean);
 
   const results = useQueries({
     queries: active.map((project) => ({
@@ -46,6 +51,6 @@ export function usePortfolioForecasts(projects: PortfolioProject[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [results.map((r) => r.dataUpdatedAt).join(',')]);
 
-  const isLoading = !ready || results.some((result) => result.isLoading);
-  return { byProject, isLoading };
+  const carregando = !ready || results.some((result) => result.isLoading);
+  return { byProject, isLoading: ativo && carregando };
 }
