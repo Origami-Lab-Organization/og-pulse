@@ -422,17 +422,20 @@ export function useAnalyticsFilterOptions() {
         // Deriva gerentes diretamente dos projetos — fonte única de verdade, independe do flag is_gerente
         supabase
           .from('projects')
-          .select('manager_id, manager:employees(id, nome)')
+          .select('manager_id, manager:employees!projects_manager_id_fkey(id, nome)')
           .eq('tenant_id', tenantId)
           .not('manager_id', 'is', null)
-          .not('status', 'in', '("cancelled","archived")'),
+          .neq('status', 'cancelled'),
         supabase
           .from('projects')
           .select('id, name')
           .eq('tenant_id', tenantId)
-          .not('status', 'in', '("cancelled","archived")')
+          .neq('status', 'cancelled')
           .order('name'),
       ]);
+
+      if (managersRawRes.error) throw managersRawRes.error;
+      if (projectsRes.error) throw projectsRes.error;
 
       // Deduplica gerentes por ID e ordena por nome
       const seenIds = new Set<string>();
