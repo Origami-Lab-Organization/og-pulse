@@ -100,6 +100,10 @@ function projetosDaConta() {
     project_milestones: [
       { project_id: PROJETO_EM_EXECUCAO, title: 'Diagnóstico das 10 primeiras empresas', deliverables: null, start_date: '2099-11-01', end_date: '2099-12-12', status: 'pending', completed_date: null },
     ] as Linha[],
+    // US-0087: as condições comerciais, pela view (o banco de verdade só as entrega com financeiro:ler).
+    projects_condicoes_comerciais: [
+      { project_id: PROJETO_EM_EXECUCAO, tenant_id: TENANT, payment_method: 'por_entrega', installments_count: 4, success_fee_percent: null },
+    ] as Linha[],
   };
 }
 
