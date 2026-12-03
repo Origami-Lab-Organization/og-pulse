@@ -75,6 +75,7 @@ export const CAPABILITY_KEYS = [
   'projeto:registrar-aditivo',
   'projeto:gerir-qualquer',
   'projeto:ler',
+  'projeto:reabrir',
   'prospeccao:editar',
   'prospeccao:gerar-insights',
   'prospeccao:ler',
