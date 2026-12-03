@@ -441,8 +441,9 @@ export function useAnalyticsFilterOptions() {
       if (!tenantId) return { clients: [], managers: [], projects: [] };
 
       const [clients, managersRawRes, projectsRes] = await Promise.all([
-        // US-0048: só clientes com projeto em andamento ou concluído há pouco.
-        clientService.comProjetoRecente(tenantId),
+        // US-0048: só clientes com projeto em andamento ou concluído há pouco; US-0090: e o do
+        // cancelado no mesmo período, porque o realizado dele conta nas Análises (US-0088).
+        clientService.comProjetoRecente(tenantId, { incluirCanceladoRecente: true }),
         // Deriva gerentes diretamente dos projetos — fonte única de verdade, independe do flag is_gerente.
         // US-0088: o cancelado entra, aqui e na lista de projetos, porque o realizado dele conta.
         supabase
