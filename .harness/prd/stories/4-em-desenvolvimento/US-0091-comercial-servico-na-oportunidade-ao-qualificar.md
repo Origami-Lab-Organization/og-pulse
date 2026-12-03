@@ -88,3 +88,88 @@ serviço escolhido aqui é o que, mais adiante, diz para onde a Oportunidade vai
 - **Capacidade:** nenhuma nova; qualificar segue `prospeccao:editar`.
 - **Provas:** ensaio em produção (BEGIN…ROLLBACK) do gatilho, do orçamento travado e do de-para;
   testes de tela (seletor com o de maior fit, recusa sem serviço); teste do MCP.
+
+## Implementação
+
+**Banco:** `supabase/migrations/20261203170000_servico_na_oportunidade.sql` (rollback em
+`supabase/rollback/20261203170000_servico_na_oportunidade_rollback.sql`).
+
+- `prospects.service_id` (FK `services`, `ON DELETE SET NULL`, índice). O serviço precisa ser do
+  mesmo tenant e, quando é a pessoa quem escolhe, estar ativo (PU001).
+- Qualificar e registrar Ganho sem serviço são recusados com PU001, pela pessoa, tanto ao mudar a
+  etapa quanto ao criar a Oportunidade já qualificada. A recusa vale quando ela vem de etapa
+  anterior. Voltar de Ganho ou Perda é correção, como no BANT, e não pede serviço.
+- A Oportunidade qualificada ou em Ganho não fica sem serviço.
+- O serviço da Oportunidade não troca se houver orçamento com serviço em Enviado, Vencido ou Aceito,
+  incluindo os estados legados. Rascunho e Recusado não travam. Os rascunhos seguem o serviço da
+  Oportunidade, junto com o modelo.
+- Orçamento:
+  - nasce com o serviço da Oportunidade (`budgets_servico_da_oportunidade`, também na versão nova);
+  - não pode divergir dela (`budgets_servico_nao_diverge`);
+  - de Oportunidade sem serviço, é recusado (`budgets_pede_servico_da_oportunidade`).
+- De-para na própria migration: o serviço do orçamento aceito, senão o do vigente.
+- Compatibilidade com o front em produção: a migration roda no build (ADR-0026). Durante a janela
+  do deploy e das abas abertas, o front antigo, ao qualificar sem serviço, recebe uma frase PU001
+  limpa, e recarregar resolve. O cabeçalho da migration explica por que essa saída foi escolhida
+  em vez de expandir/contrair.
+
+**Front:**
+
+- Escolha do serviço:
+  - `QualificarOportunidadeDialog` (botão de avanço, cabeçalho da ficha e arrastar no quadro);
+  - `SeletorDeServico` ("Linha › Serviço");
+  - `useServicoSugerido`, que traz o de maior fit, ≥ 20 (ADR-0055).
+- `ProspectWonDialog` pede o serviço a quem ainda não tem.
+- Card e ficha:
+  - o card mostra o serviço no lugar da pista do maior fit;
+  - na ficha, o serviço aparece na seção Negócio e trava quando um orçamento sai;
+  - "Novo orçamento" só aparece com o serviço escolhido.
+- Orçamento:
+  - `DadosComerciaisDoOrcamento` vem com o serviço da Oportunidade, com linha e serviço travados;
+  - `motivoParaNaoOrcar` e `servicoDoNovoOrcamento` ficam em `salvarOrcamento.ts`.
+- Regras em `src/lib/prospecting/servicoDaOportunidade.ts`. A etapa e o serviço vão no mesmo
+  UPDATE (`stageUpdate`).
+
+**MCP (TD-0022):**
+
+- `move_contact_stage` e `mark_contact_won` recebem `servico_id`; sem ele, a frase do banco chega
+  ao chat.
+- `list_prospecting_options` lista os serviços ativos.
+- Instruções atualizadas, versão 1.4.0.
+
+**Testes:**
+
+| Cenário | Como foi feito | Prova (teste ou evidência) |
+|---|---|---|
+| 1 | Gatilhos em `prospects` (PU001 sem serviço, serviço ativo e do tenant); diálogo de qualificar; serviço no card e na ficha; MCP com `servico_id` | `supabase/tests/us-0091-servico-na-oportunidade.sql` c01, c02, c08–c12, c15 — rodado em produção em 03/12/2026 (BEGIN…ROLLBACK): 18 de 18. `src/test/servico-da-oportunidade.telas.test.tsx` (abre a escolha sem mover direto; recusa PU001 por `mensagemParaUsuario`; card e ficha mostram o serviço; Ganho pede o serviço). `src/test/mcp-prospeccao.servico.test.ts` (com e sem serviço, Ganho, lista de serviços). `e2e/servico-na-oportunidade.spec.ts` (qualificar num UPDATE só; recusa do banco com a frase) |
+| 2 | `servicoSugerido` sobre `fitsDoCatalogo` (≥ 20); seletor vazio sem fit | `src/test/servico-da-oportunidade.regras.test.ts` (maior nota; sem fit e abaixo de 20, vazio); `servico-da-oportunidade.telas.test.tsx` (vem com o de maior fit; sem fit, vazio e Qualificar desativado; o que a Oportunidade já tem prevalece); e2e (com fit, já escolhido; sem fit, espera a escolha) |
+| 3 | Gatilhos em `budgets` (nasce com o serviço; não diverge; pede o serviço) e em `prospects` (travado por Enviado/Vencido/Aceito; rascunhos seguem); formulário com linha e serviço travados | Ensaio c03, c03b, c04, c05, c05b, c06, c07, c14; `servico-da-oportunidade.regras.test.ts` (o que trava; `motivoParaNaoOrcar`; `servicoDoNovoOrcamento`); `servico-da-oportunidade.telas.test.tsx` (orçamento novo com o serviço; linha e serviço não trocam; na ficha, troca até um Enviado); e2e (com orçamento Enviado, o seletor fica desativado) |
+| 4 | De-para na migration (aceito, senão o vigente; Recusado fora); Ganho antigo sem orçamento fica sem serviço; a próxima mudança para qualificado em diante pede o serviço (Perda não) | Ensaio d01–d04, c10, c11, c13, c15. Em produção: **0 Oportunidades** ganharam serviço pelo de-para — das 49 qualificadas ou em Ganho, 26 têm orçamento e nenhum desses orçamentos tem serviço (todos os 35 orçamentos de Oportunidade são anteriores ao serviço no orçamento); ficam sem serviço 8 qualificadas e 41 em Ganho. Ver "Para decidir" |
+
+- **Verificações:**
+  - `tsc` sem erros;
+  - vitest: 110 arquivos, 1239 testes verdes;
+  - ESLint: 0 avisos nas linhas novas;
+  - complexidade ≤ 7 nas funções novas, e nenhuma função tocada passou do que tinha;
+  - `vite build` ok;
+  - e2e: 4 de 4 do spec novo, e a suíte inteira com 27 de 27 (porta 8091, Supabase falso, `--workers=2`; com mais workers, specs de Feriados e Perfis estouram tempo por carga da máquina, e passam isolados).
+  - O typecheck do MCP tem 6 erros, os mesmos do `main`.
+- **Commits / PR:** branch `feat/us-0091-servico-na-oportunidade`. Sem PR por enquanto.
+- **Implantada em:** —
+
+## Para decidir
+
+1. **Ganhos antigos com projeto.** O de-para pelo orçamento não achou nada em produção: os
+   orçamentos antigos não têm serviço. 29 Ganhos têm projeto com serviço do catálogo
+   (`projects.service_line`).
+   **Recomendação:** completar o de-para com o serviço do projeto do Ganho, numa migration
+   pequena, com ensaio.
+2. **Renovação da US-0043.** A Oportunidade de renovação nasce qualificada sem serviço; o gatilho
+   de INSERT só pede o serviço da pessoa, e a renovação nasce por função do banco.
+   **Recomendação:** a renovação herda o serviço do projeto que a abriu.
+3. **"Enviado" inclui Vencido.** Foi interpretado assim: um orçamento Vencido saiu para o cliente
+   e trava a troca; Recusado não trava.
+   **Recomendação:** manter.
+4. **Orçamento de Oportunidade sem serviço é recusado.** Isso inclui as qualificadas antigas sem
+   serviço: a tela esconde "Novo orçamento" até alguém escolher o serviço na ficha.
+   **Recomendação:** manter, porque a escolha é um clique na seção Negócio.
