@@ -271,19 +271,15 @@ Testes do front e do MCP rodados um a um (`--maxWorkers=1`): os 3 novos e os que
   projeto", mesmos campos) ou pelo chat (`create_project_from_win`); o diálogo antigo fica só para os
   Ganhos sem orçamento.
 
-### Para decidir
+### Decididas (Victor Couto, 03/12/2026, pelas recomendações)
 
-1. **Contrair `mark_prospect_won` para o Ganho novo** no próximo deploy (recusar Ganho novo sem
-   projeto). Recomendo: sim, depois de uma semana sem front antigo no ar — senão volta a haver Ganho
-   sem projeto pelo chat antigo ou por aba aberta.
-2. **Quem não lê orçamento** (`orcamento:ler`) não vê as parcelas e não conclui o Ganho na tela.
-   Recomendo: manter (o comercial tem `orcamento:ler`); se aparecer o caso, a leitura de
-   `parcelas_do_ganho` passa a definer com `prospeccao:editar`.
-3. **CNPJ sugerido.** A tela e o chat sugerem o da empresa da Prospecção; o banco, no pendente, usa o
-   do cliente (copiado da empresa no Ganho). Recomendo: manter, são o mesmo no Ganho novo.
-4. **Cancelar custo herdado** é possível (o planejado fica). Recomendo: manter, porque o realizado é
-   livre; travar só se o Victor quiser o cancelamento por aditivo.
-5. **Datas padrão das parcelas** (emissão no início de cada mês do projeto, vencimento dia 10 do mês
-   seguinte). Recomendo: confirmar com o financeiro na 8080.
-6. **Ganho sem projeto no `get_contact`** do MCP: falta o aviso para a IA oferecer
-   `create_project_from_win`. Recomendo: história pequena depois desta.
+1. **`mark_prospect_won` recusa Ganho novo sem projeto** numa contração, uma semana depois do
+   deploy desta história, para não haver front antigo nem chat antigo no ar.
+2. **Quem não lê orçamento** (`orcamento:ler`) não conclui o Ganho na tela. Fica assim; se aparecer
+   o caso, `parcelas_do_ganho` passa a definer com `prospeccao:editar`.
+3. **CNPJ sugerido:** a tela e o chat sugerem o da empresa da Prospecção; o banco, no pendente, usa
+   o do cliente. Fica assim (são o mesmo no Ganho novo).
+4. **Cancelar custo herdado** continua possível; o planejado fica.
+5. **Datas padrão das parcelas** (emissão no início de cada mês do projeto, vencimento no dia 10 do
+   mês seguinte) ficam; o financeiro confere na 8080 depois do deploy.
+6. **Aviso de Ganho sem projeto no `get_contact`** do MCP vira uma história pequena depois desta.
