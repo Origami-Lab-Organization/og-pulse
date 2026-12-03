@@ -52,7 +52,7 @@ import { inicioDaLeitura, relatorioDeMetricas } from './metricas.js';
 import { PulseNotAuthenticatedError } from './supabase.js';
 import type { FiltroDeTipoDeConta, PeriodPreset, PeriodSelection } from '@/types/prospectMetrics';
 import { bantDaOportunidade, oQueFaltaParaQualificar, qualificarDispensaBant, rotuloDoEstado } from '@/lib/prospecting/bant';
-import { levarParaProposta, orcamentoParaOGanho } from './proposta.js';
+import { exigirSaidaDaProposta, levarParaProposta, orcamentoParaOGanho } from './proposta.js';
 import type { CompanyFields, CompanyMatch, CompanyTarget, ContactFields, CorteDeCanal, TaskListArgs } from './types.js';
 
 // ── Vocabulário fechado, derivado das mesmas constantes da tela ─────────────
@@ -131,7 +131,7 @@ async function resolverOpcional(responsavel?: string): Promise<string | undefine
 const INSTRUCOES = [
   'Prospecção (este servidor) é o quadro comercial de ponta a ponta: do primeiro toque ao fechamento. Todo pedido comercial pelo chat — empresa, contato, atividade, reunião, venda ou perda — é feito aqui.',
   'Cada contato termina em Ganho (fechamos negócio: mark_contact_won, só de Proposta — é o aceite do orçamento enviado ao cliente, que vira Aceito no mesmo passo, e o valor do Ganho é o dele) ou Perda (discard_contact, com motivo de lista fechada; em Proposta, o orçamento enviado vira Recusado com o mesmo motivo). Nenhum desfecho é automático: quem decide é a pessoa.',
-  'Proposta é a Oportunidade qualificada com orçamento enviado ao cliente: entra sozinha quando o orçamento é enviado, ou com move_contact_stage — se o orçamento ainda está em Rascunho, pergunte à pessoa se ele já foi enviado e só então use orcamento_enviado=true. Sem orçamento, não há Proposta. Orçamento recusado ou vencido, sem outro enviado, devolve a Oportunidade para Oportunidade qualificada.',
+  'Proposta é a Oportunidade qualificada com orçamento enviado ao cliente: entra sozinha quando o orçamento é enviado, ou com move_contact_stage — se o orçamento ainda está em Rascunho, pergunte à pessoa se ele já foi enviado e só então use orcamento_enviado=true. Sem orçamento, não há Proposta. De Proposta só se sai para Ganho ou Perda: orçamento recusado ou vencido não devolve a Oportunidade; ela fica em Proposta com o aviso (get_contact mostra), até a nova versão do orçamento ser enviada ou a Perda. Com mais de um orçamento enviado, o Ganho pede o orcamento_id que o cliente aceitou — pergunte à pessoa.',
   'Antes de cadastrar, confira duplicidade com check_company_duplicates e list_contacts. Não chute valores: list_prospecting_options traz etapas, canais, alavancas, motivos de perda e responsáveis válidos.',
   'O fluxo começa na tela Empresas: a empresa escolhida entra em Qualificação, onde é estudada (desk research, site, LinkedIn, Instagram, pessoas em comum) antes de ir para A abordar. Cada oportunidade tem um BANT (Budget, Authority, Need, Timing): leia com get_bant e proponha evidências com propose_bant_evidence, sempre com a fonte. Você só sugere; quem aceita ou recusa é a pessoa, na tela. Para entrar em Oportunidade qualificada, o BANT precisa de nota comprovada 75 — só evidências aceitas contam, os indícios do Pulse não — e nenhum "Não atende"; o banco também confere.',
   'Ao falar com a pessoa, use Prospecção, Ganho, Perda e Oportunidade qualificada — nunca "lead", "CRM" ou "funil".',
@@ -435,7 +435,7 @@ async function linhaDeCandidata({ empresa, criterio }: CompanyMatch): Promise<st
 
 /** Como cada desfecho é alcançado — as etapas de trabalho derivam de `isManualStage`. */
 const COMO_SE_ENCERRA: Partial<Record<ProspectStage, string>> = {
-  ganho: 'mark_contact_won, só de Proposta: aceita o orçamento enviado e leva o valor dele; undo_contact_win desfaz',
+  ganho: 'mark_contact_won, só de Proposta: aceita o orçamento enviado (com mais de um, o orcamento_id escolhido pela pessoa) e leva o valor dele; undo_contact_win volta a Proposta',
   descartado: 'discard_contact, com motivo; reopen_contact reabre em "A abordar"',
   sem_resposta: 'etapa antiga — desde 28/09/2026 a cadência esgotada continua em "Em cadência"',
   convertido: 'etapa antiga — a conversão em Oportunidade saiu em 28/09/2026',
@@ -443,7 +443,7 @@ const COMO_SE_ENCERRA: Partial<Record<ProspectStage, string>> = {
 
 /** Etapas de trabalho com caminho próprio além do move_contact_stage. */
 const COMO_SE_CHEGA: Partial<Record<ProspectStage, string>> = {
-  proposta: 'ao enviar o orçamento ao cliente, ou com move_contact_stage (com o orçamento em Rascunho, confirme o envio com a pessoa e use orcamento_enviado=true; sem orçamento, não entra)',
+  proposta: 'ao enviar o orçamento ao cliente, ou com move_contact_stage (com o orçamento em Rascunho, confirme o envio com a pessoa e use orcamento_enviado=true; sem orçamento, não entra). De Proposta só se sai para Ganho ou Perda',
 };
 
 const comoSeChega = (etapa: ProspectStage) =>
@@ -700,7 +700,6 @@ function resumoDaAtividade(numero: number, antes: ProspectWithCompany, depois: P
 }
 
 const ETAPA_REUNIAO_FEITA: ProspectStage = 'reuniao_feita';
-const ETAPA_QUALIFICADO: ProspectStage = 'qualificado';
 const ETAPA_GANHO: ProspectStage = 'ganho';
 const ETAPA_PERDA: ProspectStage = 'descartado';
 /** Perda, e o "Sem resposta" das linhas antigas: os dois reabrem em "A abordar", como na tela. */
@@ -726,6 +725,7 @@ server.tool(
     const contato = await db.buscarContato(prospect_id);
     exigirEditavel(contato);
     exigirAberto(contato);
+    exigirSaidaDaProposta(contato.contact_name, contato.stage, etapa);
     if (contato.stage === etapa) return `${contato.contact_name} já está em "${getProspectStageLabel(etapa)}".`;
     if (etapa === ETAPA_PROPOSTA) return moverParaProposta(contato, orcamento_enviado, data);
     if (etapa === ETAPA_QUALIFICADA) await exigirBantParaQualificar(contato);
@@ -757,7 +757,7 @@ const ETAPA_QUALIFICADA: ProspectStage = 'qualificado';
 
 /**
  * A mesma regra da tela (US-0022): nota 75 e nenhum "Não atende" para entrar em Oportunidade
- * qualificada. Voltar de Proposta (ou de um desfecho) é correção e não passa pela regra (US-0092).
+ * qualificada. Voltar de um desfecho é correção e não passa pela regra; de Proposta não há volta (US-0092).
  */
 async function exigirBantParaQualificar(p: ProspectWithCompany): Promise<void> {
   if (qualificarDispensaBant(p.stage)) return;
@@ -780,9 +780,10 @@ function exigirAberto(p: ProspectWithCompany): void {
 
 server.tool(
   'mark_contact_won',
-  'Registra o Ganho: fechamos negócio, o cliente aceitou o orçamento enviado. Só de "Proposta" e com o orçamento enviado ao cliente — sem ele (sem orçamento, ou só Rascunho) não há Ganho, e o banco recusa. O Ganho aceita o orçamento enviado no mesmo passo e leva o valor dele. A data é obrigatória (padrão: hoje; não pode ser futura). Chamar de novo em quem já está em Ganho corrige data e valor — o que não for enviado fica como está.',
+  'Registra o Ganho: fechamos negócio, o cliente aceitou o orçamento enviado. Só de "Proposta" e com o orçamento enviado ao cliente — sem ele (sem orçamento, ou só Rascunho) não há Ganho, e o banco recusa. O Ganho aceita o orçamento no mesmo passo e leva o valor dele. Com mais de um orçamento enviado, orcamento_id é obrigatório: pergunte à pessoa qual o cliente aceitou (a resposta sem ele lista os enviados). Confira com a pessoa as condições e o valor do orçamento antes de registrar. A data é obrigatória (padrão: hoje; não pode ser futura). Chamar de novo em quem já está em Ganho corrige data e valor — o que não for enviado fica como está.',
   {
     prospect_id: uuid('prospect_id'),
+    orcamento_id: uuid('orcamento_id').optional().describe('O orçamento que o cliente aceitou. Obrigatório com mais de um orçamento enviado.'),
     data: dataISO.optional().describe('Dia do fechamento (AAAA-MM-DD). Padrão: hoje.'),
     valor: z
       .number()
@@ -790,25 +791,40 @@ server.tool(
       .optional()
       .describe('Só para corrigir um Ganho já registrado: o valor vendido, em reais. O Ganho novo leva o valor do orçamento enviado.'),
   },
-  executar(async ({ prospect_id, data, valor }) => {
+  executar(async ({ prospect_id, data, valor, orcamento_id }) => {
     exigirPassado(data, 'do ganho');
     const contato = await db.buscarContato(prospect_id);
     exigirEditavel(contato);
     const corrigindo = contato.stage === ETAPA_GANHO;
     exigirOrigemDoGanho(contato, corrigindo);
-    // Corrigir só o valor não pode apagar a data, nem corrigir a data apagar o valor.
-    const dia = data ?? (corrigindo ? contato.won_on : null) ?? toISODate(new Date());
-    const quanto = corrigindo ? valor ?? contato.won_value : await valorDoGanhoNovo(prospect_id);
-    await db.marcarGanho(prospect_id, dia, quanto);
+    const ganho = corrigindo ? correcaoDoGanho(contato, data, valor) : await ganhoNovo(prospect_id, data, orcamento_id);
+    await db.marcarGanho(prospect_id, ganho.dia, ganho.valor, ganho.orcamentoId);
     const depois = await db.buscarContato(prospect_id);
-    return resumoDoGanho(contato, dia, depois.won_value ?? null, corrigindo);
+    return resumoDoGanho(contato, ganho.dia, depois.won_value ?? null, corrigindo);
   }),
 );
 
-/** O Ganho novo leva o valor do orçamento enviado (o banco grava o dele de todo jeito). */
-async function valorDoGanhoNovo(prospectId: string): Promise<number | null> {
-  const orcamento = await orcamentoParaOGanho(prospectId);
-  return orcamento?.final_total ?? null;
+interface OQueOGanhoGrava {
+  dia: string;
+  valor: number | null;
+  orcamentoId: string | null;
+}
+
+const hoje = () => toISODate(new Date());
+
+/** Corrigir só o valor não pode apagar a data, nem corrigir a data apagar o valor. */
+function correcaoDoGanho(p: ProspectWithCompany, data?: string, valor?: number): OQueOGanhoGrava {
+  return { dia: data ?? p.won_on ?? hoje(), valor: valor ?? p.won_value ?? null, orcamentoId: null };
+}
+
+/** Ganho novo: aceita o orçamento enviado (o escolhido, ou o único) e leva o valor dele. */
+async function ganhoNovo(prospectId: string, data?: string, escolhido?: string): Promise<OQueOGanhoGrava> {
+  const orcamento = await orcamentoParaOGanho(prospectId, escolhido ?? null);
+  return {
+    dia: data ?? hoje(),
+    valor: orcamento ? Number(orcamento.final_total) : null,
+    orcamentoId: orcamento?.id ?? escolhido ?? null,
+  };
 }
 
 function exigirOrigemDoGanho(p: ProspectWithCompany, corrigindo: boolean): void {
@@ -831,7 +847,7 @@ function resumoDoGanho(p: ProspectWithCompany, dia: string, valor: number | null
 
 server.tool(
   'undo_contact_win',
-  'Desfaz o Ganho, como o "Desfazer ganho" da tela: o contato volta para "Oportunidade qualificada" e a data e o valor da venda são apagados.',
+  'Desfaz o Ganho, como o "Desfazer ganho" da tela: a Oportunidade volta para Proposta, o orçamento aceito volta a Enviado, e a data e o valor da venda são apagados. O Ganho antigo sem orçamento volta para "Oportunidade qualificada".',
   { prospect_id: uuid('prospect_id') },
   executar(async ({ prospect_id }) => {
     const contato = await db.buscarContato(prospect_id);
@@ -839,8 +855,9 @@ server.tool(
     if (contato.stage !== ETAPA_GANHO) {
       return `${contato.contact_name} não está em Ganho (${getProspectStageLabel(contato.stage)}) — nada a desfazer.`;
     }
-    await db.moverEtapa(prospect_id, ETAPA_QUALIFICADO);
-    return `✅ Ganho de ${contato.contact_name} desfeito — de volta em "${getProspectStageLabel(ETAPA_QUALIFICADO)}". Data e valor da venda foram apagados.`;
+    const etapa = await db.desfazerGanho(prospect_id);
+    const orcamento = etapa === ETAPA_PROPOSTA ? ' O orçamento aceito voltou a Enviado.' : '';
+    return `✅ Ganho de ${contato.contact_name} desfeito — de volta em "${getProspectStageLabel(etapa)}". Data e valor da venda foram apagados.${orcamento}`;
   }),
 );
 
@@ -862,7 +879,7 @@ server.tool(
 
 server.tool(
   'reopen_contact',
-  'Reabre um contato em Perda (ou no antigo "Sem resposta"): volta para "A abordar" com a próxima atividade para hoje, como o Reabrir da tela. Ganho não se reabre por aqui — use undo_contact_win. Convertido não reabre.',
+  'Reabre um contato em Perda (ou no antigo "Sem resposta"): volta para "A abordar" com a próxima atividade para hoje, como o Reabrir da tela. O orçamento recusado pela Perda continua Recusado: voltar a Proposta pede qualificar de novo e enviar uma nova versão. Ganho não se reabre por aqui — use undo_contact_win. Convertido não reabre.',
   { prospect_id: uuid('prospect_id') },
   executar(async ({ prospect_id }) => {
     const contato = await db.buscarContato(prospect_id);

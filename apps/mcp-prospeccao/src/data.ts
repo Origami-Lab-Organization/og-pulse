@@ -304,7 +304,7 @@ export async function negocioDoContato(prospectId: string): Promise<ContactDeal>
   const [orcamento, projeto] = await Promise.all([
     supabase
       .from('budgets')
-      .select('id, budget_number, title, final_total, status')
+      .select('id, budget_number, title, final_total, status, estado_da_versao_anterior')
       .eq('prospect_id', prospectId)
       .order('updated_at', { ascending: false }),
     supabase
@@ -319,6 +319,7 @@ export async function negocioDoContato(prospectId: string): Promise<ContactDeal>
     // US-0058: a Oportunidade pode ter vários orçamentos; vale o aceito ou o mais recente não recusado.
     orcamento: orcamento.error ? null : (orcamentoVigente(orcamento.data ?? []) as ContactDeal['orcamento']),
     projeto: projeto.error ? null : (projeto.data as ContactDeal['projeto']),
+    orcamentos: orcamento.error ? [] : ((orcamento.data ?? []) as ContactDeal['orcamentos']),
   };
 }
 
@@ -477,7 +478,7 @@ export async function orcamentosDoContato(prospectId: string): Promise<Orcamento
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('budgets')
-    .select('id, title, final_total, status, enviado_em')
+    .select('id, title, final_total, status, enviado_em, estado_da_versao_anterior')
     .eq('prospect_id', prospectId)
     .order('updated_at', { ascending: false });
   if (error) return [];
@@ -495,10 +496,22 @@ export async function enviarOrcamento(id: string): Promise<void> {
  * Registra (ou corrige) o Ganho: mesma RPC da tela. Ganho novo é o aceite do orçamento enviado: o
  * banco o aceita e grava o valor dele (US-0092). Corrigindo, `valor` nulo é o ganho sem valor.
  */
-export async function marcarGanho(id: string, dia: string, valor: number | null): Promise<void> {
+export async function marcarGanho(id: string, dia: string, valor: number | null, orcamentoId: string | null = null): Promise<void> {
   const supabase = await getSupabase();
-  const { error } = await supabase.rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: dia, p_value: valor });
+  const { error } = await supabase.rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: dia, p_value: valor, p_budget_id: orcamentoId });
   if (error) throw explicar(error);
+}
+
+/**
+ * Desfazer o Ganho (US-0092, decidido em 03/12/2026): volta a Proposta, e o banco devolve o
+ * orçamento Aceito a Enviado; o Ganho antigo sem orçamento o banco leva à Oportunidade qualificada.
+ * Devolve a etapa em que ficou. Mesma escrita da tela (`desfazerGanho` em prospectService).
+ */
+export async function desfazerGanho(id: string): Promise<ProspectStage> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.from('prospects').update({ stage: 'proposta' }).eq('id', id).select('stage').single();
+  if (error) throw explicar(error);
+  return (data as { stage: ProspectStage }).stage;
 }
 
 export async function descartar(id: string, motivo: string): Promise<void> {
