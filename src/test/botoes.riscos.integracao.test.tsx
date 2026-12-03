@@ -39,6 +39,7 @@ vi.mock('@/components/layout/AppLayout', () => ({ AppLayout: ({ children }: { ch
 // ---------- Comercial: a ficha da oportunidade ----------
 vi.mock('@/hooks/useProspects', () => ({
   useDeleteProspect: () => mutacao({ mutateAsync: excluirOportunidade }),
+  useDesfazerGanho: () => mutacao(),
   useProspects: () => ({ data: [] }),
   useReopenProspect: () => mutacao(),
   useUpdateProspect: () => mutacao(),
