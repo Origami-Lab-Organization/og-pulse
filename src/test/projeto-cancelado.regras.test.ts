@@ -42,6 +42,12 @@ describe('corte do cancelamento', () => {
     expect(corteDeDesconhecido()).toBeNull();
   });
 
+  it('o dia é o de São Paulo, como no banco e no MCP, qualquer que seja o fuso do navegador', () => {
+    // 01:30 UTC do dia 18 ainda é 22:30 do dia 17 em São Paulo.
+    expect(corteDoProjeto({ status: 'cancelled', cancelled_at: '2026-12-18T01:30:00+00:00' })).toEqual({ data: '2026-12-17' });
+    expect(corteDoProjeto({ status: 'cancelled', cancelled_at: '2026-12-17T03:30:00+00:00' })).toEqual({ data: '2026-12-17' });
+  });
+
   function corteDeDesconhecido() {
     return corteDe('fora-da-lista');
   }

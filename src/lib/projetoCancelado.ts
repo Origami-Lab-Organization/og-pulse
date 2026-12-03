@@ -1,4 +1,4 @@
-import { addMonths, format, getDaysInMonth, parseISO, startOfMonth } from 'date-fns';
+import { addMonths, getDaysInMonth, parseISO, startOfMonth } from 'date-fns';
 import type {
   AlocacaoNoMes,
   ComissaoDoProjeto,
@@ -32,10 +32,20 @@ import type {
 export const STATUS_CANCELADO = 'cancelled';
 const PARCELA_EMITIDA = new Set(['invoiced', 'received']);
 
+const DIA_EM_SAO_PAULO = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+/**
+ * O dia do cancelamento em São Paulo, como o banco (`lancamento_conta_no_cancelado`) e o MCP
+ * (`diaDoCancelamento`): o fuso do navegador não muda o corte.
+ */
+export function diaDoCancelamento(cancelledAt: string): string {
+  return DIA_EM_SAO_PAULO.format(new Date(cancelledAt));
+}
+
 /** O corte do projeto; `null` quando ele não está cancelado. */
 export function corteDoProjeto(projeto: Omit<ProjetoComCancelamento, 'id'>): CorteDoCancelamento | null {
   if (projeto.status !== STATUS_CANCELADO) return null;
-  return { data: projeto.cancelled_at ? format(parseISO(projeto.cancelled_at), 'yyyy-MM-dd') : null };
+  return { data: projeto.cancelled_at ? diaDoCancelamento(projeto.cancelled_at) : null };
 }
 
 /** O corte de cada projeto da lista, pelo id. Projeto fora da lista não tem corte. */
