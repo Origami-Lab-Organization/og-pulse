@@ -40,8 +40,13 @@ import type {
   ContactDeal,
   ContactFields,
   ContactFilter,
+  GanhoComProjeto,
+  GestorDeProjeto,
   OrcamentoDoContato,
+  ParcelaConfirmada,
+  ParcelaDoGanho,
   PgError,
+  ProjetoDoGanho,
 } from './types.js';
 
 const PROSPECT_SELECT = '*, company:prospect_companies!prospects_company_id_fkey(*)';
@@ -553,6 +558,62 @@ export async function marcarGanho(
   if (servicoId) await definirServico(id, servicoId);
   const { error } = await supabase.rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: dia, p_value: valor, p_budget_id: orcamentoId });
   if (error) throw explicar(error);
+}
+
+// --------------------------------------------------------------------------
+// O projeto do Ganho (US-0093): as mesmas funções do banco da tela (TD-0022)
+// --------------------------------------------------------------------------
+
+/** As parcelas do orçamento com as datas sugeridas; por hora ou sem parcela fixa, nenhuma. */
+export async function parcelasDoGanho(orcamentoId: string): Promise<ParcelaDoGanho[]> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.rpc('parcelas_do_ganho', { p_budget_id: orcamentoId });
+  if (error) throw explicar(error);
+  return ((data ?? []) as ParcelaDoGanho[]).map((p) => ({ ...p, valor: Number(p.valor) }));
+}
+
+/** Quem pode ser o GP: pessoas ativas do tenant da sessão que gerem projetos. */
+export async function gestoresDeProjeto(): Promise<GestorDeProjeto[]> {
+  const eu = await currentEmployee();
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.rpc('gestores_de_projeto', { p_tenant_id: eu.tenantId });
+  if (error) throw explicar(error);
+  return (data ?? []) as GestorDeProjeto[];
+}
+
+/** Só as duas datas, na ordem das parcelas: é o jsonb que o banco confere. */
+const parcelasEmJson = (parcelas: ParcelaConfirmada[]) => parcelas.map(({ vencimento, emissao }) => ({ vencimento, emissao }));
+
+const argumentosDoProjeto = (p: ProjetoDoGanho) => ({
+  p_prospect_id: p.prospectId,
+  p_gp_id: p.gpId,
+  p_parcelas: parcelasEmJson(p.parcelas),
+  p_cnpj: p.cnpj,
+  p_cnpj_confirmado: p.cnpjConfirmado,
+});
+
+/**
+ * O Ganho novo e o projeto em Planejamento num comando só, como na tela: aceita o orçamento, marca
+ * o Ganho e cria o projeto com tudo herdado. Qualquer recusa desfaz tudo. Devolve o id do projeto.
+ */
+export async function registrarGanhoComProjeto(g: GanhoComProjeto): Promise<string> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.rpc('registrar_ganho_com_projeto', {
+    ...argumentosDoProjeto(g),
+    p_won_on: g.dia,
+    p_budget_id: g.orcamentoId,
+    p_service_id: g.servicoId,
+  });
+  if (error) throw explicar(error);
+  return data as string;
+}
+
+/** O projeto do Ganho com orçamento aceito que ficou sem projeto (registrado antes da US-0093). */
+export async function criarProjetoDoGanho(p: ProjetoDoGanho): Promise<string> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.rpc('criar_projeto_do_ganho', argumentosDoProjeto(p));
+  if (error) throw explicar(error);
+  return data as string;
 }
 
 /**
