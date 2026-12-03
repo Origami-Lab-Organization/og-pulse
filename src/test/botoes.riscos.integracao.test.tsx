@@ -162,13 +162,15 @@ import type { ProspectWithCompany } from '@/types/prospect';
 import type { ProjectWithRelations } from '@/types/project';
 import type { VacationRequest } from '@/types/vacation';
 
-/** A confirmação aberta: pergunta como nome, Cancelar com o foco e o verbo em vermelho. */
+/** A confirmação aberta: pergunta como nome, o botão de sair e o verbo em vermelho. */
 function confirmacaoVermelha(pergunta: string | RegExp, verbo: string) {
   const dialogo = screen.getByRole('alertdialog', { name: pergunta });
   const botao = within(dialogo).getByRole('button', { name: verbo });
   expect(botao).toHaveClass('bg-destructive');
   expect(botao.className).not.toMatch(/bg-primary\b|destructive\/90/);
-  return { dialogo, botao, cancelar: within(dialogo).getByRole('button', { name: 'Cancelar' }) };
+  // Ao lado de uma ação que cancela, sair é "Voltar" (padrão de botões, 03/12/2026).
+  const sair = /cancel/i.test(verbo) ? 'Voltar' : 'Cancelar';
+  return { dialogo, botao, cancelar: within(dialogo).getByRole('button', { name: sair }) };
 }
 
 const abrirMenu = (nome: string) => fireEvent.keyDown(screen.getByRole('button', { name: nome }), { key: 'Enter' });

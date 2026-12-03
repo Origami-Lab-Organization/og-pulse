@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import type { ConfirmarAcaoProps } from '@/types/botoes';
+import { rotuloParaSair } from '@/lib/botoes';
 
 /** Aberto controlado pela tela quando ela passa `aberto`; senão, pelo próprio componente. */
 function useAberto(aberto: boolean | undefined, onAbertoChange: ConfirmarAcaoProps['onAbertoChange']) {
@@ -25,7 +26,7 @@ function useAberto(aberto: boolean | undefined, onAbertoChange: ConfirmarAcaoPro
 
 /**
  * A confirmação única do sistema (padrão de botões, 02/12/2026): título em pergunta, corpo curto
- * opcional, "Cancelar" (secundário, com o foco inicial) e o verbo à direita, vermelho quando `perigo`.
+ * opcional, o botão de sair (secundário, com o foco inicial) e o verbo à direita, vermelho quando `perigo`.
  * Enquanto `onConfirmar` roda, o botão fica carregando; ao terminar, fecha; se falhar, fica aberto.
  */
 export function ConfirmarAcao(props: ConfirmarAcaoProps) {
@@ -57,7 +58,7 @@ export function ConfirmarAcao(props: ConfirmarAcaoProps) {
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={executando}>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={executando}>{rotuloParaSair(rotuloConfirmar)}</AlertDialogCancel>
           <Button
             type="button"
             variant={perigo ? 'destructive' : 'default'}
