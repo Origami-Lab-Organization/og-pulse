@@ -1,6 +1,6 @@
 # US-0089 — Portfólio para todos, com valores só para quem lê o financeiro
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Portfólio de projetos
