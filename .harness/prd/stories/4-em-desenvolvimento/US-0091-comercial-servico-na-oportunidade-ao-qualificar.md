@@ -62,7 +62,9 @@ serviço escolhido aqui é o que, mais adiante, diz para onde a Oportunidade vai
 - **Então** quem tem orçamento ganha o serviço dele: o do aceito, senão o do vigente;
 - **E** as que não têm orçamento pedem o serviço na próxima vez que alguém as mover para uma etapa
   de Oportunidade qualificada em diante (Perda não pede);
-- **E** Ganho antigo sem orçamento fica sem serviço.
+- **E** Ganho antigo sem orçamento ganha o serviço do projeto que ele abriu; sem projeto com serviço
+  do catálogo, fica sem serviço (decidido em 03/12/2026);
+- **E** a Oportunidade de renovação (US-0043) nasce com o serviço do projeto que a abriu.
 
 ## Decisões (Victor Couto, 03/12/2026)
 
@@ -107,7 +109,16 @@ serviço escolhido aqui é o que, mais adiante, diz para onde a Oportunidade vai
   - nasce com o serviço da Oportunidade (`budgets_servico_da_oportunidade`, também na versão nova);
   - não pode divergir dela (`budgets_servico_nao_diverge`);
   - de Oportunidade sem serviço, é recusado (`budgets_pede_servico_da_oportunidade`).
-- De-para na própria migration: o serviço do orçamento aceito, senão o do vigente.
+- De-para na própria migration: o serviço do orçamento aceito, senão o do vigente. Depois, as que
+  ainda ficaram sem serviço ganham o do projeto (`servico_do_projeto`, que lê `projects.service_line`
+  como `projeto_no_encerramento_com_renovacao`): a qualificada ou em Ganho, o do projeto que o Ganho
+  abriu (`projects.prospect_id`, o primeiro se houver mais de um); a renovação, o do projeto renovado.
+- Renovação da US-0043: o gatilho `prospects_de_renovacao_herda_servico` (BEFORE INSERT, antes da
+  exigência e da conferência do catálogo pela ordem alfabética) põe o serviço do projeto renovado,
+  mesmo que o catálogo o tenha desativado depois. A função `abrir_oportunidade_de_renovacao` não foi
+  recriada: a de produção (conferida por `pg_get_functiondef` em 03/12/2026, igual à de
+  20261203110000) fica como está, e o gatilho vale para qualquer caminho que crie a renovação. Projeto
+  sem serviço do catálogo abre a renovação sem serviço, e a ficha pede.
 - Compatibilidade com o front em produção: a migration roda no build (ADR-0026). Durante a janela
   do deploy e das abas abertas, o front antigo, ao qualificar sem serviço, recebe uma frase PU001
   limpa, e recarregar resolve. O cabeçalho da migration explica por que essa saída foi escolhida
@@ -141,12 +152,18 @@ serviço escolhido aqui é o que, mais adiante, diz para onde a Oportunidade vai
 
 | Cenário | Como foi feito | Prova (teste ou evidência) |
 |---|---|---|
-| 1 | Gatilhos em `prospects` (PU001 sem serviço, serviço ativo e do tenant); diálogo de qualificar; serviço no card e na ficha; MCP com `servico_id` | `supabase/tests/us-0091-servico-na-oportunidade.sql` c01, c02, c08–c12, c15 — rodado em produção em 03/12/2026 (BEGIN…ROLLBACK): 18 de 18. `src/test/servico-da-oportunidade.telas.test.tsx` (abre a escolha sem mover direto; recusa PU001 por `mensagemParaUsuario`; card e ficha mostram o serviço; Ganho pede o serviço). `src/test/mcp-prospeccao.servico.test.ts` (com e sem serviço, Ganho, lista de serviços). `e2e/servico-na-oportunidade.spec.ts` (qualificar num UPDATE só; recusa do banco com a frase) |
+| 1 | Gatilhos em `prospects` (PU001 sem serviço, serviço ativo e do tenant); diálogo de qualificar; serviço no card e na ficha; MCP com `servico_id` | `supabase/tests/us-0091-servico-na-oportunidade.sql` c01, c02, c08–c12, c15 — rodado em produção em 03/12/2026 (BEGIN…ROLLBACK), depois do merge do main: 26 de 26 (31 linhas, 5 só informativas: d01, d03, d04, d05 e r00); conferido depois que nada ficou gravado (sem a coluna, sem funções e gatilhos da história, última migration 20261203160000). `src/test/servico-da-oportunidade.telas.test.tsx` (abre a escolha sem mover direto; recusa PU001 por `mensagemParaUsuario`; card e ficha mostram o serviço; Ganho pede o serviço). `src/test/mcp-prospeccao.servico.test.ts` (com e sem serviço, Ganho, lista de serviços). `e2e/servico-na-oportunidade.spec.ts` (qualificar num UPDATE só; recusa do banco com a frase) |
 | 2 | `servicoSugerido` sobre `fitsDoCatalogo` (≥ 20); seletor vazio sem fit | `src/test/servico-da-oportunidade.regras.test.ts` (maior nota; sem fit e abaixo de 20, vazio); `servico-da-oportunidade.telas.test.tsx` (vem com o de maior fit; sem fit, vazio e Qualificar desativado; o que a Oportunidade já tem prevalece); e2e (com fit, já escolhido; sem fit, espera a escolha) |
 | 3 | Gatilhos em `budgets` (nasce com o serviço; não diverge; pede o serviço) e em `prospects` (travado por Enviado/Vencido/Aceito; rascunhos seguem); formulário com linha e serviço travados | Ensaio c03, c03b, c04, c05, c05b, c06, c07, c14; `servico-da-oportunidade.regras.test.ts` (o que trava; `motivoParaNaoOrcar`; `servicoDoNovoOrcamento`); `servico-da-oportunidade.telas.test.tsx` (orçamento novo com o serviço; linha e serviço não trocam; na ficha, troca até um Enviado); e2e (com orçamento Enviado, o seletor fica desativado) |
-| 4 | De-para na migration (aceito, senão o vigente; Recusado fora); Ganho antigo sem orçamento fica sem serviço; a próxima mudança para qualificado em diante pede o serviço (Perda não) | Ensaio d01–d04, c10, c11, c13, c15. Em produção: **0 Oportunidades** ganharam serviço pelo de-para — das 49 qualificadas ou em Ganho, 26 têm orçamento e nenhum desses orçamentos tem serviço (todos os 35 orçamentos de Oportunidade são anteriores ao serviço no orçamento); ficam sem serviço 8 qualificadas e 41 em Ganho. Ver "Para decidir" |
+| 4 | De-para na migration: pelo orçamento (aceito, senão o vigente; Recusado fora) e, depois, pelo projeto do Ganho; renovação herda o serviço do projeto; Ganho sem orçamento nem projeto com serviço fica sem serviço; a próxima mudança para qualificado em diante pede o serviço (Perda não) | Ensaio d01–d06, c10, c11, c13, c15, c16, c16b, c17, c17b. Em produção (ensaio de 03/12/2026, depois do merge do main): das 49 qualificadas ou em Ganho, **0** ganharam serviço pelo orçamento (os 26 com orçamento só têm orçamentos sem serviço) e **29 Ganhos** ganharam o serviço do projeto (d05; nenhum Ganho tem projetos com serviços diferentes; em 1 o serviço do projeto está desativado no catálogo, e fica assim mesmo). Ficam sem serviço 8 qualificadas e 12 Ganhos. Renovações abertas em produção: 0. A renovação de um projeto com serviço nasce com ele (c16b); a de projeto sem serviço do catálogo nasce sem (c17b) |
 
-- **Verificações:**
+- **Verificações (03/12/2026, depois do merge do main e das decisões; sem suíte completa nem e2e, para
+  não pesar a máquina do Victor):**
+  - `tsc` do app sem erros;
+  - vitest só da história, um arquivo por vez: `servico-da-oportunidade.regras` 14 de 14,
+    `servico-da-oportunidade.telas` 13 de 13, `mcp-prospeccao.servico` 7 de 7;
+  - typecheck do MCP: 1 erro, antigo (`index.ts:299`, de 23/09/2026), fora da história.
+- **Verificações (antes do merge):**
   - `tsc` sem erros;
   - vitest: 110 arquivos, 1239 testes verdes;
   - ESLint: 0 avisos nas linhas novas;
@@ -158,6 +175,8 @@ serviço escolhido aqui é o que, mais adiante, diz para onde a Oportunidade vai
 - **Implantada em:** —
 
 ## Decididos (Victor Couto, 03/12/2026: seguir as quatro recomendações)
+
+Feito: 1 e 2 na migration (seção 6) e no ensaio; 3 e 4 ficam como estavam.
 
 1. **Ganhos antigos com projeto.** O de-para pelo orçamento não achou nada em produção: os
    orçamentos antigos não têm serviço. 29 Ganhos têm projeto com serviço do catálogo
@@ -173,3 +192,12 @@ serviço escolhido aqui é o que, mais adiante, diz para onde a Oportunidade vai
 4. **Orçamento de Oportunidade sem serviço é recusado.** Isso inclui as qualificadas antigas sem
    serviço: a tela esconde "Novo orçamento" até alguém escolher o serviço na ficha.
    **Recomendação:** manter, porque a escolha é um clique na seção Negócio.
+
+## Junção com a US-0092 (registro)
+
+O Victor decidiu (03/12/2026) que a Oportunidade nunca volta de Proposta para qualificada. Então
+`prospects_exige_servico_para_qualificar` não precisa dispensar a origem `proposta`. Na junção com a
+US-0092 (migration 20261203180000), `prospects_nao_fica_sem_servico` deve valer também na etapa
+`proposta`: o WHEN dele passa a `NEW.stage IN ('qualificado', 'proposta', 'ganho')`, e
+`prospects_exige_servico` ganha a frase da etapa Proposta. A 20261203180000 não recria
+`abrir_oportunidade_de_renovacao` nem toca no serviço (conferido em 03/12/2026).
