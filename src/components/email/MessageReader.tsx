@@ -77,13 +77,12 @@ interface SavedInProjectsProps {
  */
 function SavedInProjects(props: SavedInProjectsProps) {
   const { internetMessageId } = props;
-  const { can } = useAuth();
   const { data: placements } = useEmailPlacements(internetMessageId);
 
   if (!placements?.length) return null;
 
-  // Mesmo destino da lista de projetos: quem vê o portfólio abre a ficha completa.
-  const projectBase = can('portfolio:ler') ? '/projects' : '/my-projects';
+  // `/projects/:id` abre a tela de cada um: a completa ou a do membro (US-0086).
+  const projectBase = '/projects';
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-sm">

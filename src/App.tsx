@@ -27,7 +27,6 @@ import PublicContent from "./pages/PublicContent";
 import PublicGuides from "./pages/PublicGuides";
 import JobApplication from "./pages/JobApplication";
 import ProjectDetail from "./pages/ProjectDetail";
-import MyProjects from "./pages/MyProjects";
 import AdminPerfis from "./pages/AdminPerfis";
 import AdminExcecoes from "./pages/AdminExcecoes";
 import AdminPrecos from "./pages/AdminPrecos";
@@ -306,11 +305,12 @@ const App = () => (
                   </RoleProtectedRoute>
                 } 
               />
-              {/* Projetos */}
+              {/* Projetos. O Portfólio abre para quem lê projetos (US-0089): sem `portfolio:ler`,
+                  só os projetos de que a pessoa faz parte; sem `financeiro:ler`, sem valores. */}
               <Route
                 path="/projetos/portfolio"
                 element={
-                  <RoleProtectedRoute requireCapability="portfolio:ler">
+                  <RoleProtectedRoute requireCapability="projeto:ler">
                     <Portfolio />
                   </RoleProtectedRoute>
                 }
@@ -686,7 +686,8 @@ const App = () => (
                 }
               />
               <Route path="/my-kanban" element={<ProtectedRoute><MyKanban /></ProtectedRoute>} />
-              <Route path="/my-projects" element={<ProtectedRoute><MyProjects /></ProtectedRoute>} />
+              {/* Meus Projetos virou o Portfólio (US-0089); o projeto continua em /projects/:id (US-0086). */}
+              <Route path="/my-projects" element={<Navigate to="/projetos/portfolio" replace />} />
               <Route path="/my-projects/:id" element={<RedirectMeuProjeto />} />
               <Route path="/rh/candidatos" element={<RoleProtectedRoute requireCapability="candidatura:ler"><Candidates /></RoleProtectedRoute>} />
               <Route path="/rh/vagas" element={<RoleProtectedRoute requireCapability="vaga:editar"><JobOpenings /></RoleProtectedRoute>} />

@@ -3,8 +3,9 @@ import { PROJETO_EM_EXECUCAO, PROJETO_EM_PLANEJAMENTO, ligarSupabaseFalso } from
 
 /**
  * US-0086 — a visão do membro, ponta a ponta no Supabase falso: o Bruno (Colaborador, sem
- * `portfolio:ler`) abre o projeto por "Meus Projetos" e pelo endereço `/projects/:id` e cai na mesma
- * tela, sem custo e sem horas dos colegas — nem na tela, nem nas chamadas ao banco.
+ * `portfolio:ler`) abre o projeto pelo Portfólio (que substituiu "Meus Projetos" na US-0089) e pelo
+ * endereço `/projects/:id` e cai na mesma tela, sem custo e sem horas dos colegas — nem na tela, nem
+ * nas chamadas ao banco.
  */
 
 const BRUNO = 'auth-bruno';
@@ -28,7 +29,7 @@ async function entrarComoMembro(page: Page) {
   });
   await ligarSupabaseFalso(page, {
     usuario: BRUNO,
-    capacidades: ['email-projeto:ler', 'transcricao:ler', 'timesheet-proprio:apontar'],
+    capacidades: ['projeto:ler', 'email-projeto:ler', 'transcricao:ler', 'timesheet-proprio:apontar'],
     rpcs: { equipe_do_projeto: equipe, minhas_horas_nos_projetos: minhasHoras },
   });
   return chamadas;
@@ -40,7 +41,7 @@ async function conferirTelaDoMembro(page: Page, chamadas: Request[]) {
   await expect(page.getByRole('tab', { name: 'Custos' })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Financeiro' })).toHaveCount(0);
   const trilha = page.getByRole('navigation', { name: 'Trilha de navegação' });
-  await expect(trilha.getByRole('link', { name: 'Meus Projetos' })).toHaveAttribute('href', '/my-projects');
+  await expect(trilha.getByRole('link', { name: 'Portfólio' })).toHaveAttribute('href', '/projetos/portfolio');
 
   await expect(page.getByText('Minhas horas no projeto')).toBeVisible();
   await expect(page.getByText('40 h', { exact: true })).toBeVisible();
@@ -57,10 +58,10 @@ async function conferirTelaDoMembro(page: Page, chamadas: Request[]) {
   expect(urls.filter((u) => /rpc\/(get_member_planned_hours|get_member_actual_hours|get_project_actual_hours)/.test(u))).toEqual([]);
 }
 
-test('por Meus Projetos, o membro abre a tela única do projeto', async ({ page }) => {
+test('pelo Portfólio, o membro abre a tela única do projeto', async ({ page }) => {
   const chamadas = await entrarComoMembro(page);
-  await page.goto('/my-projects');
-  await page.getByRole('article', { name: 'Compete Minas' }).click();
+  await page.goto('/projetos/portfolio');
+  await page.getByRole('heading', { name: 'Compete Minas', level: 4 }).click();
 
   await expect(page).toHaveURL(`/projects/${PROJETO_EM_EXECUCAO}`);
   await conferirTelaDoMembro(page, chamadas);
@@ -80,8 +81,8 @@ test('pelo endereço /projects/:id e pelo link antigo /my-projects/:id, a mesma 
 
 test('projeto em Planejamento abre a mesma tela, com o aviso', async ({ page }) => {
   await entrarComoMembro(page);
-  await page.goto('/my-projects');
-  await page.getByRole('article', { name: 'Plano 2027' }).click();
+  await page.goto('/projetos/portfolio');
+  await page.getByRole('heading', { name: 'Plano 2027', level: 4 }).click();
 
   await expect(page).toHaveURL(`/projects/${PROJETO_EM_PLANEJAMENTO}`);
   await expect(page.getByRole('status').filter({ hasText: 'Este projeto está sendo planejado.' })).toBeVisible();

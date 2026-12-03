@@ -1,3 +1,6 @@
+import type { PortfolioProject } from '@/hooks/usePortfolioProjects';
+import type { PlanningReadiness } from '@/types/projectPlanning';
+
 export type PortfolioStage =
   | 'planning'
   | 'value_delivery'
@@ -99,4 +102,35 @@ export interface PortfolioMargin {
   projectCount: number;
   /** Desses, quantos estão na meta de margem deles. */
   inTargetCount: number;
+}
+
+/**
+ * O que o Portfólio mostra conforme a capacidade (US-0089). A tela abre para quem lê projetos
+ * (`projeto:ler`); daí em diante, a mesma pergunta que o banco faz.
+ */
+export interface AcessoAoPortfolio {
+  /** `portfolio:ler`: todos os projetos da empresa. Sem ela, só os da equipe da pessoa ou que ela gere. */
+  todosOsProjetos: boolean;
+  /** `financeiro:ler`: indicadores do topo, olho, valor e sino do card, coluna de valor. */
+  valores: boolean;
+  /** As metas do ano, da empresa: `financeiro:ler`, como a policy de `portfolio_goals` (20261203150000). */
+  metas: boolean;
+}
+
+/** O topo do card do portfólio: o nome e, com `financeiro:ler`, o sino de pendências (US-0089). */
+export interface CabecalhoDoCardProps {
+  nome: string;
+  alertas: PortfolioAlert[];
+  mostraValores: boolean;
+}
+
+/** O rodapé do card: recebimento (só com `financeiro:ler`, US-0089), datas e prontidão do planejamento. */
+export interface RodapeDoCardProps {
+  project: PortfolioProject;
+  column: PortfolioBoardColumnId;
+  /** Hoje, `yyyy-MM-dd`. */
+  today: string;
+  hideValues?: boolean;
+  planning?: PlanningReadiness;
+  mostraValores: boolean;
 }

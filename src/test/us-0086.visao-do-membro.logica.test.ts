@@ -21,19 +21,15 @@ const dados = (equipe: PessoaDaEquipe[]): DadosDoMembro => ({
   equipe, marcos: [], objetivos: [], stakeholders: [], roadmap: [], minhasHoras: MINHAS_HORAS_VAZIAS,
 });
 
-describe('trilha no topo do projeto (cenário 1)', () => {
-  it('sem portfolio:ler, leva a Meus Projetos', () => {
-    expect(trilhaDoProjeto({ produtoInterno: false, podeVerPortfolio: false, podeVerProdutos: false }))
-      .toEqual({ label: 'Meus Projetos', href: '/my-projects' });
-  });
-
-  it('com portfolio:ler, leva ao Portfólio', () => {
-    expect(trilhaDoProjeto({ produtoInterno: false, podeVerPortfolio: true, podeVerProdutos: false }).label).toBe('Portfólio');
+describe('trilha no topo do projeto (cenário 1; US-0089: o Portfólio é de todos)', () => {
+  it('leva ao Portfólio, com ou sem portfolio:ler', () => {
+    expect(trilhaDoProjeto({ produtoInterno: false, podeVerProdutos: false }))
+      .toEqual({ label: 'Portfólio', href: '/projetos/portfolio' });
   });
 
   it('produto interno leva a Produtos só para quem abre Produtos', () => {
-    expect(trilhaDoProjeto({ produtoInterno: true, podeVerPortfolio: true, podeVerProdutos: true }).label).toBe('Produtos');
-    expect(trilhaDoProjeto({ produtoInterno: true, podeVerPortfolio: false, podeVerProdutos: false }).label).toBe('Meus Projetos');
+    expect(trilhaDoProjeto({ produtoInterno: true, podeVerProdutos: true }).label).toBe('Produtos');
+    expect(trilhaDoProjeto({ produtoInterno: true, podeVerProdutos: false }).label).toBe('Portfólio');
   });
 });
 

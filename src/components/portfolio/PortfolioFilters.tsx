@@ -26,6 +26,8 @@ interface PortfolioFiltersProps {
   onEscolhaChange: (escolha: EscolhaDoFiltro) => void;
   onYearChange: (value: string) => void;
   onScopeChange: (value: PortfolioScope) => void;
+  /** "Meus projetos | Todos": só para quem vê todos os projetos (`portfolio:ler`, US-0089). Padrão: sim. */
+  mostraAlcance?: boolean;
 }
 
 interface ClientOption {
@@ -40,7 +42,7 @@ const SCOPES: { value: PortfolioScope; label: string }[] = [
 ];
 
 export function PortfolioFilters(props: PortfolioFiltersProps) {
-  const { clientId, escolha, year, scope, onClientChange, onEscolhaChange, onYearChange, onScopeChange } = props;
+  const { clientId, escolha, year, scope, onClientChange, onEscolhaChange, onYearChange, onScopeChange, mostraAlcance = true } = props;
   // A regra única do seletor (US-0081): do ano do primeiro projeto até o atual + 3, ou até o fim
   // do último projeto, se for depois.
   const { data: comProjeto } = useAnosDosProjetos();
@@ -80,7 +82,7 @@ export function PortfolioFilters(props: PortfolioFiltersProps) {
       <FiltroDeLinhaEServico value={escolha} onChange={onEscolhaChange} />
 
       {/* O alcance é escolha da tela; quem pode ler o quê continua no RLS. */}
-      <div role="group" aria-label="Alcance" className="flex h-10 overflow-hidden rounded-md border border-border">
+      {mostraAlcance && <div role="group" aria-label="Alcance" className="flex h-10 overflow-hidden rounded-md border border-border">
         {SCOPES.map((option) => (
           <button
             key={option.value}
@@ -96,7 +98,7 @@ export function PortfolioFilters(props: PortfolioFiltersProps) {
             {option.label}
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

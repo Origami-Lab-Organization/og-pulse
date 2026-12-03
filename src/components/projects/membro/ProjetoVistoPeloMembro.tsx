@@ -19,7 +19,7 @@ import { VisaoGeralDoMembro } from '@/components/projects/membro/VisaoGeralDoMem
 import { useAuth } from '@/contexts/AuthContext';
 import { useProject } from '@/hooks/useProjects';
 import { useDadosDoMembro } from '@/hooks/useDadosDoMembro';
-import { abaInicialDoMembro, abasDoMembro, estadoDaTelaDoMembro, trilhaDoProjeto } from '@/lib/visaoDoMembro';
+import { TRILHA_PORTFOLIO, abaInicialDoMembro, abasDoMembro, estadoDaTelaDoMembro, trilhaDoProjeto } from '@/lib/visaoDoMembro';
 import { AbaDoMembro, EstadoDaTelaDoMembro, EstagioDoProjeto, ProjecaoDoProjeto, type DadosDoMembro } from '@/types/visaoDoMembro';
 import type { ProjectWithRelations } from '@/types/project';
 
@@ -114,12 +114,12 @@ function Carregando() {
 function SemAcesso(props: { titulo: string; onVoltar: () => void; onTentarDeNovo?: () => void }) {
   const { titulo, onVoltar, onTentarDeNovo } = props;
   return (
-    <AppLayout title={titulo} breadcrumbs={[{ label: 'Meus Projetos', href: '/my-projects' }, { label: titulo }]}>
+    <AppLayout title={titulo} breadcrumbs={[TRILHA_PORTFOLIO, { label: titulo }]}>
       <div className="flex h-64 flex-col items-center justify-center gap-4 text-center">
         <p className="text-muted-foreground">{titulo}</p>
         <div className="flex gap-2">
           {onTentarDeNovo && <Button onClick={onTentarDeNovo}>Tentar de novo</Button>}
-          <Button variant={onTentarDeNovo ? 'outline' : 'default'} onClick={onVoltar}>Voltar para Meus Projetos</Button>
+          <Button variant={onTentarDeNovo ? 'outline' : 'default'} onClick={onVoltar}>Voltar para Portfólio</Button>
         </div>
       </div>
     </AppLayout>
@@ -127,8 +127,8 @@ function SemAcesso(props: { titulo: string; onVoltar: () => void; onTentarDeNovo
 }
 
 /**
- * O projeto para quem está alocado sem gerenciá-lo (US-0086): a mesma tela por "Meus Projetos" e
- * por `/projects/:id`. O projeto vem na projeção do membro (sem custo/hora, salário ou valor do
+ * O projeto para quem está alocado sem gerenciá-lo (US-0086): a mesma tela pelo Portfólio (que
+ * substituiu "Meus Projetos" na US-0089) e por `/projects/:id`. O projeto vem na projeção do membro (sem custo/hora, salário ou valor do
  * contrato) e a equipe e as horas por RPC, só as da própria pessoa.
  */
 export function ProjetoVistoPeloMembro(props: { projectId: string }) {
@@ -138,7 +138,7 @@ export function ProjetoVistoPeloMembro(props: { projectId: string }) {
   const mesDeReferencia = useMemo(() => new Date(), []);
   const projeto = useProject(projectId, ProjecaoDoProjeto.DO_MEMBRO);
   const dados = useDadosDoMembro(projectId, mesDeReferencia);
-  const voltar = () => navigate('/my-projects');
+  const voltar = () => navigate(TRILHA_PORTFOLIO.href);
 
   const estado = estadoDaTelaDoMembro({
     carregando: projeto.isLoading || dados.isLoading,
@@ -165,7 +165,6 @@ export function ProjetoVistoPeloMembro(props: { projectId: string }) {
 
   const trilha = trilhaDoProjeto({
     produtoInterno: Boolean(project.is_internal_product),
-    podeVerPortfolio: can('portfolio:ler'),
     podeVerProdutos: can('produto:ler'),
   });
 

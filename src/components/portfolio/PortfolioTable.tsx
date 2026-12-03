@@ -13,7 +13,12 @@ import { PORTFOLIO_STAGE_LABELS, PortfolioStage } from '@/types/portfolio';
 interface PortfolioTableProps {
   projects: PortfolioProject[];
   hideValues?: boolean;
+  /** Valor do contrato e recebimento (`financeiro:ler`, US-0089). Padrão: sim. */
+  mostraValores?: boolean;
 }
+
+/** As colunas que só existem com `financeiro:ler` (US-0089). */
+const COLUNAS_DE_VALOR = new Set(['total_value', 'receipt_percent']);
 
 const stageColors: Record<PortfolioStage, string> = {
   planning:               'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300',
@@ -113,9 +118,12 @@ const createColumns = (hideValues: boolean): ColumnDef<PortfolioProject>[] => [
   },
 ];
 
-export function PortfolioTable({ projects, hideValues = false }: PortfolioTableProps) {
+export function PortfolioTable({ projects, hideValues = false, mostraValores = true }: PortfolioTableProps) {
   const navigate = useNavigate();
-  const columns = useMemo(() => createColumns(hideValues), [hideValues]);
+  const columns = useMemo(
+    () => createColumns(hideValues).filter((coluna) => mostraValores || !COLUNAS_DE_VALOR.has(coluna.id ?? '')),
+    [hideValues, mostraValores],
+  );
 
   return (
     <div className="overflow-auto">
