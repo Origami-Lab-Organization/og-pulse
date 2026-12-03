@@ -98,7 +98,7 @@ export function useProjectFinancials(
 
       let projectsQuery = supabase
         .from('projects')
-        .select('id, name, start_date, service_line, client:clients(id, company_name), manager:employees(id, nome)')
+        .select('id, name, start_date, service_line, client:clients(id, company_name), manager:employees!projects_manager_id_fkey(id, nome)')
         .eq('tenant_id', tenantId);
 
       if (!isAdmin && currentEmployeeId) projectsQuery = projectsQuery.eq('manager_id', currentEmployeeId);
