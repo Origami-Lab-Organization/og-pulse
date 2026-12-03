@@ -50,7 +50,8 @@
 **Cenário 3: sem horas dos colegas**
 
 - **Então** a equipe aparece sem horas nem custo dos outros;
-- **E** o card de "Meus Projetos" mostra só as horas da própria pessoa;
+- **E** o card de "Meus Projetos" mostra só as horas da própria pessoa (a página sai com a US-0089,
+  que leva a pessoa ao Portfólio; a regra que fica é a das RPCs, abaixo);
 - **E** pela API o membro não lê as horas por membro dos colegas (as RPCs devolvem só as dele, a
   menos que ele gerencie o projeto ou leia o financeiro).
 
