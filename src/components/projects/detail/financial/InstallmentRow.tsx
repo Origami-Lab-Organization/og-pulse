@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import type { PropsDoCampoOuTexto } from '@/types/acoesDoProjetoDoGanho';
+import { permissoesDaParcela, valorEVencimentoDaEdicao } from '@/lib/prospecting/ganhoComProjeto';
 import { Pencil, Trash2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +33,8 @@ interface InstallmentRowProps {
   onSave: (updates: UpdateInstallmentInput) => void;
   onDelete: () => void;
   onQuickAction: () => void;
+  /** Projeto que nasceu do Ganho (US-0093): valor e quantidade só por aditivo; as datas mudam. */
+  valorTravado?: boolean;
 }
 
 export function InstallmentRow({
@@ -46,7 +50,9 @@ export function InstallmentRow({
   onSave,
   onDelete,
   onQuickAction,
+  valorTravado,
 }: InstallmentRowProps) {
+  const pode = permissoesDaParcela(canManage, canRegister, valorTravado);
   const view = deriveInstallmentStatus(installment, today);
   const meta = installmentStatusMeta(view);
   const quickAction = installmentQuickAction(view);
@@ -74,7 +80,7 @@ export function InstallmentRow({
         ? 'invoiced'
         : 'pending';
     // Quem só registra (o financeiro) não muda valor nem vencimento: manda só NF, datas e status.
-    const valorEVencimento = canManage ? { value: Number(value) || 0, dueDate } : {};
+    const valorEVencimento = valorEVencimentoDaEdicao(pode, value, dueDate);
     onSave({
       ...valorEVencimento,
       // `null` apaga; `undefined` seria descartado por `updateInstallment` e o campo
@@ -90,17 +96,12 @@ export function InstallmentRow({
     return (
       <div className={cn(INSTALLMENTS_GRID, 'border-b border-border/60 bg-primary/[0.04] py-3 text-sm')}>
         <div className="font-mono text-muted-foreground">{installment.installment_number}</div>
-        {canManage ? (
-          <>
-            <Input type="number" min={0} value={value} onChange={(e) => setValue(e.target.value)} className="h-8" />
-            <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="h-8" />
-          </>
-        ) : (
-          <>
-            <div className="font-mono font-semibold text-foreground">{formatCurrency(Number(installment.value))}</div>
-            <div className="font-mono text-muted-foreground">{formatDate(installment.due_date)}</div>
-          </>
-        )}
+        <CampoOuTexto editavel={pode.valor} texto={formatCurrency(Number(installment.value))} className="font-semibold text-foreground">
+          <Input type="number" min={0} value={value} onChange={(e) => setValue(e.target.value)} className="h-8" />
+        </CampoOuTexto>
+        <CampoOuTexto editavel={pode.vencimento} texto={formatDate(installment.due_date)} className="text-muted-foreground">
+          <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="h-8" />
+        </CampoOuTexto>
         <div className="text-xs text-muted-foreground">—</div>
         <div className="flex flex-col gap-1">
           <Input placeholder="Nº NF" value={nf} onChange={(e) => setNf(e.target.value)} className="h-8" />
@@ -169,7 +170,7 @@ export function InstallmentRow({
             <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
           </Button>
         )}
-        {canManage && (
+        {pode.apagar && (
           <>
             <Button
               size="icon"
@@ -186,4 +187,10 @@ export function InstallmentRow({
       </div>
     </div>
   );
+}
+
+/** Na edição da parcela: o campo para quem pode mudar, o texto para quem só lê. */
+function CampoOuTexto({ editavel, texto, className, children }: PropsDoCampoOuTexto) {
+  if (editavel) return <>{children}</>;
+  return <div className={cn('font-mono', className)}>{texto}</div>;
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { podeCriarParcelas } from '@/lib/prospecting/ganhoComProjeto';
 import { Sparkles, Plus, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +38,9 @@ export function FinanceInstallmentsTable({ project, canManage, canRegister = can
   const formatCurrency = useMaskedCurrency();
   const today = useMemo(() => new Date(), []);
   const isPlanning = project.portfolio_stage === 'planning';
+  // Projeto do Ganho (US-0093): valor e quantidade das parcelas só por aditivo.
+  const travado = !!project.nasceu_do_ganho;
+  const criaParcelas = podeCriarParcelas(canManage, project);
 
   const installments = useMemo(
     () => [...(project.installments || [])].sort((a, b) => a.installment_number - b.installment_number),
@@ -112,7 +116,7 @@ export function FinanceInstallmentsTable({ project, canManage, canRegister = can
             Gerencie a emissão de NF e registre os recebimentos do projeto
           </p>
         </div>
-        {canManage && (
+        {criaParcelas && (
           <div className="flex shrink-0 gap-2">
             {isPlanning && (
               <Button variant="outline" size="sm" className="gap-1.5 rounded-full" onClick={() => setWizardOpen(true)}>
@@ -200,6 +204,7 @@ export function FinanceInstallmentsTable({ project, canManage, canRegister = can
             onSave={(updates) => handleSave(inst.id, updates)}
             onDelete={() => setDeleting(inst)}
             onQuickAction={() => handleQuickAction(inst)}
+            valorTravado={travado}
           />
         ))
       )}

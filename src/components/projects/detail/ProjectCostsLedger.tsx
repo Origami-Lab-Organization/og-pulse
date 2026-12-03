@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { PropsDoMenuDoCusto } from '@/types/acoesDoProjetoDoGanho';
 import { Plus, Lock, MoreHorizontal, CreditCard, Pencil, Trash2, X } from "lucide-react";
 import {
   Card,
@@ -251,6 +252,8 @@ export function ProjectCostsLedger({
                     !isPaid &&
                     !isCancelled &&
                     canEditCost(cost.cost_date ?? "", isAdmin);
+                  // Custo herdado do orçamento no Ganho (US-0093): o planejado muda só por aditivo.
+                  const herdado = !!cost.herdado_do_orcamento;
                   const note = currencyNote(cost);
                   const Icon = CATEGORY_ICON[cost.category];
                   return (
@@ -333,31 +336,14 @@ export function ProjectCostsLedger({
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              {editable && (
-                                <>
-                                  <DropdownMenuItem onClick={() => setToPay(cost)}>
-                                    <CreditCard className="mr-2 h-4 w-4" />
-                                    Pagar
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => setToCancel(cost)}>
-                                    <X className="mr-2 h-4 w-4" />
-                                    Cancelar custo
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => openEdit(cost)}>
-                                    <Pencil className="mr-2 h-4 w-4" />
-                                    Editar
-                                  </DropdownMenuItem>
-                                </>
-                              )}
-                              <DropdownMenuItem
-                                onClick={() => requestDelete(cost)}
-                                className="text-destructive focus:text-destructive"
-                              >
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Excluir
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
+                            <MenuDoCusto
+                              editavel={editable}
+                              herdado={herdado}
+                              onPagar={() => setToPay(cost)}
+                              onCancelar={() => setToCancel(cost)}
+                              onEditar={() => openEdit(cost)}
+                              onExcluir={() => requestDelete(cost)}
+                            />
                           </DropdownMenu>
                         </TableCell>
                       )}
@@ -432,5 +418,39 @@ export function ProjectCostsLedger({
         </AlertDialogContent>
       </AlertDialog>
     </Card>
+  );
+}
+
+/** As ações do custo. O herdado do orçamento no Ganho (US-0093) não edita nem exclui o planejado. */
+function MenuDoCusto(props: PropsDoMenuDoCusto) {
+  const { editavel, herdado, onPagar, onCancelar, onEditar, onExcluir } = props;
+  const mexeNoPlanejado = !herdado;
+  return (
+    <DropdownMenuContent align="end">
+      {editavel && (
+        <>
+          <DropdownMenuItem onClick={onPagar}>
+            <CreditCard className="mr-2 h-4 w-4" />
+            Pagar
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onCancelar}>
+            <X className="mr-2 h-4 w-4" />
+            Cancelar custo
+          </DropdownMenuItem>
+        </>
+      )}
+      {editavel && mexeNoPlanejado && (
+        <DropdownMenuItem onClick={onEditar}>
+          <Pencil className="mr-2 h-4 w-4" />
+          Editar
+        </DropdownMenuItem>
+      )}
+      {mexeNoPlanejado && (
+        <DropdownMenuItem onClick={onExcluir} className="text-destructive focus:text-destructive">
+          <Trash2 className="mr-2 h-4 w-4" />
+          Excluir
+        </DropdownMenuItem>
+      )}
+    </DropdownMenuContent>
   );
 }

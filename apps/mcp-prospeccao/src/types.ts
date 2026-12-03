@@ -121,3 +121,63 @@ export interface PedidoDeMetricas {
   corte?: CorteDeCanal;
   pessoas: Map<string, string>;
 }
+
+/** Uma parcela do orçamento, como o Ganho a grava (US-0093): valor fixo, datas sugeridas. */
+export interface ParcelaDoGanho {
+  numero: number;
+  valor: number;
+  vencimento: string;
+  emissao: string;
+}
+
+/** As datas que a pessoa confirmou para uma parcela, na ordem (`p_parcelas` em jsonb). */
+export interface ParcelaConfirmada {
+  vencimento: string;
+  emissao: string;
+}
+
+/** Quem pode ser o GP do projeto do Ganho (`gestores_de_projeto`). */
+export interface GestorDeProjeto {
+  id: string;
+  nome: string;
+}
+
+/** O que cria o projeto do Ganho (`criar_projeto_do_ganho`), já conferido pelo MCP. */
+export interface ProjetoDoGanho {
+  prospectId: string;
+  gpId: string;
+  parcelas: ParcelaConfirmada[];
+  /** Só dígitos; nulo = o banco sugere o da matriz do cliente, pendente. */
+  cnpj: string | null;
+  cnpjConfirmado: boolean;
+}
+
+/** O Ganho e o projeto num passo só (`registrar_ganho_com_projeto`). */
+export interface GanhoComProjeto extends ProjetoDoGanho {
+  dia: string;
+  orcamentoId: string | null;
+  servicoId: string | null;
+}
+
+/** As respostas que o projeto do Ganho pede à pessoa (US-0093). */
+export interface DecisoesDoProjeto {
+  gpId?: string;
+  parcelas?: ParcelaConfirmada[];
+  cnpjDeFaturamento?: string;
+  cnpjPendente?: boolean;
+}
+
+/** `mark_contact_won`: o Ganho novo com o projeto, ou a correção de um Ganho já registrado. */
+export interface PedidoDoGanho extends DecisoesDoProjeto {
+  data?: string;
+  /** Só na correção de um Ganho já registrado. */
+  valor?: number;
+  orcamentoId?: string;
+  servicoId?: string;
+}
+
+/** Para quem as pendências falam: o que se quer fazer e a ferramenta a chamar de novo. */
+export interface PerguntaDoProjeto {
+  oQue: string;
+  ferramenta: string;
+}

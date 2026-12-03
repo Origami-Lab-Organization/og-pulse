@@ -12,6 +12,7 @@ import { ProjectPendingPanel } from './ProjectPendingPanel';
 import { ProjectTeamThisMonth } from './ProjectTeamThisMonth';
 import { AditivosDoProjeto } from '@/components/projects/aditivo/AditivosDoProjeto';
 import { alertsOf } from '@/lib/portfolioBoard';
+import { CnpjDeFaturamento } from './CnpjDeFaturamento';
 import { pendenciasDeEncerramento } from '@/lib/encerramento';
 import { useSituacaoDoEncerramento } from '@/hooks/useEncerramento';
 import { EncerramentoNaVisaoGeral } from './encerramento/EncerramentoNaVisaoGeral';
@@ -209,6 +210,7 @@ function VisaoGeralComValores({ project, onNavigateToTab, podeGerir }: ProjectOv
                 </div>
               </div>
             )}
+            <CnpjDeFaturamento projectId={project.id} projeto={project} podeGerir={podeGerir} />
           </CardContent>
           {project.description && (
             <CardContent className="border-t p-5 pt-4">

@@ -3892,6 +3892,7 @@ export type Database = {
       }
       project_commissions: {
         Row: {
+          herdada_do_orcamento: boolean
           approval_status: string
           approved_at: string | null
           approved_by: string | null
@@ -3909,6 +3910,7 @@ export type Database = {
           requested_by: string | null
         }
         Insert: {
+          herdada_do_orcamento?: boolean
           approval_status?: string
           approved_at?: string | null
           approved_by?: string | null
@@ -3926,6 +3928,7 @@ export type Database = {
           requested_by?: string | null
         }
         Update: {
+          herdada_do_orcamento?: boolean
           approval_status?: string
           approved_at?: string | null
           approved_by?: string | null
@@ -4052,6 +4055,7 @@ export type Database = {
       }
       project_costs: {
         Row: {
+          herdado_do_orcamento: boolean
           actual_amount: number | null
           actual_amount_brl: number | null
           budget_supplier_id: string | null
@@ -4080,6 +4084,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          herdado_do_orcamento?: boolean
           actual_amount?: number | null
           actual_amount_brl?: number | null
           budget_supplier_id?: string | null
@@ -4108,6 +4113,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          herdado_do_orcamento?: boolean
           actual_amount?: number | null
           actual_amount_brl?: number | null
           budget_supplier_id?: string | null
@@ -4651,6 +4657,8 @@ export type Database = {
       }
       project_installments: {
         Row: {
+          datas_alteradas_em: string | null
+          datas_alteradas_por: string | null
           created_at: string
           descricao: string
           due_date: string
@@ -4666,6 +4674,8 @@ export type Database = {
           value: number
         }
         Insert: {
+          datas_alteradas_em?: string | null
+          datas_alteradas_por?: string | null
           created_at?: string
           descricao?: string
           due_date: string
@@ -4681,6 +4691,8 @@ export type Database = {
           value?: number
         }
         Update: {
+          datas_alteradas_em?: string | null
+          datas_alteradas_por?: string | null
           created_at?: string
           descricao?: string
           due_date?: string
@@ -5819,6 +5831,11 @@ export type Database = {
       }
       projects: {
         Row: {
+          nasceu_do_ganho: boolean
+          forma_de_receita: string | null
+          cnpj_de_faturamento: string | null
+          cnpj_de_faturamento_confirmado_em: string | null
+          cnpj_de_faturamento_confirmado_por: string | null
           cost_center_id: string | null
           is_billable: boolean
           budget_id: string | null
@@ -5861,6 +5878,11 @@ export type Database = {
           value_book_url: string | null
         }
         Insert: {
+          nasceu_do_ganho?: boolean
+          forma_de_receita?: string | null
+          cnpj_de_faturamento?: string | null
+          cnpj_de_faturamento_confirmado_em?: string | null
+          cnpj_de_faturamento_confirmado_por?: string | null
           cost_center_id?: string | null
           is_billable?: boolean
           budget_id?: string | null
@@ -5903,6 +5925,11 @@ export type Database = {
           value_book_url?: string | null
         }
         Update: {
+          nasceu_do_ganho?: boolean
+          forma_de_receita?: string | null
+          cnpj_de_faturamento?: string | null
+          cnpj_de_faturamento_confirmado_em?: string | null
+          cnpj_de_faturamento_confirmado_por?: string | null
           cost_center_id?: string | null
           is_billable?: boolean
           budget_id?: string | null

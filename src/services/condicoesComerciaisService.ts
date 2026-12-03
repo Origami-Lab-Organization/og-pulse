@@ -19,7 +19,8 @@ export const COLUNAS_DO_PROJETO = `
   renewal_date, first_invoice_date, due_day, status, portfolio_stage, is_billable, is_internal_product,
   cost_center_id, value_book_url, nf_emission_lead_days, onedrive_drive_id, onedrive_root_item_id,
   onedrive_root_path, onedrive_linked_at, onedrive_linked_by, cancellation_reason, cancellation_notes,
-  cancelled_at, cancelled_by, created_at, updated_at
+  cancelled_at, cancelled_by, created_at, updated_at, nasceu_do_ganho, forma_de_receita, cnpj_de_faturamento,
+  cnpj_de_faturamento_confirmado_em, cnpj_de_faturamento_confirmado_por
 `;
 
 export const SEM_CONDICOES_COMERCIAIS: CondicoesComerciais = {

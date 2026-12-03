@@ -226,8 +226,60 @@ projeto, no mesmo passo.
 
 ## Implementação
 
-> Preenchido ao implantar. Todo cenário aponta para a prova.
+> Branch `feat/us-0093-ganho-cria-o-projeto`, 03/12/2026. Migration `20261203190000_ganho_cria_o_projeto`
+> (rollback em `supabase/rollback/`). Ensaio em produção, BEGIN…ROLLBACK, com a migration e o
+> rollback colados: **59 de 59** (`supabase/tests/us-0093-ganho-cria-o-projeto.sql`); depois dele, a
+> última migration continua `20261203180000` e `criar_projeto_do_ganho` não existe. Desenho no
+> ADR-0060 (aceito).
 
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| 1 | — |
+| 1 — um passo só; falha não grava | Ensaio t02–t04c (GP que não gere, parcela faltando depois do Ganho, CNPJ errado, emissão depois do vencimento: recusa PU001 e a Oportunidade, o orçamento e o projeto ficam como estavam), t05–t07 (o comercial, sem `financeiro:editar` nem `projeto:editar`, cria tudo). `ganho-com-projeto.tela.test.tsx` (uma chamada só; recusa mantém o diálogo aberto; sem a oferta antiga). e2e `ganho-cria-o-projeto.spec.ts` (escrito, não rodado) |
+| 2 — confirma valores, datas e CNPJ | Ensaio t01 (parcelas do orçamento truncadas, resto na última), t09 (datas confirmadas gravadas). `ganho-com-projeto.tela.test.tsx` e `ganho-com-projeto.regras.test.ts` (valor fixo, datas editáveis, CNPJ da matriz preenchido e conferido pelos dígitos) |
+| 3 — herda tudo | Ensaio t08 (Planejamento, GP, origem, forma, serviço, cliente), t10 (papéis com as horas por mês), t11 (custos com a categoria do orçamento), t12 (comissão percentual e por beneficiário), t13 (contatos como stakeholders do projeto e da conta), t14–t15 (contrato, tarifa, piso, teto, "ao bater o teto") |
+| 4 — financeiro travado | Ensaio t20–t29 (contrato, parcela, parcela nova, apagar, forma, quantidade, custo, mês do custo, comissão: PU001; contrato e tarifas: sem escrita pela API), t36 (o aditivo passa). Tela: `ganho-com-projeto.regras.test.ts` (parcela sem valor nem exclusão; edição do projeto sem os campos do contrato); custos e comissões herdados sem editar/excluir |
+| 5 — o GP forma a equipe | Ensaio t35 (divide o papel, muda horas, remove mês) |
+| 6 — sem o CNPJ confirmado | Ensaio t15–t19 (nasce pendente; NF recusada; CNPJ inválido recusado; o financeiro informa; NF sai). `ganho-com-projeto.regras.test.ts` (pendência "CNPJ de faturamento" no sino, com e sem valores) e `ganho-com-projeto.tela.test.tsx` (informar no projeto) |
+| 7 — datas mudam, valores não | Ensaio t30–t31 (o GP muda o vencimento, o financeiro a emissão; fica quem e quando), t32–t34 (baixa, realizado do custo, pagamento da comissão) |
+| 8 — Ganho pelo chat | `ganho-com-projeto.mcp.test.ts` (15): sem GP, parcelas ou CNPJ não grava e devolve o que perguntar; com tudo, `registrar_ganho_com_projeto`; correção continua em `mark_prospect_won`; `create_project_from_win` |
+| 9 — conciliação pelo CNPJ de faturamento | Ensaio t47 (NF + CNPJ de faturamento casa forte; o CNPJ da matriz não) |
+| Acesso | Ensaio t43–t46 (tenant trocado 42501; auxiliares sem EXECUTE; sem `prospeccao:editar` PU001; parcela direto pela API recusada) |
+| Front antigo na janela | Ensaio t38–t42 (`mark_prospect_won` com 3 argumentos; "Criar projeto do ganho" antigo grava sem trava; o Ganho sem projeto ganha o projeto depois; projeto repetido recusado) |
+| Exclusão e rollback | Ensaio t49 (o admin exclui o projeto: a trava não barra a cascata), t50 (o rollback tira tudo e a conciliação volta ao CNPJ do cliente) |
+
+Testes do front e do MCP rodados um a um (`--maxWorkers=1`): os 3 novos e os que tocam o que mudou
+(US-0087, US-0089, US-0091, US-0092, permissões do projeto, botões de risco), todos verdes.
+`tsc -p tsconfig.app.json` limpo.
+
+### Decisões tomadas na implementação
+
+- O Ganho novo é uma chamada só (`registrar_ganho_com_projeto`): o Ganho como a pessoa (os gatilhos
+  da US-0092 valem) e o projeto pela definer (ADR-0060).
+- Só o projeto criado pelo Ganho (`nasceu_do_ganho`) tem a trava; os de antes e os do "Criar projeto"
+  antigo não.
+- As datas sugeridas: emissão da NF a cada mês a partir do início do projeto do orçamento; vencimento
+  no dia 10 do mês seguinte. A pessoa muda no diálogo.
+- Sem `parcelas` no orçamento (nenhum tem hoje), vale a duração em meses (escopo fechado); por hora
+  e taxa de sucesso não têm parcela fixa; indicação, uma.
+- As comissões do orçamento viram `project_commissions` herdadas e aprovadas: a percentual por
+  parcela; a por beneficiário dividida pelas parcelas na proporção do valor.
+- Custos e comissões novos (não herdados) continuam livres no projeto do Ganho; cancelar um custo
+  herdado continua possível (o planejado fica).
+- Quem informa o CNPJ depois: quem gere o projeto, o financeiro que concilia (`conciliacao:receber`)
+  e o comercial (`prospeccao:editar`).
+- O Ganho aceito sem projeto (front antigo, janela do deploy) cria o projeto pela ficha ("Criar
+  projeto", mesmos campos) ou pelo chat (`create_project_from_win`); o diálogo antigo fica só para os
+  Ganhos sem orçamento.
+
+### Decididas (Victor Couto, 03/12/2026, pelas recomendações)
+
+1. **`mark_prospect_won` recusa Ganho novo sem projeto** numa contração, uma semana depois do
+   deploy desta história, para não haver front antigo nem chat antigo no ar.
+2. **Quem não lê orçamento** (`orcamento:ler`) não conclui o Ganho na tela. Fica assim; se aparecer
+   o caso, `parcelas_do_ganho` passa a definer com `prospeccao:editar`.
+3. **CNPJ sugerido:** a tela e o chat sugerem o da empresa da Prospecção; o banco, no pendente, usa
+   o do cliente. Fica assim (são o mesmo no Ganho novo).
+4. **Cancelar custo herdado** continua possível; o planejado fica.
+5. **Datas padrão das parcelas** (emissão no início de cada mês do projeto, vencimento no dia 10 do
+   mês seguinte) ficam; o financeiro confere na 8080 depois do deploy.
+6. **Aviso de Ganho sem projeto no `get_contact`** do MCP vira uma história pequena depois desta.

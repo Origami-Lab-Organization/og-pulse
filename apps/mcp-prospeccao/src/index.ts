@@ -9,8 +9,9 @@
  * sem `prospeccao:ler` não lê nada, sem `prospeccao:editar` não escreve nada.
  *
  * Desde 28/09/2026 não existe mais conversão em Oportunidade: o contato termina aqui mesmo,
- * em Ganho (o aceite do orçamento enviado, pela RPC `mark_prospect_won`) ou Perda (motivo de lista
- * fechada). Desde a US-0092 (03/12/2026) há a etapa Proposta, a Oportunidade com orçamento enviado.
+ * em Ganho (o aceite do orçamento enviado, que desde a US-0093 cria o projeto no mesmo passo, pela RPC
+ * `registrar_ganho_com_projeto`) ou Perda (motivo de lista fechada). Desde a US-0092 (03/12/2026) há a
+ * etapa Proposta, a Oportunidade com orçamento enviado.
  * As regras dos dois moram no banco (`prospects_outcome_rules`), então tela e chat não divergem.
  *
  * Fica DE FORA, de propósito:
@@ -36,7 +37,6 @@ import {
   PROSPECT_STAGE_META,
   PROSPECT_TERMINAL_STAGES,
   TIPOS_DE_CONTA,
-  canWin,
   getDiscardReasonLabel,
   getProspectStageLabel,
   isProspectClosed,
@@ -52,8 +52,9 @@ import { inicioDaLeitura, relatorioDeMetricas } from './metricas.js';
 import { PulseNotAuthenticatedError } from './supabase.js';
 import type { FiltroDeTipoDeConta, PeriodPreset, PeriodSelection } from '@/types/prospectMetrics';
 import { bantDaOportunidade, oQueFaltaParaQualificar, qualificarDispensaBant, rotuloDoEstado } from '@/lib/prospecting/bant';
-import { exigirSaidaDaProposta, exigirSaidaDoGanho, ganhoPeloOrcamento, levarParaProposta } from './proposta.js';
-import type { CompanyFields, CompanyMatch, CompanyTarget, ContactFields, CorteDeCanal, TaskListArgs } from './types.js';
+import { criarProjetoDoGanho, registrarGanho } from './ganho.js';
+import { exigirSaidaDaProposta, exigirSaidaDoGanho, levarParaProposta } from './proposta.js';
+import type { CompanyFields, CompanyMatch, CompanyTarget, ContactFields, CorteDeCanal, ParcelaConfirmada, TaskListArgs } from './types.js';
 
 // ── Vocabulário fechado, derivado das mesmas constantes da tela ─────────────
 
@@ -131,13 +132,14 @@ async function resolverOpcional(responsavel?: string): Promise<string | undefine
 const INSTRUCOES = [
   'Prospecção (este servidor) é o quadro comercial de ponta a ponta: do primeiro toque ao fechamento. Todo pedido comercial pelo chat — empresa, contato, atividade, reunião, venda ou perda — é feito aqui.',
   'Cada contato termina em Ganho (fechamos negócio: mark_contact_won, só de Proposta — é o aceite do orçamento enviado ao cliente, que vira Aceito no mesmo passo, e o valor do Ganho é o dele) ou Perda (discard_contact, com motivo de lista fechada; em Proposta, o orçamento enviado vira Recusado com o mesmo motivo). Nenhum desfecho é automático: quem decide é a pessoa.',
+  'O Ganho cria o projeto em Planejamento, com tudo herdado do orçamento, e pede três respostas da pessoa, como a tela: o GP do projeto, a confirmação das datas das parcelas (emissão da NF e vencimento; o valor não muda) e o CNPJ de faturamento — ou que fique pendente. Chame mark_contact_won sem elas: nada é gravado, e a resposta traz as parcelas sugeridas, os GPs possíveis e o CNPJ sugerido. Pergunte à pessoa e chame de novo com as respostas; nunca escolha por ela. Ganho já registrado sem projeto: create_project_from_win, com as mesmas perguntas.',
   'Proposta é a Oportunidade qualificada com orçamento enviado ao cliente: entra sozinha quando o orçamento é enviado, ou com move_contact_stage — se o orçamento ainda está em Rascunho, pergunte à pessoa se ele já foi enviado e só então use orcamento_enviado=true. Sem orçamento, não há Proposta. De Proposta só se sai para Ganho ou Perda: orçamento recusado ou vencido não devolve a Oportunidade; ela fica em Proposta com o aviso (get_contact mostra), até a nova versão do orçamento ser enviada ou a Perda. Com mais de um orçamento enviado, o Ganho pede o orcamento_id que o cliente aceitou — pergunte à pessoa.',
   'Antes de cadastrar, confira duplicidade com check_company_duplicates e list_contacts. Não chute valores: list_prospecting_options traz etapas, canais, alavancas, motivos de perda e responsáveis válidos.',
   'O fluxo começa na tela Empresas: a empresa escolhida entra em Qualificação, onde é estudada (desk research, site, LinkedIn, Instagram, pessoas em comum) antes de ir para A abordar. Cada oportunidade tem um BANT (Budget, Authority, Need, Timing): leia com get_bant e proponha evidências com propose_bant_evidence, sempre com a fonte. Você só sugere; quem aceita ou recusa é a pessoa, na tela. Para entrar em Oportunidade qualificada, o BANT precisa de nota comprovada 75 — só evidências aceitas contam, os indícios do Pulse não — e nenhum "Não atende"; o banco também confere. Ao levar para Oportunidade qualificada (move_contact_stage) ou registrar Ganho de quem ainda não tem serviço (mark_contact_won), envie servico_id: um serviço ativo de list_prospecting_options, de preferência o de maior fit da empresa (get_company). Sem ele, o banco recusa. O orçamento nasce com o serviço da Oportunidade, e o serviço não muda depois que um orçamento dela foi enviado ou aceito.',
   'Ao falar com a pessoa, use Prospecção, Ganho, Perda e Oportunidade qualificada — nunca "lead", "CRM" ou "funil".',
 ].join('\n');
 
-const server = new McpServer({ name: 'og-pulse-prospeccao', version: '1.4.0' }, { instructions: INSTRUCOES });
+const server = new McpServer({ name: 'og-pulse-prospeccao', version: '1.5.0' }, { instructions: INSTRUCOES });
 
 const camposDeEmpresa = {
   cnpj: textoOpcional('CNPJ com ou sem máscara. Evita empresa duplicada.'),
@@ -435,7 +437,7 @@ async function linhaDeCandidata({ empresa, criterio }: CompanyMatch): Promise<st
 
 /** Como cada desfecho é alcançado — as etapas de trabalho derivam de `isManualStage`. */
 const COMO_SE_ENCERRA: Partial<Record<ProspectStage, string>> = {
-  ganho: 'mark_contact_won, só de Proposta: aceita o orçamento enviado (com mais de um, o orcamento_id escolhido pela pessoa) e leva o valor dele; undo_contact_win volta a Proposta',
+  ganho: 'mark_contact_won, só de Proposta: aceita o orçamento enviado (com mais de um, o orcamento_id escolhido pela pessoa), leva o valor dele e cria o projeto em Planejamento com o GP, as datas das parcelas e o CNPJ de faturamento (ou pendente) confirmados pela pessoa; undo_contact_win volta a Proposta',
   descartado: 'discard_contact, com motivo; reopen_contact reabre em "A abordar"',
   sem_resposta: 'etapa antiga — desde 28/09/2026 a cadência esgotada continua em "Em cadência"',
   convertido: 'etapa antiga — a conversão em Oportunidade saiu em 28/09/2026',
@@ -781,9 +783,29 @@ function exigirAberto(p: ProspectWithCompany): void {
 // o card, sair dele o limpa (`prospects_outcome_rules`); Perda recusa o orçamento enviado. As
 // checagens abaixo só adiantam a frase certa — quem recusa de verdade é o banco.
 
+const parcelaConfirmada = z.object({
+  vencimento: dataISO.describe('Vencimento da parcela (AAAA-MM-DD).'),
+  emissao: dataISO.describe('Emissão da NF da parcela (AAAA-MM-DD), até o vencimento.'),
+});
+
+/** As respostas que o projeto do Ganho pede à pessoa (US-0093), as mesmas da tela. */
+const camposDoProjeto = {
+  gp_id: uuid('gp_id').optional().describe('O GP do projeto, escolhido pela pessoa entre os que a resposta sem ele lista.'),
+  parcelas: z
+    .array(parcelaConfirmada)
+    .max(120)
+    .optional()
+    .describe('As datas confirmadas pela pessoa, uma por parcela do orçamento, na ordem. Orçamento por hora ou sem parcela fixa: não envie.'),
+  cnpj_de_faturamento: z.string().max(20).optional().describe('O CNPJ de faturamento confirmado pela pessoa (o sugerido ou outro), com ou sem máscara.'),
+  cnpj_pendente: z
+    .boolean()
+    .optional()
+    .describe('true quando a pessoa ainda não sabe o CNPJ: fica o da matriz do cliente, sem confirmação, com o aviso no sino; a primeira NF não sai sem ele.'),
+};
+
 server.tool(
   'mark_contact_won',
-  'Registra o Ganho: fechamos negócio, o cliente aceitou o orçamento enviado. Só de "Proposta" e com o orçamento enviado ao cliente — sem ele (sem orçamento, ou só Rascunho) não há Ganho, e o banco recusa. O Ganho aceita o orçamento no mesmo passo e leva o valor dele; os outros orçamentos enviados viram Recusado ("outra versão aceita"). Com mais de um orçamento enviado, orcamento_id é obrigatório: pergunte à pessoa qual o cliente aceitou (a resposta sem ele lista os enviados). Do Ganho só se sai por undo_contact_win ou discard_contact. Confira com a pessoa as condições e o valor do orçamento antes de registrar. A data é obrigatória (padrão: hoje; não pode ser futura). Chamar de novo em quem já está em Ganho corrige data e valor — o que não for enviado fica como está. Quem ainda não tem serviço precisa de servico_id (list_prospecting_options): sem ele, o banco recusa.',
+  'Registra o Ganho: fechamos negócio, o cliente aceitou o orçamento enviado — e cria o projeto em Planejamento com tudo herdado do orçamento, num passo só, como a tela. Só de "Proposta" e com o orçamento enviado ao cliente — sem ele (sem orçamento, ou só Rascunho) não há Ganho, e o banco recusa. O Ganho aceita o orçamento no mesmo passo e leva o valor dele; os outros orçamentos enviados viram Recusado ("outra versão aceita"). Com mais de um orçamento enviado, orcamento_id é obrigatório: pergunte à pessoa qual o cliente aceitou (a resposta sem ele lista os enviados). O Ganho novo pede três respostas da pessoa: o GP (gp_id), a confirmação das datas das parcelas (parcelas) e o CNPJ de faturamento (cnpj_de_faturamento) ou cnpj_pendente=true. Faltando alguma, NADA é gravado: a resposta traz as parcelas com as datas sugeridas, os GPs possíveis e o CNPJ sugerido — pergunte à pessoa e chame de novo. Nunca presuma as respostas. Do Ganho só se sai por undo_contact_win ou discard_contact. A data é obrigatória (padrão: hoje; não pode ser futura). Chamar de novo em quem já está em Ganho corrige data e valor — o que não for enviado fica como está — e não mexe no projeto. Quem ainda não tem serviço precisa de servico_id (list_prospecting_options): sem ele, o banco recusa.',
   {
     prospect_id: uuid('prospect_id'),
     orcamento_id: uuid('orcamento_id').optional().describe('O orçamento que o cliente aceitou. Obrigatório com mais de um orçamento enviado.'),
@@ -794,66 +816,40 @@ server.tool(
       .min(0, 'O valor não pode ser negativo.')
       .optional()
       .describe('Só para corrigir um Ganho já registrado: o valor vendido, em reais. O Ganho novo leva o valor do orçamento enviado.'),
+    ...camposDoProjeto,
   },
-  executar(async ({ prospect_id, servico_id, data, valor, orcamento_id }) => {
+  executar(async ({ prospect_id, servico_id, data, valor, orcamento_id, gp_id, parcelas, cnpj_de_faturamento, cnpj_pendente }) => {
     exigirPassado(data, 'do ganho');
     const contato = await db.buscarContato(prospect_id);
     exigirEditavel(contato);
-    const corrigindo = contato.stage === ETAPA_GANHO;
-    exigirOrigemDoGanho(contato, corrigindo);
-    const ganho = corrigindo ? correcaoDoGanho(contato, data, valor) : await ganhoNovo(prospect_id, data, orcamento_id);
-    await db.marcarGanho(prospect_id, ganho.dia, ganho.valor, ganho.orcamentoId, servico_id);
-    const depois = await db.buscarContato(prospect_id);
-    return resumoDoGanho(contato, ganho.dia, depois.won_value ?? null, corrigindo) + recusadosNoGanho(ganho.outrosEnviados);
+    return registrarGanho(contato, {
+      data,
+      valor,
+      orcamentoId: orcamento_id,
+      servicoId: servico_id,
+      gpId: gp_id,
+      parcelas: parcelas as ParcelaConfirmada[] | undefined,
+      cnpjDeFaturamento: cnpj_de_faturamento,
+      cnpjPendente: cnpj_pendente,
+    });
   }),
 );
 
-interface OQueOGanhoGrava {
-  dia: string;
-  valor: number | null;
-  orcamentoId: string | null;
-  /** Os outros Enviados que o banco recusa no Ganho ("outra versão aceita"). */
-  outrosEnviados: number;
-}
-
-const recusadosNoGanho = (n: number) =>
-  n > 0 ? ` ${n === 1 ? 'O outro orçamento enviado virou' : `Os outros ${n} orçamentos enviados viraram`} Recusado (outra versão aceita).` : '';
-
-const hoje = () => toISODate(new Date());
-
-/** Corrigir só o valor não pode apagar a data, nem corrigir a data apagar o valor. */
-function correcaoDoGanho(p: ProspectWithCompany, data?: string, valor?: number): OQueOGanhoGrava {
-  return { dia: data ?? p.won_on ?? hoje(), valor: valor ?? p.won_value ?? null, orcamentoId: null, outrosEnviados: 0 };
-}
-
-/** Ganho novo: aceita o orçamento enviado (o escolhido, ou o único) e leva o valor dele. */
-async function ganhoNovo(prospectId: string, data?: string, escolhido?: string): Promise<OQueOGanhoGrava> {
-  const { orcamento, outrosEnviados } = await ganhoPeloOrcamento(prospectId, escolhido ?? null);
-  return {
-    dia: data ?? hoje(),
-    valor: orcamento ? Number(orcamento.final_total) : null,
-    orcamentoId: orcamento?.id ?? escolhido ?? null,
-    outrosEnviados,
-  };
-}
-
-function exigirOrigemDoGanho(p: ProspectWithCompany, corrigindo: boolean): void {
-  if (corrigindo || canWin(p)) return;
-  throw new db.ProspeccaoError(
-    `${p.contact_name} está em "${getProspectStageLabel(p.stage)}". Ganho só de Proposta, com o orçamento enviado ao cliente — envie o orçamento (ou mova para Proposta com move_contact_stage, confirmando o envio).`,
-  );
-}
-
-function resumoDoGanho(p: ProspectWithCompany, dia: string, valor: number | null, corrigindo: boolean): string {
-  const acao = corrigindo
-    ? `Ganho de ${p.contact_name} corrigido`
-    : `${p.contact_name}: ${getProspectStageLabel(p.stage)} → **Ganho**`;
-  const quanto =
-    valor === null
-      ? 'sem valor — o card fica sinalizado até alguém preencher (chame mark_contact_won de novo com o valor)'
-      : `valor ${fmt.reais(Number(valor))}`;
-  return `✅ ${acao} — em ${fmt.data(dia)}, ${quanto}.`;
-}
+server.tool(
+  'create_project_from_win',
+  'Cria o projeto em Planejamento de um Ganho já registrado que ficou sem projeto (registrado antes de o Ganho criar o projeto), com o orçamento aceito e tudo herdado dele — a mesma função do banco da tela. Pede as mesmas três respostas do mark_contact_won: GP (gp_id), datas das parcelas (parcelas) e CNPJ de faturamento (cnpj_de_faturamento) ou cnpj_pendente=true. Faltando alguma, nada é gravado e a resposta traz o que perguntar à pessoa. Se o projeto do Ganho já existe, o banco recusa.',
+  { prospect_id: uuid('prospect_id'), ...camposDoProjeto },
+  executar(async ({ prospect_id, gp_id, parcelas, cnpj_de_faturamento, cnpj_pendente }) => {
+    const contato = await db.buscarContato(prospect_id);
+    exigirEditavel(contato);
+    return criarProjetoDoGanho(contato, {
+      gpId: gp_id,
+      parcelas: parcelas as ParcelaConfirmada[] | undefined,
+      cnpjDeFaturamento: cnpj_de_faturamento,
+      cnpjPendente: cnpj_pendente,
+    });
+  }),
+);
 
 server.tool(
   'undo_contact_win',

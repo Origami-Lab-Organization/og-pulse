@@ -1,6 +1,6 @@
 # ADR 0060: O Ganho cria o projeto, com o financeiro, numa função só do banco
 
-- Status: proposto
+- Status: aceito (implementado na US-0093, migration 20261203190000, 03/12/2026)
 - Data: 2026-12-03
 - Decisores: Victor Couto (produto); Origami Lab
 
@@ -67,6 +67,30 @@ nada.
 - **A função recriada.** Toda função recriada parte da versão em produção
   (`pg_get_functiondef`).
 
+### Como ficou na implementação (03/12/2026)
+
+- **Duas funções, uma transação.** `registrar_ganho_com_projeto` é `SECURITY INVOKER`: registra o
+  Ganho como a pessoa (`mark_prospect_won`, sem mudança), para os gatilhos "só da pessoa" da US-0092
+  (`WHEN current_user IN (authenticated, anon)`) continuarem valendo — dentro de uma definer eles
+  seriam pulados. Em seguida chama `criar_projeto_do_ganho` (`SECURITY DEFINER`, `SET search_path =
+  ''`, `assert_tenant_access`, `prospeccao:editar` conferida dentro), que grava o projeto. A chamada
+  é uma só: qualquer recusa desfaz o Ganho e o projeto.
+- **A origem marca a trava.** `projects.nasceu_do_ganho` só é verdadeiro no projeto criado pela
+  função; os projetos de antes e os do "Criar projeto" antigo não têm trava. As travas valem só para
+  a escrita da pessoa (`authenticated`/`anon`): o aditivo, a conciliação, a função do Ganho e a
+  cascata da exclusão passam. O contrato e as tarifas herdados ficam em `project_contrato` e
+  `project_tarifas_da_hora`, sem policy de escrita: a própria RLS é a trava.
+- **CNPJ de faturamento.** No projeto (`cnpj_de_faturamento`, confirmado por quem e quando). Sem
+  confirmação, pendência no sino e a NF não sai (`trg_project_installments_nf_exige_cnpj`). A
+  conciliação casa por ele (`conta_azul_reconcile_receivables` e
+  `conta_azul_revenue_outside_projects`, recriadas da versão de produção).
+- **Janela do deploy.** `mark_prospect_won` não muda: o front antigo continua registrando o Ganho
+  sem projeto, e esse Ganho ganha o projeto depois por `criar_projeto_do_ganho` (tela: "Criar
+  projeto" da ficha; chat: `create_project_from_win`). O "Criar projeto do ganho" antigo continua
+  gravando, sem a origem e sem a trava; fica só para os Ganhos sem orçamento.
+- **Prova.** Ensaio em produção, BEGIN…ROLLBACK, 59 de 59
+  (`supabase/tests/us-0093-ganho-cria-o-projeto.sql`), com o rollback colado no fim.
+
 ## Consequências
 
 - **Benefícios:**
@@ -90,7 +114,7 @@ nada.
 
 ## Evidências
 
-- `.harness/prd/stories/3-pronta-para-desenvolver/01-US-0093-comercial-ganho-cria-o-projeto-com-tudo-herdado.md`
+- `.harness/prd/stories/4-em-desenvolvimento/01-US-0093-comercial-ganho-cria-o-projeto-com-tudo-herdado.md`
 - Levantamento de 03/12/2026 (Contexto da US-0093): `useCloseBusinessDeal.ts`, `projectService.ts`,
   `20261203100000_escrita_do_projeto_so_de_quem_gere.sql`.
 - ADR-0021, ADR-0024, ADR-0026, ADR-0027, ADR-0037, TD-0022.

@@ -2,7 +2,7 @@ import { ArrowRight, Briefcase, CircleCheck, Plus, RotateCcw, XCircle } from 'lu
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOrcamentoAceitoDoGanho } from '@/hooks/useGanhoComProjeto';
 import { useProspectProject } from '@/hooks/useProspectDeal';
 import { formatCurrency } from '@/lib/formatters';
 import { formatarData } from '@/lib/prospecting/prazos';
@@ -66,7 +66,7 @@ function FaixaDoGanho(props: OpportunityOutcomeStripProps) {
 /** O projeto que nasceu do ganho: abrir o criado, ou criar (o "Fechar negócio" de antes). */
 function ProjetoDoGanho(props: { prospectId: string; onCriar: () => void }) {
   const { prospectId, onCriar } = props;
-  const { can } = useAuth();
+  const { podeCriar } = useOrcamentoAceitoDoGanho(prospectId);
   const { data: projeto, isLoading } = useProspectProject(prospectId);
   if (isLoading) return <Skeleton className="h-9 w-40" />;
   if (projeto) {
@@ -80,7 +80,7 @@ function ProjetoDoGanho(props: { prospectId: string; onCriar: () => void }) {
       </Button>
     );
   }
-  if (!can('projeto:editar')) return <p className="text-xs text-muted-foreground">Nenhum projeto criado ainda.</p>;
+  if (!podeCriar) return <p className="text-xs text-muted-foreground">Nenhum projeto criado ainda.</p>;
   return (
     <Button size="sm" className="h-9" onClick={onCriar}>
       <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />

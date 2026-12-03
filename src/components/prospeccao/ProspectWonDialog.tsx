@@ -12,15 +12,18 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
+import { useRegistrarGanhoComProjeto } from '@/hooks/useGanhoComProjeto';
+import { useProjetoDoGanho } from '@/hooks/useProjetoDoGanho';
 import { useMarkProspectWon } from '@/hooks/useProspects';
 import { useOrcamentosDaOportunidade } from '@/hooks/useEstadoDoOrcamento';
 import { useServicoSugerido } from '@/hooks/useServicoDaOportunidade';
 import { FRASE_GANHO_SEM_ENVIADO, opcoesDoGanho, orcamentoDoGanho } from '@/lib/prospecting/proposta';
 import { pedeServico } from '@/lib/prospecting/servicoDaOportunidade';
 import { EscolhaDoGanho } from './EscolhaDoGanho';
-import { ProspectProjectDialog } from './ProspectProjectDialog';
+import { CamposDoProjetoDoGanho } from './ganho/CamposDoProjetoDoGanho';
 import { SeletorDeServico } from './servico/SeletorDeServico';
 import { opportunityName, toISODate, type ProspectStage, type ProspectWithCompany } from '@/types/prospect';
+import type { EstadoDoProjetoDoGanho, PropsDoProjetoNoGanho } from '@/types/ganhoComProjeto';
 import type { ProspectBudgetLite } from '@/types/prospectDeal';
 import type { ProspectWonDialogProps } from '@/types/proposta';
 
@@ -72,6 +75,17 @@ function useValorDoGanho(prospect: ProspectWithCompany | null, open: boolean, di
 }
 
 const tituloDoGanho = (editando: boolean) => (editando ? 'Editar ganho' : 'Registrar ganho');
+const rotuloDoValor = (editando: boolean) => (editando ? 'Valor vendido' : 'Valor do contrato');
+const larguraDoGanho = (editando: boolean) => (editando ? 'max-w-md' : 'max-w-2xl');
+
+/** Sem data, sem o serviço que o Ganho pede, ou — no Ganho novo — sem o projeto confirmado. */
+const ganhoIncompleto = (data: string, faltaServico: boolean, editando: boolean, projetoPronto: boolean) =>
+  !data || faltaServico || (!editando && !projetoPronto);
+
+/** O projeto do Ganho novo (US-0093): aparece com o orçamento aceito escolhido. */
+function ProjetoNoGanho({ visivel, projeto }: PropsDoProjetoNoGanho) {
+  return visivel ? <CamposDoProjetoDoGanho projeto={projeto} /> : null;
+}
 
 function AvisoSemEnviado({ visivel }: { visivel: boolean }) {
   if (!visivel) return null;
@@ -81,27 +95,22 @@ function AvisoSemEnviado({ visivel }: { visivel: boolean }) {
 /**
  * Fechamos negócio: registra o dia e o valor vendido (28/09/2026).
  *
- * Ganho novo leva o valor do orçamento enviado, que ele aceita (US-0092). Aberto num contato que
- * já está em Ganho, corrige data e valor — e o valor pode ficar para depois, sinalizado "Sem valor"
- * (os Ganhos de antes da US-0092 não mudam).
- *
- * Ganho novo oferece criar o projeto na sequência (29/09/2026) — era o "Fechar negócio" das
- * Oportunidades. É oferta, não passo obrigatório: quem ainda não tem data de início fecha e
- * cria depois pela ficha do contato.
+ * Ganho novo leva o valor do orçamento enviado, que ele aceita (US-0092), e cria o projeto no mesmo
+ * passo (US-0093): o GP, as datas das parcelas e o CNPJ de faturamento são confirmados aqui, e o
+ * banco grava tudo numa transação (`registrar_ganho_com_projeto`). Aberto num contato que já está
+ * em Ganho, corrige data e valor — e o valor pode ficar para depois, sinalizado "Sem valor" (os
+ * Ganhos de antes da US-0092 não mudam).
  */
 export function ProspectWonDialog(props: ProspectWonDialogProps) {
   const { prospect, open, onOpenChange, orcamentoId = null } = props;
-  const registrar = useMarkProspectWon();
   const [data, setData] = useState(toISODate(new Date()));
   const [valor, setValor] = useState(0);
   const [escolhido, setEscolhido] = useState<string | null>(orcamentoId);
-  // Cópia do contato ganho: o pai zera `prospect` ao fechar, e a oferta vem depois.
-  const [ganho, setGanho] = useState<ProspectWithCompany | null>(null);
-  const [projetoAberto, setProjetoAberto] = useState(false);
-  const { can } = useAuth();
   const doGanho = useValorDoGanho(prospect, open, valor, escolhido);
   const { editando, valor: valorDoGanho, semEnviado, travado } = doGanho;
   const doServico = useServicoDoGanho(prospect, open);
+  const projeto = useProjetoDoGanho(open && !editando, doGanho.orcamentoId, prospect?.company?.cnpj);
+  const gravar = useGravarGanho(() => onOpenChange(false));
 
   useEffect(() => {
     if (!open || !prospect) return;
@@ -110,43 +119,22 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
     setEscolhido(orcamentoId);
   }, [open, prospect, orcamentoId]);
 
-  const posGanho = (
-    <>
-      <OfertaDeProjeto
-        aberta={!!ganho && !projetoAberto}
-        onAgoraNao={() => setGanho(null)}
-        onCriar={() => setProjetoAberto(true)}
-      />
-      <ProspectProjectDialog
-        prospect={ganho}
-        open={projetoAberto}
-        onOpenChange={(aberto) => {
-          setProjetoAberto(aberto);
-          if (!aberto) setGanho(null);
-        }}
-      />
-    </>
-  );
-
-  if (!prospect) return posGanho;
+  if (!prospect) return null;
 
   const salvar = (comValor: boolean) =>
-    registrar.mutate(
-      { id: prospect.id, wonOn: data, value: comValor ? valorDoGanho : null, budgetId: doGanho.orcamentoId, serviceId: doServico.servico },
-      {
-        onSuccess: () => {
-          onOpenChange(false);
-          if (!editando && can('projeto:editar')) {
-            setGanho({ ...prospect, stage: ETAPA_GANHO, won_on: data, won_value: comValor ? valorDoGanho : null });
-          }
-        },
-      },
-    );
+    gravar.salvar({
+      prospect,
+      editando,
+      data,
+      valor: comValor ? valorDoGanho : null,
+      budgetId: doGanho.orcamentoId,
+      serviceId: doServico.servico,
+      projeto,
+    });
 
   return (
-    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className={larguraDoGanho(editando)}>
         <DialogHeader>
           <DialogTitle>{tituloDoGanho(editando)}</DialogTitle>
           <DialogDescription>{descricaoDe(prospect)}</DialogDescription>
@@ -165,7 +153,7 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="ganho-valor">Valor vendido</Label>
+            <Label htmlFor="ganho-valor">{rotuloDoValor(editando)}</Label>
             <CurrencyInput id="ganho-valor" value={valorDoGanho} onValueChange={setValor} disabled={!editando} showPrefix />
           </div>
         </div>
@@ -177,9 +165,11 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
 
         <AvisoSemEnviado visivel={semEnviado} />
 
+        <ProjetoNoGanho visivel={!editando && !!doGanho.orcamentoId} projeto={projeto} />
+
         <Rodape
-          pendente={registrar.isPending}
-          incompleto={!data || doServico.falta}
+          pendente={gravar.pendente}
+          incompleto={ganhoIncompleto(data, doServico.falta, editando, projeto.pronto)}
           semValor={travado}
           editando={editando}
           onSemValor={() => salvar(false)}
@@ -188,10 +178,34 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
         />
       </DialogContent>
     </Dialog>
-
-      {posGanho}
-    </>
   );
+}
+
+interface PedidoDoGanho {
+  prospect: ProspectWithCompany;
+  editando: boolean;
+  data: string;
+  valor: number | null;
+  budgetId: string | null;
+  serviceId: string | null;
+  projeto: EstadoDoProjetoDoGanho;
+}
+
+/** Corrigindo, o Ganho de sempre (`mark_prospect_won`); Ganho novo, o Ganho com o projeto. */
+function useGravarGanho(aoGravar: () => void) {
+  const corrigir = useMarkProspectWon();
+  const ganhar = useRegistrarGanhoComProjeto();
+  const salvar = (p: PedidoDoGanho) => {
+    if (p.editando) {
+      corrigir.mutate({ id: p.prospect.id, wonOn: p.data, value: p.valor, serviceId: p.serviceId }, { onSuccess: aoGravar });
+      return;
+    }
+    ganhar.mutate(
+      { prospectId: p.prospect.id, wonOn: p.data, budgetId: p.budgetId, serviceId: p.serviceId, ...p.projeto.decisoes },
+      { onSuccess: aoGravar },
+    );
+  };
+  return { salvar, pendente: corrigir.isPending || ganhar.isPending };
 }
 
 /** Ganho de quem ainda não tem serviço pede o serviço (US-0091), com o de maior fit já escolhido. */
@@ -244,25 +258,5 @@ function Rodape(props: RodapeProps) {
         </Button>
       </div>
     </DialogFooter>
-  );
-}
-
-function OfertaDeProjeto(props: { aberta: boolean; onAgoraNao: () => void; onCriar: () => void }) {
-  const { aberta, onAgoraNao, onCriar } = props;
-  return (
-    <Dialog open={aberta} onOpenChange={(v) => !v && onAgoraNao()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Ganho registrado</DialogTitle>
-          <DialogDescription>
-            Quer criar o projeto agora? Com orçamento vinculado, equipe, fornecedores e materiais vêm dele.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onAgoraNao}>Agora não</Button>
-          <Button onClick={onCriar}>Criar projeto</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

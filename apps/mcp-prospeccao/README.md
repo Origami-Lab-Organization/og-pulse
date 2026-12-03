@@ -28,7 +28,8 @@ ferramentas de Oportunidade saíram do `og-pulse-drive` em 29/09/2026.
 | `update_contact` | Atualiza dados do contato, inclusive valor estimado, concorrente e observações (não muda etapa) |
 | `register_activity` | Registra um toque com relato obrigatório; o banco conta, agenda e move a etapa. Cadência esgotada fica em "Em cadência" — nenhum desfecho é automático |
 | `move_contact_stage` | Move para etapa conduzida à mão (A abordar, Reunião agendada, Reunião feita, Oportunidade qualificada, Proposta), com a `data` do fato — é ela que conta nas métricas. Proposta exige o orçamento enviado: com só o Rascunho, só com `orcamento_enviado=true` (a pessoa confirmou o envio), e ele vira Enviado. De Proposta não há volta: só Ganho ou Perda |
-| `mark_contact_won` | Registra o **Ganho**, só de Proposta: aceita o orçamento enviado e leva o valor dele (US-0092); com mais de um Enviado, `orcamento_id` é obrigatório; data obrigatória; chamar de novo corrige data e valor |
+| `mark_contact_won` | Registra o **Ganho**, só de Proposta: aceita o orçamento enviado, leva o valor dele (US-0092) e **cria o projeto em Planejamento** com tudo herdado (US-0093), pela mesma função do banco da tela (`registrar_ganho_com_projeto`). Pede as mesmas respostas da tela: `gp_id`, `parcelas` (as datas de emissão da NF e de vencimento, na ordem) e `cnpj_de_faturamento` ou `cnpj_pendente=true`. Faltando alguma, não grava nada e devolve as parcelas sugeridas (`parcelas_do_ganho`), os GPs possíveis (`gestores_de_projeto`) e o CNPJ sugerido, para perguntar à pessoa. Com mais de um Enviado, `orcamento_id` é obrigatório; data obrigatória; chamar de novo em quem já está em Ganho corrige data e valor (`mark_prospect_won`) e não mexe no projeto |
+| `create_project_from_win` | Cria o projeto do Ganho já registrado que ficou sem projeto (orçamento aceito), com as mesmas respostas do `mark_contact_won` (`criar_projeto_do_ganho`) |
 | `undo_contact_win` | Desfaz o Ganho: volta para Proposta, o orçamento aceito volta a Enviado, e apaga data e valor (o Ganho antigo sem orçamento volta para Oportunidade qualificada) |
 | `discard_contact` | Registra a **Perda**, de qualquer etapa, com motivo da lista fechada; o orçamento enviado vira Recusado com o mesmo motivo |
 | `reopen_contact` | Reabre Perda (ou o antigo Sem resposta) em "A abordar" |
@@ -50,6 +51,10 @@ As regras dos dois moram nos gatilhos do banco: `prospects_outcome_rules` (migra
 US-0092 (migration `20261203180000_proposta_e_ganho_pelo_orcamento`), Ganho só de Proposta, com o
 orçamento enviado, que ele aceita e cujo valor leva; Perda recusa o orçamento enviado. O MCP só
 adianta a frase certa (`src/proposta.ts`, com a regra da tela) — quem recusa é o banco.
+Desde a US-0093 (migration `20261203190000_ganho_cria_o_projeto`), o Ganho novo cria o projeto no
+mesmo comando: o MCP só junta as respostas da pessoa (`src/ganho.ts`) e confere o CNPJ pelos
+dígitos verificadores antes de chamar; o GP, a quantidade e as datas das parcelas e o CNPJ o banco
+confere de novo, e qualquer recusa desfaz tudo.
 
 **Duplicidade.** O nome só reaproveita empresa quando CNPJ e LinkedIn não a contradizem; com
 mais de um homônimo indistinguível, a ferramenta para e pede o `company_id`. A regra está em
@@ -76,8 +81,10 @@ O servidor não reimplementa regra de domínio:
   (`periodMetrics.ts`, `metricsReadings.ts`, `milestones.ts`, `periods.ts`) pelo alias `@/`
   (ver `tsconfig.json`). O esbuild resolve ao empacotar. O texto das métricas mora em
   `src/metricas.ts` e só escolhe o que dizer: tela e chat dão o mesmo número.
-- **Ganho e data da etapa** usam as mesmas RPCs da tela: `mark_prospect_won` e
-  `set_prospect_stage` (`SECURITY INVOKER`, sob a RLS de quem chama).
+- **Ganho e data da etapa** usam as mesmas RPCs da tela: `registrar_ganho_com_projeto` (Ganho novo e
+  projeto), `mark_prospect_won` (correção do Ganho) e `set_prospect_stage` (`SECURITY INVOKER`, sob a
+  RLS de quem chama). O projeto do Ganho é criado por `criar_projeto_do_ganho` (`SECURITY DEFINER`,
+  só o projeto que nasce do Ganho, ADR-0060).
 
 Só módulos **sem dependência de browser** podem entrar nesse grafo. Importar um service de
 `src/services/` puxaria o client do Vite e quebraria o servidor no Node.
@@ -117,7 +124,7 @@ O pacote distribuído é gerado por `scripts/build-mcp-bundles.sh` em `public/mc
 - "Registra que liguei para a Maria e ela pediu para retornar semana que vem."
 - "A Maria respondeu o e-mail — registra com resposta."
 - "A reunião com a Maria foi ontem: falamos de automação do faturamento, próximo passo é proposta."
-- "Fechamos com a Maria: 48 mil, assinado hoje."
+- "Fechamos com a Maria: 48 mil, assinado hoje." (o chat pergunta o GP, as datas das parcelas e o CNPJ de faturamento antes de registrar)
 - "Perdemos o João da Beta: recusou a proposta pelo preço."
 - "Já temos a Beta Ltda, CNPJ 11.222.333/0001-81? Se não, cadastra com o João Lima, gerente comercial."
 - "Cria uma tarefa para a Maria: mandar o material até sexta."

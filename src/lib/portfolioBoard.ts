@@ -1,4 +1,5 @@
 import type { PortfolioProject } from '@/hooks/usePortfolioProjects';
+import { cnpjDeFaturamentoPendente } from '@/lib/prospecting/ganhoComProjeto';
 import type { InstallmentStatus } from '@/types/project';
 import type { BillingType } from '@/types/service';
 import { forecastTone } from '@/lib/projectForecast';
@@ -109,6 +110,9 @@ interface AlertProject {
   start_date?: string | null;
   end_date?: string | null;
   installments?: { status: string; due_date: string }[] | null;
+  /** O projeto que nasceu do Ganho e ainda espera o CNPJ de faturamento (US-0093). */
+  nasceu_do_ganho?: boolean | null;
+  cnpj_de_faturamento_confirmado_em?: string | null;
 }
 
 const PLANNING_STALE_DAYS = 30;
@@ -125,6 +129,11 @@ function overdueInstallmentAlerts(project: AlertProject, today: string): Portfol
     }));
 }
 
+/** O projeto do Ganho sem o CNPJ de faturamento confirmado (US-0093): a primeira NF espera por ele. */
+function alertaDoCnpj(project: AlertProject): PortfolioAlert[] {
+  return cnpjDeFaturamentoPendente(project) ? [{ level: 'attention', text: 'CNPJ de faturamento' }] : [];
+}
+
 function stageAlerts(project: AlertProject, today: string): PortfolioAlert[] {
   const alerts: PortfolioAlert[] = [];
   if (project.portfolio_stage === PORTFOLIO_STAGE.PLANNING && project.start_date && daysToEnd(project.start_date, today) < -PLANNING_STALE_DAYS) {
@@ -133,7 +142,7 @@ function stageAlerts(project: AlertProject, today: string): PortfolioAlert[] {
   if (project.portfolio_stage !== PORTFOLIO_STAGE.COMPLETED && project.end_date && project.end_date < today) {
     alerts.push({ level: 'attention', text: `Terminou em ${fmtShort(project.end_date)} e ainda não foi concluído` });
   }
-  return alerts;
+  return [...alerts, ...alertaDoCnpj(project)];
 }
 
 function marginAlert(forecast: PortfolioProjectForecast | undefined, hide: boolean): PortfolioAlert[] {

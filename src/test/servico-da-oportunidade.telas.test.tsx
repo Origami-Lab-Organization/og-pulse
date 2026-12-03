@@ -27,6 +27,7 @@ const estado = vi.hoisted(() => ({
 const servicos = vi.hoisted(() => ({
   updateProspectStage: vi.fn(),
   markProspectWon: vi.fn(),
+  registrarGanhoComProjeto: vi.fn(async () => 'proj1'),
   toast: vi.fn(),
 }));
 
@@ -63,12 +64,21 @@ vi.mock('@/hooks/useFitDoCatalogo', () => ({
   useFitDoCatalogo: () => ({ projetar: () => estado.fits, servicos: [], grupos: [], linhas: [] }),
 }));
 vi.mock('@/hooks/useEstadoDoOrcamento', () => ({
+  CHAVE_DOS_ORCAMENTOS: 'prospect-budgets',
   useOrcamentosDaOportunidade: () => ({ data: estado.orcamentos, isLoading: false, isError: false, isSuccess: true }),
 }));
 vi.mock('@/hooks/useProspectDeal', () => ({ useProspectBudget: () => ({ data: null }) }));
 vi.mock('@/hooks/useProspectActivities', () => ({ useRegisterActivity: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/useEmployeeDirectory', () => ({ useEmployeeDirectoryMap: () => ({ byId: new Map() }) }));
-// O pós-Ganho (criar projeto) não é desta história.
+// O pós-Ganho (criar projeto) não é desta história. Desde a US-0093 o Ganho cria o projeto: aqui o
+// GP, as datas e o CNPJ já estão confirmados.
+vi.mock('@/hooks/useProjetoDoGanho', () => ({
+  useProjetoDoGanho: () => ({
+    decisoes: { gpId: 'g1', datas: [], cnpj: '', cnpjConfirmado: false },
+    mudar: vi.fn(), parcelas: [], gestores: [], carregando: false, erro: null, pronto: true,
+  }),
+}));
+vi.mock('@/services/ganhoComProjetoService', () => ({ registrarGanhoComProjeto: servicos.registrarGanhoComProjeto }));
 vi.mock('@/components/prospeccao/ProspectProjectDialog', () => ({ ProspectProjectDialog: () => null }));
 
 const fit = (serviceId: string, nota: number): CompanyFit => ({ frente: 'studio', serviceId, rotulo: serviceId, nota, motivos: [] });
@@ -193,7 +203,9 @@ describe('Ganho de quem ainda não tem serviço (Cenário 4)', () => {
     expect(seletor()).toHaveTextContent('Studio de Produto › MVP');
     fireEvent.click(screen.getByRole('button', { name: 'Registrar ganho' }));
 
-    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 1000, 'e1', 's-mvp'));
+    await waitFor(() =>
+      expect(servicos.registrarGanhoComProjeto).toHaveBeenCalledWith(expect.objectContaining({ prospectId: 'p1', budgetId: 'e1', serviceId: 's-mvp' })),
+    );
   });
 
   it('sem serviço escolhido, não registra', () => {
