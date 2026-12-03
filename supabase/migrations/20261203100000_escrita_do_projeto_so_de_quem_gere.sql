@@ -137,12 +137,15 @@ CREATE POLICY "Admins and managers can insert project installments" ON public.pr
    FROM projects p
   WHERE ((p.id = project_installments.project_id) AND public.has_capability(auth.uid(), p.tenant_id, 'financeiro:editar') AND public.can_manage_project(auth.uid(), p.id)))));
 
+-- Registrar a parcela faturada ou recebida também é do financeiro, que confere o contas a receber
+-- em todos os projetos (`conciliacao:receber`, Victor Couto, 02/12/2026). Criar e apagar parcela
+-- seguem só de quem gere o projeto.
 DROP POLICY IF EXISTS "Admins and managers can update project installments" ON public.project_installments;
 CREATE POLICY "Admins and managers can update project installments" ON public.project_installments
   FOR UPDATE TO public
   USING ((EXISTS ( SELECT 1
    FROM projects p
-  WHERE ((p.id = project_installments.project_id) AND public.has_capability(auth.uid(), p.tenant_id, 'financeiro:editar') AND public.can_manage_project(auth.uid(), p.id)))));
+  WHERE ((p.id = project_installments.project_id) AND public.has_capability(auth.uid(), p.tenant_id, 'financeiro:editar') AND (public.can_manage_project(auth.uid(), p.id) OR public.has_capability(auth.uid(), p.tenant_id, 'conciliacao:receber'))))));
 
 DROP POLICY IF EXISTS "Admins and managers can delete project materials" ON public.project_materials;
 CREATE POLICY "Admins and managers can delete project materials" ON public.project_materials

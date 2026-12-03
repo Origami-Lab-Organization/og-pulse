@@ -22,6 +22,11 @@
 --   A  INSERT project_timesheets em X ...... aceito
 --   A  DELETE projects X ................... recusado PU001 (com lançamento) ou aceito (sem)
 --   A  DELETE projects Y ................... aceito
+--   N  UPDATE project_installments de X .... recusado (0 linhas)
+--   N + conciliacao:receber (exceção na transação):
+--      UPDATE project_installments de X .... aceito                (registrar faturada/recebida)
+--      INSERT project_installments em X .... recusado 42501        (criar parcela é de quem gere)
+--      INSERT project_costs em X ........... recusado 42501
 --
 -- NADA FICA GRAVADO, por duas travas:
 --   1. cada tentativa roda numa subtransação que é SEMPRE desfeita (a escrita aceita levanta P0085
@@ -51,6 +56,8 @@ CREATE TEMP TABLE us0085_ensaio (
 CREATE TEMP TABLE us0085_elenco ON COMMIT DROP AS
 SELECT x.id AS x_id, x.name AS x_nome, x.start_date AS x_inicio,
        public.projeto_tem_lancamento(x.id) AS x_tem_lancamento,
+       (SELECT count(*) FROM public.project_installments i WHERE i.project_id = x.id) AS x_parcelas,
+       x.tenant_id AS x_tenant,
        gp.auth_id AS gp_uid, gp.nome AS gp_nome,
        n.auth_id AS n_uid, n.nome AS n_nome,
        a.auth_id AS a_uid, a.nome AS a_nome,
@@ -100,13 +107,15 @@ WHERE x.portfolio_stage <> 'completed'
   AND public.has_capability(gp.auth_id, x.tenant_id, 'financeiro:editar')
   AND public.has_capability(gp.auth_id, x.tenant_id, 'projeto:editar')
   AND NOT public.has_capability(gp.auth_id, x.tenant_id, 'projeto:gerir-qualquer')
-ORDER BY public.projeto_tem_lancamento(x.id) DESC, x.created_at DESC
+ORDER BY public.projeto_tem_lancamento(x.id) DESC,
+         EXISTS (SELECT 1 FROM public.project_installments i WHERE i.project_id = x.id) DESC,
+         x.created_at DESC
 LIMIT 1;
 
 INSERT INTO us0085_ensaio (quem, caso, resultado)
 SELECT 'elenco', 'quem e onde',
-       coalesce((SELECT format('X=%s (lançamento: %s) | GP=%s | N=%s | A=%s | Y=%s | dia livre=%s',
-                               x_nome, x_tem_lancamento, gp_nome, n_nome, a_nome, coalesce(y_nome, '—'), dia_livre)
+       coalesce((SELECT format('X=%s (lançamento: %s, parcelas: %s) | GP=%s | N=%s | A=%s | Y=%s | dia livre=%s',
+                               x_nome, x_tem_lancamento, x_parcelas, gp_nome, n_nome, a_nome, coalesce(y_nome, '—'), dia_livre)
                  FROM us0085_elenco), 'elenco não encontrado: nenhum projeto com GP, Gerente de fora e admin');
 
 INSERT INTO us0085_ensaio (quem, caso, resultado)
@@ -193,6 +202,27 @@ SELECT pg_temp.tentar('A (admin)', a_uid, 'DELETE projects Y (sem lançamento)',
   format('DELETE FROM public.projects WHERE id = %L', y_id))
 FROM us0085_elenco
 WHERE y_id IS NOT NULL;
+
+-- ---------- parcelas: quem gere ou quem confere o contas a receber ----------
+SELECT pg_temp.tentar('N (Gerente de outro projeto)', n_uid, 'UPDATE project_installments de X', 'recusado (0 linhas)',
+  format('UPDATE public.project_installments SET status = status WHERE project_id = %L', x_id))
+FROM us0085_elenco WHERE x_parcelas > 0;
+
+-- N ganha conciliacao:receber por exceção, só nesta transação (como o perfil do financeiro).
+INSERT INTO public.user_capability_overrides (user_id, tenant_id, capability, enabled, reason)
+SELECT n_uid, x_tenant, 'conciliacao:receber', true, 'ensaio US-0085 (desfeito no ROLLBACK)'
+FROM us0085_elenco
+ON CONFLICT (user_id, tenant_id, capability) DO UPDATE SET enabled = true;
+
+SELECT pg_temp.tentar('N + conciliacao:receber', n_uid, 'UPDATE project_installments de X (registrar recebida)', 'aceito',
+  format('UPDATE public.project_installments SET status = status WHERE project_id = %L', x_id))
+FROM us0085_elenco WHERE x_parcelas > 0;
+SELECT pg_temp.tentar('N + conciliacao:receber', n_uid, 'INSERT project_installments em X', 'recusado 42501',
+  format($q$INSERT INTO public.project_installments (project_id, installment_number, value, due_date) VALUES (%L, 999, 1, %L)$q$, x_id, x_inicio))
+FROM us0085_elenco;
+SELECT pg_temp.tentar('N + conciliacao:receber', n_uid, 'INSERT project_costs em X', 'recusado 42501',
+  format($q$INSERT INTO public.project_costs (project_id, category, description, cost_date) VALUES (%L, 'other', 'ensaio US-0085', %L)$q$, x_id, x_inicio))
+FROM us0085_elenco;
 
 -- ---------- resultado (último comando; sem COMMIT) ----------
 SELECT ordem, quem, caso, esperado, resultado,

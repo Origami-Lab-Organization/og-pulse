@@ -83,6 +83,12 @@ mesmo com horas e parcelas recebidas, levando o histórico junto no CASCADE.
   cliente que cancela um projeto em andamento. Hoje as Análises tiram o projeto cancelado de todos
   os números (`useRevenueAnalytics.ts:97`, `useAnalyticsData.ts:91`), para qualquer cancelado e não
   só para os desta história: a correção é a US-0088.
+- **Parcelas e o financeiro** (Victor Couto, 02/12/2026): a pessoa do financeiro controla a conta
+  corrente e registra no Pulse quando o cliente pagou, em qualquer projeto. O UPDATE de
+  `project_installments` aceita `financeiro:editar` com `can_manage_project` **ou**
+  `conciliacao:receber` (a capacidade de quem confere o contas a receber, que o Gerente não tem desde
+  20261001140000). Criar e apagar parcela seguem só de quem gere. Ensaio: o Gerente de outro projeto
+  é recusado; com `conciliacao:receber` registra a parcela, mas não cria parcela nem grava custo.
 - **Horas:** a policy "Admins and managers" de UPDATE aceita também a própria linha de quem está
   alocado. O envio da semana trava as próprias horas (`is_locked = true`) e a policy da própria
   pessoa recusa linha nova travada; o Gerente alocado no projeto de outro GP trava a própria semana
@@ -118,8 +124,8 @@ só com `projeto:editar` + `projeto:gerir-qualquer`), `useChecagemDeRemocao`,
 
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| 1 | `supabase/tests/us-0085-escrita-do-projeto.sql` (N recusado em INSERT de custo e no UPDATE do valor do contrato; GP e admin aceitos) — rodado em produção em 02/12/2026 (BEGIN…ROLLBACK): 16 de 16 |
-| 2 | `supabase/tests/us-0085-escrita-do-projeto.sql` (N recusado ao lançar hora em X; GP e admin aceitos) — rodado em produção em 02/12/2026 (BEGIN…ROLLBACK): 16 de 16 |
+| 1 | `supabase/tests/us-0085-escrita-do-projeto.sql` (N recusado em INSERT de custo e no UPDATE do valor do contrato; GP e admin aceitos) — rodado em produção em 02/12/2026 (BEGIN…ROLLBACK): 17 de 17 |
+| 2 | `supabase/tests/us-0085-escrita-do-projeto.sql` (N recusado ao lançar hora em X; GP e admin aceitos) — rodado em produção em 02/12/2026 (BEGIN…ROLLBACK): 17 de 17 |
 | 3 | `src/test/project-remove-dialog.test.tsx` (com lançamento: Marcar como cancelado com motivo, sem vermelho; sem lançamento: Excluir vermelho; justificativa com atividade; sem confirmar, Marcar como cancelado); `src/test/project-detail.pm-permissions.test.tsx` (GP não vê Excluir; admin de projetos vê; `pessoa:editar-papel` sozinho não); `us-0085-escrita-do-projeto.sql` (DELETE recusado para N e GP; admin recusado com PU001 em projeto com lançamento e aceito sem) |
 | 4 | `project-detail.pm-permissions.test.tsx` (GP segue com Editar); suíte inteira do vitest verde; ensaio (GP e admin aceitos) |
 
