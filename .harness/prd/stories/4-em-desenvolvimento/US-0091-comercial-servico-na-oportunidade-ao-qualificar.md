@@ -157,7 +157,7 @@ serviço escolhido aqui é o que, mais adiante, diz para onde a Oportunidade vai
 - **Commits / PR:** branch `feat/us-0091-servico-na-oportunidade`. Sem PR por enquanto.
 - **Implantada em:** —
 
-## Para decidir
+## Decididos (Victor Couto, 03/12/2026: seguir as quatro recomendações)
 
 1. **Ganhos antigos com projeto.** O de-para pelo orçamento não achou nada em produção: os
    orçamentos antigos não têm serviço. 29 Ganhos têm projeto com serviço do catálogo
