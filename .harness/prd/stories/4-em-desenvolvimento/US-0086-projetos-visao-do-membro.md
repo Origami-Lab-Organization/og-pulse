@@ -67,6 +67,11 @@
 - **Então** o membro vê a mesma tela, com o aviso de que o projeto está sendo planejado (o bloqueio
   de hoje na lista sai, para as duas entradas darem no mesmo).
 
+## Decisões (Victor Couto, 03/12/2026)
+
+- O membro continua enviando arquivos na aba Arquivos do projeto, como hoje; o resto da tela é só
+  de leitura.
+
 ## Contexto técnico
 
 - Esconder o próprio custo/hora exige separar, na RLS, as colunas de custo das linhas do próprio
