@@ -156,18 +156,21 @@ export const PROSPECT_TERMINAL_STAGES: readonly ProspectStage[] = [
   'convertido',
 ];
 
-/** De Proposta só se sai para Ganho ou Perda (US-0092, decisão de 03/12/2026): não há volta. */
-const SEM_VOLTA: ReadonlySet<ProspectStage> = new Set<ProspectStage>(['proposta']);
+/**
+ * Sem "Voltar para…" (US-0092, decididos de 03/12/2026): de Proposta só se sai para Ganho ou Perda;
+ * de Ganho, só por Desfazer ganho (que volta a Proposta) ou Perda.
+ */
+const SEM_VOLTA: ReadonlySet<ProspectStage> = new Set<ProspectStage>(['proposta', 'ganho']);
 
 /**
- * Para onde o card pode VOLTAR (01/10/2026): qualquer etapa de trabalho anterior à atual; de
- * Ganho ou Perda, qualquer etapa de trabalho. Voltar é correção — o card avançou por engano,
+ * Para onde o card pode VOLTAR (01/10/2026): qualquer etapa de trabalho anterior à atual; da
+ * Perda, qualquer etapa de trabalho; de Proposta e de Ganho, nenhuma (`SEM_VOLTA`). Voltar é correção — o card avançou por engano,
  * a reunião foi desmarcada —, então move direto, sem as regras de chegada de cada etapa: a
  * atividade que já foi registrada continua contando, só a etapa volta.
  */
 export function previousStagesOf(stage: ProspectStage): ProspectStage[] {
-  if (PROSPECT_OUTCOME_STAGES.includes(stage)) return [...PROSPECT_FUNNEL_STAGES];
   if (SEM_VOLTA.has(stage)) return [];
+  if (PROSPECT_OUTCOME_STAGES.includes(stage)) return [...PROSPECT_FUNNEL_STAGES];
   const indice = PROSPECT_FUNNEL_STAGES.indexOf(stage);
   return indice > 0 ? PROSPECT_FUNNEL_STAGES.slice(0, indice) : [];
 }

@@ -11,7 +11,9 @@ import type { AvisoDaProposta, EntradaEmProposta, OrcamentoDaProposta as Orcamen
  * - De Proposta só se sai para Ganho ou Perda: o orçamento recusado ou vencido não devolve a
  *   Oportunidade; ela fica em Proposta, com o aviso, até a nova versão ser enviada ou a Perda.
  * - Ganho é o aceite do orçamento enviado: o já Aceito, se houver; senão, o Enviado que a pessoa
- *   escolhe (com um só, é ele).
+ *   escolhe (com um só, é ele). Os outros Enviados viram Recusado, "outra versão aceita" (no banco).
+ * - De Ganho só se sai por Desfazer ganho (volta a Proposta) ou Perda.
+ * - "Aceito" num orçamento vale com a Oportunidade em Proposta (ou Ganho); fora, qualificar e enviar.
  *
  * As listas vêm do orçamento mais novo para o mais antigo (`updated_at`), como as da tela e do MCP.
  */
@@ -32,12 +34,25 @@ export const FRASE_GANHO_SEM_ENVIADO = 'Sem orçamento enviado ao cliente, não 
 /** A frase do banco (PU001) para quem tenta tirar a Oportunidade de Proposta para trás. */
 export const FRASE_PROPOSTA_SO_SAI_PARA_DESFECHO = 'Da Proposta, a Oportunidade só sai para Ganho ou Perda.';
 
+/** A frase do banco (PU001) para quem tenta tirar a Oportunidade do Ganho sem Desfazer nem Perda. */
+export const FRASE_GANHO_SO_SAI_POR_DESFAZER = 'Do Ganho, a Oportunidade só sai por Desfazer ganho ou Perda.';
+
+/** A frase do banco (PU001) para o "Aceito" num orçamento de Oportunidade fora de Proposta. */
+export const FRASE_ACEITO_PEDE_PROPOSTA = 'Qualifique a Oportunidade e envie o orçamento antes de registrar o aceite.';
+
+/** O motivo próprio do Enviado que outro orçamento aceito no Ganho recusou (não é motivo de Perda). */
+export const MOTIVO_OUTRA_VERSAO_ACEITA = 'outra_versao_aceita';
+
 /** A frase do banco (PU001) para o Ganho com mais de um Enviado, sem dizer qual foi aceito. */
 export const FRASE_ESCOLHA_O_ORCAMENTO = 'Com mais de um orçamento enviado, escolha qual o cliente aceitou.';
 
 const ETAPA_PROPOSTA = 'proposta';
 const ETAPA_GANHO = 'ganho';
-const SAIDAS_DA_PROPOSTA: ReadonlySet<string> = new Set([ETAPA_PROPOSTA, ETAPA_GANHO, 'descartado']);
+const ETAPA_PERDA = 'descartado';
+const SAIDAS_DA_PROPOSTA: ReadonlySet<string> = new Set([ETAPA_PROPOSTA, ETAPA_GANHO, ETAPA_PERDA]);
+const SAIDAS_DO_GANHO_NO_QUADRO: ReadonlySet<string> = new Set([ETAPA_GANHO, ETAPA_PERDA]);
+/** Etapas em que o "Aceito" vale: Proposta (abre o Ganho) e o próprio Ganho (só a resposta). */
+const ETAPAS_DO_ACEITO: ReadonlySet<string> = new Set([ETAPA_PROPOSTA, ETAPA_GANHO]);
 
 const ehDoEstado = (estado: string) => (o: OrcamentoComEstado) => estadoDoOrcamento(o.status) === estado;
 const enviadosDa = <T extends OrcamentoComEstado>(lista: readonly T[]) => lista.filter(ehDoEstado(ESTADO_DO_ORCAMENTO.ENVIADO));
@@ -57,6 +72,15 @@ export function travaDaProposta(origem: string, destino: string): string | null 
   return FRASE_PROPOSTA_SO_SAI_PARA_DESFECHO;
 }
 
+/**
+ * Sair de Ganho só por Desfazer ganho (a ação da ficha, que volta a Proposta) ou Perda (decidido em
+ * 03/12/2026). O banco aceita o Desfazer como Ganho → Proposta; o arrasto do quadro não desfaz.
+ */
+export function travaDoGanho(origem: string, destino: string): string | null {
+  if (origem !== ETAPA_GANHO || SAIDAS_DO_GANHO_NO_QUADRO.has(destino)) return null;
+  return FRASE_GANHO_SO_SAI_POR_DESFAZER;
+}
+
 /** Entre quais orçamentos o Ganho escolhe: o já Aceito (só ele), ou os Enviados. */
 export function opcoesDoGanho<T extends OrcamentoComEstado>(lista: readonly T[]): T[] {
   const aceito = lista.find(ehDoEstado(ESTADO_DO_ORCAMENTO.ACEITO));
@@ -74,12 +98,31 @@ export function orcamentoDoGanho<T extends OrcamentoComEstado>(lista: readonly T
 }
 
 /**
- * "Aceito" na página do orçamento abre o Ganho da Oportunidade com ele (decidido em 03/12/2026):
- * vale para o orçamento de uma Oportunidade que ainda não está em Ganho. Sem Oportunidade (os
- * orçamentos de antes) ou já em Ganho, registra só a resposta, como antes.
+ * "Aceito" na página do orçamento abre o Ganho da Oportunidade com ele (decidido em 03/12/2026): só
+ * com a Oportunidade em Proposta. Sem Oportunidade (os orçamentos de antes) ou já em Ganho, registra
+ * só a resposta, como antes.
  */
 export const aceitoAbreOGanho = (etapaDaOportunidade: string | null | undefined): boolean =>
-  !!etapaDaOportunidade && etapaDaOportunidade !== ETAPA_GANHO;
+  etapaDaOportunidade === ETAPA_PROPOSTA;
+
+/**
+ * Por que o "Aceito" está travado: a Oportunidade ainda não está em Proposta (Respondeu, Reunião
+ * feita, qualificada sem envio) — qualificar e enviar antes (decidido em 03/12/2026). `null` sem
+ * Oportunidade, em Proposta ou em Ganho.
+ */
+export function travaDoAceito(etapaDaOportunidade: string | null | undefined): string | null {
+  if (!etapaDaOportunidade || ETAPAS_DO_ACEITO.has(etapaDaOportunidade)) return null;
+  return FRASE_ACEITO_PEDE_PROPOSTA;
+}
+
+/** Os motivos de recusa que não são de Perda, com o rótulo deles. */
+const ROTULO_DO_MOTIVO_PROPRIO: Readonly<Record<string, string>> = {
+  [MOTIVO_OUTRA_VERSAO_ACEITA]: 'Outra versão aceita',
+};
+
+/** O rótulo do motivo da recusa: o próprio ("Outra versão aceita"), senão o do motivo de Perda. */
+export const rotuloDoMotivoDaRecusa = (motivo: string, rotuloDaPerda: (m: string) => string): string =>
+  ROTULO_DO_MOTIVO_PROPRIO[motivo] ?? rotuloDaPerda(motivo);
 
 /** Com mais de um Enviado (e nenhum Aceito), a pessoa diz qual o cliente aceitou. */
 export const ganhoPedeEscolha = (lista: readonly OrcamentoComEstado[]): boolean => opcoesDoGanho(lista).length > 1;

@@ -14,7 +14,7 @@ import { usePendingProspectTasks } from '@/hooks/useProspectTasks';
 import { useUpdateProspectStage } from '@/hooks/useProspects';
 import { useLevarParaProposta } from '@/hooks/useLevarParaProposta';
 import { useAvisosDaProposta } from '@/hooks/useAvisosDaProposta';
-import { travaDaProposta } from '@/lib/prospecting/proposta';
+import { travaDaProposta, travaDoGanho } from '@/lib/prospecting/proposta';
 import {
   advanceModeFor,
   canWin,
@@ -222,11 +222,12 @@ function resolverDestino(overId: string | number, overData?: Record<string, unkn
  * taxa de resposta — a métrica que paga a conta — passaria a medir otimismo.
  */
 /**
- * Por que o card não pode ir para `destino`. De Proposta só se sai para Ganho ou Perda (US-0092),
- * nem como correção: a mesma frase do banco. Voltar nas outras etapas é correção e não tem regra.
+ * Por que o card não pode ir para `destino`. De Proposta só se sai para Ganho ou Perda, e de Ganho
+ * só por Desfazer ganho (na ficha) ou Perda (US-0092), nem como correção: a mesma frase do banco.
+ * Voltar nas outras etapas é correção e não tem regra.
  */
 function recusaDoArrasto(prospect: ProspectWithCompany, destino: ProspectStage): string | null {
-  const trava = travaDaProposta(prospect.stage, destino);
+  const trava = travaDaProposta(prospect.stage, destino) ?? travaDoGanho(prospect.stage, destino);
   if (trava || isBackwardMove(prospect.stage, destino)) return trava;
   return motivoDeRecusa(destino, prospect);
 }

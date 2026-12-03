@@ -65,3 +65,9 @@ export interface PropsDoCaminhoDoOrcamento {
 export interface PropsDoAvisoNoCard {
   aviso?: AvisoDaProposta | null;
 }
+
+/** O "Aceito" da página do orçamento: travado, com o motivo na dica, fora de Proposta (US-0092). */
+export interface PropsDoItemAceito {
+  trava: string | null;
+  onSelect: () => void;
+}
