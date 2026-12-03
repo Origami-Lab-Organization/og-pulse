@@ -74,7 +74,8 @@ efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita
 - **E** a data não pode ser futura nem anterior ao início do projeto (como a data de conclusão,
   US-0043);
 - **E** é essa data, gravada em `projects.cancelled_at`, que corta o realizado e a alocação dos
-  Cenários 1 a 3.
+  Cenários 1 a 3;
+- **E** o botão que fecha o diálogo sem cancelar se chama "Voltar", não "Cancelar" (PR #168).
 
 ## Decisões (Victor Couto, 02/12/2026)
 
@@ -84,6 +85,8 @@ efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita
 - Alocação no mês do cancelamento (Victor Couto, 03/12/2026): "conta apenas os custos e horas
   lançadas até a data de cancelamento e desaloca equipe a partir da data de cancelamento". A
   ocupação do mês é proporcional aos dias até o cancelamento (Cenário 3).
+- A data do cancelamento é informada por quem marca, não a do clique (Cenário 5), aprovado em
+  03/12/2026. Ao lado de uma ação que cancela, o botão de sair é "Voltar" (padrão de botões).
 
 ## Contexto técnico
 
