@@ -66,6 +66,7 @@ decisao pendente **P2**.
 | `horas-projeto:ler` — as horas por pessoa do projeto (planejado × lançado) | sim | sim | — | **próprio** | Equipe inteira: `can_read_project_hours` = `financeiro:ler` ou `can_manage_project` (GP / `projeto:gerir-qualquer`); o membro alocado lê só as próprias, pelo ramo `my_employee_ids()` de `get_member_planned_hours`, `get_member_actual_hours`, `get_project_actual_hours` e `project_hours_by_person`, e por `minhas_horas_nos_projetos` (US-0086, 20261203120000; antes o Colab. lia as horas de cada colega do projeto) |
 | `custo-hora:ler` — `role_rates`, `financial_settings` | sim | sim `!` | — | — | `is_admin_or_manager` — desvio do PUL-165, ver **P6** |
 | `custo-hora:ler` — tela `/analises/custo-hora` | sim | — | — | — | rota `requireAdmin` |
+| *(condições comerciais do projeto)* `financeiro:ler` — taxa de sucesso (`success_fee_percent`), número de parcelas (`installments_count`) e forma de pagamento (`payment_method`) do projeto, na tela (Visão Geral, formulário, gerar parcelas) e pela API (US-0087, decisão de 02/12/2026) | sim | sim | — | **—** | Lidas pela view `projects_condicoes_comerciais` (20261203130000; dono da migration, `has_capability(auth.uid(), p.tenant_id, 'financeiro:ler')` por tenant, o predicado de `project_financials`). **Pendente da contração** `20261203131000` (deploy seguinte): até ela, `projects` ainda entrega as três a todo `authenticated`. A escrita não muda (`projeto:editar` + `can_manage_project`) |
 
 ## 2. Folha e remuneracao
 
