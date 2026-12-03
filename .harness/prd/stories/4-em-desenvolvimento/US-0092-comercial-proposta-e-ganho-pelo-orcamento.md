@@ -44,11 +44,17 @@ Proposta (`src/types/prospect.ts`); o Ganho não exige orçamento (`mark_prospec
 - **E** sem nenhum orçamento, não há como ir para Proposta (o card não entra, e o banco recusa com a
   frase para a pessoa).
 
-**Cenário 3: o orçamento recusado ou vencido devolve a Oportunidade**
+**Cenário 3: o orçamento recusado ou vencido avisa, e a Oportunidade fica em Proposta**
 
 - **Dado** uma Oportunidade em Proposta;
-- **Quando** o orçamento enviado é recusado ou vence, e não há outro enviado;
-- **Então** a Oportunidade volta para Oportunidade qualificada, pronta para um orçamento novo.
+- **Quando** o orçamento enviado vence, ou a pessoa registra que ele não foi aprovado (Recusado), e
+  não há outro enviado;
+- **Então** a Oportunidade continua em Proposta, com o aviso de orçamento vencido ou recusado no card
+  e na ficha;
+- **E** os caminhos são dois: ajustar e enviar uma nova versão (o aviso sai quando ela é enviada) ou
+  marcar Perda;
+- **E** a Oportunidade não volta de Proposta para as etapas anteriores, nem sozinha nem movida pela
+  pessoa (na tela, no MCP e no banco).
 
 **Cenário 4: Ganho é o aceite do orçamento enviado**
 
@@ -81,8 +87,10 @@ Proposta (`src/types/prospect.ts`); o Ganho não exige orçamento (`mark_prospec
 2. Ganho = aceite do orçamento enviado, num passo só; sem orçamento ou com Rascunho, não há Ganho.
 3. Perda em Proposta recusa o orçamento enviado.
 
-4. Orçamento recusado ou vencido, sem outro enviado, devolve a Oportunidade para Oportunidade
-   qualificada (Cenário 3, confirmado no ok da história).
+4. Orçamento recusado ou vencido, sem outro enviado, NÃO devolve a Oportunidade: ela fica em
+   Proposta com o aviso, e a pessoa ajusta e envia uma nova versão ou marca Perda. "Não tem outro
+   caminho" (Victor, 03/12/2026, na junção com a US-0091; substitui a volta para Oportunidade
+   qualificada aprovada no ok da história).
 
 ## Contexto técnico
 
@@ -144,10 +152,10 @@ orçamento pelo MCP e por abas antigas, que é o que a história fecha.
 1. O Ganho aceita o Enviado ou um orçamento já Aceito (aceito na página do orçamento): a história só
    recusa "sem orçamento" e "só Rascunho". Com vários Enviados, vale o mais recente.
 2. A Perda recusa todo Enviado da Oportunidade, de qualquer etapa ("não sobra orçamento enviado").
-3. A devolução do Cenário 3 não acontece se existir um orçamento Aceito.
+3. ~~A devolução do Cenário 3 não acontece se existir um orçamento Aceito.~~ Sem devolução desde a decisão 4.
 4. O orçamento continua podendo nascer com a Oportunidade em Proposta (já valia para a qualificada
    que tinha um Enviado).
-5. Voltar de Proposta para Oportunidade qualificada é correção e não passa pelo BANT.
+5. ~~Voltar de Proposta para Oportunidade qualificada é correção e não passa pelo BANT.~~ Sem volta desde a decisão 4.
 6. O modo sem orçamento do `CloseBusinessDialog` ficou só para os Ganhos de antes da história (2 sem
    orçamento e sem projeto).
 7. Métricas: Proposta conta como etapa alcançada (reunião feita e qualificada); nenhum passo novo no
@@ -160,8 +168,8 @@ orçamento pelo MCP e por abas antigas, que é o que a história fecha.
    orçamento a Enviado.
 2. **Aceito na página do orçamento** não marca o Ganho (a Oportunidade fica em Proposta, ensaio r16).
    Recomendo: ao registrar o aceite, abrir o registro do Ganho.
-3. **Nova versão do único Enviado:** o Enviado vira histórico e a Oportunidade fica em Proposta sem
-   Enviado. Recomendo devolver para Oportunidade qualificada, como no Cenário 3.
+3. ~~Nova versão do único Enviado~~ — resolvido pela decisão 4: a Oportunidade fica em Proposta, com
+   o aviso até a nova versão ser enviada.
 4. **4 orçamentos Enviados em Perdas antigas** (produção). Recomendo recusá-los num de-para, com o
    motivo da Perda.
 5. **4 Enviados em Oportunidades em Respondeu/Reunião feita** (produção): ficam onde estão (o de-para
@@ -173,10 +181,12 @@ orçamento pelo MCP e por abas antigas, que é o que a história fecha.
 
 - A migration da 0091 (`20261203170000`) roda antes desta (`180000`): o de-para dela dá serviço às
   qualificadas antes de elas irem para Proposta.
-- `prospects_exige_servico_para_qualificar` (0091) precisa dispensar a origem `proposta` (como o
-  BANT aqui); senão a volta de Proposta para qualificada sem serviço, inclusive a devolução
-  automática do Cenário 3, é recusada. Conferir também `prospects_exige_servico*` e
-  `prospects_nao_fica_sem_servico` para a etapa `proposta`.
+- Com a decisão 4, não há volta de Proposta para qualificada: a dispensa da origem `proposta` em
+  `prospects_exige_servico_para_qualificar` (0091) deixa de ser necessária. Conferir só que
+  `prospects_nao_fica_sem_servico` vale também na etapa `proposta`.
+- Ajuste desta história pela decisão 4: sai o gatilho `budgets_sem_enviado_devolve_a_oportunidade`;
+  entra a trava de sair de `proposta` para etapa anterior (só com usuário, como as demais); o card e a
+  ficha mostram o aviso de orçamento vencido ou recusado; `move_contact_stage` recusa a volta.
 - `move_contact_stage` no MCP: as duas histórias mexem no mesmo handler; na junção, somar o
   parâmetro de serviço da 0091 ao `orcamento_enviado` desta.
 - `budgets_nasce_na_oportunidade` só é redefinida aqui; os gatilhos de `budgets` têm nomes próprios.
