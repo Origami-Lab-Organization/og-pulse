@@ -95,9 +95,13 @@ describe('cenário 2: o que não aconteceu não conta', () => {
     expect(parcelaConta(CORTE, { status: 'received' })).toBe(true);
     // NF emitida e não recebida segue: o cliente deve (Victor Couto, 03/12/2026).
     expect(parcelaConta(CORTE, { status: 'invoiced' })).toBe(true);
-    expect(parcelaConta(CORTE, { status: 'overdue', invoice_date: '2026-11-15' })).toBe(true);
+    expect(parcelaConta(CORTE, { status: 'sent' })).toBe(true);
     expect(parcelaConta(CORTE, { status: 'pending' })).toBe(false);
     expect(parcelaConta(CORTE, { status: 'overdue', invoice_date: null })).toBe(false);
+    // A data da NF é a prevista: parcela não emitida com data de NF não conta (em produção, 26
+    // parcelas pendentes têm a data preenchida, 03/12/2026).
+    expect(parcelaConta(CORTE, { status: 'pending', invoice_date: '2026-11-15' })).toBe(false);
+    expect(parcelaConta(CORTE, { status: 'overdue', invoice_date: '2026-11-15' })).toBe(false);
     expect(parcelaConta(null, { status: 'pending' })).toBe(true);
   });
 

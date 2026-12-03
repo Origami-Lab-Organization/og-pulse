@@ -30,7 +30,12 @@ import type {
  */
 
 export const STATUS_CANCELADO = 'cancelled';
-const PARCELA_EMITIDA = new Set(['invoiced', 'received']);
+/**
+ * NF emitida: emitida, enviada ou recebida. A data da NF (`invoice_date`) é a PREVISTA (é por ela
+ * que sai o aviso "NF a emitir") e não prova emissão; `pending` e `overdue` são as não emitidas,
+ * as mesmas que o sistema apaga ao regerar parcelas (`projectService`).
+ */
+const PARCELA_EMITIDA = new Set(['invoiced', 'sent', 'received']);
 
 const DIA_EM_SAO_PAULO = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
 
@@ -90,11 +95,11 @@ export interface ParcelaParaOCorte {
 }
 
 /**
- * Parcela de projeto cancelado só conta emitida (NF emitida ou recebida); a de projeto não
- * cancelado, sempre.
+ * Parcela de projeto cancelado só conta emitida (NF emitida, enviada ou recebida); a de projeto
+ * não cancelado, sempre.
  */
 export function parcelaConta(corte: CorteDoCancelamento | null, parcela: ParcelaParaOCorte): boolean {
-  return !corte || PARCELA_EMITIDA.has(parcela.status ?? '') || Boolean(parcela.invoice_date);
+  return !corte || PARCELA_EMITIDA.has(parcela.status ?? '');
 }
 
 /** O mês do calendário de um mês relativo do projeto (1 = mês do início). */
