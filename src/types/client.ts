@@ -118,3 +118,12 @@ export const dbToClient = (db: ClientDB): Client => ({
   createdAt: db.created_at,
   updatedAt: db.updated_at,
 });
+
+/** Opções do filtro de clientes com projeto recente (US-0048). */
+export interface OpcoesDoFiltroDeClientes {
+  /**
+   * US-0090: inclui o cliente de projeto cancelado no mesmo período dos concluídos recentes. Só nas
+   * Análises, onde o realizado do cancelado conta (US-0088); o Portfólio não mostra o cancelado.
+   */
+  incluirCanceladoRecente?: boolean;
+}

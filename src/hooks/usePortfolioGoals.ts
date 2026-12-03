@@ -12,8 +12,12 @@ const KEY = 'portfolio-goals';
 /** Tabela ainda não criada (migration não aplicada): vale como "sem meta", sem erro na tela. */
 const isMissingTable = (code?: string) => code === '42P01' || code === 'PGRST205';
 
-/** Metas do portfólio no ano (US-0036). `null` = meta não definida. */
-export function usePortfolioGoals(year: number) {
+/**
+ * Metas do portfólio no ano (US-0036). `null` = meta não definida. `ativo: false` não consulta — o
+ * Portfólio de quem não tem `portfolio:ler` e `financeiro:ler` nem pede as metas (US-0089).
+ */
+export function usePortfolioGoals(year: number, opcoes: { ativo?: boolean } = {}) {
+  const ativo = opcoes.ativo ?? true;
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
   return useQuery({
@@ -33,7 +37,7 @@ export function usePortfolioGoals(year: number) {
         ? { year: data.year, revenueTarget: Number(data.revenue_target), grossMarginTargetPercent: Number(data.gross_margin_target_percent) }
         : null;
     },
-    enabled: !!tenantId,
+    enabled: !!tenantId && ativo,
   });
 }
 

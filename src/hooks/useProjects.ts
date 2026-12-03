@@ -10,6 +10,7 @@ import {
   CreateInstallmentInput,
   UpdateInstallmentInput,
 } from '@/types/project';
+import { ProjecaoDoProjeto } from '@/types/visaoDoMembro';
 
 export const useProjects = () => {
   const { employee } = useAuth();
@@ -46,12 +47,16 @@ function valeTentarDeNovo(tentativa: number, erro: unknown): boolean {
   return tentativa < 2;
 }
 
-export const useProject = (id: string | undefined) => {
+/**
+ * O projeto. Na projeção do membro (US-0086) a leitura não pede custo/hora, salário nem nada do
+ * financeiro; a chave do cache separa as duas para a completa nunca servir a tela do membro.
+ */
+export const useProject = (id: string | undefined, projecao: ProjecaoDoProjeto = ProjecaoDoProjeto.COMPLETA) => {
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
   return useQuery({
-    queryKey: ['project', id],
-    queryFn: () => projectService.getById(id!, tenantId),
+    queryKey: projecao === ProjecaoDoProjeto.COMPLETA ? ['project', id] : ['project', id, projecao],
+    queryFn: () => projectService.getById(id!, tenantId, projecao),
     enabled: !!id && !!tenantId,
     retry: valeTentarDeNovo,
   });
@@ -183,9 +188,9 @@ export const useArchiveProject = () => {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, reason, notes }: { id: string; reason: string; notes: string }) => {
+    mutationFn: async ({ id, reason, notes, cancelledAt }: { id: string; reason: string; notes: string; cancelledAt: string }) => {
       if (!user?.id) throw new Error('Usuário não autenticado');
-      await projectService.archive(id, { reason, notes, cancelledBy: user.id });
+      await projectService.archive(id, { reason, notes, cancelledAt, cancelledBy: user.id });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });

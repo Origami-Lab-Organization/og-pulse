@@ -12,6 +12,9 @@ import {
   AdminBatchEditInput
 } from '@/types/timesheetSubmission';
 
+/** O lançamento que volta depois de gravar, sem `cost_per_hour` (US-0086, ADR-0059). */
+const COLUNAS_DO_LANCAMENTO = 'id, project_id, project_member_id, work_date, hours, description, is_locked, created_at, updated_at';
+
 // ============= Legacy Global Submission Hooks =============
 
 export const useWeekSubmission = (weekStart: string, tenantId: string | undefined) => {
@@ -562,7 +565,7 @@ export const useAdminEditTimesheet = () => {
             updated_by: user.id 
           })
           .eq('id', timesheetId)
-          .select()
+          .select(COLUNAS_DO_LANCAMENTO)
           .single();
 
         if (error) throw error;
@@ -578,7 +581,7 @@ export const useAdminEditTimesheet = () => {
             is_locked: true,
             updated_by: user.id,
           })
-          .select()
+          .select(COLUNAS_DO_LANCAMENTO)
           .single();
 
         if (error) throw error;
@@ -643,7 +646,7 @@ export const useAdminBatchEditTimesheets = () => {
               is_locked: true,
               updated_by: user.id,
             })
-            .select()
+            .select(COLUNAS_DO_LANCAMENTO)
             .single();
 
           if (createError) throw createError;

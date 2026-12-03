@@ -8,6 +8,17 @@
 
 ## Aberto
 
+- TD-0037 (aberto na US-0087, 02/12/2026; **decisão do Victor Couto**): **projeto concluído
+  editado pela API.** Só a tela impede o GP de editar os dados de um projeto concluído
+  (`isReadOnly` em `ProjectDetail`, que libera só quem tem `pessoa:editar-papel`); a policy de
+  UPDATE de `projects` (`projeto:editar` + `can_manage_project`, 20260904220000) não olha a fase,
+  então o GP grava pelo PostgREST nome, datas, cliente e condições comerciais do concluído. Horas e
+  custos já têm guarda no banco (`guard_project_timesheet_entry`/`guard_project_cost_entry`,
+  US-0030) e reabrir é `projeto:reabrir` (US-0043). Achado ao montar a tabela "Quem pode o quê"
+  da `capability-matrix.md`. Próximo passo: gatilho BEFORE UPDATE em `projects` que, com usuário,
+  recuse mudar o projeto com `portfolio_stage = 'completed'` sem `projeto:gerir-qualquer` (PU001),
+  deixando passar o que a reabertura e o cancelamento gravam; ensaio com GP e admin.
+
 - TD-0036 (aberto na revisão do PR #151, orçamento composto, 02/12/2026): o seed do tenant de
   demonstração (`supabase/functions/seed-demo-tenant/index.ts`, seção 12) insere os dois orçamentos
   dos projetos de exemplo sem `prospect_id` e ignora o erro. Depois da migration 20261202230000, o

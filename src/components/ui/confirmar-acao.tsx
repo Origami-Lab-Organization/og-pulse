@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -10,7 +10,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import type { ConfirmarAcaoProps } from '@/types/botoes';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import type { BotaoDeConfirmarProps, ConfirmarAcaoProps } from '@/types/botoes';
 import { rotuloParaSair } from '@/lib/botoes';
 
 /** Aberto controlado pela tela quando ela passa `aberto`; senão, pelo próprio componente. */
@@ -22,6 +23,42 @@ function useAberto(aberto: boolean | undefined, onAbertoChange: ConfirmarAcaoPro
     onAbertoChange?.(valor);
   };
   return [controlado ? aberto : interno, mudar] as const;
+}
+
+/**
+ * O verbo à direita. Travado com motivo, o motivo vai numa dica: o botão desativado não recebe
+ * foco nem mouse, então quem recebe é o invólucro, que o leitor de tela também anuncia.
+ */
+function BotaoDeConfirmar(props: BotaoDeConfirmarProps) {
+  const { rotulo, perigo, carregando, desativado, motivoDesativado, onClick } = props;
+  const idDoMotivo = useId();
+  const comMotivo = Boolean(desativado && motivoDesativado);
+  const botao = (
+    <Button
+      type="button"
+      variant={perigo ? 'destructive' : 'default'}
+      carregando={carregando}
+      disabled={desativado}
+      aria-describedby={comMotivo ? idDoMotivo : undefined}
+      onClick={onClick}
+    >
+      {rotulo}
+    </Button>
+  );
+  if (!comMotivo) return botao;
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span tabIndex={0} className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {botao}
+            <span id={idDoMotivo} className="sr-only">{motivoDesativado}</span>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{motivoDesativado}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
 }
 
 /**
@@ -59,15 +96,14 @@ export function ConfirmarAcao(props: ConfirmarAcaoProps) {
         {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={executando}>{rotuloParaSair(rotuloConfirmar)}</AlertDialogCancel>
-          <Button
-            type="button"
-            variant={perigo ? 'destructive' : 'default'}
+          <BotaoDeConfirmar
+            rotulo={rotuloConfirmar}
+            perigo={perigo}
             carregando={carregando}
-            disabled={props.confirmarDesativado}
+            desativado={props.confirmarDesativado}
+            motivoDesativado={props.motivoDesativado}
             onClick={() => void confirmar()}
-          >
-            {rotuloConfirmar}
-          </Button>
+          />
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

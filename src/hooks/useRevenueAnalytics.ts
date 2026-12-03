@@ -6,6 +6,7 @@ import { ptBR } from 'date-fns/locale';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import type { AnalyticsFilters } from './useAnalyticsData';
+import { cortesDosProjetos, soParcelasQueContam } from '@/lib/projetoCancelado';
 
 export interface OverdueItem {
   projectId: string;
@@ -92,9 +93,8 @@ export function useRevenueAnalytics(
 
       let projectsQuery = supabase
         .from('projects')
-        .select('id, name, service_line, client:clients(id, company_name), manager:employees(id, nome)')
-        .eq('tenant_id', tenantId)
-        .neq('status', 'cancelled');
+        .select('id, name, service_line, status, cancelled_at, client:clients(id, company_name), manager:employees!projects_manager_id_fkey(id, nome)')
+        .eq('tenant_id', tenantId);
 
       if (!isAdmin && currentEmployeeId) projectsQuery = projectsQuery.eq('manager_id', currentEmployeeId);
       if (filters.clientId) projectsQuery = projectsQuery.eq('client_id', filters.clientId);
@@ -136,9 +136,15 @@ export function useRevenueAnalytics(
       if (overdueRes.error) throw overdueRes.error;
       if (allRes.error) throw allRes.error;
 
+      // US-0088: do cancelado, só a parcela emitida conta (a NF não recebida segue a receber e atrasada:
+      // o cliente deve); a não emitida não é previsão nem saldo em aberto.
+      const corteDe = cortesDosProjetos(projects);
+      const overdueData = soParcelasQueContam(overdueRes.data || [], corteDe);
+      const allData = soParcelasQueContam(allRes.data || [], corteDe);
+
       const todayDate = new Date();
 
-      const overdueNFs: OverdueItem[] = (overdueRes.data || [])
+      const overdueNFs: OverdueItem[] = overdueData
         .filter((i: any) => !['invoiced', 'received'].includes(i.status) && !i.invoice_date && Number(i.value) > 0)
         .map((i: any) => {
           const proj = projectMap.get(i.project_id) as any;
@@ -155,7 +161,7 @@ export function useRevenueAnalytics(
         })
         .sort((a: OverdueItem, b: OverdueItem) => b.daysOverdue - a.daysOverdue);
 
-      const overdueReceipts: OverdueItem[] = (overdueRes.data || [])
+      const overdueReceipts: OverdueItem[] = overdueData
         .filter((i: any) => i.status !== 'received' && (i.status === 'invoiced' || !!i.invoice_date) && Number(i.value) > 0)
         .map((i: any) => {
           const proj = projectMap.get(i.project_id) as any;
@@ -192,7 +198,7 @@ export function useRevenueAnalytics(
         e.faturado += faturado;
       };
 
-      for (const inst of (allRes.data || []) as any[]) {
+      for (const inst of allData) {
         const proj = projectMap.get(inst.project_id) as any;
         if (!proj) continue;
 
@@ -234,7 +240,7 @@ export function useRevenueAnalytics(
         };
       };
 
-      const periodNFs: PeriodInstallmentItem[] = (allRes.data || [])
+      const periodNFs: PeriodInstallmentItem[] = allData
         .filter((i: any) =>
           ['invoiced', 'received'].includes(i.status) &&
           i.invoice_date &&
@@ -247,7 +253,7 @@ export function useRevenueAnalytics(
           (a.invoiceDate || '').localeCompare(b.invoiceDate || ''),
         );
 
-      const periodReceivables: PeriodInstallmentItem[] = (allRes.data || [])
+      const periodReceivables: PeriodInstallmentItem[] = allData
         .filter((i: any) =>
           i.status !== 'received' &&
           i.due_date >= startStr &&
@@ -260,7 +266,7 @@ export function useRevenueAnalytics(
         );
 
       // A receber = NF emitida (invoiced / com invoice_date) e ainda não paga.
-      const receivable = (allRes.data || []).filter((i: any) =>
+      const receivable = allData.filter((i) =>
         i.status !== 'received' &&
         (i.status === 'invoiced' || !!i.invoice_date) &&
         Number(i.value) > 0,

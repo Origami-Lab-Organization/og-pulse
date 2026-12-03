@@ -160,6 +160,15 @@ export function alertsOf(
   return [...overdueInstallmentAlerts(project, today), ...stageAlerts(project, today), ...marginAlert(forecast, hide)];
 }
 
+/**
+ * Pendências do projeto que não mostram valor (US-0087): só as de fase (planejamento parado,
+ * prazo vencido). Parcela vencida e margem ficam para quem lê o financeiro.
+ */
+export function alertasSemValores(project: AlertProject, today: string): PortfolioAlert[] {
+  if (project.portfolio_stage === PORTFOLIO_STAGE.COMPLETED) return [];
+  return stageAlerts(project, today);
+}
+
 /** Margem bruta do portfólio: margens projetadas dos projetos ativos, ponderadas pelo contrato. */
 export function portfolioMargin(forecasts: PortfolioProjectForecast[]): PortfolioMargin | null {
   const valid = forecasts.filter((forecast) => forecast.hasCostPlanned && forecast.contract > 0);

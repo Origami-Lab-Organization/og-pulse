@@ -10,6 +10,9 @@ import { getFallbackHourlyCost } from '@/lib/employeeCost';
 import type { Tables } from '@/integrations/supabase/types';
 import { todasAsPaginas } from '@/lib/paginacao';
 import type { Holiday } from '@/lib/workingDays';
+import { comissoesAteOCorte, cortesDosProjetos, fornecedoresAteOCorte, materiaisAteOCorte, soLancadoAteOCorte } from '@/lib/projetoCancelado';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 /** Hora lançada no projeto, só com o que entra no custo. */
 type TimesheetCostRow = Pick<Tables<'project_timesheets'>, 'project_id' | 'project_member_id' | 'work_date' | 'hours' | 'cost_per_hour'>;
@@ -96,7 +99,7 @@ export function useProjectFinancials(
 
       let projectsQuery = supabase
         .from('projects')
-        .select('id, name, start_date, service_line, client:clients(id, company_name), manager:employees(id, nome)')
+        .select('id, name, start_date, service_line, status, cancelled_at, client:clients(id, company_name), manager:employees!projects_manager_id_fkey(id, nome)')
         .eq('tenant_id', tenantId);
 
       if (!isAdmin && currentEmployeeId) projectsQuery = projectsQuery.eq('manager_id', currentEmployeeId);
@@ -129,8 +132,7 @@ export function useProjectFinancials(
           .lte('payment_date', endStr),
 
         todasAsPaginas<TimesheetCostRow>((de, ate) =>
-          supabase
-            .from('project_timesheets')
+          leituraComCusto(FonteComCusto.LANCAMENTOS)
             .select('project_id, project_member_id, work_date, hours, cost_per_hour')
             .in('project_id', projectIds)
             .gte('work_date', startStr)
@@ -150,7 +152,7 @@ export function useProjectFinancials(
 
         supabase
           .from('project_commissions')
-          .select('project_id, planned_value')
+          .select('project_id, planned_value, paid_date')
           .in('project_id', projectIds)
           .eq('is_paid', true)
           .gte('paid_date', startStr)
@@ -163,6 +165,14 @@ export function useProjectFinancials(
           .eq('is_active', true),
       ]);
       const holidays = (holidaysRes.data || []) as Holiday[];
+
+      // US-0088: do cancelado, só o realizado até o cancelamento.
+      const corteDe = cortesDosProjetos(projects);
+      const inicioDe = (id: string) => (projectMap.get(id) as { start_date?: string } | undefined)?.start_date;
+      const timesheets = soLancadoAteOCorte(timesheetsRes, corteDe, (t) => t.work_date);
+      const suppliers = fornecedoresAteOCorte(suppliersRes, corteDe, inicioDe);
+      const materials = materiaisAteOCorte(materialsRes, corteDe, inicioDe);
+      const commissions = comissoesAteOCorte(commissionsRes.data || [], corteDe);
 
       const revenue = new Map<string, number>();
       const costs = new Map<string, number>();
@@ -179,7 +189,7 @@ export function useProjectFinancials(
           monthlyCostEstimated: Number(m.employee.total_monthly_cost_estimated) || 0,
         });
       }
-      for (const ts of timesheetsRes) {
+      for (const ts of timesheets) {
         let hourlyCost = 0;
         if (ts.cost_per_hour != null) {
           hourlyCost = Number(ts.cost_per_hour);
@@ -193,7 +203,7 @@ export function useProjectFinancials(
         add(costs, ts.project_id, Number(ts.hours) * hourlyCost);
       }
 
-      for (const ps of (suppliersRes as any[])) {
+      for (const ps of suppliers) {
         const proj = projectMap.get(ps.project_id) as any;
         if (!proj?.start_date) continue;
         const projStart = parseISO(proj.start_date);
@@ -205,7 +215,7 @@ export function useProjectFinancials(
         }
       }
 
-      for (const mat of (materialsRes as any[])) {
+      for (const mat of materials) {
         if (!mat.month_number) continue;
         const proj = projectMap.get(mat.project_id) as any;
         if (!proj?.start_date) continue;
@@ -216,7 +226,7 @@ export function useProjectFinancials(
         }
       }
 
-      for (const c of (commissionsRes.data || []) as any[]) add(costs, c.project_id, Number(c.planned_value) || 0);
+      for (const c of commissions) add(costs, c.project_id, Number(c.planned_value) || 0);
 
       const byProject: ProjectFinancialRow[] = [];
       const clientMap = new Map<string, DimensionFinancialRow>();

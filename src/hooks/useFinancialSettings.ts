@@ -14,9 +14,10 @@ const CHAVE = 'financial-settings';
  * É a consulta base: quem precisa de uma data resolve com `versaoVigenteEm`, e quem precisa
  * de várias datas — a evolução mensal — resolve as doze com esta mesma lista.
  */
-export function useFinancialSettingsVersions() {
+export function useFinancialSettingsVersions(opcoes: { ativo?: boolean } = {}) {
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
+  const ativo = opcoes.ativo ?? true;
 
   return useQuery({
     queryKey: [CHAVE, 'versions', tenantId],
@@ -24,7 +25,7 @@ export function useFinancialSettingsVersions() {
       if (!tenantId) throw new Error('No tenant ID');
       return financialSettingsService.listVersions(tenantId);
     },
-    enabled: !!tenantId,
+    enabled: !!tenantId && ativo,
   });
 }
 

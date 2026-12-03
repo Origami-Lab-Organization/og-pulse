@@ -5,7 +5,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMyProjects } from '@/hooks/useMyProjects';
-import { useAuth } from '@/contexts/AuthContext';
 import { PORTFOLIO_COLUMNS, PORTFOLIO_STAGE_LABELS, PortfolioStage } from '@/types/portfolio';
 import { cn } from '@/lib/utils';
 
@@ -16,18 +15,13 @@ function getStageBadgeClass(stage: string): string {
 
 export function MeusProjetosWidget() {
   const navigate = useNavigate();
-  const { can } = useAuth();
-  // Quem enxerga o portfólio abre a tela completa do projeto; quem não, abre a visão de
-  // execução do consultor. É identidade de tela, decidida pela mesma capacidade que
-  // governa o portfólio (ADR-0027) — o mesmo conjunto de antes.
+  // Uma tela só para o projeto (US-0086): `/projects/:id` decide se mostra a completa ou a do
+  // membro.
 
   const { data: projects = [], isLoading } = useMyProjects();
   const active = projects.slice(0, 3);
 
-  const handleProjectClick = (projectId: string) => {
-    if (can('portfolio:ler')) navigate(`/projects/${projectId}`);
-    else navigate(`/my-projects/${projectId}`);
-  };
+  const handleProjectClick = (projectId: string) => navigate(`/projects/${projectId}`);
 
   if (isLoading) {
     return (
@@ -66,7 +60,7 @@ export function MeusProjetosWidget() {
               variant="ghost"
               size="sm"
               className="h-auto p-0 text-xs text-muted-foreground gap-1 hover:text-foreground"
-              onClick={() => navigate('/my-projects')}
+              onClick={() => navigate('/projetos/portfolio')}
             >
               Ver todos
               <ArrowRight className="h-3 w-3" />

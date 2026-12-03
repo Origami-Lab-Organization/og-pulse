@@ -24,10 +24,13 @@ describe('navegação superior por capacidade', () => {
     expect(visibleTabs(section('Início'), COLABORADOR).map((t) => t.title)).toEqual(['Dashboard', 'Timesheet']);
   });
 
-  it('colaborador e RH veem só Início (como o requiresManager de antes)', () => {
-    for (const can of [COLABORADOR, RH]) {
-      expect(NAV_SECTIONS.filter((s) => isSectionVisible(s, can)).map((s) => s.label)).toEqual(['Início']);
-    }
+  it('RH vê só Início (como o requiresManager de antes)', () => {
+    expect(NAV_SECTIONS.filter((s) => isSectionVisible(s, RH)).map((s) => s.label)).toEqual(['Início']);
+  });
+
+  it('US-0089: o colaborador vê Início e Projetos, só com o Portfólio (projeto:ler)', () => {
+    expect(NAV_SECTIONS.filter((s) => isSectionVisible(s, COLABORADOR)).map((s) => s.label)).toEqual(['Início', 'Projetos']);
+    expect(visibleTabs(section('Projetos'), COLABORADOR).map((t) => t.title)).toEqual(['Portfólio']);
   });
 
   it('gerente vê tudo o que via', () => {

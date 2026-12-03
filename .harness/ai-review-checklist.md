@@ -98,6 +98,17 @@
   derrubou o deploy do #129 e do #122 ate virar 20261130120000 no #130. Duas migrations com a
   mesma versao tambem nao rodam: producao registrou a `orcamento_parcelas` em 20261130120000 e
   a `sai_cliente_editar` ficou de fora ate virar 20261202214000. Confira versao repetida antes do merge.)
+- A mudanca cria coluna em `project_timesheets`, `project_member_months`, `project_role_allocations`
+  ou `project_members`? Desde a US-0086 essas tabelas dao SELECT a `authenticated` por coluna (ADR-0059):
+  coluna nova nasce ilegivel e precisa de `GRANT SELECT (coluna) ... TO authenticated` na mesma
+  migration — ou, se for custo, de entrar so na view `*_com_custo`. E nada de `select('*')`/`.select()`
+  nelas: a varredura `src/test/us-0086.sem-custo-nas-tabelas.test.ts` barra.
+- A mudanca cria coluna em `projects` ou le `projects`? Desde a US-0087 `projects` tambem da SELECT
+  por coluna (ADR-0059, revisao de 02/12/2026): `success_fee_percent`, `installments_count` e
+  `payment_method` so pela view `projects_condicoes_comerciais` (`financeiro:ler`). Coluna nova em
+  `projects` leva `GRANT SELECT (coluna) ON public.projects TO authenticated` na mesma migration e
+  entra em `COLUNAS_DO_PROJETO`; nada de `select('*')`, `.select()` depois de gravar ou `projects(*)`.
+  A varredura `src/test/us-0087.condicoes-comerciais.test.ts` barra os dois lados.
 - Migrations Supabase sao versionadas, revisaveis e incluem policies quando necessario?
 - Edge Functions validam entrada e tratam erros de forma segura?
 - Componentes possuem estados de loading, empty e error quando consomem dados?

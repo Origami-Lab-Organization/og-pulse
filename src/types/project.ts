@@ -40,8 +40,12 @@ export interface ProjectDB {
   completed_date: string | null;
   is_continuous: boolean;
   total_value: number;
-  payment_method: string;
-  installments_count: number;
+  /**
+   * Condições comerciais (com `success_fee_percent`): só para quem tem `financeiro:ler`, pela view
+   * `projects_condicoes_comerciais` (US-0087). Nulas para os demais e nas listas.
+   */
+  payment_method: string | null;
+  installments_count: number | null;
   first_invoice_date: string | null;
   due_day: number;
   status: ProjectStatus;

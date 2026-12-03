@@ -1,9 +1,12 @@
 import { NENHUM_SERVICO, SEM_SERVICO } from '@/lib/catalogo.constants';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { PortfolioStage } from '@/types/portfolio';
+import { colunasDoPortfolio, filtroDaEquipe } from '@/lib/acessoAoPortfolio';
+import { projetosDaEquipe } from '@/services/projectMembershipService';
+import { getEmployeeDirectoryMap, withDirectoryIdentity } from '@/services/employeeDirectoryService';
 
 export interface PortfolioProject {
   id: string;
@@ -12,7 +15,8 @@ export interface PortfolioProject {
   is_billable?: boolean;
   is_internal_product?: boolean;
   manager_id: string | null;
-  total_value: number;
+  /** Valor do contrato. Ausente para quem não lê o financeiro: a consulta nem o pede (US-0089). */
+  total_value?: number;
   start_date: string;
   end_date: string | null;
   completed_date?: string | null;
@@ -34,6 +38,7 @@ export interface PortfolioProject {
     nome: string;
     cargo: string;
   };
+  /** Parcelas do projeto. Ausentes para quem não lê o financeiro (US-0089). */
   installments?: {
     value: number;
     status: string;
@@ -48,6 +53,20 @@ interface PortfolioFilters {
   servicos?: string[] | typeof SEM_SERVICO | null;
   managerId?: string;
   year?: number;
+  /** Pede o valor do contrato e as parcelas (`financeiro:ler`, US-0089). Padrão: sim. */
+  comValores?: boolean;
+  /** Sem `portfolio:ler`: só os projetos que esta pessoa gere ou de cuja equipe faz parte (US-0089). */
+  equipeDe?: string;
+}
+
+/** O que a consulta recebe, já resolvido dos filtros. */
+interface ConsultaDoPortfolio {
+  tenantId: string;
+  clientId?: string;
+  servicos: string[] | typeof SEM_SERVICO | null;
+  managerId?: string;
+  comValores: boolean;
+  equipeDe?: string;
 }
 
 function filterPortfolioBySearch(projects: PortfolioProject[], searchQuery?: string) {
@@ -61,100 +80,121 @@ function filterPortfolioBySearch(projects: PortfolioProject[], searchQuery?: str
   );
 }
 
+/** A base da consulta: as colunas (com ou sem o financeiro) e o que nunca entra no portfólio. */
+function consultaBase(c: ConsultaDoPortfolio) {
+  return supabase
+    .from('projects')
+    .select(colunasDoPortfolio(c.comValores))
+    .eq('tenant_id', c.tenantId)
+    // Produto interno é gerido na tela Produtos, não no portfólio de projetos (ADR-0049).
+    .eq('is_internal_product', false)
+    // Projeto arquivado sai do portfólio (US-0085); o histórico fica no próprio projeto.
+    .neq('status', 'cancelled');
+}
+
+type ConsultaDeProjetos = ReturnType<typeof consultaBase>;
+
+/** Os filtros de cliente, linha/serviço e GP — escolhas da tela, não regra de autorização. */
+function comFiltrosDaTela(query: ConsultaDeProjetos, c: ConsultaDoPortfolio): ConsultaDeProjetos {
+  let filtrada = query;
+  if (c.clientId) filtrada = filtrada.eq('client_id', c.clientId);
+  // US-0048: linha e serviço; linha sem serviço não traz projeto nenhum.
+  if (c.servicos === SEM_SERVICO) filtrada = filtrada.is('service_line', null);
+  else if (c.servicos) filtrada = filtrada.in('service_line', c.servicos.length ? c.servicos : [NENHUM_SERVICO]);
+  // Seguindo .harness/patterns/security.md: a leitura ampla depende de RLS por tenant.
+  if (c.managerId) filtrada = filtrada.eq('manager_id', c.managerId);
+  return filtrada;
+}
+
+/** A consulta de `projects` com os filtros da tela e, sem `portfolio:ler`, o recorte da equipe. */
+async function consultarProjetos(c: ConsultaDoPortfolio) {
+  let query = comFiltrosDaTela(consultaBase(c), c);
+  // US-0089: sem `portfolio:ler`, a lista certa para a pessoa (não é proteção de dado).
+  if (c.equipeDe) query = query.or(filtroDaEquipe(c.equipeDe, await projetosDaEquipe(c.equipeDe)));
+
+  const { data, error } = await query.order('created_at', { ascending: false });
+  if (error) {
+    console.error('Error fetching portfolio projects:', error);
+    throw error;
+  }
+  return (data ?? []) as unknown[];
+}
+
+/**
+ * total_value vive em project_financials (PUL-164): reexposto na raiz para não mudar o contrato dos
+ * consumidores do portfólio. Sem `financeiro:ler` a consulta não o pede e o campo fica ausente —
+ * nada de R$ 0 no lugar do valor que o banco não entrega (US-0089).
+ */
+function comValorDoContrato(linhas: unknown[], comValores: boolean): PortfolioProject[] {
+  if (!comValores) return linhas as PortfolioProject[];
+  return linhas.map((row) => {
+    const record = row as Record<string, unknown>;
+    const financials = record.financials as { total_value?: number | null } | null | undefined;
+    return { ...record, total_value: Number(financials?.total_value ?? 0) };
+  }) as unknown as PortfolioProject[];
+}
+
+/** O serviço de cada projeto (`service_line` é texto: projetos antigos podem ter slug no lugar do id). */
+async function comServicos(projects: PortfolioProject[], tenantId: string): Promise<PortfolioProject[]> {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const serviceIds = [...new Set(
+    projects.map(p => p.service_line).filter((s): s is string => !!s && uuidPattern.test(s))
+  )];
+  let serviceMap = new Map<string, { name: string; billing_type: string }>();
+  if (serviceIds.length > 0) {
+    const { data: services, error: svcError } = await supabase
+      .from('services')
+      .select('id, name, billing_type')
+      .eq('tenant_id', tenantId)
+      .in('id', serviceIds);
+    if (svcError) {
+      console.error('Error fetching services for portfolio:', svcError);
+    }
+    serviceMap = new Map(
+      (services || []).map(s => [s.id, { name: s.name, billing_type: s.billing_type ?? '' }])
+    );
+  }
+  return projects.map(p => ({
+    ...p,
+    service: p.service_line ? (serviceMap.get(p.service_line) ?? null) : null,
+  }));
+}
+
+/** Os filtros da tela, com o padrão de cada um (com valores, sem recorte da equipe). */
+function consultaDosFiltros(tenantId: string, filters: PortfolioFilters = {}): ConsultaDoPortfolio {
+  const { clientId, servicos = null, managerId, comValores = true, equipeDe } = filters;
+  return { tenantId, clientId, servicos, managerId, comValores, equipeDe };
+}
+
+/**
+ * Quem não é admin nem gerente não lê `employees` de terceiros (PUL-162): sem `portfolio:ler`, o GP
+ * do card vem do diretório, como em Meus Projetos.
+ */
+async function comGerenteDoDiretorio(projects: PortfolioProject[], c: ConsultaDoPortfolio, queryClient: QueryClient) {
+  if (!c.equipeDe) return projects;
+  const diretorio = await getEmployeeDirectoryMap(queryClient);
+  return withDirectoryIdentity(projects, diretorio, { idField: 'manager_id', embedField: 'manager' });
+}
+
 export const usePortfolioProjects = (searchQuery?: string, filters?: PortfolioFilters) => {
   const { employee } = useAuth();
+  const queryClient = useQueryClient();
   const tenantId = employee?.tenant_id;
-
-  const clientId = filters?.clientId;
-  const servicosFiltro = filters?.servicos ?? null;
-  const managerIdFilter = filters?.managerId;
+  const consulta = consultaDosFiltros(tenantId ?? '', filters);
 
   // A busca filtra no cliente, sobre o cache (`select`): na chave, cada tecla relia todos os
   // projetos com todas as parcelas. O ano também não entra — a consulta não o usa.
   return useQuery({
-    queryKey: ['portfolio-projects', tenantId, clientId, servicosFiltro, managerIdFilter],
+    queryKey: ['portfolio-projects', tenantId, consulta.clientId, consulta.servicos, consulta.managerId, consulta.comValores, consulta.equipeDe],
     select: (projects) => filterPortfolioBySearch(projects, searchQuery),
     queryFn: async () => {
-      let query = supabase
-        .from('projects')
-        .select(`
-          id,
-          name,
-          financials:project_financials(total_value),
-          start_date,
-          end_date,
-          completed_date,
-          is_continuous,
-          portfolio_stage,
-          prospect_id,
-          service_line,
-          manager_id,
-          is_billable,
-          is_internal_product,
-          client:clients(id, company_name, trading_name),
-          manager:employees!projects_manager_id_fkey(id, nome, cargo),
-          installments:project_installments(value, status, due_date)
-        `)
-        .eq('tenant_id', tenantId!)
-        // Produto interno é gerido na tela Produtos, não no portfólio de projetos (ADR-0049).
-        .eq('is_internal_product', false)
-        // Projeto arquivado sai do portfólio (US-0085); o histórico fica no próprio projeto.
-        .neq('status', 'cancelled');
-
-      // Filtros avançados
-      if (clientId) query = query.eq('client_id', clientId);
-      // US-0048: linha e serviço; linha sem serviço não traz projeto nenhum.
-      if (servicosFiltro === SEM_SERVICO) query = query.is('service_line', null);
-      else if (servicosFiltro) query = query.in('service_line', servicosFiltro.length ? servicosFiltro : [NENHUM_SERVICO]);
-      // Seguindo .harness/patterns/security.md: a leitura ampla depende de RLS por tenant;
-      // o filtro de PM é uma escolha da tela, não uma regra de autorização.
-      if (managerIdFilter) query = query.eq('manager_id', managerIdFilter);
-
-      const { data, error } = await query.order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching portfolio projects:', error);
-        throw error;
-      }
-
-      // total_value vive em project_financials (PUL-164): reexposto na raiz para
-      // não mudar o contrato dos consumidores do portfólio.
-      const projects = ((data || []) as unknown[]).map((row) => {
-        const record = row as Record<string, unknown>;
-        const financials = record.financials as { total_value?: number | null } | null | undefined;
-        return { ...record, total_value: Number(financials?.total_value ?? 0) };
-      }) as unknown as PortfolioProject[];
-
       // O array de parcelas NÃO é recortado por ano. Os cartões, a tabela e a barra
       // de KPI passaram a exibir o VALOR DO CONTRATO (não a soma das parcelas do
       // ano), e o gerador de PDF de receita faz o próprio recorte anual — com o
       // tratamento correto de data (meio-dia local). Pré-filtrar aqui truncava o
       // insumo dele: escolher 2027 no portfólio deixava o PDF de 2026 vazio.
-
-      // service_line is a plain text column — some projects may have old slugs instead of UUIDs
-      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      const serviceIds = [...new Set(
-        projects.map(p => p.service_line).filter((s): s is string => !!s && uuidPattern.test(s))
-      )];
-      let serviceMap = new Map<string, { name: string; billing_type: string }>();
-      if (serviceIds.length > 0) {
-        const { data: services, error: svcError } = await supabase
-          .from('services')
-          .select('id, name, billing_type')
-          .eq('tenant_id', tenantId!)
-          .in('id', serviceIds);
-        if (svcError) {
-          console.error('Error fetching services for portfolio:', svcError);
-        }
-        serviceMap = new Map(
-          (services || []).map(s => [s.id, { name: s.name, billing_type: s.billing_type ?? '' }])
-        );
-      }
-
-      return projects.map(p => ({
-        ...p,
-        service: p.service_line ? (serviceMap.get(p.service_line) ?? null) : null,
-      }));
+      const projects = comValorDoContrato(await consultarProjetos(consulta), consulta.comValores);
+      return comServicos(await comGerenteDoDiretorio(projects, consulta, queryClient), consulta.tenantId);
     },
     enabled: !!tenantId,
   });
@@ -188,7 +228,8 @@ export const useUpdatePortfolioStage = () => {
         .from('projects')
         .update(updateData)
         .eq('id', projectId)
-        .select()
+        // Colunas explícitas: `select()` pediria as condições comerciais, que dão 42501 (US-0087).
+        .select('id, portfolio_stage, status, completed_date')
         .single();
 
       if (error) {
