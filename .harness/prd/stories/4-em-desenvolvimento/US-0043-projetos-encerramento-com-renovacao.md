@@ -118,7 +118,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - ligada ao projeto de origem;
   - sem pessoa de contato (a Oportunidade exige só a empresa): o comercial completa;
 - **E** a Oportunidade entra em Oportunidade qualificada sem a exigência do BANT comprovado
-  (US-0038), por ser de cliente ativo;
+  (US-0038), por ser de cliente ativo — e essa é a única entrada dispensada: a guarda do BANT
+  passa a valer também no INSERT, hoje só no `UPDATE OF stage`, com a exceção da renovação;
 - **E** quem tem acesso para editar a Prospecção recebe no sino o aviso da renovação aberta,
   com o link da Oportunidade;
 - **E** o bloco vira o aviso "Oportunidade de renovação aberta", com a data e quem abriu;
@@ -210,8 +211,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 11: concluir o projeto**
 
-- **Dado** um projeto da linha Projetos com os três entregáveis prontos, ou um projeto de Governo
-  ou Fomento (cenário 12a);
+- **Dado** um projeto da linha Projetos com os três entregáveis prontos, ou um projeto de Governo,
+  Fomento, contínuo ou interno (cenário 12a);
 - **Quando** o GP do projeto ou o admin clica em "Concluir projeto";
 - **Então** abre a confirmação com um calendário para escolher a data de conclusão, já
   preenchida com hoje, porque o GP pode ter esquecido de concluir no dia;
@@ -227,10 +228,10 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **Dado** um projeto da linha Projetos com algum entregável faltando;
 - **Então** "Concluir projeto" fica desabilitado, com o aviso do que falta.
 
-**Cenário 12a: projeto de Governo ou Fomento ainda no Portfólio de projetos**
+**Cenário 12a: projeto fora da renovação e dos entregáveis**
 
-- **Dado** um projeto cujo serviço é das linhas Governo ou Fomento, até migrar para o portfólio
-  dele;
+- **Dado** um projeto cujo serviço é das linhas Governo ou Fomento (até migrar para o portfólio
+  dele), um projeto contínuo ou um projeto interno;
 - **Então** o bloco de renovação e o de entregáveis não aparecem;
 - **E** "Concluir projeto" fica habilitado, com o calendário do cenário 11.
 
@@ -378,7 +379,7 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - arrasto para Concluído recusado;
   - projeto concluído editável só pelo admin.
   - renovação em Oportunidade qualificada sem o BANT, e o BANT continua exigido em qualquer
-    outra entrada nessa etapa.
+    outra entrada nessa etapa, por mudança de etapa ou por Oportunidade criada já qualificada.
 - **Fora do escopo:** renovação e entregáveis das linhas Governo e Fomento; projeto contínuo, projeto interno e produto interno; visão do membro;
   matriz de permissões; gerar value book ou case; ferramenta nova no MCP.
 
@@ -388,8 +389,8 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
 
 Branch `feat/us-0043-encerramento-com-renovacao`. Migrations `20261203110000_renovacao_do_projeto`,
 `20261203111000_entregaveis_de_encerramento` e `20261203112000_concluir_e_reabrir_projeto` (rollbacks em
-`supabase/rollback/`); ensaio em produção em `supabase/tests/us-0043-encerramento.sql` (r00 a r26), rodado em 03/12/2026
-dentro de BEGIN…ROLLBACK: os 27 casos passaram. Em produção nenhum GP de projeto da linha Projetos
+`supabase/rollback/`); ensaio em produção em `supabase/tests/us-0043-encerramento.sql` (r00 a r26, com r10b), rodado em 03/12/2026
+dentro de BEGIN…ROLLBACK: os 28 casos passaram. Em produção nenhum GP de projeto da linha Projetos
 está sem a Prospecção (o perfil Gerente nasce com ela); o preparo do ensaio cria esse GP dentro da
 transação, com a exceção individual que nega `prospeccao:ler` e `prospeccao:editar`.
 Testes: `src/test/encerramento.regras.test.ts` (regras), `src/test/encerramento.telas.test.tsx` (telas por
@@ -405,7 +406,7 @@ antiga sem linha e projeto sem serviço seguem a linha Projetos.
 | 1. Quatro fases no cabeçalho | regras: "cenário 1" (Encerramento pela data, fases antigas, planejamento, concluído e contínuo); telas: "cenário 1: o cabeçalho tem quatro fases"; e2e: fases e a atual no primeiro teste. Só a exibição muda: o dado gravado continua com as cinco fases |
 | 2. Hora de decidir a renovação | regras: "cenários 2 e 3" (45 dias, só em Entrega de Valor ou Encerramento, contínuo e interno fora) e "segue a linha Projetos" (Serviços Gerais, sem linha e sem serviço entram; Governo e Fomento não); ensaio r24 (29 projetos de linha antiga ou sem linha: entram) e r25 (6 de Governo e Fomento: fora) e "pendências no sino" ("Decidir a renovação: o projeto termina em dd/mm/aaaa"); telas: Visão Geral "em Entrega de Valor, na janela dos 45 dias", "fora da janela", "fora da linha Projetos, contínuo ou interno"; e2e: pendência na Visão Geral |
 | 3. Projeto curto | regras: "projeto curto (menos de 45 dias) mostra o bloco desde o início" |
-| 4. Abrir a Oportunidade de renovação | telas: "abrir a Oportunidade pede confirmação e grava a decisão de renovação", "decidida, vira o aviso com a data e quem decidiu"; e2e: abre, vira o aviso e a pendência sai; ensaio r01 (GP sem `prospeccao:editar`), r07 (Oportunidade qualificada, Expansão, GP responsável, sem contato, empresa do cliente, ligada ao projeto), r08 (aviso a quem edita a Prospecção), r04 e r05 (o GP não lê nem qualifica o Pipeline), r10 (o BANT continua exigido para qualquer outra) |
+| 4. Abrir a Oportunidade de renovação | telas: "abrir a Oportunidade pede confirmação e grava a decisão de renovação", "decidida, vira o aviso com a data e quem decidiu"; e2e: abre, vira o aviso e a pendência sai; ensaio r01 (GP sem `prospeccao:editar`), r07 (Oportunidade qualificada, Expansão, GP responsável, sem contato, empresa do cliente, ligada ao projeto), r08 (aviso a quem edita a Prospecção), r04 e r05 (o GP não lê nem qualifica o Pipeline), r10 (o BANT continua exigido para qualificar outra) e r10b (Oportunidade criada pela API já qualificada é recusada pelo BANT: gatilho `prospects_exige_bant_ao_nascer_qualificada`, BEFORE INSERT para `authenticated`; a renovação passa por nascer na função definer) |
 | 4a. Empresa com outra Oportunidade em andamento | `avisar_renovacao_aberta` (20261203110000): a renovação abre e um segundo aviso aponta para a outra; ensaio r08 (`avisos_de_outra_em_andamento`, quando a empresa escolhida tem outra) |
 | 5. Confirmar que encerra | telas: "confirmar que encerra pede confirmação e grava a decisão de encerrar"; e2e: "GP confirma que o projeto encerra" |
 | 6. A renovação se decide uma vez | telas: "decidida … sem as opções", "quem não é GP nem admin vê o aviso da decisão, sem botões"; ensaio r02 (segunda decisão recusada), r09 (uma renovação só); índice único `project_renovacoes_uma_valendo` e trava do projeto |
@@ -417,7 +418,7 @@ antiga sem linha e projeto sem serviço seguem a linha Projetos.
 | 10. Prazo dos entregáveis | regras: "Entregáveis de encerramento até" o prazo e "atrasada depois do prazo" |
 | 11. Concluir o projeto | telas: calendário em hoje entre o início e hoje, "conclui com a data escolhida, diferente da data de fim", data futura ou antes do início travam; regras: "cenário 11"; e2e: conclui e vai para Concluído; ensaio r18, r19, r20 |
 | 12. Concluir sem os entregáveis | telas: "desabilitado com o aviso do que falta"; regras: "concluir só com os três"; e2e; ensaio r13 (pela função) e r14 (UPDATE direto do front em produção) |
-| 12a. Projeto de Governo ou Fomento | telas: "Governo ou Fomento: concluir não pede entregável", "linha antiga segue a linha Projetos: sem entregáveis, concluir fica travado", Visão Geral "fora da linha Projetos, contínuo ou interno, nada aparece" (Fomento); `encerramento.situacao.test.tsx`; ensaio r26 (o admin conclui um projeto de Fomento sem entregáveis) |
+| 12a. Fora da renovação e dos entregáveis | telas: "Governo ou Fomento: concluir não pede entregável", "contínuo e interno: sem entregáveis, concluir fica liberado", "linha antiga segue a linha Projetos: sem entregáveis, concluir fica travado", Visão Geral "fora da linha Projetos, contínuo ou interno, nada aparece" (Fomento); `encerramento.situacao.test.tsx`; ensaio r26 (o admin conclui um projeto de Fomento sem entregáveis) |
 | 13. Sem arrasto para Concluído | quadro: "arrastar para Concluído não conclui e avisa que se conclui no projeto", "arrastar sobre um card de Concluído também não conclui" |
 | 14. Reabrir projeto concluído | telas: "o admin vê Reabrir projeto; o GP não", "projeto arquivado não se reabre"; quadro: "projeto concluído não sai de Concluído pelo quadro"; regras: reaberto é Encerramento; e2e: "admin reabre"; ensaio r21 (GP recusado), r22, r23 (Encerramento, sem data, entregáveis e decisão mantidos) |
 | Depois de concluído, só o admin edita | regra que já existia em `ProjectDetail` (`canEdit`), provada em `project-detail.pm-permissions.test.tsx`; e2e: aviso de projeto concluído e sem "Reabrir" para o GP |

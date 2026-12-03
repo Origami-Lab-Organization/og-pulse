@@ -5,6 +5,7 @@
 -- Rodar antes os rollbacks de 20261203112000 e 20261203111000, que usam as funções daqui.
 -- Sem BEGIN/COMMIT próprio (ver ai-review-checklist): rodar com psql --single-transaction.
 
+DROP TRIGGER IF EXISTS prospects_exige_bant_ao_nascer_qualificada ON public.prospects;
 DROP FUNCTION IF EXISTS public.desfazer_decisao_de_renovacao(uuid);
 DROP FUNCTION IF EXISTS public.decidir_renovacao(uuid, text);
 DROP FUNCTION IF EXISTS public.abrir_oportunidade_de_renovacao(uuid, uuid);

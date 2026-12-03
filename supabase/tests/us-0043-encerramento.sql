@@ -15,6 +15,7 @@
 --   r08 aviso no sino a cada pessoa com prospeccao:editar (menos quem abriu)
 --   r09 uma renovação só no Pipeline
 --   r10 quem edita a Prospecção qualifica outra sem BANT ...................... recusa (BANT, PU001)
+--   r10b Oportunidade nova nascendo qualificada pela API ...................... recusa (BANT, PU001)
 --   r11 admin desfaz a decisão ................................................ grava
 --   r12 GP decide de novo: reaproveita a mesma Oportunidade (não abre outra)
 --   r13 concluir sem os três entregáveis (pela função) ........................ recusa (PU001)
@@ -58,9 +59,10 @@ BEGIN;
 --
 -- O GP não tem `prospeccao:editar`: a Oportunidade nasce pela função definer, restrita ao projeto
 -- que a pessoa gere, e nada nela dá acesso ao Pipeline. Ela nasce direto em "Oportunidade
--- qualificada", por INSERT: o BANT da US-0038 (gatilho `prospects_exige_bant_para_qualificar`) é
--- exigido no UPDATE OF stage e continua igual para qualquer outra Oportunidade — esta migration não
--- toca nele, e a função não muda a etapa de Oportunidade nenhuma.
+-- qualificada", por INSERT. O BANT da US-0038 (gatilho `prospects_exige_bant_para_qualificar`) era
+-- exigido só no UPDATE OF stage; esta migration o exige também no INSERT de quem chega pela API
+-- (`authenticated`), para nenhuma Oportunidade nascer qualificada sem BANT. A renovação passa porque
+-- nasce dentro da função definer, e a carga do tenant de demonstração porque roda como service_role.
 --
 -- Rollback: supabase/rollback/20261203110000_renovacao_do_projeto_rollback.sql
 
@@ -139,6 +141,19 @@ CREATE POLICY "Ler a decisão de renovação do projeto" ON public.project_renov
   USING (public.user_belongs_to_tenant(auth.uid(), tenant_id));
 
 GRANT SELECT ON public.project_renovacoes TO authenticated;
+
+-- ── 3a. BANT também ao nascer qualificada ─────────────────────────────────────────────────────
+
+-- Quem cria pela API não escolhe nascer em "Oportunidade qualificada": a mesma guarda do UPDATE
+-- (US-0038) vale no INSERT. Sem evidência aceita (Oportunidade nova não tem), a nota é 0 e recusa.
+-- `current_user` é `authenticated` no PostgREST; dentro de `abrir_oportunidade_de_renovacao`
+-- (definer) é o dono da função, e na carga do tenant de demonstração é service_role.
+DROP TRIGGER IF EXISTS prospects_exige_bant_ao_nascer_qualificada ON public.prospects;
+CREATE TRIGGER prospects_exige_bant_ao_nascer_qualificada
+  BEFORE INSERT ON public.prospects
+  FOR EACH ROW
+  WHEN (NEW.stage = 'qualificado' AND current_user IN ('authenticated', 'anon'))
+  EXECUTE FUNCTION public.prospects_exige_bant_para_qualificar();
 
 -- ── 4. Funções ─────────────────────────────────────────────────────────────────────────────
 
@@ -945,6 +960,16 @@ DO $$ DECLARE n bigint; BEGIN
   INSERT INTO us0043_ensaio (prova, resultado, detalhe) VALUES ('r10 BANT continua exigido para qualificar outra — esperado recusar', 'GRAVOU ' || n || ' (erro se > 0)', NULL);
 EXCEPTION WHEN OTHERS THEN
   INSERT INTO us0043_ensaio (prova, resultado, detalhe) VALUES ('r10 BANT continua exigido para qualificar outra — esperado recusar', 'recusou', SQLSTATE || ' ' || SQLERRM);
+END $$;
+
+-- r10b: nem nascer qualificada pela API (INSERT direto em "Oportunidade qualificada").
+DO $$ BEGIN
+  INSERT INTO public.prospects (tenant_id, company_id, stage, title)
+  SELECT pr.tenant_id, pr.company_id, 'qualificado', 'Ensaio US-0043'
+    FROM public.prospects pr WHERE pr.id::text = current_setting('us0043.outra', true);
+  INSERT INTO us0043_ensaio (prova, resultado) VALUES ('r10b nascer qualificada pela API sem BANT — esperado recusar', 'GRAVOU (erro)');
+EXCEPTION WHEN OTHERS THEN
+  INSERT INTO us0043_ensaio (prova, resultado, detalhe) VALUES ('r10b nascer qualificada pela API sem BANT — esperado recusar', 'recusou', SQLSTATE || ' ' || SQLERRM);
 END $$;
 
 DO $$ BEGIN
