@@ -1,11 +1,11 @@
 # US-0089 — Portfólio para todos, com valores só para quem lê o financeiro
 
-- **Status:** Em refinamento
+- **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA (aguarda o ok do Victor)
+- **Prontidão:** PRONTA
 - **Épico:** Portfólio de projetos
-- **Prioridade:** 1
-- **Aprovada por / em:** —
+- **Prioridade:** 5
+- **Aprovada por / em:** Victor Couto, 03/12/2026
 - **Relacionadas:** US-0087, US-0086, US-0035, US-0037, ADR-0002, ADR-0027, ADR-0024, ADR-0046 (e a
   ADR-0059, que chega com a US-0086)
 
