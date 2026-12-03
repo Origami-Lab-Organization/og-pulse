@@ -4,7 +4,8 @@ import type { ComponentType, ReactNode } from 'react';
 
 /**
  * A confirmação única do sistema: título em pergunta ("Excluir “X”?"), corpo curto opcional e
- * rodapé "Cancelar" → botão com o verbo explícito, à direita. Nunca verde, nunca `confirm()`.
+ * rodapé com o botão de sair → botão com o verbo explícito, à direita. O de sair é "Cancelar", ou
+ * "Voltar" quando a própria ação cancela algo (`rotuloParaSair`). Nunca verde, nunca `confirm()`.
  */
 export interface ConfirmarAcaoProps {
   /** Em pergunta: "Excluir “Licença de software”?". */
