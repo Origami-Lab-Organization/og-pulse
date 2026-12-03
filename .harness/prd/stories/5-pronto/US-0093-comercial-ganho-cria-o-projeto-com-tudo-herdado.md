@@ -1,6 +1,6 @@
 # US-0093 — O Ganho cria o projeto, com o CNPJ de faturamento e tudo herdado do orçamento
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Comercial
