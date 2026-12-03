@@ -52,7 +52,7 @@ import { inicioDaLeitura, relatorioDeMetricas } from './metricas.js';
 import { PulseNotAuthenticatedError } from './supabase.js';
 import type { FiltroDeTipoDeConta, PeriodPreset, PeriodSelection } from '@/types/prospectMetrics';
 import { bantDaOportunidade, oQueFaltaParaQualificar, qualificarDispensaBant, rotuloDoEstado } from '@/lib/prospecting/bant';
-import { exigirSaidaDaProposta, levarParaProposta, orcamentoParaOGanho } from './proposta.js';
+import { exigirSaidaDaProposta, exigirSaidaDoGanho, ganhoPeloOrcamento, levarParaProposta } from './proposta.js';
 import type { CompanyFields, CompanyMatch, CompanyTarget, ContactFields, CorteDeCanal, TaskListArgs } from './types.js';
 
 // ── Vocabulário fechado, derivado das mesmas constantes da tela ─────────────
@@ -770,8 +770,8 @@ async function exigirBantParaQualificar(p: ProspectWithCompany): Promise<void> {
 
 function exigirAberto(p: ProspectWithCompany): void {
   if (!isProspectClosed(p.stage)) return;
-  const saida = p.stage === ETAPA_GANHO ? 'Desfaça o ganho com undo_contact_win' : 'Reabra com reopen_contact';
-  throw new db.ProspeccaoError(`${p.contact_name} está em ${getProspectStageLabel(p.stage)}. ${saida} antes de mover.`);
+  exigirSaidaDoGanho(p.contact_name, p.stage);
+  throw new db.ProspeccaoError(`${p.contact_name} está em ${getProspectStageLabel(p.stage)}. Reabra com reopen_contact antes de mover.`);
 }
 
 // ── Desfecho: Ganho e Perda ──────────────────────────────────────────────────
@@ -783,7 +783,7 @@ function exigirAberto(p: ProspectWithCompany): void {
 
 server.tool(
   'mark_contact_won',
-  'Registra o Ganho: fechamos negócio, o cliente aceitou o orçamento enviado. Só de "Proposta" e com o orçamento enviado ao cliente — sem ele (sem orçamento, ou só Rascunho) não há Ganho, e o banco recusa. O Ganho aceita o orçamento no mesmo passo e leva o valor dele. Com mais de um orçamento enviado, orcamento_id é obrigatório: pergunte à pessoa qual o cliente aceitou (a resposta sem ele lista os enviados). Confira com a pessoa as condições e o valor do orçamento antes de registrar. A data é obrigatória (padrão: hoje; não pode ser futura). Chamar de novo em quem já está em Ganho corrige data e valor — o que não for enviado fica como está. Quem ainda não tem serviço precisa de servico_id (list_prospecting_options): sem ele, o banco recusa.',
+  'Registra o Ganho: fechamos negócio, o cliente aceitou o orçamento enviado. Só de "Proposta" e com o orçamento enviado ao cliente — sem ele (sem orçamento, ou só Rascunho) não há Ganho, e o banco recusa. O Ganho aceita o orçamento no mesmo passo e leva o valor dele; os outros orçamentos enviados viram Recusado ("outra versão aceita"). Com mais de um orçamento enviado, orcamento_id é obrigatório: pergunte à pessoa qual o cliente aceitou (a resposta sem ele lista os enviados). Do Ganho só se sai por undo_contact_win ou discard_contact. Confira com a pessoa as condições e o valor do orçamento antes de registrar. A data é obrigatória (padrão: hoje; não pode ser futura). Chamar de novo em quem já está em Ganho corrige data e valor — o que não for enviado fica como está. Quem ainda não tem serviço precisa de servico_id (list_prospecting_options): sem ele, o banco recusa.',
   {
     prospect_id: uuid('prospect_id'),
     orcamento_id: uuid('orcamento_id').optional().describe('O orçamento que o cliente aceitou. Obrigatório com mais de um orçamento enviado.'),
@@ -804,7 +804,7 @@ server.tool(
     const ganho = corrigindo ? correcaoDoGanho(contato, data, valor) : await ganhoNovo(prospect_id, data, orcamento_id);
     await db.marcarGanho(prospect_id, ganho.dia, ganho.valor, ganho.orcamentoId, servico_id);
     const depois = await db.buscarContato(prospect_id);
-    return resumoDoGanho(contato, ganho.dia, depois.won_value ?? null, corrigindo);
+    return resumoDoGanho(contato, ganho.dia, depois.won_value ?? null, corrigindo) + recusadosNoGanho(ganho.outrosEnviados);
   }),
 );
 
@@ -812,22 +812,28 @@ interface OQueOGanhoGrava {
   dia: string;
   valor: number | null;
   orcamentoId: string | null;
+  /** Os outros Enviados que o banco recusa no Ganho ("outra versão aceita"). */
+  outrosEnviados: number;
 }
+
+const recusadosNoGanho = (n: number) =>
+  n > 0 ? ` ${n === 1 ? 'O outro orçamento enviado virou' : `Os outros ${n} orçamentos enviados viraram`} Recusado (outra versão aceita).` : '';
 
 const hoje = () => toISODate(new Date());
 
 /** Corrigir só o valor não pode apagar a data, nem corrigir a data apagar o valor. */
 function correcaoDoGanho(p: ProspectWithCompany, data?: string, valor?: number): OQueOGanhoGrava {
-  return { dia: data ?? p.won_on ?? hoje(), valor: valor ?? p.won_value ?? null, orcamentoId: null };
+  return { dia: data ?? p.won_on ?? hoje(), valor: valor ?? p.won_value ?? null, orcamentoId: null, outrosEnviados: 0 };
 }
 
 /** Ganho novo: aceita o orçamento enviado (o escolhido, ou o único) e leva o valor dele. */
 async function ganhoNovo(prospectId: string, data?: string, escolhido?: string): Promise<OQueOGanhoGrava> {
-  const orcamento = await orcamentoParaOGanho(prospectId, escolhido ?? null);
+  const { orcamento, outrosEnviados } = await ganhoPeloOrcamento(prospectId, escolhido ?? null);
   return {
     dia: data ?? hoje(),
     valor: orcamento ? Number(orcamento.final_total) : null,
     orcamentoId: orcamento?.id ?? escolhido ?? null,
+    outrosEnviados,
   };
 }
 
