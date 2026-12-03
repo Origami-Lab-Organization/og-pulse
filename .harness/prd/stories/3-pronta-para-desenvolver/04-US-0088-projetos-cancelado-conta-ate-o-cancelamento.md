@@ -27,7 +27,9 @@ Hoje as Análises tiram o projeto cancelado de todos os números:
 
 - `useRevenueAnalytics.ts:97` e `useAnalyticsData.ts:91`: `.neq('status', 'cancelled')`;
 - `useAnalyticsData.ts:428` e `:433` (`useAnalyticsFilterOptions`, as opções do filtro de projeto e
-  de gerente): `.not('status', 'in', '("cancelled","archived")')` (`archived` não existe no enum).
+  de gerente): `.not('status', 'in', '("cancelled","archived")')`. `archived` não existe no enum
+  `project_status`, então a consulta falha com `22P02` e os dois filtros vêm VAZIOS hoje; o erro é
+  engolido por `.data || []` (`useAnalyticsData.ts:438` e `:451`).
 
 A US-0085 passou a cancelar o projeto com lançamento no lugar de excluí-lo ("Arquivar"), então o
 efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita do ano.
