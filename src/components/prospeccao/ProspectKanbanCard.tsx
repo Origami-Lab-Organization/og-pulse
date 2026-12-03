@@ -1,12 +1,13 @@
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { BadgeDollarSign, Building2, CircleAlert, MessagesSquare, Route, Target, User, Users, XCircle } from 'lucide-react';
+import { BadgeDollarSign, Briefcase, Building2, CircleAlert, MessagesSquare, Route, Target, User, Users, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useEmployeeDirectoryMap } from '@/hooks/useEmployeeDirectory';
 import { formatCurrency } from '@/lib/formatters';
 import { otherOpportunitiesInProgress } from '@/lib/prospecting/companyStatus';
 import { companyFit, servicoEmDestaque } from '@/lib/prospecting/fit';
 import { useFitDoCatalogo } from '@/hooks/useFitDoCatalogo';
+import { useRotuloDoServico } from '@/hooks/useServicoDaOportunidade';
 import { cn } from '@/lib/utils';
 import type { BantDaOportunidade } from '@/types/bant';
 import { LetrasDoBant } from './bant/LetrasDoBant';
@@ -110,7 +111,7 @@ export function ProspectKanbanCard({
             <span className="truncate">{responsavel ?? 'Sem responsável'}</span>
           </span>
 
-          <MaiorFit prospect={prospect} />
+          <ServicoOuMaiorFit prospect={prospect} />
 
           {bant && (
             <span className="flex items-center gap-1 text-xs">
@@ -129,6 +130,23 @@ export function ProspectKanbanCard({
         </button>
       </CardContent>
     </Card>
+  );
+}
+
+/** Com o serviço escolhido (US-0091), ele; sem, a pista do maior fit. */
+function ServicoOuMaiorFit({ prospect }: { prospect: ProspectWithCompany }) {
+  return prospect.service_id ? <ServicoDoCard servicoId={prospect.service_id} /> : <MaiorFit prospect={prospect} />;
+}
+
+/** O serviço escolhido ao qualificar (US-0091): no lugar da pista do maior fit. */
+function ServicoDoCard({ servicoId }: { servicoId: string }) {
+  const rotulo = useRotuloDoServico(servicoId);
+  if (!rotulo) return null;
+  return (
+    <span className="flex items-center gap-1 text-xs text-muted-foreground" title={`Serviço: ${rotulo}`}>
+      <Briefcase className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="truncate">{rotulo}</span>
+    </span>
   );
 }
 

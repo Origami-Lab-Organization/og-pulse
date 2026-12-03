@@ -54,7 +54,8 @@ function useBlocoDeOrcamentos(prospect: ProspectWithCompany) {
   const { can } = useAuth();
   const consulta = useOrcamentosDaOportunidade(prospect.id);
   const orcamentos = consulta.data ?? [];
-  const podeCriar = can('orcamento:editar') && podeTerOrcamento(prospect.stage);
+  // O orçamento nasce com o serviço da Oportunidade (US-0091): sem ele, escolhe-se no Negócio antes.
+  const podeCriar = can('orcamento:editar') && podeTerOrcamento(prospect.stage) && !!prospect.service_id;
   const visivel = can('orcamento:ler') && (orcamentos.length > 0 || podeCriar || consulta.isLoading);
   return { orcamentos, podeCriar, visivel, carregando: consulta.isLoading, erro: consulta.isError };
 }

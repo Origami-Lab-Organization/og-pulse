@@ -13,7 +13,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMarkProspectWon } from '@/hooks/useProspects';
+import { useServicoSugerido } from '@/hooks/useServicoDaOportunidade';
+import { pedeServico } from '@/lib/prospecting/servicoDaOportunidade';
 import { ProspectProjectDialog } from './ProspectProjectDialog';
+import { SeletorDeServico } from './servico/SeletorDeServico';
 import { opportunityName, toISODate, type ProspectStage, type ProspectWithCompany } from '@/types/prospect';
 
 const ETAPA_GANHO: ProspectStage = 'ganho';
@@ -45,6 +48,7 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
   const [ganho, setGanho] = useState<ProspectWithCompany | null>(null);
   const [projetoAberto, setProjetoAberto] = useState(false);
   const { can } = useAuth();
+  const doServico = useServicoDoGanho(prospect, open);
 
   useEffect(() => {
     if (!open || !prospect) return;
@@ -76,7 +80,7 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
 
   const salvar = (comValor: boolean) =>
     registrar.mutate(
-      { id: prospect.id, wonOn: data, value: comValor ? valor : null },
+      { id: prospect.id, wonOn: data, value: comValor ? valor : null, serviceId: doServico.servico },
       {
         onSuccess: () => {
           onOpenChange(false);
@@ -113,10 +117,13 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
             <CurrencyInput id="ganho-valor" value={valor} onValueChange={setValor} showPrefix />
           </div>
         </div>
+        {doServico.pede && (
+          <SeletorDeServico id="ganho-servico" rotulo="Serviço" valor={doServico.servico ?? ''} onChange={doServico.escolher} />
+        )}
 
         <Rodape
           pendente={registrar.isPending}
-          semData={!data}
+          incompleto={!data || doServico.falta}
           semValor={valor <= 0}
           editando={editando}
           onSemValor={() => salvar(false)}
@@ -131,13 +138,27 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
   );
 }
 
+/** Ganho de quem ainda não tem serviço pede o serviço (US-0091), com o de maior fit já escolhido. */
+function useServicoDoGanho(prospect: ProspectWithCompany | null, open: boolean) {
+  const sugerido = useServicoSugerido(prospect);
+  // Nulo enquanto a pessoa não escolhe: vale o sugerido, que chega quando o catálogo carrega.
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) setEscolhido(null);
+  }, [open, prospect?.id]);
+  const pede = !!prospect && pedeServico(prospect.stage, ETAPA_GANHO, prospect.service_id);
+  const servico = pede ? escolhido ?? sugerido : null;
+  return { pede, servico, falta: pede && !servico, escolher: setEscolhido };
+}
+
 function descricaoDe(prospect: ProspectWithCompany): string {
   return `${opportunityName(prospect)}. O cliente aceitou a proposta.`;
 }
 
 interface RodapeProps {
   pendente: boolean;
-  semData: boolean;
+  /** Sem data ou, no Ganho que pede o serviço (US-0091), sem serviço. */
+  incompleto: boolean;
   semValor: boolean;
   editando: boolean;
   onSemValor: () => void;
@@ -146,18 +167,18 @@ interface RodapeProps {
 }
 
 function Rodape(props: RodapeProps) {
-  const { pendente, semData, semValor, editando, onSemValor, onSalvar, onCancelar } = props;
+  const { pendente, incompleto, semValor, editando, onSemValor, onSalvar, onCancelar } = props;
   const rotulo = editando ? 'Salvar' : 'Registrar ganho';
   return (
     <DialogFooter className="gap-2 sm:justify-between">
-      <Button variant="ghost" onClick={onSemValor} disabled={pendente || semData}>
+      <Button variant="ghost" onClick={onSemValor} disabled={pendente || incompleto}>
         Registrar sem valor
       </Button>
       <div className="flex gap-2">
         <Button variant="outline" onClick={onCancelar} disabled={pendente}>
           Cancelar
         </Button>
-        <Button onClick={onSalvar} disabled={pendente || semData || semValor}>
+        <Button onClick={onSalvar} disabled={pendente || incompleto || semValor}>
           {pendente ? 'Salvando...' : rotulo}
         </Button>
       </div>
