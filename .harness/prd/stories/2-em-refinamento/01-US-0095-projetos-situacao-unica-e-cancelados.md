@@ -1,0 +1,203 @@
+# US-0095 — Situação única do projeto: a fase manda, e Cancelado é marca com aba própria
+
+- **Status:** Em refinamento
+- **Tipo:** história
+- **Prontidão:** PRONTA
+- **Módulo:** Projetos
+- **Pipe:** Projetos
+- **Épico:** Portfólio de Projetos (épico 5 de 25/11, item 5.1)
+- **Prioridade:** 1
+- **Aprovada por / em:** —
+- **Relacionadas:** US-0034, US-0035, US-0043, US-0085, US-0088, US-0089, US-0090, US-0094
+
+## Descrição
+
+**Como** GP ou admin,
+**quero** que o projeto tenha uma situação só, dada pela fase, e que o cancelado tenha a sua aba
+no Portfólio,
+**para** todas as telas concordarem sobre o que está em andamento e o cancelado não sumir.
+
+### Contexto
+
+Levantamento de 03/12/2026 (código e produção):
+
+- **Duas colunas dizem a mesma coisa e discordam.** São `projects.status` (planning, active, paused,
+  completed, cancelled) e `projects.portfolio_stage` (a fase). Só "Concluir planejamento" e
+  "Reabrir" gravam `active`, e o arrasto no quadro não mexe no status. Por isso, em produção:
+  - 10 projetos da Origami em Entrega de Valor estão com status "Em planejamento";
+  - a Bry Discovery está na fase Concluído com status "Em planejamento".
+- **"Projeto ativo" tem quatro definições no código.** Alocação, kanban pessoal, carteira e filtro
+  de clientes usam o status. O recálculo do custo da hora usa `active`, que quase ninguém tem.
+  Minha área, timesheet, Portfólio e forecasts usam a fase. Os lembretes de horas usam outra
+  combinação.
+- **Pausado** existe no enum e no rótulo, mas nada grava. Nenhum projeto está pausado.
+- **Cancelado:**
+  - é gravado com status `cancelled` **e** fase Concluído, e perde a fase em que estava;
+  - some do Portfólio, inclusive do que já foi recebido dele;
+  - só o admin cancela, pelo menu "Excluir";
+  - `cancelled_by` guarda o id de login, não a pessoa;
+  - o valor que deixou de ser recebido não é calculado em lugar nenhum.
+- O status cru aparece em telas que contradizem a fase: a página do cliente, a carteira de clientes
+  e os dois MCPs.
+
+### Escopo
+
+- **Inclui:**
+  - a fase como situação única;
+  - Cancelado como marca, com a fase guardada;
+  - uma regra só de "projeto em andamento";
+  - a ação de cancelar para o GP e o admin, e a de desfazer para o admin;
+  - a aba Cancelados;
+  - o recebido do cancelado no "Recebido no ano";
+  - o fim do Pausado;
+  - o de-para dos dados;
+  - o status exibido nas outras telas e no MCP.
+- **Não inclui:**
+  - a remoção física da coluna `status` e do enum, que vai numa contração, num deploy seguinte
+    (ADR-0026);
+  - o Portfólio de Fomento e o de Governo.
+
+## Critérios de aceite
+
+**Cenário 1: a fase é a situação**
+
+- **Dado** um projeto;
+- **Quando** qualquer tela, relatório, aviso ou o MCP diz em que situação ele está;
+- **Então** a resposta vem da fase: Planejamento, Entrega de Valor, Encerramento (pela data de fim,
+  como no quadro) ou Concluído, mais a marca Cancelado quando houver;
+- **E** nenhuma tela mostra mais o status antigo ("Em planejamento" num projeto em execução).
+
+**Cenário 2: uma regra só de projeto em andamento**
+
+- **Dado** um projeto que não está Concluído nem Cancelado;
+- **Quando** a alocação, o kanban pessoal, a carteira e o filtro de clientes, a Minha área, o
+  timesheet, o recálculo do custo da hora ou o MCP perguntam se ele está em andamento;
+- **Então** todos respondem pela mesma regra, numa função só no front e numa função só no banco;
+- **E** os lembretes de horas continuam fora do Planejamento, como hoje.
+
+**Cenário 3: o GP ou o admin cancela**
+
+- **Dado** um projeto em andamento que já começou;
+- **Quando** o GP do projeto ou o admin o cancela, com a data, o motivo e a observação (o diálogo
+  da US-0088);
+- **Então** o projeto leva a marca Cancelado e guarda a fase em que estava;
+- **E** sai do quadro do Portfólio e entra na aba Cancelados;
+- **E** fica registrado quem cancelou (a pessoa) e quando;
+- **E** o que já vale da US-0088 continua: conta até a data do cancelamento e desaloca a equipe
+  dali em diante.
+
+**Cenário 4: a aba Cancelados**
+
+- **Dado** o Portfólio com um ano escolhido;
+- **Quando** a pessoa abre a aba Cancelados;
+- **Então** ela vê os cancelados naquele ano, com projeto, cliente, linha, serviço, data, quem
+  cancelou, motivo e o valor que deixou de ser recebido (as parcelas não emitidas, pela regra da
+  US-0088);
+- **E** o total que deixou de ser recebido aparece no rodapé;
+- **E** sem `financeiro:ler` a aba mostra tudo menos os valores (US-0089).
+
+**Cenário 5: os números do Portfólio**
+
+- **Dado** um projeto cancelado no ano;
+- **Quando** o Portfólio calcula os indicadores;
+- **Então** o que foi recebido dele até o cancelamento entra no "Recebido no ano", como nas
+  Análises;
+- **E** ele fica fora de "Em andamento", da carteira ativa, da margem, do forecast e de qualquer
+  indicador de entrega.
+
+**Cenário 6: o admin desfaz o cancelamento**
+
+- **Dado** um projeto cancelado;
+- **Quando** o admin desfaz o cancelamento;
+- **Então** o projeto volta à fase em que estava, sem a marca, e volta ao quadro;
+- **E** fica registrado quem desfez e quando;
+- **E** o GP não vê a ação.
+
+**Cenário 7: não existe projeto pausado**
+
+- **Dado** qualquer tela, filtro ou o MCP;
+- **Quando** lista situações de projeto;
+- **Então** "Pausado" não aparece nem é aceito.
+
+**Cenário 8: os dados que já existem**
+
+- **Dado** os projetos em produção;
+- **Quando** a história entra no ar:
+  - o projeto cancelado continua cancelado; a fase de origem dele, que não foi guardada, passa a
+    ser a última fase conhecida (Entrega de Valor quando não houver outra);
+  - o `cancelled_by` passa a apontar para a pessoa;
+  - o status de todos os outros passa a seguir a fase. A Bry Discovery fica Concluída, e os 10 em
+    execução deixam de aparecer como "Em planejamento".
+
+## Decisões (Victor Couto)
+
+1. (25/11/2026) Status e fase viram uma marcação só. Pausado e Cancelado não são colunas; são
+   marcas dentro da coluna, aplicadas pelo GP ou pelo admin.
+2. (25/11/2026) Os cancelados ficam numa aba "Cancelados" no Portfólio, fora do quadro, com
+   projeto, cliente, linha, serviço, data, quem cancelou, motivo e o valor que deixou de ser
+   recebido. Ficam fora dos indicadores de entrega.
+3. (03/12/2026) Não haverá projeto pausado.
+4. (03/12/2026) Só o admin desfaz um cancelamento, e o projeto volta à fase em que estava.
+5. (03/12/2026) O recebido do cancelado entra no "Recebido no ano" do Portfólio, como nas Análises.
+6. (03/12/2026) A aba Cancelados mostra os cancelados do ano escolhido.
+
+## Pontos em aberto
+
+### Decisões pendentes
+
+- Nenhuma.
+
+### Hipóteses para validar
+
+- O status continua existindo por um deploy, preenchido a partir da fase e da marca, para o front
+  antigo não quebrar. A contração (apagar a coluna e o enum) vai num PR seguinte.
+- Desfazer o cancelamento usa a capacidade `projeto:reabrir`, que já é do admin (US-0043).
+
+### Provocações para produto
+
+- Um projeto que nunca começou não pode ser cancelado (US-0088). Ele é apagado ou fica parado em
+  Planejamento? Impacto possível: projetos esquecidos em Planejamento. O sino da US-0037 já avisa
+  "planejamento parado há mais de 30 dias".
+
+## Contexto técnico
+
+- **Mapa completo** no levantamento de 03/12/2026: escrita e leitura de `status` e de
+  `portfolio_stage`, as quatro definições de "ativo" e as funções do banco que recebem o status.
+  Pontos principais:
+  - escrita: `projectService.ts` (create, update, archive), `projectPlanningService.ts:110`,
+    `usePortfolioProjects.ts:218`, `concluir_projeto` e `reabrir_projeto` (20261203112000),
+    `validate_project_completion`, `validar_data_do_cancelamento` e
+    `zerar_planejado_ao_concluir_projeto` (20261203140000);
+  - leitura: `usePortfolioProjects.ts:92`, `projetoCancelado.ts`, `allocationService.ts:262`,
+    `personalKanbanService.ts:23`, `clientService.ts`, `useTimesheetData.ts:159`,
+    `unloggedHoursService.ts:182`, `carteira_de_clientes`,
+    `recalculate_employee_cost_snapshots_for_active_projects`, `project_emails`,
+    `fracao_do_mes_ate_o_cancelamento`, `lancamento_conta_no_cancelado`, os MCPs
+    (`apps/mcp-drive/src/cancelado.ts`, `reads.ts`; `apps/mcp-prospeccao` `data.ts`/`format.ts`);
+  - fase crua em `VisaoGeralDoMembro.tsx:20`, `MeusProjetosWidget.tsx:84` e no MCP, com rótulos
+    antigos: passam a usar `faseDoProjeto`.
+- **Restrições:**
+  - expandir e contrair (ADR-0026);
+  - recriar função a partir da versão em produção (`pg_get_functiondef`);
+  - mesma regra na tela e no MCP (TD-0022);
+  - valores só com `financeiro:ler` (US-0089);
+  - CHECK em `portfolio_stage`, que hoje é texto livre;
+  - nenhum texto explicativo na tela.
+- **Riscos:**
+  - o baseline de funções definer (`supabase/tests/us-0077-baseline.sql`) guarda o md5 do corpo e
+    precisa ser atualizado;
+  - testes que travam o comportamento atual: `projeto-cancelado.*`, `portfolio.kanban`,
+    `encerramento.*`, `us-0089.*`, `allocation.overview`.
+- **Provas esperadas:**
+  - ensaio em produção, em BEGIN…ROLLBACK, de cada cenário, inclusive o de-para e o front antigo;
+  - testes do quadro, da aba e das ações;
+  - teste do MCP;
+  - e2e de cancelar e desfazer.
+
+## Implementação
+
+> Preenchido ao implantar. Todo cenário aponta para a prova.
+
+| Cenário | Prova (teste ou evidência) |
+|---|---|
+| 1 | — |
