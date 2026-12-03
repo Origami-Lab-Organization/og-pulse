@@ -118,14 +118,14 @@ describe('evolução financeira com projeto cancelado', () => {
     supabaseFalso.responder('project_members', { data: [] });
     supabaseFalso.responder('project_commissions', { data: [] });
     supabaseFalso.responder('activity_timesheets', { data: [] });
-    supabaseFalso.responder('project_timesheets', {
+    supabaseFalso.responder('project_timesheets_com_custo', {
       data: [
         { project_id: 'cancelado', project_member_id: 'm1', work_date: '2026-12-10', hours: 10, cost_per_hour: 10 },
         { project_id: 'cancelado', project_member_id: 'm1', work_date: '2026-12-20', hours: 10, cost_per_hour: 10 },
         { project_id: 'ativo', project_member_id: 'm2', work_date: '2026-12-20', hours: 10, cost_per_hour: 10 },
       ],
     });
-    supabaseFalso.responder('project_role_allocations', {
+    supabaseFalso.responder('project_role_allocations_com_custo', {
       data: [
         { project_id: 'cancelado', employee_id: 'e1', year: 2026, month: 11, planned_hours: 80, cost_per_hour: 1, employee: null },
         { project_id: 'cancelado', employee_id: 'e1', year: 2026, month: 12, planned_hours: 80, cost_per_hour: 1, employee: null },

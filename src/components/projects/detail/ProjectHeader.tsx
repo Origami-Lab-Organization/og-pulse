@@ -3,14 +3,19 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Calendar, User, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ProjectWithRelations } from '@/types/project';
-import { PORTFOLIO_STAGE_LABELS, PortfolioStage } from '@/types/portfolio';
+import type { CabecalhoDoProjetoDados, TrilhaDoProjeto } from '@/types/visaoDoMembro';
+import { TRILHA_PORTFOLIO, TRILHA_PRODUTOS } from '@/lib/visaoDoMembro';
 import { PROJECT_STATUS_LABELS, ProjectStatus } from '@/types/project';
+import { FASES_DO_PROJETO } from '@/lib/encerramento.constants';
+import { faseDoProjeto } from '@/lib/encerramento';
+import type { FaseDoProjeto } from '@/types/encerramento';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 interface ProjectHeaderProps {
-  project: ProjectWithRelations;
+  project: CabecalhoDoProjetoDados;
+  /** Para onde aponta o caminho no topo: Portfólio, Produtos ou Meus Projetos (US-0086). */
+  trilha?: TrilhaDoProjeto;
   actions?: React.ReactNode;
   /** Frase sob o título — no planejamento, "Em planejamento há N dias · começa em…" (US-0039). */
   subtitle?: React.ReactNode;
@@ -18,14 +23,6 @@ interface ProjectHeaderProps {
   extraMeta?: React.ReactNode;
 }
 
-// Ordem oficial dos estágios do portfólio (jornada gp.md) — usada no stepper.
-const STAGE_ORDER: PortfolioStage[] = [
-  'planning',
-  'value_delivery',
-  'results_presentation',
-  'learning_case',
-  'completed',
-];
 
 // Status que renderizam como "saudável" (badge verde de ênfase). Demais
 // status caem no estilo neutro/semântico correspondente.
@@ -37,12 +34,16 @@ const STATUS_TONE: Record<ProjectStatus, 'ok' | 'neutral' | 'danger'> = {
   cancelled: 'danger',
 };
 
-function StageStepper({ current }: { current: PortfolioStage }) {
-  const currentIndex = STAGE_ORDER.indexOf(current);
+/**
+ * Quatro fases (US-0043): Planejamento → Entrega de Valor → Encerramento → Concluído. Encerramento
+ * segue a data de fim, como a coluna do quadro (US-0035), e reúne as duas fases antigas.
+ */
+function StageStepper({ current }: { current: FaseDoProjeto }) {
+  const currentIndex = FASES_DO_PROJETO.findIndex((item) => item.fase === current);
 
   return (
-    <ol className="flex flex-nowrap items-center gap-x-1 overflow-x-auto">
-      {STAGE_ORDER.map((stage, index) => {
+    <ol className="flex flex-nowrap items-center gap-x-1 overflow-x-auto" aria-label="Fases do projeto">
+      {FASES_DO_PROJETO.map(({ fase: stage, rotulo }, index) => {
         const isCurrent = index === currentIndex;
         const isDone = index < currentIndex;
         return (
@@ -67,9 +68,9 @@ function StageStepper({ current }: { current: PortfolioStage }) {
                   aria-hidden
                 />
               )}
-              {PORTFOLIO_STAGE_LABELS[stage]}
+              {rotulo}
             </span>
-            {index < STAGE_ORDER.length - 1 && (
+            {index < FASES_DO_PROJETO.length - 1 && (
               <span
                 className={cn(
                   'h-px w-5 shrink-0',
@@ -85,7 +86,7 @@ function StageStepper({ current }: { current: PortfolioStage }) {
   );
 }
 
-function formatPeriod(project: ProjectWithRelations) {
+function formatPeriod(project: CabecalhoDoProjetoDados) {
   const start = format(parseISO(project.start_date), 'MMM/yyyy', { locale: ptBR });
   if (project.is_continuous) return `${start} - Contínuo`;
   if (project.end_date) return `${start} - ${format(parseISO(project.end_date), 'MMM/yyyy', { locale: ptBR })}`;
@@ -93,7 +94,7 @@ function formatPeriod(project: ProjectWithRelations) {
 }
 
 /** Linha de metadados: cliente, serviço, gerente e período. */
-function ProjectMeta({ project, extra }: { project: ProjectWithRelations; extra?: React.ReactNode }) {
+function ProjectMeta({ project, extra }: { project: CabecalhoDoProjetoDados; extra?: React.ReactNode }) {
   const clientName = project.client?.trading_name || project.client?.company_name || '-';
   const managerName = project.manager?.nome || '-';
   const period = formatPeriod(project);
@@ -118,15 +119,14 @@ function ProjectMeta({ project, extra }: { project: ProjectWithRelations; extra?
   );
 }
 
-export function ProjectHeader({ project, actions, subtitle, extraMeta }: ProjectHeaderProps) {
-  const stage = (project.portfolio_stage || 'planning') as PortfolioStage;
+export function ProjectHeader({ project, actions, subtitle, extraMeta, trilha }: ProjectHeaderProps) {
+  const stage = faseDoProjeto(project, format(new Date(), 'yyyy-MM-dd'));
   const status = (project.status || 'planning') as ProjectStatus;
   const tone = STATUS_TONE[status];
 
-  // Produto interno mora em Produtos, não no portfólio (ADR-0049).
-  const parent = project.is_internal_product
-    ? { label: 'Produtos', href: '/projetos/produtos' }
-    : { label: 'Portfólio', href: '/projetos/portfolio' };
+  // Produto interno mora em Produtos, não no portfólio (ADR-0049). Quem não abre nenhum dos
+  // dois recebe a trilha de Meus Projetos de quem chama (US-0086).
+  const parent = trilha ?? (project.is_internal_product ? TRILHA_PRODUTOS : TRILHA_PORTFOLIO);
 
   return (
     <div className="space-y-3">

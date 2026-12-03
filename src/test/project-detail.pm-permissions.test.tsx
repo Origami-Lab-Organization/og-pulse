@@ -157,6 +157,16 @@ vi.mock('@/components/projects/detail/ProjectFilesTab', () => ({
   ),
 }));
 
+// Sem capacidade de projeto, `/projects/:id` abre a tela do membro (US-0086): testada à parte.
+vi.mock('@/components/projects/membro/ProjetoVistoPeloMembro', () => ({
+  ProjetoVistoPeloMembro: ({ projectId }: { projectId: string }) => <div>Tela do membro {projectId}</div>,
+}));
+
+// Concluir e reabrir no projeto (US-0043) têm teste próprio (encerramento.acoes.test.tsx).
+vi.mock('@/components/projects/detail/encerramento/AcoesDeEncerramento', () => ({
+  AcoesDeEncerramentoDoProjeto: () => null,
+}));
+
 vi.mock('@/hooks/useProjectRoles', () => ({
   useProjectAllocations: () => ({ data: allocationState.allocations, isLoading: false }),
 }));
@@ -217,16 +227,15 @@ describe('ProjectDetail PM permissions', () => {
     expect(screen.getByText('Atividades')).toBeInTheDocument();
   });
 
-  it('sem capacidade de projeto, quem esta alocado ve apenas Atividades e Arquivos', () => {
+  it('sem capacidade de projeto, quem esta alocado ve a tela do membro, sem Custos nem Financeiro (US-0086)', () => {
     authState.capabilities = [];
     allocationState.allocations = [{ employeeId: 'manager-1' }];
 
     render(<ProjectDetail />);
 
-    expect(screen.queryByText('Visão Geral')).not.toBeInTheDocument();
+    expect(screen.getByText('Tela do membro project-1')).toBeInTheDocument();
     expect(screen.queryByText('Financeiro')).not.toBeInTheDocument();
-    expect(screen.getByText('Atividades')).toBeInTheDocument();
-    expect(screen.getByText('Arquivos')).toBeInTheDocument();
+    expect(screen.queryByText('Custos')).not.toBeInTheDocument();
   });
 
   // US-0085, cenário 3: excluir projeto é do admin de projetos — a mesma pergunta da policy de

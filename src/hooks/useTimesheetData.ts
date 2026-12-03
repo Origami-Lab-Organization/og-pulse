@@ -215,7 +215,8 @@ export const useTimesheetsByDateRange = (startDate: string, endDate: string) => 
 
       const { data, error } = await supabase
         .from('project_timesheets')
-        .select('*')
+        // Sem `cost_per_hour`: a tabela não entrega a coluna (US-0086, ADR-0059).
+        .select('id, project_id, project_member_id, work_date, hours, description, is_locked')
         .gte('work_date', startDate)
         .lte('work_date', endDate)
         .order('work_date', { ascending: true });

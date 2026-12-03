@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { todasAsPaginas } from '@/lib/paginacao';
 import { mensagemParaUsuario } from '@/lib/errors/userMessage';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 export interface ProjectTimesheetDB {
   id: string;
@@ -17,6 +19,13 @@ export interface ProjectTimesheetDB {
   /** Pessoa da hora, pelo vínculo gravado no lançamento (não pela equipe carregada no projeto). */
   project_member?: { employee_id: string } | null;
 }
+
+/**
+ * As colunas do lançamento que voltam ao front sem custo: a tabela não entrega `cost_per_hour` a
+ * `authenticated`, então `select('*')` e `.select()` depois de gravar dariam 42501 (US-0086,
+ * ADR-0059). Quem precisa do custo lê pela view `project_timesheets_com_custo`.
+ */
+const COLUNAS_DO_LANCAMENTO = 'id, project_id, project_member_id, work_date, hours, description, created_at, created_by';
 
 export interface CreateTimesheetInput {
   projectId: string;
@@ -38,11 +47,11 @@ export interface BatchUpsertTimesheetInput {
 export function fetchProjectTimesheets(projectId: string): Promise<ProjectTimesheetDB[]> {
   // O projeto inteiro, desde o início: passa de 1000 linhas e o custo sairia menor.
   return todasAsPaginas<ProjectTimesheetDB>((de, ate) =>
-    supabase
-      .from('project_timesheets')
+    // Custo da mão de obra do projeto (custos, forecast): pela view, só para quem lê o financeiro.
+    leituraComCusto(FonteComCusto.LANCAMENTOS)
       // A pessoa vem do vínculo da própria hora, como na aba Equipe: `project.members`
       // pode vir sem a linha da pessoa (TD-0014, US-0027).
-      .select('*, project_member:project_members(employee_id)')
+      .select(`${COLUNAS_DO_LANCAMENTO}, cost_per_hour, project_member:project_members(employee_id)`)
       .eq('project_id', projectId)
       .order('work_date', { ascending: false })
       .order('id')
@@ -67,7 +76,7 @@ export const useTimesheetsByMembers = (projectMemberIds: string[]) => {
       return todasAsPaginas<ProjectTimesheetDB>((de, ate) =>
         supabase
           .from('project_timesheets')
-          .select('*')
+          .select(COLUNAS_DO_LANCAMENTO)
           .in('project_member_id', projectMemberIds)
           .order('work_date', { ascending: true })
           .order('id')
@@ -93,7 +102,7 @@ export const useCreateTimesheet = () => {
           hours: input.hours,
           description: input.description || null,
         })
-        .select()
+        .select(COLUNAS_DO_LANCAMENTO)
         .single();
 
       if (error) throw error;
@@ -137,7 +146,7 @@ export const useUpsertTimesheet = () => {
           },
           { onConflict: 'project_member_id,work_date' }
         )
-        .select()
+        .select(COLUNAS_DO_LANCAMENTO)
         .single();
 
       if (error) throw error;
@@ -178,7 +187,7 @@ export const useBatchUpsertTimesheets = () => {
       const { data, error } = await supabase
         .from('project_timesheets')
         .upsert(records, { onConflict: 'project_member_id,work_date' })
-        .select();
+        .select(COLUNAS_DO_LANCAMENTO);
 
       if (error) throw error;
       return data;

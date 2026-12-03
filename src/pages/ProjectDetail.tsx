@@ -13,7 +13,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { ProjectHeader } from "@/components/projects/detail/ProjectHeader";
+import { projectTabClass } from "@/components/projects/detail/projectTabClass";
 import { ProjectOverviewTab } from "@/components/projects/detail/ProjectOverviewTab";
+import { AcoesDeEncerramentoDoProjeto } from "@/components/projects/detail/encerramento/AcoesDeEncerramento";
 import { ProjectCostsTab } from "@/components/projects/detail/ProjectCostsTab";
 import { ProjectFinancialTab } from "@/components/projects/detail/ProjectFinancialTab";
 import { ProjectOKRsTab } from "@/components/projects/detail/ProjectOKRsTab";
@@ -28,6 +30,8 @@ import { ProjectEmailsTab } from "@/components/projects/detail/ProjectEmailsTab"
 import { ProjectFilesTab } from "@/components/projects/detail/ProjectFilesTab";
 import { ProjectMeetingsTab } from "@/components/projects/detail/meetings/ProjectMeetingsTab";
 import { useProjectAllocations } from "@/hooks/useProjectRoles";
+import { ProjetoVistoPeloMembro } from "@/components/projects/membro/ProjetoVistoPeloMembro";
+import { trilhaDoProjeto } from "@/lib/visaoDoMembro";
 import { ProjectFormDialog } from "@/components/projects/ProjectFormDialog";
 import { ProjectRemoveDialog } from "@/components/projects/ProjectRemoveDialog";
 import {
@@ -46,10 +50,6 @@ import { useState } from "react";
 import { rotuloDoMotivo, type MotivoDoArquivamento } from "@/lib/projetoRemocao.constants";
 import { useQueryClient } from "@tanstack/react-query";
 
-// Tab estilo underline para o detalhe do projeto. Anula o visual de pílula do
-// TabsTrigger base (bg/shadow) e aplica sublinhado verde escuro no estado ativo.
-const projectTabClass =
-  "relative rounded-none border-b-2 border-transparent bg-transparent px-3 py-2.5 font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary-deep data-[state=active]:bg-transparent data-[state=active]:text-primary-deep data-[state=active]:shadow-none";
 
 type ProjectCancellationFields = {
   cancellation_reason?: string | null;
@@ -89,7 +89,20 @@ function pickInitialTab(rawRequested: string | null, canAccessFullProject: boole
   return requested && LINKABLE_TABS.has(requested) ? requested : "activities";
 }
 
-export default function ProjectDetail() {
+function CarregandoProjeto() {
+  return (
+    <AppLayout title="Carregando..." hideHeader>
+      <div className="space-y-6">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-10 w-96" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    </AppLayout>
+  );
+}
+
+/** A tela completa: quem administra ou edita projetos (GP, gerente, admin). */
+function ProjetoCompleto() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -103,6 +116,7 @@ export default function ProjectDetail() {
   const canAccessFullProject = isAdmin || isManager;
   const canAccessPortfolio = can('portfolio:ler');
   const homeRoute = canAccessPortfolio ? '/projetos/portfolio' : '/my-projects';
+  const homeCrumb = { label: canAccessPortfolio ? 'Portfólio' : 'Meus Projetos', href: homeRoute };
   const initialTab = pickInitialTab(searchParams.get("tab"), canAccessFullProject);
   const { data: project, isLoading, error: projectError, refetch } = useProject(id);
   const { data: allocations = [] } = useProjectAllocations(id ?? '', false);
@@ -140,10 +154,7 @@ export default function ProjectDetail() {
     return (
       <AppLayout
         title="Carregando..."
-        breadcrumbs={[
-          { label: "Portfólio", href: "/projetos/portfolio" },
-          { label: "Carregando..." },
-        ]}
+        breadcrumbs={[homeCrumb, { label: "Carregando..." }]}
       >
         <div className="space-y-6">
           <Skeleton className="h-32 w-full" />
@@ -167,7 +178,7 @@ export default function ProjectDetail() {
     return (
       <AppLayout
         title="Não foi possível abrir o projeto"
-        breadcrumbs={[{ label: "Portfólio", href: "/projetos/portfolio" }, { label: "Erro" }]}
+        breadcrumbs={[homeCrumb, { label: "Erro" }]}
       >
         <div className="flex h-64 flex-col items-center justify-center gap-3 text-center">
           <p className="text-muted-foreground">
@@ -195,10 +206,7 @@ export default function ProjectDetail() {
     return (
       <AppLayout
         title="Projeto não encontrado"
-        breadcrumbs={[
-          { label: "Portfólio", href: "/projetos/portfolio" },
-          { label: "Não encontrado" },
-        ]}
+        breadcrumbs={[homeCrumb, { label: "Não encontrado" }]}
       >
         <div className="flex h-64 flex-col items-center justify-center gap-4 text-center">
           <p className="text-muted-foreground">
@@ -246,6 +254,11 @@ export default function ProjectDetail() {
   const filesReadOnly = isCompleted && !isAdmin;
   const canManageFolders = canManageProject && !filesReadOnly;
   const cancellation = project as typeof project & ProjectCancellationFields;
+  const trilha = trilhaDoProjeto({
+    produtoInterno: Boolean(project.is_internal_product),
+    podeVerPortfolio: canAccessPortfolio,
+    podeVerProdutos: can('produto:ler'),
+  });
 
   const showMenu = canAccessFullProject && (canEdit || canDeleteProject);
   // O olho de ocultar valores vem do `AppLayout` agora — antes havia DOIS na mesma tela,
@@ -255,6 +268,8 @@ export default function ProjectDetail() {
   const headerActions =
     showMenu || showHideValuesToggle ? (
       <div className="flex items-center gap-2">
+        {/* Concluir e reabrir no projeto, nunca pelo arrasto no quadro (US-0043). */}
+        <AcoesDeEncerramentoDoProjeto project={project} podeGerir={canManageProject} />
         {showHideValuesToggle && <HideValuesToggle />}
         {showMenu && (
           <DropdownMenu>
@@ -310,8 +325,8 @@ export default function ProjectDetail() {
     </>
   );
 
-  // Projeto em planejamento abre no planejamento guiado por checklist (US-0039). O que o
-  // membro da equipe vê fica de fora desta história: ele segue com as abas de sempre.
+  // Projeto em planejamento abre no planejamento guiado por checklist (US-0039). O membro da
+  // equipe vê a tela dele, com o aviso de planejamento (US-0086).
   if (isPlanning && canAccessFullProject) {
     return (
       <AppLayout title={project.name} hideHeader>
@@ -319,6 +334,7 @@ export default function ProjectDetail() {
           <div className="space-y-4">
             <ProjectHeader
               project={project}
+              trilha={trilha}
               actions={headerActions}
               subtitle={planningSinceText(project.created_at, project.start_date, new Date())}
               extraMeta={<PlanningHeaderMeta project={project} />}
@@ -347,7 +363,7 @@ export default function ProjectDetail() {
     <AppLayout title={project.name} hideHeader>
       <HideValuesProvider value={hideValues}>
         <div className="space-y-4">
-          <ProjectHeader project={project} />
+          <ProjectHeader project={project} trilha={trilha} />
 
         {isCancelled && cancellation.cancellation_reason && (
           <div className="flex items-start gap-3 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm">
@@ -500,4 +516,20 @@ export default function ProjectDetail() {
       </HideValuesProvider>
     </AppLayout>
   );
+}
+
+/**
+ * `/projects/:id` — e `/my-projects/:id`, que redireciona para cá (US-0086). Quem administra ou
+ * edita projetos vê a tela completa; quem está alocado sem gerenciar, a tela do membro: as mesmas
+ * abas de leitura, sem horas dos colegas e sem nenhum dado financeiro.
+ */
+export default function ProjectDetail() {
+  const { id } = useParams<{ id: string }>();
+  const { can, loading } = useAuth();
+  // Só decide depois das capacidades: antes disso, nenhuma leitura do projeto sai — a completa
+  // pediria custo para quem vai ver a tela do membro.
+  if (loading) return <CarregandoProjeto />;
+  const telaCompleta = can('pessoa:editar-papel') || can('projeto:editar');
+  if (!telaCompleta && id) return <ProjetoVistoPeloMembro projectId={id} />;
+  return <ProjetoCompleto />;
 }

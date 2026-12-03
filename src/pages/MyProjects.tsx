@@ -9,7 +9,6 @@ import {
   Briefcase,
   type LucideIcon
 } from "lucide-react";
-import { toast } from "sonner";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -78,27 +77,14 @@ function SummaryCard({
 export default function MyProjects() {
   const navigate = useNavigate();
   const { employee, can } = useAuth();
-  // Mesma decisão do widget do dashboard: quem enxerga o portfólio abre a tela completa,
-  // quem não, a visão de execução — e é o consultor que recebe o aviso de projeto em
-  // planejamento (CA-01). Governado pela capacidade do portfólio (ADR-0027).
+  // Quem não enxerga o portfólio vê a lista no recorte de consultor (ADR-0027).
   const canSeePortfolio = can('portfolio:ler');
   const isEmployeeOnly = !canSeePortfolio;
   const { data: projects = [], isLoading } = useMyProjects();
 
-  const handleOpenDetail = (project: MyProjectSummary) => {
-    // CA-01: projeto em preparação não abre a view de execução para o consultor
-    if (project.portfolioStage === "planning" && isEmployeeOnly) {
-      toast.info(
-        "Este projeto ainda está em fase de planejamento. O gerente de projetos irá notificá-lo quando iniciar."
-      );
-      return;
-    }
-    if (canSeePortfolio) {
-      navigate(`/projects/${project.id}`);
-    } else {
-      navigate(`/my-projects/${project.id}`);
-    }
-  };
+  // Uma tela só (US-0086): `/projects/:id` mostra a completa ou a do membro, e o projeto em
+  // planejamento abre com o aviso, em vez do bloqueio que havia aqui.
+  const handleOpenDetail = (project: MyProjectSummary) => navigate(`/projects/${project.id}`);
 
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState<string>("all");
