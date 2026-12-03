@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useChecagemDeRemocao } from '@/hooks/useChecagemDeRemocao';
 import { MotivoDoArquivamento, ROTULO_DO_MOTIVO } from '@/lib/projetoRemocao.constants';
-import { erroDaDataDoCancelamento } from '@/lib/projetoCancelado';
+import { MOTIVO_NAO_COMECOU, aindaNaoComecou, erroDaDataDoCancelamento } from '@/lib/projetoCancelado';
 import type {
   CampoDaJustificativaProps,
   CamposDoArquivamentoProps,
@@ -89,7 +89,11 @@ function CampoDaJustificativa(props: CampoDaJustificativaProps) {
   );
 }
 
-/** "Marcar como cancelado" (US-0085), com a data do cancelamento (US-0088) e o motivo. */
+/**
+ * "Marcar como cancelado" (US-0085), com a data do cancelamento (US-0088) e o motivo. Projeto que
+ * ainda não começou não é cancelado (Victor Couto, 03/12/2026): o verbo fica travado, com o porquê
+ * na dica, e sem campos.
+ */
 function MarcarComoCancelado(props: MarcarComoCanceladoProps) {
   const { open, onOpenChange, projectName, startDate, onArchive, isProcessing } = props;
   const [data, setData] = useState(hoje);
@@ -104,30 +108,35 @@ function MarcarComoCancelado(props: MarcarComoCanceladoProps) {
   }, [open]);
 
   const diaDeHoje = hoje();
+  const naoComecou = aindaNaoComecou(startDate, diaDeHoje);
   const erroDaData = erroDaDataDoCancelamento(data, startDate, diaDeHoje);
+  const campos = (
+    <CamposDoArquivamento
+      data={data}
+      onData={setData}
+      inicio={startDate}
+      hoje={diaDeHoje}
+      erroDaData={erroDaData}
+      motivo={motivo}
+      onMotivo={setMotivo}
+      observacao={observacao}
+      onObservacao={setObservacao}
+    />
+  );
   return (
     <ConfirmarAcao
       aberto={open}
       onAbertoChange={onOpenChange}
       titulo={`Marcar “${projectName}” como cancelado?`}
-      descricao="Com horas, custos ou parcelas lançados, o projeto não é excluído: sai do portfólio e o histórico fica."
+      descricao={naoComecou ? undefined : 'Com horas, custos ou parcelas lançados, o projeto não é excluído: sai do portfólio e o histórico fica.'}
       rotuloConfirmar="Marcar como cancelado"
       perigo={false}
       onConfirmar={() => onArchive(motivo as MotivoDoArquivamento, observacao.trim(), data)}
       carregando={isProcessing}
-      confirmarDesativado={!motivo || Boolean(erroDaData)}
+      confirmarDesativado={naoComecou || !motivo || Boolean(erroDaData)}
+      motivoDesativado={naoComecou ? MOTIVO_NAO_COMECOU : undefined}
     >
-      <CamposDoArquivamento
-        data={data}
-        onData={setData}
-        inicio={startDate}
-        hoje={diaDeHoje}
-        erroDaData={erroDaData}
-        motivo={motivo}
-        onMotivo={setMotivo}
-        observacao={observacao}
-        onObservacao={setObservacao}
-      />
+      {naoComecou ? null : campos}
     </ConfirmarAcao>
   );
 }

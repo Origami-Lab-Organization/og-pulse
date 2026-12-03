@@ -206,6 +206,14 @@ export function custosPrevistosAteOCorte<T extends CustoNoMesDoAno>(linhas: read
   });
 }
 
+/** Projeto que ainda não começou não é marcado como cancelado (Victor Couto, 03/12/2026). */
+export const MOTIVO_NAO_COMECOU = 'O projeto ainda não começou e não pode ser marcado como cancelado.';
+
+/** Início depois de hoje: o projeto ainda não começou. */
+export function aindaNaoComecou(inicio: string | null | undefined, hoje: string): boolean {
+  return Boolean(inicio && inicio > hoje);
+}
+
 /** A data do cancelamento fica entre o início do projeto e hoje (cenário 5, como a de conclusão). Null = válida. */
 export function erroDaDataDoCancelamento(data: string, inicio: string | null | undefined, hoje: string): string | null {
   if (!data) return 'Escolha a data do cancelamento.';

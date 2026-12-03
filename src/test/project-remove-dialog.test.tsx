@@ -28,7 +28,7 @@ vi.mock('@/services/projectService', () => ({ projectService: servico }));
 
 Element.prototype.scrollIntoView ??= () => {};
 
-function renderizar(onDelete = vi.fn(), onArchive = vi.fn()) {
+function renderizar(onDelete = vi.fn(), onArchive = vi.fn(), startDate = INICIO) {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const envolver = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
@@ -39,7 +39,7 @@ function renderizar(onDelete = vi.fn(), onArchive = vi.fn()) {
       onOpenChange={vi.fn()}
       projectId="projeto-1"
       projectName="Alpha"
-      startDate={INICIO}
+      startDate={startDate}
       onDelete={onDelete}
       onArchive={onArchive}
     />,
@@ -121,6 +121,33 @@ describe('ProjectRemoveDialog', () => {
     fireEvent.change(data, { target: { value: '' } });
     expect(dialogo.getByText('Escolha a data do cancelamento.')).toBeInTheDocument();
     expect(marcar).toBeDisabled();
+  });
+
+  it('projeto que ainda não começou: Marcar como cancelado travado, com o porquê na dica e sem campos', async () => {
+    servico.temLancamento.mockResolvedValue(true);
+    const { onArchive } = renderizar(vi.fn(), vi.fn(), AMANHA);
+
+    expect(await screen.findByRole('heading', { name: 'Marcar “Alpha” como cancelado?' })).toBeInTheDocument();
+    const dialogo = within(confirmacao());
+    const marcar = dialogo.getByRole('button', { name: 'Marcar como cancelado' });
+    expect(marcar).toBeDisabled();
+    expect(marcar).toHaveAccessibleDescription('O projeto ainda não começou e não pode ser marcado como cancelado.');
+    expect(dialogo.queryByLabelText(/Data do cancelamento/)).not.toBeInTheDocument();
+    expect(dialogo.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(dialogo.getByRole('button', { name: 'Voltar' })).toBeInTheDocument();
+
+    // A dica aparece ao focar o invólucro do botão travado.
+    fireEvent.focus(marcar.parentElement!);
+    expect((await screen.findAllByText('O projeto ainda não começou e não pode ser marcado como cancelado.')).length).toBeGreaterThan(1);
+    fireEvent.click(marcar);
+    expect(onArchive).not.toHaveBeenCalled();
+  });
+
+  it('projeto que ainda não começou e sem lançamento cai em Excluir', async () => {
+    servico.temLancamento.mockResolvedValue(false);
+    renderizar(vi.fn(), vi.fn(), AMANHA);
+
+    expect(await screen.findByRole('heading', { name: 'Excluir “Alpha”?' })).toBeInTheDocument();
   });
 
   it('sem lançamento e sem atividade, exclui direto com o verbo em vermelho', async () => {

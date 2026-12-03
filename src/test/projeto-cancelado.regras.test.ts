@@ -5,6 +5,7 @@ import {
   corteDoProjeto,
   cortesDosProjetos,
   custosLancadosAteOCorte,
+  aindaNaoComecou,
   erroDaDataDoCancelamento,
   custosPrevistosAteOCorte,
   fornecedoresAteOCorte,
@@ -213,6 +214,12 @@ describe('cenário 5: a data do cancelamento', () => {
       'A data do cancelamento não pode ser anterior ao início do projeto.',
     );
     expect(erroDaDataDoCancelamento('', '2026-10-01', '2026-12-03')).toBe('Escolha a data do cancelamento.');
+  });
+
+  it('projeto com início depois de hoje ainda não começou e não é cancelado', () => {
+    expect(aindaNaoComecou('2026-12-04', '2026-12-03')).toBe(true);
+    expect(aindaNaoComecou('2026-12-03', '2026-12-03')).toBe(false);
+    expect(aindaNaoComecou(null, '2026-12-03')).toBe(false);
   });
 
   it('grava meio-dia UTC, que é o mesmo dia em São Paulo e volta como o dia escolhido', () => {
