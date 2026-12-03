@@ -95,6 +95,12 @@ Rodada em produção em 03/12/2026, com as três migrations (130000, 130500 e 13
 36 de 36 casos passaram, inclusive p1 (concluir sem `financeiro:ler`, PU001) e p2 (pedir aprovação
 sem a capacidade, 42501).
 
+**Entrega em dois PRs** (03/12/2026). O primeiro leva o front e a expansão (130000 e 130500) e mescla
+depois da US-0043 e da expansão da US-0086, nessa ordem de versão. A contração (131000) vai num PR
+posterior, junto da contração da US-0086 (122000), depois que o front desta história estiver no ar.
+Ensaio da expansão em produção, 03/12/2026, sem a 131000: 29 de 29 casos da expansão passam; os 7
+que dependem da contração (c1, n1–n4, g3 e g6) dão o resultado de hoje, como esperado.
+
 **Fora do escopo.** O Portfólio e as Análises mostram R$ 0 para quem tem `portfolio:ler` sem
 `financeiro:ler` (o banco não entrega o valor). Vai para uma história própria (decisão 4, Victor Couto,
 02/12/2026).

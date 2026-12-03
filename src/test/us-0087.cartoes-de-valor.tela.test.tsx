@@ -43,7 +43,7 @@ const projeto = {
 
 describe('Visão Geral sem financeiro:ler', () => {
   it('mostra a descrição e a equipe do mês, sem indicadores, contrato nem condições de pagamento', () => {
-    render(<ProjectOverviewTab project={projeto} mostrarValores={false} />);
+    render(<ProjectOverviewTab project={projeto} podeGerir={false} mostrarValores={false} />);
 
     expect(screen.getByText('Aumentar a competitividade de 40 empresas mineiras.')).toBeInTheDocument();
     expect(screen.getByText('Equipe do mês')).toBeInTheDocument();
