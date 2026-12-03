@@ -42,6 +42,7 @@ const { politica, historico, metas } = vi.hoisted(() => {
 
 const salvarPolitica = vi.fn(async (dados: unknown) => ({ ...politica, ...(dados as object) }));
 const salvarMetas = vi.fn(async (_metas: unknown) => undefined);
+const salvarValidade = vi.fn(async (_dias: number) => undefined);
 
 vi.mock('@/hooks/useFinancialSettings', () => ({
   useFinancialSettings: () => ({ data: politica, isLoading: false }),
@@ -52,6 +53,10 @@ vi.mock('@/hooks/usePortfolioGoals', () => ({
   usePortfolioGoals: () => ({ data: metas, isLoading: false }),
   useAnosDasMetas: () => ({ data: { primeiro: new Date().getFullYear() - 1, ultimo: new Date().getFullYear() } }),
   useSavePortfolioGoals: () => ({ mutateAsync: salvarMetas, isPending: false }),
+}));
+vi.mock('@/hooks/useEstadoDoOrcamento', () => ({
+  useValidadePadrao: () => ({ data: 15, isLoading: false }),
+  useGravarValidadePadrao: () => ({ mutateAsync: salvarValidade, isPending: false }),
 }));
 // O AppLayout de verdade traz menu, sino e sessão; aqui basta o provedor das ações e a reserva.
 vi.mock('@/components/layout/AppLayout', async () => {
@@ -86,6 +91,8 @@ beforeEach(() => {
   salvarPolitica.mockImplementation(async (dados: unknown) => ({ ...politica, ...(dados as object) }));
   salvarMetas.mockReset();
   salvarMetas.mockImplementation(async () => undefined);
+  salvarValidade.mockReset();
+  salvarValidade.mockImplementation(async () => undefined);
 });
 
 describe('Financeiro: um Salvar só', () => {
@@ -229,5 +236,43 @@ describe('Financeiro: um Salvar só', () => {
     expect(salvar()).toBeDisabled();
     expect(screen.queryByLabelText('Vale a partir de')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Descartar' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Financeiro: validade padrão do orçamento (US-0058) no Salvar da tela', () => {
+  it('fica na coluna da direita, sem botão próprio', () => {
+    abrir();
+    expect(screen.getByLabelText('Dias depois do envio')).toHaveValue(15);
+    expect(cabecalhoDo('Validade do orçamento').queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /salvar/i })).toHaveLength(1);
+  });
+
+  it('mudar só a validade grava a validade, sem versão da política nem metas', async () => {
+    abrir();
+    mudar('Dias depois do envio', '30');
+    expect(salvar()).toBeEnabled();
+    expect(screen.queryByLabelText('Vale a partir de')).not.toBeInTheDocument();
+    await clicarEmSalvar();
+    await waitFor(() => expect(salvarValidade).toHaveBeenCalledWith(30));
+    expect(salvarPolitica).not.toHaveBeenCalled();
+    expect(salvarMetas).not.toHaveBeenCalled();
+  });
+
+  it('validade fora de 1 a 365 trava o Salvar da tela', () => {
+    abrir();
+    mudar('Dias depois do envio', '0');
+    expect(salvar()).toBeDisabled();
+    mudar('Dias depois do envio', '400');
+    expect(salvar()).toBeDisabled();
+    mudar('Dias depois do envio', '20');
+    expect(salvar()).toBeEnabled();
+  });
+
+  it('Descartar volta a validade ao gravado', () => {
+    abrir();
+    mudar('Dias depois do envio', '30');
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(screen.getByLabelText('Dias depois do envio')).toHaveValue(15);
+    expect(salvar()).toBeDisabled();
   });
 });

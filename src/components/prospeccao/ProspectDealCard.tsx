@@ -15,6 +15,7 @@ import { formatarData } from '@/lib/prospecting/prazos';
 import { prospectValueSource, resolveProspectValue, type ProspectValueSource } from '@/lib/prospecting/value';
 import { getLeverLabel, PROSPECT_LEVERS, type ProspectWithCompany } from '@/types/prospect';
 import type { ProspectBudgetLite } from '@/types/prospectDeal';
+import { OrcamentosDaOportunidade } from './OrcamentosDaOportunidade';
 import { BotaoEditar, CartaoDaFicha, LinhaDeDado } from './FichaDaOportunidade';
 
 interface ProspectDealCardProps {
@@ -50,7 +51,7 @@ export function ProspectDealCard(props: ProspectDealCardProps) {
       <div className="space-y-3">
         {editando ? <EdicaoDoNegocio {...props} /> : <LeituraDoNegocio {...props} />}
         {editando && rodape}
-        <OrcamentoDaOportunidade prospect={prospect} />
+        <OrcamentosDaOportunidade prospect={prospect} />
       </div>
     </CartaoDaFicha>
   );
@@ -128,53 +129,6 @@ function LeituraDoNegocio({ prospect, responsavel }: ProspectDealCardProps) {
         </div>
       )}
     </div>
-  );
-}
-
-/** Orçamento: abrir o vinculado ou criar a partir da oportunidade. Invisível sem `orcamento:ler`. */
-function OrcamentoDaOportunidade({ prospect }: { prospect: ProspectWithCompany }) {
-  const { can } = useAuth();
-  const consulta = useProspectBudget(prospect.id);
-  if (!can('orcamento:ler')) return null;
-  return (
-    <ConteudoDoOrcamento
-      prospectId={prospect.id}
-      orcamento={consulta.data ?? null}
-      carregando={consulta.isLoading}
-      erro={consulta.isError}
-      podeCriar={can('orcamento:editar')}
-    />
-  );
-}
-
-function ConteudoDoOrcamento(props: {
-  prospectId: string;
-  orcamento: ProspectBudgetLite | null;
-  carregando: boolean;
-  erro: boolean;
-  podeCriar: boolean;
-}) {
-  const { prospectId, orcamento, carregando, erro, podeCriar } = props;
-  if (carregando) return <Skeleton className="h-9 w-full" />;
-  if (erro) return <p className="text-xs text-destructive">Não foi possível carregar o orçamento.</p>;
-  if (orcamento) {
-    return (
-      <Button variant="outline" size="sm" className="h-9 w-full justify-start text-xs font-normal" asChild>
-        <Link to={`/budgets/${orcamento.id}`}>
-          <FileText className="mr-1.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">Orçamento {orcamento.budget_number} · {formatCurrency(orcamento.final_total)}</span>
-        </Link>
-      </Button>
-    );
-  }
-  if (!podeCriar) return null;
-  return (
-    <Button variant="outline" size="sm" className="h-9 w-full border-dashed text-xs font-normal" asChild>
-      <Link to={`/budgets/new?prospectId=${prospectId}`}>
-        <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-        Criar orçamento
-      </Link>
-    </Button>
   );
 }
 

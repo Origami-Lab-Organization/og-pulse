@@ -159,6 +159,25 @@ sources:
 # 19/11/2026: 20261119120000 — etapa `qualificacao` em prospects_stage_valid; nova tabela
 #  prospect_bant_evidencias (FK prospects e tenants; RLS como prospect_activities), conferida
 #  contra EvidenciaBantDB (src/types/bant.ts).
+# 30/11/2026: 20261130100000 e 20261202230000 (de-para, roda no merge) — US-0058: budgets ganha service_id (FK services),
+#  revenue_model_id (FK service_revenue_models), versao, enviado_em, respondido_em e respondido_por
+#  (FK employees) (chance_percent entra na 100000 e sai na 110000: a chance não fica no orçamento); índice de um aceito por Oportunidade; nova tabela comercial_settings
+#  (PK tenant_id, FK tenants: validade padrão do orçamento). Conferida contra src/types/estadoDoOrcamento.ts.
+# 30/11/2026: 20261130120000 — US-0059: budgets ganha parcelas (1 a 120, escopo fixo).
+# 30/11/2026: 20261130130000 — US-0061: budget_roles ganha tarifa (por hora, negociada; nula = a da
+#  Tabela de preços), piso_horas_mes e teto_horas_mes (piso ≤ teto); budgets ganha ao_bater_o_teto
+#  (bloquear, lancar_sem_faturar, lancar_cobrando). Sem FK nova. Conferida contra src/types/budget.ts.
+# 30/11/2026: 20261130140000 — US-0062: budgets ganha empresa_atendida_id (FK prospect_companies, ON
+#  DELETE SET NULL; gatilho exige o mesmo tenant), valor_do_pleito, percentual_do_parceiro e
+#  percentual_da_origami (0 a 100). Conferida contra src/types/budget.ts.
+# 30/11/2026: 20261130150000 — US-0063: budget_materials ganha categoria (material, viagem, outros);
+#  nova tabela budget_comissoes (FK budgets ON DELETE CASCADE, FK prospect_companies e employees;
+#  um beneficiário por linha, parceiro ou pessoa; percentual ou valor; RLS orcamento:ler/editar pelo
+#  orçamento; gatilho exige o mesmo tenant). Conferida contra src/types/custosDoOrcamento.ts.
+# 30/11/2026: 20261130160000 — US-0064: nova tabela project_aditivos (FK tenants, projects ON DELETE
+#  CASCADE, budgets ON DELETE SET NULL, employees para comercial, GP, quem registrou e quem decidiu);
+#  RLS de leitura por financeiro:ler, escrita só pelas funções registrar_aditivo/decidir_aditivo.
+#  Conferida contra src/types/aditivo.ts.
 # 27/11/2026: 20261127170000 e 20261127180000 — US-0057: prospect_insights_pedidos ganha tema e
 #  orientacao (o que buscar ao gerar de novo); prospect_company_insights ganha tema (um bloco por
 #  tema; 'todos' para as versões de antes). Um pedido aberto por empresa e tema.
@@ -347,6 +366,10 @@ erDiagram
     prospect_insights_pedidos |o--o{ prospect_company_insights : "pedido_id"
     prospect_company_insights ||--o{ prospect_porte_propostas : "proposta de porte, aceita ou recusada (US-0057)"
     employees |o--o{ prospect_porte_propostas : "decidida_por"
+    services |o--o{ budgets : "service_id: serviço do orçamento (US-0058)"
+    service_revenue_models |o--o{ budgets : "revenue_model_id (US-0058)"
+    prospect_companies |o--o{ budgets : "empresa_atendida_id: atendida na indicação (US-0062)"
+    tenants ||--o| comercial_settings : "validade padrão do orçamento (US-0058)"
     prospects |o--o{ projects : "projects.prospect_id (projeto do Ganho)"
 
     prospect_companies {
@@ -548,6 +571,8 @@ erDiagram
     prospects |o--o| budgets : "prospect_id"
     budgets ||--o{ budget_roles : ""
     budget_roles ||--o{ budget_role_months : ""
+    budgets ||--o{ budget_comissoes : "comissões pagas (US-0063)"
+    projects ||--o{ project_aditivos : "aditivos do orçamento (US-0064)"
     budgets ||--o{ budget_versions : "snapshot jsonb"
     budgets ||--o{ budget_suppliers : ""
     projects ||--o{ project_installments : ""
@@ -559,9 +584,19 @@ erDiagram
 
     budgets {
         enum status "budget_status: draft..active"
-        numeric final_total ""
+        numeric final_total "cobrança por hora: receita do piso"
         numeric net_margin_percent ""
         bool is_template ""
+        int parcelas "US-0059"
+        text ao_bater_o_teto "US-0061"
+        uuid empresa_atendida_id "US-0062, FK prospect_companies"
+        numeric valor_do_pleito "US-0062"
+    }
+    budget_roles {
+        numeric hourly_rate "custo, da Tabela de preços"
+        numeric tarifa "US-0061, cobrada do cliente"
+        numeric piso_horas_mes "US-0061"
+        numeric teto_horas_mes "US-0061"
     }
     projects {
         enum status "project_status: planning..cancelled"

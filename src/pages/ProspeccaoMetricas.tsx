@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ProspectMetrics } from '@/components/prospeccao/ProspectMetrics';
+import { VendasDeExpansao } from '@/components/prospeccao/metrics/VendasDeExpansao';
 import { useProspects } from '@/hooks/useProspects';
 import { DEFAULT_PERIOD } from '@/lib/prospecting/periods';
 import type { ProspectWithCompany } from '@/types/prospect';
@@ -44,6 +45,7 @@ export default function ProspeccaoMetricas() {
           onFilterChange={setFiltro}
         />
       )}
+      <VendasDeExpansao selecao={periodo} />
     </AppLayout>
   );
 }

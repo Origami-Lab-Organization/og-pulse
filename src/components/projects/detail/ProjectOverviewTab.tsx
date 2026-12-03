@@ -10,6 +10,7 @@ import { useProjectCommissions } from '@/hooks/useProjectCommissions';
 import { useProjectPlannedMargin } from '@/hooks/useProjectPlannedMargin';
 import { ProjectPendingPanel } from './ProjectPendingPanel';
 import { ProjectTeamThisMonth } from './ProjectTeamThisMonth';
+import { AditivosDoProjeto } from '@/components/projects/aditivo/AditivosDoProjeto';
 import { alertsOf } from '@/lib/portfolioBoard';
 import { pendenciasDeEncerramento } from '@/lib/encerramento';
 import { useSituacaoDoEncerramento } from '@/hooks/useEncerramento';
@@ -22,8 +23,8 @@ interface ProjectOverviewTabProps {
   project: ProjectWithRelations;
   /** Abre outra aba do projeto (o "Ver equipe" do bloco da equipe). */
   onNavigateToTab?: (tab: string) => void;
-  /** GP do projeto ou admin: decide a renovação e entrega o encerramento (US-0043). */
-  canManageProject?: boolean;
+  /** Quem gere este projeto (GP ou admin): registra aditivo (US-0064), decide a renovação e entrega o encerramento (US-0043). */
+  podeGerir: boolean;
 }
 
 const executedPercent = (actual: number, planned: number) => (planned > 0 ? (actual / planned) * 100 : 0);
@@ -53,7 +54,7 @@ function computeOverviewKpis(input: {
   };
 }
 
-export function ProjectOverviewTab({ project, onNavigateToTab, canManageProject = false }: ProjectOverviewTabProps) {
+export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir }: ProjectOverviewTabProps) {
   const formatCurrency = useMaskedCurrency();
   const formatPercent = useMaskedPercent();
   // Custo, comissão e margem PLANEJADOS e custo REALIZADO: regra única do custo do
@@ -148,7 +149,7 @@ export function ProjectOverviewTab({ project, onNavigateToTab, canManageProject 
 
       <EncerramentoNaVisaoGeral
         project={project}
-        podeGerir={canManageProject}
+        podeGerir={podeGerir}
         onAbrirObjetivos={onNavigateToTab ? () => onNavigateToTab('okrs') : undefined}
       />
 
@@ -208,6 +209,8 @@ export function ProjectOverviewTab({ project, onNavigateToTab, canManageProject 
       </div>
 
       <ProjectTeamThisMonth project={project} onOpenTeam={onNavigateToTab ? () => onNavigateToTab('team') : undefined} />
+
+      <AditivosDoProjeto project={project} podeGerir={podeGerir} />
 
     </div>
   );

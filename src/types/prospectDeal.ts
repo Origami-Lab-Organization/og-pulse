@@ -7,6 +7,9 @@ export interface ProspectBudgetLite {
   title: string;
   final_total: number;
   status: BudgetStatus;
+  /** Versão comercial (US-0058). */
+  versao: number;
+  valid_until: string | null;
 }
 
 /** Projeto criado a partir do Ganho do contato (`projects.prospect_id`). */

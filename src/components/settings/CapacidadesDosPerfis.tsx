@@ -25,7 +25,8 @@ import { BotaoNovo } from '@/components/configuracoes/BotaoNovo';
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
 import { MatrizDePerfis } from './MatrizDePerfis';
-import { alternar, entradasPorPerfil } from '@/lib/configuracoes/matrizDePerfis';
+import { alternar, capacidadesDoSuperAdmin, entradasPorPerfil, marcado } from '@/lib/configuracoes/matrizDePerfis';
+import { hojeEmBrasilia } from '@/lib/configuracoes/horarioDeBrasilia';
 import { linkDasPessoasDoPerfil } from '@/lib/configuracoes/pessoasDosPerfis';
 import type { CapacidadesDosPerfisProps } from '@/types/configuracaoTelas';
 import {
@@ -53,12 +54,14 @@ import {
   useCapabilityGroups,
   useCreateTenantRole,
   useDeleteTenantRole,
+  useCapabilityOverrides,
   usePeopleWithRole,
   useRoleCapabilities,
   useSaveRoleProfile,
   useTenantRoles,
 } from '@/hooks/useAccessProfiles';
 import { useSuperAdmin } from '@/hooks/useSuperAdmin';
+import { useAuth } from '@/contexts/AuthContext';
 import { PROFILE_ADMIN_CAPABILITY, type TenantRoleWithUsage } from '@/types/accessProfile';
 import { AccessProfileDrawer } from './AccessProfileDrawer';
 
@@ -82,12 +85,16 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
     isError: errorCells,
     refetch: refetchCells,
   } = useRoleCapabilities();
-  const { data: people = [] } = usePeopleWithRole();
+  const { data: people = [], isLoading: loadingPeople, isError: errorPeople, refetch: refetchPeople } = usePeopleWithRole();
   const { superAdminId, souSuperAdmin } = useSuperAdmin();
-  const nomeDoSuperAdmin = people.find((p) => p.userId === superAdminId)?.nome;
-  const superAdminNaMatriz = superAdminId
-    ? { rotulo: souSuperAdmin ? 'você' : (nomeDoSuperAdmin ?? '') }
-    : null;
+  const { can } = useAuth();
+  const {
+    data: excecoes = [],
+    isLoading: loadingExcecoes,
+    isError: errorExcecoes,
+    refetch: refetchExcecoes,
+  } = useCapabilityOverrides();
+  const pessoaSuperAdmin = people.find((p) => p.userId === superAdminId);
 
   const groups = useCapabilityGroups(capabilities);
   const saveProfile = useSaveRoleProfile();
@@ -112,6 +119,22 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
     return map;
   }, [cells]);
 
+  // A coluna do super-admin depende do perfil dele e das exceções, que a RLS só deixa ler a quem
+  // gere perfis (`pessoa:editar-papel`, 20260904240000). Sem ela as listas chegam vazias, sem erro,
+  // e a coluna mentiria: fica escondida.
+  const leQuemTemCadaPerfil = can(PROFILE_ADMIN_CAPABILITY);
+  const superAdminNaMatriz = useMemo(() => {
+    if (!superAdminId || !leQuemTemCadaPerfil) return null;
+    const roleId = pessoaSuperAdmin?.roleId ?? '';
+    // O perfil dele com as alterações ainda não salvas da matriz, como a coluna do perfil.
+    const doPerfil = new Set(capabilities.filter((c) => marcado(enabledByRole, alteracoes, roleId, c.key)).map((c) => c.key));
+    const dele = excecoes.filter((e) => e.user_id === superAdminId);
+    return {
+      rotulo: souSuperAdmin ? 'você' : (pessoaSuperAdmin?.nome ?? ''),
+      foraDoAtalho: capacidadesDoSuperAdmin(doPerfil, dele, hojeEmBrasilia()),
+    };
+  }, [superAdminId, leQuemTemCadaPerfil, souSuperAdmin, pessoaSuperAdmin, capabilities, enabledByRole, alteracoes, excecoes]);
+
   const profileAdminRoleCount = useMemo(
     () => roles.filter((r) => enabledByRole.get(r.id)?.has(PROFILE_ADMIN_CAPABILITY)).length,
     [roles, enabledByRole],
@@ -123,8 +146,10 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
     [enabledByRole, openRoleId],
   );
 
-  const isLoading = loadingCaps || loadingRoles || loadingCells;
-  const isError = errorCaps || errorRoles || errorCells;
+  // Pessoas e exceções decidem o que a coluna do super-admin marca: entram no carregamento e no erro
+  // só quando a coluna existe — sem `pessoa:editar-papel` elas não alimentam nada.
+  const isLoading = loadingCaps || loadingRoles || loadingCells || (leQuemTemCadaPerfil && (loadingPeople || loadingExcecoes));
+  const isError = errorCaps || errorRoles || errorCells || (leQuemTemCadaPerfil && (errorPeople || errorExcecoes));
 
   /**
    * Erro precisa ser distinto de vazio. Sem isso, uma consulta recusada renderiza
@@ -185,6 +210,8 @@ export function CapacidadesDosPerfis(props: CapacidadesDosPerfisProps) {
                 void refetchCaps();
                 void refetchRoles();
                 void refetchCells();
+                void refetchPeople();
+                void refetchExcecoes();
               }}
             >
               <RefreshCw className="h-4 w-4" />
