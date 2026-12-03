@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { useFinancialReport } from '@/hooks/useFinancialReport';
 import { useCostByCostCenter } from '@/hooks/useCostByCostCenter';
 import { useAnalyticsFilterOptions } from '@/hooks/useAnalyticsData';
+import { mensagemParaUsuario } from '@/lib/errors/userMessage';
 import { generateAnalyticsPdf } from '@/components/analytics/AnalyticsPdfGenerator';
 import { FinanceKpiCards } from '@/components/analytics/financeiro/FinanceKpiCards';
 import { FinanceEvolutionChart } from '@/components/analytics/financeiro/FinanceEvolutionChart';
@@ -30,6 +31,7 @@ import { CostByCostCenterCard } from '@/components/analytics/financeiro/CostByCo
 type PeriodPreset = 'currentMonth' | 'previousMonth' | 'currentQuarter' | 'year' | 'custom';
 
 const ALL = 'all';
+const ERRO_DOS_FILTROS = 'Não foi possível carregar os filtros. Tente de novo em instantes.';
 
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -92,7 +94,7 @@ export default function Analytics() {
   const { data, isLoading } = useFinancialReport(filters);
   // Custo por centro só depende do período (ver o hook); os demais filtros não se aplicam.
   const { data: costByCenter, isLoading: isCostByCenterLoading } = useCostByCostCenter(filters);
-  const { data: options } = useAnalyticsFilterOptions();
+  const { data: options, error: erroDosFiltros } = useAnalyticsFilterOptions();
 
   const periodLabelFull = useMemo(() => {
     const shortMonth = (d: Date) => capitalize(format(d, 'MMM', { locale: ptBR }).replace('.', ''));
@@ -226,6 +228,11 @@ export default function Analytics() {
             </SelectContent>
           </Select>
           <FiltroDeLinhaEServico value={escolha} onChange={setEscolha} className="h-8 text-xs" />
+          {erroDosFiltros && (
+            <span role="alert" className="text-xs text-destructive">
+              {mensagemParaUsuario(erroDosFiltros, ERRO_DOS_FILTROS)}
+            </span>
+          )}
           {activeFilters > 0 && (
             <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="h-7 gap-1 px-2 text-xs text-muted-foreground">
               <X className="h-3.5 w-3.5" /> Limpar
