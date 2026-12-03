@@ -291,13 +291,13 @@ export function redeDaEmpresa(socios: ProspectCompanyPartnerDB[]): string {
   return [`**Rede da empresa (${ativos.length}):**`, ...linhas].join('\n');
 }
 
-/** O negócio do contato: valor pela regra única (ADR-0017), orçamento e projeto vinculados. */
 /** Em Proposta sem orçamento Enviado: o aviso da tela e os dois caminhos (US-0092, 03/12/2026). */
 function avisoDoNegocio(p: ProspectWithCompany, n: ContactDeal): string | null {
   const aviso = avisoDaProposta(p.stage, n.orcamentos);
   return aviso ? `${ROTULO_DO_AVISO[aviso]} — envie uma nova versão do orçamento (pela tela) ou registre a Perda (discard_contact)` : null;
 }
 
+/** O negócio do contato: valor pela regra única (ADR-0017), orçamento e projeto vinculados. */
 export function negocio(p: ProspectWithCompany, n: ContactDeal): string {
   const valor = resolveProspectValue({ ...p, budget: n.orcamento });
   return rotulado(
