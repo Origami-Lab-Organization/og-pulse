@@ -1,3 +1,4 @@
+import { excecaoVigente } from '@/lib/configuracoes/pessoasDosPerfis';
 import type { UserCapabilityOverrideDB } from '@/types/accessProfile';
 import type { AlteracoesDaMatriz, CelulasDaMatriz } from '@/types/configuracaoTelas';
 
@@ -60,7 +61,7 @@ export function capacidadesDoSuperAdmin(
 ): Set<string> {
   const resultado = new Set(doPerfil);
   for (const e of excecoes) {
-    if (e.valid_until && e.valid_until < hoje) continue;
+    if (!excecaoVigente(e.valid_until, hoje)) continue;
     if (e.enabled) resultado.add(e.capability);
     else resultado.delete(e.capability);
   }

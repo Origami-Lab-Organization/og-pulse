@@ -159,6 +159,14 @@ export function textoDoSelo(selo: SeloDeExcecao): string {
 }
 
 /**
+ * A exceção vale hoje: sem prazo, ou com prazo de hoje em diante. Espelha o
+ * `valid_until IS NULL OR valid_until >= hoje` de `has_capability`.
+ */
+export function excecaoVigente(validaAte: string | null | undefined, hoje: string): boolean {
+  return !validaAte || validaAte >= hoje;
+}
+
+/**
  * Exceções que valem hoje, por pessoa. A vencida sai: `has_capability` já a ignora, e mostrar
  * seria dizer que a pessoa tem o que não tem.
  */
@@ -169,7 +177,7 @@ export function excecoesPorPessoa(
 ): Map<string, SeloDeExcecao[]> {
   const porPessoa = new Map<string, SeloDeExcecao[]>();
   for (const o of excecoes) {
-    if (o.valid_until && o.valid_until < hoje) continue;
+    if (!excecaoVigente(o.valid_until, hoje)) continue;
     const selo = { capability: o.capability, rotulo: rotulos.get(o.capability) ?? o.capability, prazo: o.valid_until, concede: o.enabled };
     porPessoa.set(o.user_id, [...(porPessoa.get(o.user_id) ?? []), selo]);
   }
