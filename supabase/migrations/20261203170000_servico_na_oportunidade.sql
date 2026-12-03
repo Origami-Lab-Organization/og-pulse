@@ -19,6 +19,12 @@
 -- 5. De-para (Cenário 4): Oportunidade qualificada ou em Ganho, sem serviço, ganha o serviço do
 --    orçamento aceito, senão o do vigente (`orcamentoVigente`: o mais recente que não foi recusado).
 --    Sem orçamento, fica sem serviço e pede na próxima mudança de etapa para qualificado ou Ganho.
+-- 6. O serviço do projeto (decididos de 03/12/2026): a Oportunidade de renovação (US-0043) nasce com
+--    o serviço do projeto que a abriu, e o de-para completa com ele as que ainda ficaram sem
+--    serviço: a renovação, pelo projeto renovado; a qualificada ou em Ganho, pelo projeto que o
+--    Ganho abriu (`projects.prospect_id`). Por gatilho de INSERT, sem recriar a função da
+--    renovação (`abrir_oportunidade_de_renovacao`, 20261203110000): vale para qualquer caminho que
+--    crie a renovação e não corre o risco de desfazer a versão dela em produção.
 --
 -- As guardas de pessoa olham `current_user` na cláusula WHEN (fora das funções definer, onde ele
 -- vira o dono): no PostgREST é `authenticated`; nas funções definer (renovação da US-0043), na
@@ -337,3 +343,66 @@ UPDATE public.prospects p
   FROM vigente v
  WHERE p.id = v.prospect_id
    AND v.service_id IS NOT NULL;
+
+-- ── 6. O serviço do projeto: a renovação herda; os Ganhos antigos completam o de-para ───────────
+
+-- O serviço do catálogo do projeto: `projects.service_line` guarda o id do serviço em texto (como
+-- lê `projeto_no_encerramento_com_renovacao`, 20261203110000), e só vale se for da mesma conta.
+CREATE OR REPLACE FUNCTION public.servico_do_projeto(p_project uuid)
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT s.id
+    FROM public.projects j
+    JOIN public.services s ON s.id::text = j.service_line AND s.tenant_id = j.tenant_id
+   WHERE j.id = p_project;
+$$;
+
+REVOKE ALL ON FUNCTION public.servico_do_projeto(uuid) FROM PUBLIC, anon, authenticated;
+
+-- A renovação nasce com o serviço do projeto renovado, mesmo que o catálogo o tenha desativado
+-- depois: é o que está sendo renovado. O nome põe o gatilho antes de
+-- `prospects_exige_servico_ao_nascer_qualificada` e de `prospects_servico_do_catalogo` (BEFORE
+-- INSERT roda em ordem alfabética), então a exigência e a conferência do catálogo já veem o serviço.
+CREATE OR REPLACE FUNCTION public.prospects_renovacao_herda_servico()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  NEW.service_id := public.servico_do_projeto(NEW.renovacao_do_projeto_id);
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prospects_renovacao_herda_servico() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS prospects_de_renovacao_herda_servico ON public.prospects;
+CREATE TRIGGER prospects_de_renovacao_herda_servico
+  BEFORE INSERT ON public.prospects
+  FOR EACH ROW
+  WHEN (NEW.renovacao_do_projeto_id IS NOT NULL AND NEW.service_id IS NULL)
+  EXECUTE FUNCTION public.prospects_renovacao_herda_servico();
+
+-- De-para pelo projeto, depois do de-para pelo orçamento (que prevalece): a renovação ainda sem
+-- serviço, em qualquer etapa, pega o do projeto renovado; a qualificada ou em Ganho, o do projeto
+-- que o Ganho abriu (o primeiro, se abriu mais de um).
+WITH do_projeto AS (
+  SELECT p.id,
+         coalesce(public.servico_do_projeto(p.renovacao_do_projeto_id),
+                  (SELECT public.servico_do_projeto(j.id) FROM public.projects j
+                    WHERE j.prospect_id = p.id AND public.servico_do_projeto(j.id) IS NOT NULL
+                    ORDER BY j.created_at, j.id LIMIT 1)) AS service_id
+    FROM public.prospects p
+   WHERE p.service_id IS NULL
+     AND (p.stage IN ('qualificado', 'ganho') OR p.renovacao_do_projeto_id IS NOT NULL)
+)
+UPDATE public.prospects p
+   SET service_id = d.service_id
+  FROM do_projeto d
+ WHERE p.id = d.id
+   AND d.service_id IS NOT NULL;

@@ -3,8 +3,10 @@
 -- O QUE PROVA (as tentativas rodam pelo papel `authenticated`, como pelo PostgREST; conta, pessoa,
 -- serviços e Oportunidades escolhidos por consulta, sem id fixo):
 --   d01 de-para: quantas Oportunidades qualificadas ou em Ganho ganharam serviço (e por que as outras não)
---   d02 de-para conferido em até 3: o serviço é o do orçamento aceito, senão o do vigente
+--   d02 de-para pelo orçamento: nenhuma com serviço diferente do orçamento aceito, senão do vigente
 --   d03 rascunhos que o de-para alinhou; d04 orçamentos que ficaram com serviço diferente da Oportunidade
+--   d05 de-para pelo projeto: quantas ganharam o serviço do projeto (Ganho ou renovação), por etapa
+--   d06 de-para pelo projeto conferido em até 3: o serviço é o do projeto que o Ganho abriu
 --   r00 escolhas: a conta com mais Oportunidades, quem edita Prospecção e orçamento, S1 e S2 ativos,
 --       O1 e O2 em andamento e um Ganho antigo sem serviço
 --   c01 qualificar sem serviço ........................................ recusado PU001
@@ -22,14 +24,16 @@
 --   c13 desfazer Ganho antigo sem serviço (correção) .................. aceito
 --   c14 orçamento novo em Oportunidade sem serviço .................... recusado PU001
 --   c15 voltar a Ganho sem serviço .................................... recusado PU001
---   k01 os dez gatilhos presentes
+--   c16 abrir a renovação de um projeto com serviço ................... aceito, c16b nasce com o serviço dele
+--   c17 abrir a renovação de um projeto sem serviço do catálogo ....... aceito, c17b nasce sem serviço
+--   k01 os onze gatilhos presentes
 --
 -- COMO RODAR (produção, nada fica gravado): o arquivo abre a transação (BEGIN), guarda o serviço de
 -- cada orçamento, aplica a migration dentro dela, faz as provas, mostra um único SELECT com o
 -- resultado e termina em ROLLBACK. Ferramenta que faz autocommit por instrução não serve.
 --   npx supabase db query --linked -f supabase/tests/us-0091-servico-na-oportunidade.sql
 -- (repita se der "connection reset"). Depois de aplicada a migration, apague o bloco dela daqui e
--- as provas d01–d04 passam a mostrar o estado gravado.
+-- as provas d01–d06 passam a mostrar o estado gravado.
 
 BEGIN;
 
@@ -59,6 +63,12 @@ SELECT b.id, b.service_id FROM public.budgets b WHERE b.prospect_id IS NOT NULL;
 -- 5. De-para (Cenário 4): Oportunidade qualificada ou em Ganho, sem serviço, ganha o serviço do
 --    orçamento aceito, senão o do vigente (`orcamentoVigente`: o mais recente que não foi recusado).
 --    Sem orçamento, fica sem serviço e pede na próxima mudança de etapa para qualificado ou Ganho.
+-- 6. O serviço do projeto (decididos de 03/12/2026): a Oportunidade de renovação (US-0043) nasce com
+--    o serviço do projeto que a abriu, e o de-para completa com ele as que ainda ficaram sem
+--    serviço: a renovação, pelo projeto renovado; a qualificada ou em Ganho, pelo projeto que o
+--    Ganho abriu (`projects.prospect_id`). Por gatilho de INSERT, sem recriar a função da
+--    renovação (`abrir_oportunidade_de_renovacao`, 20261203110000): vale para qualquer caminho que
+--    crie a renovação e não corre o risco de desfazer a versão dela em produção.
 --
 -- As guardas de pessoa olham `current_user` na cláusula WHEN (fora das funções definer, onde ele
 -- vira o dono): no PostgREST é `authenticated`; nas funções definer (renovação da US-0043), na
@@ -378,6 +388,69 @@ UPDATE public.prospects p
  WHERE p.id = v.prospect_id
    AND v.service_id IS NOT NULL;
 
+-- ── 6. O serviço do projeto: a renovação herda; os Ganhos antigos completam o de-para ───────────
+
+-- O serviço do catálogo do projeto: `projects.service_line` guarda o id do serviço em texto (como
+-- lê `projeto_no_encerramento_com_renovacao`, 20261203110000), e só vale se for da mesma conta.
+CREATE OR REPLACE FUNCTION public.servico_do_projeto(p_project uuid)
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT s.id
+    FROM public.projects j
+    JOIN public.services s ON s.id::text = j.service_line AND s.tenant_id = j.tenant_id
+   WHERE j.id = p_project;
+$$;
+
+REVOKE ALL ON FUNCTION public.servico_do_projeto(uuid) FROM PUBLIC, anon, authenticated;
+
+-- A renovação nasce com o serviço do projeto renovado, mesmo que o catálogo o tenha desativado
+-- depois: é o que está sendo renovado. O nome põe o gatilho antes de
+-- `prospects_exige_servico_ao_nascer_qualificada` e de `prospects_servico_do_catalogo` (BEFORE
+-- INSERT roda em ordem alfabética), então a exigência e a conferência do catálogo já veem o serviço.
+CREATE OR REPLACE FUNCTION public.prospects_renovacao_herda_servico()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  NEW.service_id := public.servico_do_projeto(NEW.renovacao_do_projeto_id);
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prospects_renovacao_herda_servico() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS prospects_de_renovacao_herda_servico ON public.prospects;
+CREATE TRIGGER prospects_de_renovacao_herda_servico
+  BEFORE INSERT ON public.prospects
+  FOR EACH ROW
+  WHEN (NEW.renovacao_do_projeto_id IS NOT NULL AND NEW.service_id IS NULL)
+  EXECUTE FUNCTION public.prospects_renovacao_herda_servico();
+
+-- De-para pelo projeto, depois do de-para pelo orçamento (que prevalece): a renovação ainda sem
+-- serviço, em qualquer etapa, pega o do projeto renovado; a qualificada ou em Ganho, o do projeto
+-- que o Ganho abriu (o primeiro, se abriu mais de um).
+WITH do_projeto AS (
+  SELECT p.id,
+         coalesce(public.servico_do_projeto(p.renovacao_do_projeto_id),
+                  (SELECT public.servico_do_projeto(j.id) FROM public.projects j
+                    WHERE j.prospect_id = p.id AND public.servico_do_projeto(j.id) IS NOT NULL
+                    ORDER BY j.created_at, j.id LIMIT 1)) AS service_id
+    FROM public.prospects p
+   WHERE p.service_id IS NULL
+     AND (p.stage IN ('qualificado', 'ganho') OR p.renovacao_do_projeto_id IS NOT NULL)
+)
+UPDATE public.prospects p
+   SET service_id = d.service_id
+  FROM do_projeto d
+ WHERE p.id = d.id
+   AND d.service_id IS NOT NULL;
+
 -- ════════════════════════════════════════════════════════════════════════════════════════════
 -- PROVAS (depois da migration)
 -- ════════════════════════════════════════════════════════════════════════════════════════════
@@ -388,7 +461,7 @@ GRANT USAGE ON SEQUENCE us0091_ensaio_ordem_seq TO authenticated;
 
 -- ---------- de-para (logo depois da migration, antes de qualquer prova) ----------
 INSERT INTO us0091_ensaio (caso, resultado, detalhe)
-SELECT 'd01 de-para: Oportunidades qualificadas ou em Ganho que ganharam serviço',
+SELECT 'd01 de-para: Oportunidades qualificadas ou em Ganho que ganharam serviço (pelo orçamento ou pelo projeto)',
        count(*) FILTER (WHERE p.service_id IS NOT NULL)::text,
        json_build_object(
          'qualificadas_ou_ganho', count(*),
@@ -402,23 +475,20 @@ SELECT 'd01 de-para: Oportunidades qualificadas ou em Ganho que ganharam serviç
   FROM public.prospects p
  WHERE p.stage IN ('qualificado', 'ganho');
 
--- Conferir até 3: o serviço da Oportunidade é o do orçamento aceito, senão o do vigente.
+-- O serviço da Oportunidade é o do orçamento aceito, senão o do vigente, sempre que esse orçamento
+-- tem serviço (sem serviço no orçamento, quem decide é o de-para pelo projeto: d05, d06).
 INSERT INTO us0091_ensaio (caso, esperado, resultado, detalhe)
-SELECT 'd02 de-para conferido: ' || coalesce(pr.title, co.name),
-       'ok',
-       CASE WHEN pr.service_id = v.service_id THEN 'ok' ELSE 'DIVERGE' END,
-       json_build_object('etapa', pr.stage, 'servico', s.name, 'orcamento', v.budget_number, 'estado', v.status, 'servico_do_orcamento', vs.name)::text
+SELECT 'd02 de-para pelo orçamento: qualificadas ou em Ganho com serviço diferente do orçamento vigente',
+       '0',
+       count(*) FILTER (WHERE pr.service_id IS DISTINCT FROM v.service_id)::text,
+       json_build_object('com_orcamento_vigente_com_servico', count(*))::text
   FROM public.prospects pr
-  JOIN public.prospect_companies co ON co.id = pr.company_id
-  JOIN public.services s ON s.id = pr.service_id
   CROSS JOIN LATERAL (
-    SELECT b.budget_number, b.status::text AS status, b.service_id FROM public.budgets b
+    SELECT b.service_id FROM public.budgets b
      WHERE b.prospect_id = pr.id AND NOT coalesce(b.is_template, false) AND b.status::text <> 'rejected'
      ORDER BY (b.status::text IN ('approved', 'active')) DESC, b.updated_at DESC LIMIT 1) v
-  LEFT JOIN public.services vs ON vs.id = v.service_id
  WHERE pr.stage IN ('qualificado', 'ganho')
- ORDER BY pr.updated_at DESC
- LIMIT 3;
+   AND v.service_id IS NOT NULL;
 
 INSERT INTO us0091_ensaio (caso, resultado, detalhe)
 SELECT 'd03 rascunhos alinhados ao serviço da Oportunidade pelo de-para',
@@ -434,6 +504,42 @@ SELECT 'd04 orçamentos de Oportunidade com serviço diferente do dela (depois d
   FROM (SELECT b.status::text AS st, count(*) AS n FROM public.budgets b JOIN public.prospects p ON p.id = b.prospect_id
          WHERE NOT coalesce(b.is_template, false) AND b.service_id IS NOT NULL AND p.service_id IS NOT NULL
            AND b.service_id <> p.service_id GROUP BY 1) x;
+
+-- O de-para pelo projeto vem depois do de-para pelo orçamento: as que têm orçamento com serviço
+-- ficaram com ele; as outras que têm serviço vieram do projeto.
+INSERT INTO us0091_ensaio (caso, resultado, detalhe)
+SELECT 'd05 de-para pelo projeto: Oportunidades que ganharam o serviço do projeto',
+       count(*)::text,
+       coalesce((SELECT json_object_agg(st, n) FROM (
+         SELECT p2.stage::text || CASE WHEN p2.renovacao_do_projeto_id IS NOT NULL THEN ' (renovação)' ELSE '' END AS st, count(*) AS n
+           FROM public.prospects p2
+          WHERE p2.service_id IS NOT NULL
+            AND (p2.stage IN ('qualificado', 'ganho') OR p2.renovacao_do_projeto_id IS NOT NULL)
+            AND NOT EXISTS (SELECT 1 FROM public.budgets b WHERE b.prospect_id = p2.id AND NOT coalesce(b.is_template, false)
+                              AND b.status::text <> 'rejected' AND b.service_id IS NOT NULL)
+          GROUP BY 1) x)::text, '{}')
+  FROM public.prospects p
+ WHERE p.service_id IS NOT NULL
+   AND (p.stage IN ('qualificado', 'ganho') OR p.renovacao_do_projeto_id IS NOT NULL)
+   AND NOT EXISTS (SELECT 1 FROM public.budgets b WHERE b.prospect_id = p.id AND NOT coalesce(b.is_template, false)
+                     AND b.status::text <> 'rejected' AND b.service_id IS NOT NULL);
+
+INSERT INTO us0091_ensaio (caso, esperado, resultado, detalhe)
+SELECT 'd06 de-para pelo projeto conferido: ' || coalesce(pr.title, co.name),
+       'ok',
+       CASE WHEN pr.service_id = j.servico THEN 'ok' ELSE 'DIVERGE' END,
+       json_build_object('etapa', pr.stage, 'servico', s.name, 'projeto', j.name)::text
+  FROM public.prospects pr
+  JOIN public.prospect_companies co ON co.id = pr.company_id
+  JOIN public.services s ON s.id = pr.service_id
+  CROSS JOIN LATERAL (
+    SELECT pj.name, public.servico_do_projeto(pj.id) AS servico FROM public.projects pj
+     WHERE pj.prospect_id = pr.id AND public.servico_do_projeto(pj.id) IS NOT NULL
+     ORDER BY pj.created_at, pj.id LIMIT 1) j
+ WHERE pr.stage IN ('qualificado', 'ganho')
+   AND NOT EXISTS (SELECT 1 FROM public.budgets b WHERE b.prospect_id = pr.id AND b.service_id IS NOT NULL)
+ ORDER BY pr.won_on DESC NULLS LAST
+ LIMIT 3;
 
 -- ---------- escolhas por consulta (como postgres) ----------
 -- A conta com mais Oportunidades; a pessoa edita a Prospecção e os orçamentos.
@@ -593,14 +699,46 @@ SELECT pg_temp.us0091_tentar('c15 levar de volta a Ganho sem serviço', 'recusad
 
 RESET ROLE;
 
+-- ---------- renovação (US-0043) herda o serviço do projeto ----------
+-- A renovação nasce pela função definer (como pelo `decidir_renovacao`); chamada aqui como postgres,
+-- que é o dono dela. P1: projeto da conta com serviço do catálogo e cliente; P2: sem serviço do
+-- catálogo. Nenhum com renovação em andamento (senão a função reaproveita a que existe).
+SELECT set_config('us0091.p1', coalesce((SELECT j.id::text FROM public.projects j
+   WHERE j.tenant_id::text = current_setting('us0091.tenant') AND j.client_id IS NOT NULL
+     AND public.servico_do_projeto(j.id) IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM public.prospects o WHERE o.renovacao_do_projeto_id = j.id)
+   ORDER BY j.created_at DESC LIMIT 1), ''), true);
+SELECT set_config('us0091.p2', coalesce((SELECT j.id::text FROM public.projects j
+   WHERE j.tenant_id::text = current_setting('us0091.tenant') AND j.client_id IS NOT NULL
+     AND public.servico_do_projeto(j.id) IS NULL
+     AND NOT EXISTS (SELECT 1 FROM public.prospects o WHERE o.renovacao_do_projeto_id = j.id)
+   ORDER BY j.created_at DESC LIMIT 1), ''), true);
+
+SELECT pg_temp.us0091_tentar('c16 abrir a renovação de P1 (projeto com serviço)', 'aceito',
+  format($q$SELECT set_config('us0091.r1', public.abrir_oportunidade_de_renovacao(%L, %L)::text, true)$q$,
+         current_setting('us0091.p1'), current_setting('us0091.quem_emp')));
+SELECT pg_temp.us0091_conferir('c16b a renovação de P1 nasceu qualificada com o serviço do projeto',
+       pr.stage = 'qualificado' AND pr.service_id = public.servico_do_projeto(current_setting('us0091.p1')::uuid),
+       json_build_object('projeto', (SELECT name FROM public.projects WHERE id::text = current_setting('us0091.p1')),
+                         'etapa', pr.stage, 'servico', (SELECT name FROM public.services WHERE id = pr.service_id))::text)
+  FROM public.prospects pr WHERE pr.id::text = current_setting('us0091.r1', true);
+SELECT pg_temp.us0091_tentar('c17 abrir a renovação de P2 (projeto sem serviço do catálogo)', 'aceito',
+  format($q$SELECT set_config('us0091.r2', public.abrir_oportunidade_de_renovacao(%L, %L)::text, true)$q$,
+         current_setting('us0091.p2'), current_setting('us0091.quem_emp')));
+SELECT pg_temp.us0091_conferir('c17b a renovação de P2 nasceu qualificada, sem serviço (pede na ficha)',
+       pr.stage = 'qualificado' AND pr.service_id IS NULL,
+       json_build_object('projeto', (SELECT name FROM public.projects WHERE id::text = current_setting('us0091.p2')),
+                         'service_line', (SELECT service_line FROM public.projects WHERE id::text = current_setting('us0091.p2')))::text)
+  FROM public.prospects pr WHERE pr.id::text = current_setting('us0091.r2', true);
+
 -- ---------- o banco tem as peças ----------
-SELECT pg_temp.us0091_conferir('k01 gatilhos da US-0091 presentes', count(*) = 10, string_agg(tgname, ', ' ORDER BY tgname))
+SELECT pg_temp.us0091_conferir('k01 gatilhos da US-0091 presentes', count(*) = 11, string_agg(tgname, ', ' ORDER BY tgname))
   FROM pg_trigger
  WHERE NOT tgisinternal
    AND tgname IN ('prospects_servico_do_catalogo', 'prospects_exige_servico_para_qualificar', 'prospects_exige_servico_ao_nascer_qualificada',
                   'prospects_nao_fica_sem_servico', 'prospects_servico_travado_pelo_orcamento', 'prospects_servico_segue_nos_rascunhos',
                   'budgets_pede_servico_da_oportunidade', 'budgets_servico_da_oportunidade', 'budgets_servico_da_oportunidade_na_versao_nova',
-                  'budgets_servico_nao_diverge');
+                  'budgets_servico_nao_diverge', 'prospects_de_renovacao_herda_servico');
 
 -- ---------- resultado (único SELECT final) ----------
 SELECT ordem, caso, esperado, resultado,

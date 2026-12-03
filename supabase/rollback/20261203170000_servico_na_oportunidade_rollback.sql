@@ -1,6 +1,7 @@
 -- Rollback de 20261203170000: saem os gatilhos e as funções do serviço na Oportunidade e a coluna
 -- prospects.service_id.
--- PERDA DE DADO: o serviço escolhido em cada Oportunidade (o de-para e os escolhidos ao qualificar).
+-- PERDA DE DADO: o serviço escolhido em cada Oportunidade (o de-para pelo orçamento e pelo projeto,
+-- o herdado pelas renovações e os escolhidos ao qualificar).
 -- Os orçamentos ficam como estão, com o serviço que tinham (inclusive os rascunhos que seguiram uma
 -- troca de serviço da Oportunidade). Antes de rodar, o front precisa estar de volta ao que não
 -- lê nem grava `prospects.service_id`.
@@ -14,6 +15,10 @@ DROP FUNCTION IF EXISTS public.budgets_servico_nao_diverge();
 DROP FUNCTION IF EXISTS public.budgets_servico_da_oportunidade();
 DROP FUNCTION IF EXISTS public.budgets_pede_servico_da_oportunidade();
 DROP FUNCTION IF EXISTS public.servico_da_oportunidade(uuid);
+
+DROP TRIGGER IF EXISTS prospects_de_renovacao_herda_servico ON public.prospects;
+DROP FUNCTION IF EXISTS public.prospects_renovacao_herda_servico();
+DROP FUNCTION IF EXISTS public.servico_do_projeto(uuid);
 
 DROP TRIGGER IF EXISTS prospects_servico_segue_nos_rascunhos ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_servico_travado_pelo_orcamento ON public.prospects;
