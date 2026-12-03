@@ -59,8 +59,8 @@ A ordem de desenvolvimento. Substitui a ordem do roadmap de 25/11
 
 | Ordem | Épico | O que entra | Situação |
 |---|---|---|---|
-| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha | Pronto: correção no ar (Lucas, #162) e Cenário 3 provado (#163) |
-| 2 | Portfólio de projetos | US-0043 (encerramento com renovação); visão do membro e permissões por capacidade (no protótipo) | A refinar |
+| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha; US-0085: custos, parcelas, horas e exclusão do projeto só por quem pode | Pronto: US-0083 no ar (Lucas, #162) e Cenário 3 provado (#163); US-0085 no ar (#165) |
+| 2 | Portfólio de projetos | US-0043 (encerramento com renovação), US-0086 (visão do membro), US-0087 (telas seguem as capacidades), US-0088 (cancelado conta até o cancelamento) e US-0089 (Portfólio para todos, valores só com o financeiro) | Em desenvolvimento: as cinco refinadas e aprovadas (02 e 03/12/2026) |
 | 3 | Do Pipeline ao fim do projeto | Épico 4 (Do Pipeline ao projeto), épico 5 (Portfólio de Projetos, menos o 5.4, que é a US-0043 da ordem 2, e menos o Portfólio de Governo, que vai para a ordem 5) e épico 7 (projetos e produtos internos), do roadmap de 25/11 | Histórias a escrever |
 | 4 | Fomento | Pipeline de Fomento, que nasce no Pipeline comercial com gestão própria, e o portfólio de Fomento (épico 6 de 25/11), para onde migram os projetos de Lei do Bem | A refinar |
 | 5 | Governo | Menu próprio, com pipeline de editais e portfólio de Governo com fluxo próprio, para onde migram os projetos do Sebrae | A refinar |
