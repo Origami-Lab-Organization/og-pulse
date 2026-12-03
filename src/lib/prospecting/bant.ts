@@ -55,6 +55,7 @@ const META_POR_ETAPA: Partial<Record<ProspectStage, number>> = {
   reuniao_agendada: 50,
   reuniao_feita: 50,
   qualificado: NOTA_PARA_QUALIFICAR,
+  proposta: NOTA_PARA_QUALIFICAR,
 };
 
 export function metaDaEtapa(etapa: ProspectStage): number | null {
@@ -143,6 +144,17 @@ export function oQueFaltaParaQualificar(bant: BantDaOportunidade): string | null
   if (bant.notaComprovada >= NOTA_PARA_QUALIFICAR) return null;
   return `Nota comprovada ${bant.notaComprovada}: para qualificar, ${NOTA_PARA_QUALIFICAR} só com evidências aceitas — os indícios do Pulse não contam. Registre três letras confirmadas, ou duas confirmadas e duas com indício.`;
 }
+
+/**
+ * De onde a volta para "Oportunidade qualificada" é correção e não passa pelo BANT: de Proposta
+ * (a qualificada com orçamento enviado, US-0092), de Ganho, de Perda e das etapas antigas. Mesma lista
+ * do gatilho `prospects_exige_bant_para_qualificar` (migration 20261203180000).
+ */
+const ORIGENS_SEM_BANT_AO_QUALIFICAR: ReadonlySet<ProspectStage> = new Set<ProspectStage>([
+  'proposta', 'ganho', 'descartado', 'sem_resposta', 'convertido',
+]);
+
+export const qualificarDispensaBant = (origem: ProspectStage): boolean => ORIGENS_SEM_BANT_AO_QUALIFICAR.has(origem);
 
 /** "Não atende" sugere a Perda com o motivo da lista fechada; Authority não tem motivo próprio. */
 const MOTIVO_DA_PERDA: Partial<Record<LetraBant, string>> = { B: 'sem_orcamento', N: 'sem_fit', T: 'momento_errado' };

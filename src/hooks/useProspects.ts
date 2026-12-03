@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { mensagemParaUsuario } from '@/lib/errors/userMessage';
+import { CHAVE_DOS_ORCAMENTOS } from '@/hooks/useEstadoDoOrcamento';
 import {
   addOpportunityContact,
   createProspect,
@@ -53,6 +54,10 @@ function invalidarProspeccao(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ['prospects'] });
   qc.invalidateQueries({ queryKey: ['prospect'] });
   qc.invalidateQueries({ queryKey: ['prospect-contacts'] });
+}
+
+function invalidarOrcamentos(qc: ReturnType<typeof useQueryClient>) {
+  [CHAVE_DOS_ORCAMENTOS, 'budgets', 'budget'].forEach((chave) => qc.invalidateQueries({ queryKey: [chave] }));
 }
 
 export function useCreateProspect() {
@@ -107,6 +112,8 @@ export function useDiscardProspect() {
     mutationFn: ({ id, reason }: { id: string; reason: string }) => discardProspect(id, reason),
     onSuccess: () => {
       invalidarProspeccao(qc);
+      // A Perda recusa o orçamento enviado, com o mesmo motivo (US-0092).
+      invalidarOrcamentos(qc);
       toast({ title: 'Perda registrada' });
     },
     onError: (err: unknown) => {
@@ -150,6 +157,8 @@ export function useMarkProspectWon() {
       markProspectWon(id, wonOn, value),
     onSuccess: (_data, variables) => {
       invalidarProspeccao(qc);
+      // O Ganho aceita o orçamento enviado (US-0092): a lista e a página do orçamento mudam.
+      invalidarOrcamentos(qc);
       toast({
         title: 'Ganho registrado',
         description: variables.value === null ? 'Sem valor por enquanto — o card fica sinalizado até alguém preencher.' : undefined,

@@ -3,7 +3,6 @@ import { todasAsPaginas } from '@/lib/paginacao';
 import type { ProspectAttachment } from '@/lib/prospectAttachments';
 import { discardUpdate, reopenUpdate } from '@/lib/prospecting/transitions';
 import {
-  PROSPECT_OUTCOME_STAGES,
   toISODate,
   type PendingTaskLite,
   type ProspectActivityWithOwner,
@@ -14,7 +13,7 @@ import {
   type ProspectWithCompany,
 } from '@/types/prospect';
 import { fetchEvidenciasBant } from '@/services/bantService';
-import { bantDaOportunidade, oQueFaltaParaQualificar } from '@/lib/prospecting/bant';
+import { bantDaOportunidade, oQueFaltaParaQualificar, qualificarDispensaBant } from '@/lib/prospecting/bant';
 import type { ActivityLite, ProspectStageChangeDB } from '@/types/prospectMetrics';
 
 /**
@@ -182,11 +181,11 @@ const ETAPA_QUALIFICADA: ProspectStage = 'qualificado';
 
 /**
  * Regra do BANT na entrada em "Oportunidade qualificada": nota 75 e nenhum "Não atende". Voltar
- * de Ganho ou Perda para ela é correção e não passa pela regra (como o "Voltar para…").
+ * de Proposta, Ganho ou Perda para ela é correção e não passa pela regra (como o "Voltar para…").
  */
 async function exigirBantParaQualificar(id: string): Promise<void> {
   const oportunidade = await fetchProspectById(id);
-  if (!oportunidade || PROSPECT_OUTCOME_STAGES.includes(oportunidade.stage)) return;
+  if (!oportunidade || qualificarDispensaBant(oportunidade.stage)) return;
   const falta = oQueFaltaParaQualificar(bantDaOportunidade(oportunidade, await fetchEvidenciasBant(id)));
   if (falta) throw new BantInsuficiente(falta);
 }

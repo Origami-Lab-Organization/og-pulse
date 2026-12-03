@@ -13,6 +13,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMarkProspectWon } from '@/hooks/useProspects';
+import { useOrcamentosDaOportunidade } from '@/hooks/useEstadoDoOrcamento';
+import { FRASE_GANHO_SEM_ENVIADO, orcamentoDoGanho } from '@/lib/prospecting/proposta';
 import { ProspectProjectDialog } from './ProspectProjectDialog';
 import { opportunityName, toISODate, type ProspectStage, type ProspectWithCompany } from '@/types/prospect';
 
@@ -25,12 +27,38 @@ interface ProspectWonDialogProps {
 }
 
 /**
+ * O Ganho novo, desde a US-0092 (03/12/2026): o aceite do orçamento enviado, num passo só. O valor
+ * é o do orçamento (o banco aceita o Enviado e grava o valor dele); sem orçamento enviado não há
+ * Ganho, e a tela diz isso com a frase do banco.
+ */
+function useOrcamentoDoGanho(prospectId: string | null, ganhoNovo: boolean) {
+  const { can } = useAuth();
+  const consulta = useOrcamentosDaOportunidade(ganhoNovo ? prospectId : null);
+  const orcamento = orcamentoDoGanho(consulta.data ?? []);
+  // Sem `orcamento:ler` a tela não sabe: quem decide é o banco.
+  const semEnviado = ganhoNovo && can('orcamento:ler') && consulta.isSuccess && !orcamento;
+  return { valor: Number(orcamento?.final_total ?? 0), semEnviado };
+}
+
+/** O valor e a trava do botão: corrigindo, o digitado (e exige valor); Ganho novo, o do orçamento. */
+function useValorDoGanho(prospect: ProspectWithCompany | null, open: boolean, digitado: number) {
+  const editando = !!prospect?.won_on;
+  const doOrcamento = useOrcamentoDoGanho(prospect?.id ?? null, open && !editando);
+  if (editando) return { editando, valor: digitado, semEnviado: false, travado: digitado <= 0 };
+  return { editando, valor: doOrcamento.valor, semEnviado: doOrcamento.semEnviado, travado: doOrcamento.semEnviado };
+}
+
+function AvisoSemEnviado({ visivel }: { visivel: boolean }) {
+  if (!visivel) return null;
+  return <p role="alert" className="text-sm text-destructive">{FRASE_GANHO_SEM_ENVIADO}</p>;
+}
+
+/**
  * Fechamos negócio: registra o dia e o valor vendido (28/09/2026).
  *
- * O valor pode ficar para depois — quem fecha na call nem sempre tem o número final —, mas
- * pular é uma escolha visível: o card fica sinalizado "Sem valor" até alguém preencher, em
- * vez de o ganho entrar como R$ 0 e puxar o ticket médio para baixo em silêncio.
- * Aberto num contato que já está em Ganho, corrige data e valor.
+ * Ganho novo leva o valor do orçamento enviado, que ele aceita (US-0092). Aberto num contato que
+ * já está em Ganho, corrige data e valor — e o valor pode ficar para depois, sinalizado "Sem valor"
+ * (os Ganhos de antes da US-0092 não mudam).
  *
  * Ganho novo oferece criar o projeto na sequência (29/09/2026) — era o "Fechar negócio" das
  * Oportunidades. É oferta, não passo obrigatório: quem ainda não tem data de início fecha e
@@ -45,6 +73,7 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
   const [ganho, setGanho] = useState<ProspectWithCompany | null>(null);
   const [projetoAberto, setProjetoAberto] = useState(false);
   const { can } = useAuth();
+  const { editando, valor: valorDoGanho, semEnviado, travado } = useValorDoGanho(prospect, open, valor);
 
   useEffect(() => {
     if (!open || !prospect) return;
@@ -72,16 +101,14 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
 
   if (!prospect) return posGanho;
 
-  const editando = !!prospect.won_on;
-
   const salvar = (comValor: boolean) =>
     registrar.mutate(
-      { id: prospect.id, wonOn: data, value: comValor ? valor : null },
+      { id: prospect.id, wonOn: data, value: comValor ? valorDoGanho : null },
       {
         onSuccess: () => {
           onOpenChange(false);
           if (!editando && can('projeto:editar')) {
-            setGanho({ ...prospect, stage: ETAPA_GANHO, won_on: data, won_value: comValor ? valor : null });
+            setGanho({ ...prospect, stage: ETAPA_GANHO, won_on: data, won_value: comValor ? valorDoGanho : null });
           }
         },
       },
@@ -110,14 +137,16 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="ganho-valor">Valor vendido</Label>
-            <CurrencyInput id="ganho-valor" value={valor} onValueChange={setValor} showPrefix />
+            <CurrencyInput id="ganho-valor" value={valorDoGanho} onValueChange={setValor} disabled={!editando} showPrefix />
           </div>
         </div>
+
+        <AvisoSemEnviado visivel={semEnviado} />
 
         <Rodape
           pendente={registrar.isPending}
           semData={!data}
-          semValor={valor <= 0}
+          semValor={travado}
           editando={editando}
           onSemValor={() => salvar(false)}
           onSalvar={() => salvar(true)}
@@ -150,9 +179,14 @@ function Rodape(props: RodapeProps) {
   const rotulo = editando ? 'Salvar' : 'Registrar ganho';
   return (
     <DialogFooter className="gap-2 sm:justify-between">
-      <Button variant="ghost" onClick={onSemValor} disabled={pendente || semData}>
-        Registrar sem valor
-      </Button>
+      {/* O Ganho novo leva o valor do orçamento: "sem valor" só corrige um Ganho que já existe. */}
+      {editando ? (
+        <Button variant="ghost" onClick={onSemValor} disabled={pendente || semData}>
+          Registrar sem valor
+        </Button>
+      ) : (
+        <span />
+      )}
       <div className="flex gap-2">
         <Button variant="outline" onClick={onCancelar} disabled={pendente}>
           Cancelar

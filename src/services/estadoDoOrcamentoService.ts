@@ -41,8 +41,11 @@ export async function gravarValidadePadrao(tenantId: string, dias: number): Prom
   if (error) throw error;
 }
 
-/** O Ganho é o aceite do cliente: registra pela função do banco, se ainda não foi aceito. */
-export async function aceitarNoGanho(orcamento: { id: string; status: string }): Promise<void> {
+/**
+ * O projeto nasce do orçamento aceito. Desde a US-0092 quem aceita é o Ganho, no banco (o Enviado
+ * vira Aceito no mesmo passo); criar o projeto não aceita mais nada, e o Rascunho nunca.
+ */
+export function exigirOrcamentoAceito(orcamento: { status: string }): void {
   if (estadoDoOrcamento(orcamento.status) === ESTADO_DO_ORCAMENTO.ACEITO) return;
-  await registrarResposta(orcamento.id, true);
+  throw new Error('O orçamento ainda não foi aceito: registre o Ganho na Oportunidade, com o orçamento enviado.');
 }

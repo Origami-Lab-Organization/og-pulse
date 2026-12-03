@@ -12,6 +12,7 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { usePendingProspectTasks } from '@/hooks/useProspectTasks';
 import { useUpdateProspectStage } from '@/hooks/useProspects';
+import { useLevarParaProposta } from '@/hooks/useLevarParaProposta';
 import {
   advanceModeFor,
   canWin,
@@ -44,6 +45,8 @@ const DIAS_NO_QUADRO = 30;
 
 type Dialogo = 'reuniao' | 'ganho' | 'perda';
 
+const MODO_PROPOSTA: ProspectAdvanceMode = 'proposal';
+
 /** O que soltar numa coluna abre antes de mover. Ausente = move direto. */
 const DIALOGO_DO_MODO: Partial<Record<ProspectAdvanceMode, Dialogo>> = {
   prompt: 'reuniao',
@@ -60,6 +63,7 @@ interface ProspectKanbanBoardProps {
 
 export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }: ProspectKanbanBoardProps) {
   const atualizarEtapa = useUpdateProspectStage();
+  const proposta = useLevarParaProposta();
   const { porContato: proximaTarefa } = usePendingProspectTasks();
   const bantPorOportunidade = useBantDoQuadro(prospects);
   const [arrastando, setArrastando] = useState<ProspectWithCompany | null>(null);
@@ -106,11 +110,23 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
       return;
     }
 
+    avancarPara(prospect, destino);
+  };
+
+  const avancarPara = (prospect: ProspectWithCompany, destino: ProspectStage) => {
     // Reunião feita, Ganho e Perda não movem em silêncio: abrem o registro do que aconteceu
     // (a reunião, a venda, o motivo), que é a informação que some se não for capturada na hora.
-    const tipo = DIALOGO_DO_MODO[advanceModeFor(destino)];
+    const modo = advanceModeFor(destino);
+    const tipo = DIALOGO_DO_MODO[modo];
     if (tipo) {
       setDialogo({ tipo, prospect });
+      return;
+    }
+
+    // Proposta pede o orçamento enviado: com só o Rascunho, confirma o envio (US-0092). Não
+    // confirmando, o card fica onde estava (o quadro é o que o banco diz).
+    if (modo === MODO_PROPOSTA) {
+      void proposta.levar(prospect);
       return;
     }
 
@@ -152,6 +168,7 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
       <RegisterMeetingDialog prospect={abertoPara('reuniao')} open={!!abertoPara('reuniao')} onOpenChange={fecharDialogo} />
       <ProspectWonDialog prospect={abertoPara('ganho')} open={!!abertoPara('ganho')} onOpenChange={fecharDialogo} />
       <DiscardProspectDialog prospect={abertoPara('perda')} open={!!abertoPara('perda')} onOpenChange={fecharDialogo} />
+      {proposta.confirmacao}
 
       <DragOverlay>
         {arrastando && (
@@ -208,7 +225,7 @@ function motivoDeRecusa(destino: ProspectStage, prospect: ProspectWithCompany): 
 const REGRAS_DE_DESTINO: Partial<Record<ProspectStage, (p: ProspectWithCompany) => string | null>> = {
   respondeu: () =>
     'Respondeu entra pelo registro de atividade com resposta, não pelo arraste. Use o botão "Respondeu".',
-  // Mesma regra do banco (prospects_outcome_rules): checar aqui só poupa o diálogo inútil.
-  ganho: (p) => (canWin(p) ? null : 'Ganho só a partir de Reunião feita ou Oportunidade qualificada.'),
+  // Mesma regra do banco (prospects_ganho_pelo_orcamento): checar aqui só poupa o diálogo inútil.
+  ganho: (p) => (canWin(p) ? null : 'Ganho só a partir de Proposta, com o orçamento enviado ao cliente.'),
   descartado: () => null,
 };
