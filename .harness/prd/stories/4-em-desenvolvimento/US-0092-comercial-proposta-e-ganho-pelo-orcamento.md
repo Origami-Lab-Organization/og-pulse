@@ -161,21 +161,22 @@ orçamento pelo MCP e por abas antigas, que é o que a história fecha.
 7. Métricas: Proposta conta como etapa alcançada (reunião feita e qualificada); nenhum passo novo no
    funil das métricas.
 
-### Para decidir
+### Decididos (Victor Couto, 03/12/2026)
 
-1. **Desfazer Ganho:** volta para Oportunidade qualificada com o orçamento ainda Aceito, e não há
-   como ganhar de novo pelo caminho novo. Recomendo: desfazer volta para Proposta e devolve o
-   orçamento a Enviado.
-2. **Aceito na página do orçamento** não marca o Ganho (a Oportunidade fica em Proposta, ensaio r16).
-   Recomendo: ao registrar o aceite, abrir o registro do Ganho.
-3. ~~Nova versão do único Enviado~~ — resolvido pela decisão 4: a Oportunidade fica em Proposta, com
-   o aviso até a nova versão ser enviada.
-4. **4 orçamentos Enviados em Perdas antigas** (produção). Recomendo recusá-los num de-para, com o
-   motivo da Perda.
-5. **4 Enviados em Oportunidades em Respondeu/Reunião feita** (produção): ficam onde estão (o de-para
-   só move qualificadas). Decidir se vão para Proposta.
-6. Mostrar o `motivo_da_recusa` na página do orçamento (gravado, ainda não exibido).
-7. Remover o modo sem orçamento do `CloseBusinessDialog` quando os 2 Ganhos antigos tiverem projeto.
+1. **Desfazer Ganho** volta a Oportunidade para Proposta e devolve o orçamento a Enviado.
+2. **Aceito leva ao Ganho.** Registrar "Aceito" na página do orçamento abre o diálogo do Ganho.
+   Arrastar o card para Ganho também abre o diálogo: com mais de um orçamento Enviado, ele pergunta
+   qual foi aceito; com um só, pede para confirmar que as condições e os valores do orçamento estão
+   corretos.
+3. **Nova versão do único Enviado:** a Oportunidade fica em Proposta, com o aviso até a nova versão
+   ser enviada (decisão 4).
+4. **4 orçamentos Enviados em Perdas antigas** viram Recusado num de-para, com o motivo da Perda
+   (mesma regra da decisão 3).
+5. **4 Enviados em Oportunidades em Respondeu/Reunião feita** ficam onde estão: não passaram pela
+   qualificação. O próximo envio, depois de qualificar, leva a Proposta.
+6. O `motivo_da_recusa` aparece na página do orçamento.
+7. O modo sem orçamento do `CloseBusinessDialog` sai quando os 2 Ganhos antigos tiverem projeto
+   (fora desta história).
 
 ### Integração com a US-0091
 
