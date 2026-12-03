@@ -26,8 +26,8 @@ registrado até o cancelamento permanece. Cancelar pede o motivo confirmado.
 Hoje as Análises tiram o projeto cancelado de todos os números:
 
 - `useRevenueAnalytics.ts:97` e `useAnalyticsData.ts:91`: `.neq('status', 'cancelled')`;
-- `useAnalyticsData.ts:428` e `:433`: `.not('status', 'in', '("cancelled","archived")')`
-  (`archived` não existe no enum).
+- `useAnalyticsData.ts:428` e `:433` (`useAnalyticsFilterOptions`, as opções do filtro de projeto e
+  de gerente): `.not('status', 'in', '("cancelled","archived")')` (`archived` não existe no enum).
 
 A US-0085 passou a cancelar o projeto com lançamento no lugar de excluí-lo ("Arquivar"), então o
 efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita do ano.
@@ -63,7 +63,18 @@ efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita
 **Cenário 4: fora do portfólio ativo**
 
 - **Então** o projeto cancelado não aparece no portfólio ativo nem nas listas de lançamento de
-  horas, como hoje.
+  horas, como hoje;
+- **E** nas Análises ele aparece no filtro de projeto e de gerente, porque os números dele contam
+  (Cenário 1).
+
+**Cenário 5: a data do cancelamento**
+
+- **Dado** o GP ou o admin em "Marcar como cancelado";
+- **Então** além do motivo, ele informa a data em que o cliente cancelou, já preenchida com hoje;
+- **E** a data não pode ser futura nem anterior ao início do projeto (como a data de conclusão,
+  US-0043);
+- **E** é essa data, gravada em `projects.cancelled_at`, que corta o realizado e a alocação dos
+  Cenários 1 a 3.
 
 ## Decisões (Victor Couto, 02/12/2026)
 
@@ -78,7 +89,9 @@ efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita
 
 - Inventário antes de mudar: todos os filtros por `status` de projeto nas Análises (hooks acima),
   nas funções SQL de relatório (P&L, custo por centro, horas por pessoa) e no MCP (`apps/`).
-  Comando de partida: `git grep -n "cancelled" -- src supabase/migrations apps`.
-- Data do cancelamento: `projects.cancelled_at`.
+  Comando de partida: `git grep -nE "cancelled|STATUS_EM_ANDAMENTO|status\.(in|eq)\." -- src supabase/migrations apps`
+  (`clientService.comProjetoRecente` filtra pelos status em andamento, sem a palavra `cancelled`).
+- Data do cancelamento: `projects.cancelled_at`, informada por quem marca (Cenário 5). Hoje
+  `projectService.archive` grava `new Date()` e o diálogo só pede motivo e observação.
 - **Provas:** testes das regras por período (realizado antes do cancelamento entra; previsto não);
   ensaio em produção comparando os totais das Análises antes e depois para um projeto cancelado.
