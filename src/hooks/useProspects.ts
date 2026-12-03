@@ -95,8 +95,8 @@ export function useUpdateProspect() {
 export function useUpdateProspectStage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, stage, occurredOn }: { id: string; stage: ProspectStage; occurredOn?: string }) =>
-      updateProspectStage(id, stage, occurredOn),
+    mutationFn: ({ id, stage, occurredOn, serviceId }: { id: string; stage: ProspectStage; occurredOn?: string; serviceId?: string | null }) =>
+      updateProspectStage(id, stage, occurredOn, serviceId),
     onSuccess: (_data, variables) => {
       invalidarProspeccao(qc);
       toast({ title: 'Oportunidade movida', description: `Agora em ${getProspectStageLabel(variables.stage)}.` });
@@ -170,8 +170,8 @@ export function useDeleteProspect() {
 export function useMarkProspectWon() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, wonOn, value, budgetId = null }: { id: string; wonOn: string; value: number | null; budgetId?: string | null }) =>
-      markProspectWon(id, wonOn, value, budgetId),
+    mutationFn: (v: { id: string; wonOn: string; value: number | null; budgetId?: string | null; serviceId?: string | null }) =>
+      markProspectWon(v.id, v.wonOn, v.value, v.budgetId ?? null, v.serviceId ?? null),
     onSuccess: (_data, variables) => {
       invalidarProspeccao(qc);
       // O Ganho aceita o orçamento enviado (US-0092): a lista e a página do orçamento mudam.

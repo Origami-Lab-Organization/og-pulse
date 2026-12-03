@@ -22,6 +22,7 @@ export enum RecursoDoPostgrest {
   USER_TENANT_ROLES = 'user_tenant_roles',
   ACTIVITY_TYPES = 'activity_types',
   PROJECT_MEMBERS = 'project_members',
+  PROSPECTS = 'prospects',
 }
 
 export enum MetodoHttp {
@@ -48,6 +49,18 @@ export interface OpcoesDoSupabaseFalso {
   encerramento?: CenarioDoEncerramento;
   /** US-0092: a Oportunidade qualificada com o orçamento em Rascunho, e as funções do caminho. */
   proposta?: boolean;
+  /** US-0091: uma Oportunidade em Reunião feita e o catálogo de serviços. */
+  prospeccao?: CenarioDaProspeccao;
+}
+
+/** A Oportunidade do e2e do serviço (US-0091): com ou sem fit, e o que muda nela. */
+export interface CenarioDaProspeccao {
+  comFit?: boolean;
+  oportunidade?: Record<string, unknown>;
+  /** Orçamentos da Oportunidade (`budgets`), já no estado do cenário. */
+  orcamentos?: Record<string, unknown>[];
+  /** Serviços que o banco recusa por estarem desativados (outra aba desativou depois da tela abrir). */
+  desativados?: string[];
 }
 
 /** O projeto do e2e do encerramento: o que muda em relação ao padrão (fase, datas, status). */

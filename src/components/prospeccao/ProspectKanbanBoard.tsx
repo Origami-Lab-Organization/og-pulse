@@ -36,6 +36,7 @@ import { ProspectKanbanColumn } from './ProspectKanbanColumn';
 import { ProspectWonDialog } from './ProspectWonDialog';
 import { useBantDoQuadro } from '@/hooks/useBant';
 import { RegisterMeetingDialog } from './RegisterMeetingDialog';
+import { QualificarOportunidadeDialog } from './servico/QualificarOportunidadeDialog';
 
 /**
  * Ganho e Perda mostram só os desfechos recentes, como fazem os grandes sistemas comerciais
@@ -45,13 +46,14 @@ import { RegisterMeetingDialog } from './RegisterMeetingDialog';
  */
 const DIAS_NO_QUADRO = 30;
 
-type Dialogo = 'reuniao' | 'ganho' | 'perda';
+type Dialogo = 'reuniao' | 'qualificar' | 'ganho' | 'perda';
 
 const MODO_PROPOSTA: ProspectAdvanceMode = 'proposal';
 
 /** O que soltar numa coluna abre antes de mover. Ausente = move direto. */
 const DIALOGO_DO_MODO: Partial<Record<ProspectAdvanceMode, Dialogo>> = {
   prompt: 'reuniao',
+  qualify: 'qualificar',
   win: 'ganho',
   loss: 'perda',
 };
@@ -101,15 +103,15 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
     const destino = resolverDestino(over.id, over.data.current);
     if (!prospect || !destino || destino === prospect.stage) return;
 
-    // Voltar é correção: move direto, sem as regras nem os registros de chegada da etapa.
-    if (isBackwardMove(prospect.stage, destino)) {
-      atualizarEtapa.mutate({ id: prospect.id, stage: destino });
+    const recusa = recusaDoArrasto(prospect, destino);
+    if (recusa) {
+      toast({ title: 'Movimento não permitido', description: recusa, variant: 'destructive' });
       return;
     }
 
-    const recusa = motivoDeRecusa(destino, prospect);
-    if (recusa) {
-      toast({ title: 'Movimento não permitido', description: recusa, variant: 'destructive' });
+    // Voltar é correção: move direto, sem as regras nem os registros de chegada da etapa.
+    if (isBackwardMove(prospect.stage, destino)) {
+      atualizarEtapa.mutate({ id: prospect.id, stage: destino });
       return;
     }
 
@@ -117,8 +119,8 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
   };
 
   const avancarPara = (prospect: ProspectWithCompany, destino: ProspectStage) => {
-    // Reunião feita, Ganho e Perda não movem em silêncio: abrem o registro do que aconteceu
-    // (a reunião, a venda, o motivo), que é a informação que some se não for capturada na hora.
+    // Reunião feita, Oportunidade qualificada, Ganho e Perda não movem em silêncio: abrem o registro
+    // do que aconteceu (a reunião, o serviço, a venda, o motivo), que some se não for capturado na hora.
     const modo = advanceModeFor(destino);
     const tipo = DIALOGO_DO_MODO[modo];
     if (tipo) {
@@ -170,6 +172,7 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
       </div>
 
       <RegisterMeetingDialog prospect={abertoPara('reuniao')} open={!!abertoPara('reuniao')} onOpenChange={fecharDialogo} />
+      <QualificarOportunidadeDialog prospect={abertoPara('qualificar')} open={!!abertoPara('qualificar')} onOpenChange={fecharDialogo} />
       <ProspectWonDialog prospect={abertoPara('ganho')} open={!!abertoPara('ganho')} onOpenChange={fecharDialogo} />
       <DiscardProspectDialog prospect={abertoPara('perda')} open={!!abertoPara('perda')} onOpenChange={fecharDialogo} />
       {proposta.confirmacao}
@@ -218,10 +221,17 @@ function resolverDestino(overId: string | number, overData?: Record<string, unkn
  * board em ficção: alguém arrastaria porque "abriu o e-mail" ou "aceitou a conexão", e a
  * taxa de resposta — a métrica que paga a conta — passaria a medir otimismo.
  */
-function motivoDeRecusa(destino: ProspectStage, prospect: ProspectWithCompany): string | null {
-  // De Proposta só se sai para Ganho ou Perda (US-0092): a mesma frase do banco.
+/**
+ * Por que o card não pode ir para `destino`. De Proposta só se sai para Ganho ou Perda (US-0092),
+ * nem como correção: a mesma frase do banco. Voltar nas outras etapas é correção e não tem regra.
+ */
+function recusaDoArrasto(prospect: ProspectWithCompany, destino: ProspectStage): string | null {
   const trava = travaDaProposta(prospect.stage, destino);
-  if (trava) return trava;
+  if (trava || isBackwardMove(prospect.stage, destino)) return trava;
+  return motivoDeRecusa(destino, prospect);
+}
+
+function motivoDeRecusa(destino: ProspectStage, prospect: ProspectWithCompany): string | null {
   if (PROSPECT_MANUAL_STAGES.includes(destino)) return null;
   const regra = REGRAS_DE_DESTINO[destino];
   if (regra) return regra(prospect);

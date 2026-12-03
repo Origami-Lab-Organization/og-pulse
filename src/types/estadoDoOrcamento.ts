@@ -50,6 +50,10 @@ export interface DadosComerciaisDoOrcamento {
 export interface PropsDosDadosComerciais {
   dados: DadosComerciaisDoOrcamento;
   mudar: (parte: Partial<DadosComerciaisDoOrcamento>) => void;
+  /** Orçamento de Oportunidade (US-0091): a linha e o serviço são os da Oportunidade e não trocam. */
+  servicoTravado?: boolean;
+  /** O serviço da Oportunidade, que o orçamento novo já traz escolhido. */
+  servicoDaOportunidade?: string | null;
 }
 
 export interface PropsDasParcelas {

@@ -56,6 +56,7 @@ import { ProspectProjectDialog } from './ProspectProjectDialog';
 import { ProspectTaskComposer } from './ProspectTaskComposer';
 import { ProspectTaskTimeline } from './ProspectTaskTimeline';
 import { RegisterMeetingDialog } from './RegisterMeetingDialog';
+import { QualificarOportunidadeDialog } from './servico/QualificarOportunidadeDialog';
 
 type Aba = 'registros' | 'tarefas' | 'arquivos' | 'estudo';
 const ETAPA_QUALIFICACAO: ProspectStage = 'qualificacao';
@@ -119,6 +120,7 @@ function Ficha(props: ProspectDetailDialogProps & { prospect: ProspectWithCompan
   const devolver = useDevolverParaALista();
   const { can } = useAuth();
   const [reuniaoAberta, setReuniaoAberta] = useState(false);
+  const [qualificando, setQualificando] = useState(false);
   const [projetoAberto, setProjetoAberto] = useState(false);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const painel = usePainelLateral();
@@ -138,6 +140,7 @@ function Ficha(props: ProspectDetailDialogProps & { prospect: ProspectWithCompan
         onGanhar={() => onWin(prospect)}
         onDescartar={() => onDiscard(prospect)}
         onRegistrarReuniao={() => setReuniaoAberta(true)}
+        onQualificar={() => setQualificando(true)}
         onReabrir={() => reabrir.mutate({ id: prospect.id })}
         onDesfazerGanho={() => desfazerGanho.mutate({ id: prospect.id })}
         onVoltar={(stage) => moverEtapa.mutate({ id: prospect.id, stage })}
@@ -240,6 +243,7 @@ function Ficha(props: ProspectDetailDialogProps & { prospect: ProspectWithCompan
       </div>
 
       <RegisterMeetingDialog prospect={prospect} open={reuniaoAberta} onOpenChange={setReuniaoAberta} />
+      <QualificarOportunidadeDialog prospect={prospect} open={qualificando} onOpenChange={setQualificando} />
       <ProspectProjectDialog prospect={prospect} open={projetoAberto} onOpenChange={setProjetoAberto} />
       <ConfirmarAcao
         aberto={confirmarExclusao}
@@ -620,6 +624,7 @@ function rascunhoInicial(prospect: ProspectWithCompany): Record<string, string> 
     lever: comoTexto(prospect.lever),
     estimated_value: numeroComoTexto(prospect.estimated_value),
     notes: comoTexto(prospect.notes),
+    service_id: comoTexto(prospect.service_id),
   };
 }
 
@@ -647,5 +652,11 @@ function negocioDoRascunho(rascunho: Record<string, string>, prospect: ProspectW
     lever: rascunho.lever || null,
     estimated_value: Number(rascunho.estimated_value) > 0 ? Number(rascunho.estimated_value) : null,
     notes: rascunho.notes.trim() || null,
+    service_id: servicoDoRascunho(rascunho, prospect),
   };
+}
+
+/** Sem escolha, fica o que está: a Oportunidade qualificada não fica sem serviço (US-0091). */
+function servicoDoRascunho(rascunho: Record<string, string>, prospect: ProspectWithCompany): string | null {
+  return rascunho.service_id || prospect.service_id || null;
 }

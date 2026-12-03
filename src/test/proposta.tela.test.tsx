@@ -87,7 +87,7 @@ beforeEach(() => {
 
 describe('Cenário 2: mover para Proposta confirma o envio', () => {
   const avancar = async () => {
-    comConsulta(<ProspectAdvanceButton prospect={oportunidade('qualificado')} onPrompt={vi.fn()} onWin={vi.fn()} />);
+    comConsulta(<ProspectAdvanceButton prospect={oportunidade('qualificado')} onPrompt={vi.fn()} onQualify={vi.fn()} onWin={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Proposta/ }));
   };
 

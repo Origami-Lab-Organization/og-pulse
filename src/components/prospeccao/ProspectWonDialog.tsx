@@ -14,9 +14,12 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMarkProspectWon } from '@/hooks/useProspects';
 import { useOrcamentosDaOportunidade } from '@/hooks/useEstadoDoOrcamento';
+import { useServicoSugerido } from '@/hooks/useServicoDaOportunidade';
 import { FRASE_GANHO_SEM_ENVIADO, opcoesDoGanho, orcamentoDoGanho } from '@/lib/prospecting/proposta';
+import { pedeServico } from '@/lib/prospecting/servicoDaOportunidade';
 import { EscolhaDoGanho } from './EscolhaDoGanho';
 import { ProspectProjectDialog } from './ProspectProjectDialog';
+import { SeletorDeServico } from './servico/SeletorDeServico';
 import { opportunityName, toISODate, type ProspectStage, type ProspectWithCompany } from '@/types/prospect';
 import type { ProspectBudgetLite } from '@/types/prospectDeal';
 import type { ProspectWonDialogProps } from '@/types/proposta';
@@ -98,6 +101,7 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
   const { can } = useAuth();
   const doGanho = useValorDoGanho(prospect, open, valor, escolhido);
   const { editando, valor: valorDoGanho, semEnviado, travado } = doGanho;
+  const doServico = useServicoDoGanho(prospect, open);
 
   useEffect(() => {
     if (!open || !prospect) return;
@@ -128,7 +132,7 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
 
   const salvar = (comValor: boolean) =>
     registrar.mutate(
-      { id: prospect.id, wonOn: data, value: comValor ? valorDoGanho : null, budgetId: doGanho.orcamentoId },
+      { id: prospect.id, wonOn: data, value: comValor ? valorDoGanho : null, budgetId: doGanho.orcamentoId, serviceId: doServico.servico },
       {
         onSuccess: () => {
           onOpenChange(false);
@@ -165,6 +169,9 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
             <CurrencyInput id="ganho-valor" value={valorDoGanho} onValueChange={setValor} disabled={!editando} showPrefix />
           </div>
         </div>
+        {doServico.pede && (
+          <SeletorDeServico id="ganho-servico" rotulo="Serviço" valor={doServico.servico ?? ''} onChange={doServico.escolher} />
+        )}
 
         <EscolhaDoGanho opcoes={doGanho.opcoes} escolhido={doGanho.orcamentoId} onEscolher={setEscolhido} />
 
@@ -172,7 +179,7 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
 
         <Rodape
           pendente={registrar.isPending}
-          semData={!data}
+          incompleto={!data || doServico.falta}
           semValor={travado}
           editando={editando}
           onSemValor={() => salvar(false)}
@@ -187,13 +194,27 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
   );
 }
 
+/** Ganho de quem ainda não tem serviço pede o serviço (US-0091), com o de maior fit já escolhido. */
+function useServicoDoGanho(prospect: ProspectWithCompany | null, open: boolean) {
+  const sugerido = useServicoSugerido(prospect);
+  // Nulo enquanto a pessoa não escolhe: vale o sugerido, que chega quando o catálogo carrega.
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) setEscolhido(null);
+  }, [open, prospect?.id]);
+  const pede = !!prospect && pedeServico(prospect.stage, ETAPA_GANHO, prospect.service_id);
+  const servico = pede ? escolhido ?? sugerido : null;
+  return { pede, servico, falta: pede && !servico, escolher: setEscolhido };
+}
+
 function descricaoDe(prospect: ProspectWithCompany): string {
   return `${opportunityName(prospect)}. O cliente aceitou a proposta.`;
 }
 
 interface RodapeProps {
   pendente: boolean;
-  semData: boolean;
+  /** Sem data ou, no Ganho que pede o serviço (US-0091), sem serviço. */
+  incompleto: boolean;
   semValor: boolean;
   editando: boolean;
   onSemValor: () => void;
@@ -202,13 +223,13 @@ interface RodapeProps {
 }
 
 function Rodape(props: RodapeProps) {
-  const { pendente, semData, semValor, editando, onSemValor, onSalvar, onCancelar } = props;
+  const { pendente, incompleto, semValor, editando, onSemValor, onSalvar, onCancelar } = props;
   const rotulo = editando ? 'Salvar' : 'Registrar ganho';
   return (
     <DialogFooter className="gap-2 sm:justify-between">
       {/* O Ganho novo leva o valor do orçamento: "sem valor" só corrige um Ganho que já existe. */}
       {editando ? (
-        <Button variant="ghost" onClick={onSemValor} disabled={pendente || semData}>
+        <Button variant="ghost" onClick={onSemValor} disabled={pendente || incompleto}>
           Registrar sem valor
         </Button>
       ) : (
@@ -218,7 +239,7 @@ function Rodape(props: RodapeProps) {
         <Button variant="outline" onClick={onCancelar} disabled={pendente}>
           Cancelar
         </Button>
-        <Button onClick={onSalvar} carregando={pendente} disabled={semData || semValor}>
+        <Button onClick={onSalvar} carregando={pendente} disabled={incompleto || semValor}>
           {rotulo}
         </Button>
       </div>

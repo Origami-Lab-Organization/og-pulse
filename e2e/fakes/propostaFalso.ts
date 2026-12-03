@@ -30,7 +30,8 @@ function oportunidade(tenant: string): Linha {
     primary_channel: 'email', owner_id: null, lever: null, stage: EtapaFalsa.QUALIFICADA, first_touch_at: CRIADO_EM, activity_count: 1,
     next_activity_on: null, discard_reason: null, discarded_at: null, won_on: null, won_value: null, estimated_value: null,
     notes: null, closed_at: null, created_by: null, created_at: CRIADO_EM, updated_at: CRIADO_EM,
-    company: empresa(tenant), contacts: [],
+    // A qualificada já tem o serviço (US-0091): o Ganho não pede a escolha.
+    service_id: 'srv-proposta', company: empresa(tenant), contacts: [],
   };
 }
 

@@ -18,6 +18,8 @@ export interface ProspectBudgetLite {
   billing_type?: string | null;
   parcelas?: number | null;
   duration_months?: number | null;
+  /** O serviço do orçamento (US-0058); o da Oportunidade desde a US-0091. Nulo nos antigos. */
+  service_id?: string | null;
 }
 
 /** O bastante de cada orçamento para o aviso da Proposta no card do quadro (US-0092). */

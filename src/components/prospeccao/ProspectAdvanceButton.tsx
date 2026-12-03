@@ -19,6 +19,8 @@ interface ProspectAdvanceButtonProps {
   onPrompt: (stage: ProspectStage) => void;
   /** Chamado quando o próximo passo é Ganho: abre o registro da venda (data e valor). */
   onWin: () => void;
+  /** Chamado quando o próximo passo é "Oportunidade qualificada": abre a escolha do serviço (US-0091). */
+  onQualify: () => void;
 }
 
 /**
@@ -35,7 +37,7 @@ interface ProspectAdvanceButtonProps {
 export function ProspectAdvanceButton(
   props: ProspectAdvanceButtonProps & { size?: 'sm' | 'default'; variant?: 'default' | 'outline' },
 ) {
-  const { prospect, onPrompt, onWin, size = 'default', variant = 'outline' } = props;
+  const { prospect, onPrompt, onWin, onQualify, size = 'default', variant = 'outline' } = props;
   const registrar = useRegisterActivity();
   const moverEtapa = useUpdateProspectStage();
   const proposta = useLevarParaProposta();
@@ -70,6 +72,7 @@ export function ProspectAdvanceButton(
     if (modo === 'response') return registrarAtividade(true);
     if (modo === 'prompt') return onPrompt(proxima);
     if (modo === 'proposal') return void proposta.levar(prospect);
+    if (modo === 'qualify') return onQualify();
     if (modo === 'win') return onWin();
     moverEtapa.mutate({ id: prospect.id, stage: proxima });
   };

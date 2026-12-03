@@ -6,6 +6,7 @@
  *   ao cliente (`orcamento_enviado`): confirmado, o Rascunho vira Enviado e o banco leva a
  *   Oportunidade; sem confirmação, nada muda. Sem orçamento, o banco recusa com a frase.
  * - De Proposta só se sai para Ganho ou Perda: `move_contact_stage` recusa a volta.
+ * - Proposta, como a qualificada, exige o serviço da Oportunidade (US-0091): `servico_id`.
  * - Ganho é o aceite do orçamento enviado: sem ele, recusado antes de chamar o banco; com mais de um
  *   Enviado, a pessoa diz qual o cliente aceitou (`orcamento_id`).
  */
@@ -26,16 +27,25 @@ import type { OrcamentoDoContato } from './types.js';
 
 const ETAPA_PROPOSTA: ProspectStage = 'proposta';
 
-/** O que aconteceu ao levar para Proposta: a frase da resposta, ou `null` quando só moveu. */
-export async function levarParaProposta(prospectId: string, orcamentoEnviado: boolean, dia?: string): Promise<string | null> {
+/**
+ * O que aconteceu ao levar para Proposta: a frase da resposta, ou `null` quando só moveu.
+ * `servicoId` (US-0091): o serviço de quem ainda não tem — Proposta também exige serviço.
+ */
+export async function levarParaProposta(
+  prospectId: string,
+  orcamentoEnviado: boolean,
+  dia?: string,
+  servicoId?: string,
+): Promise<string | null> {
   const entrada = entradaEmProposta(await db.orcamentosDoContato(prospectId));
   if (entrada.tipo !== ENTRADA_EM_PROPOSTA.CONFIRMAR_ENVIO) {
-    await db.moverEtapa(prospectId, ETAPA_PROPOSTA, dia);
+    await db.moverEtapa(prospectId, ETAPA_PROPOSTA, dia, servicoId);
     return null;
   }
   if (!orcamentoEnviado) {
     return `O orçamento "${entrada.rascunho.title}" está em Rascunho. Pergunte à pessoa se ele já foi enviado ao cliente; se sim, chame de novo com orcamento_enviado=true. Nada mudou.`;
   }
+  if (servicoId) await db.definirServico(prospectId, servicoId);
   await db.enviarOrcamento(entrada.rascunho.id);
   return `Orçamento "${entrada.rascunho.title}" marcado como Enviado.`;
 }

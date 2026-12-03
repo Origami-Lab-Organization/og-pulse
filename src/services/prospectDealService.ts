@@ -13,7 +13,9 @@ import type { OrcamentoDoQuadro, ProspectBudgetLite, ProspectProjectLite } from 
 export async function fetchProspectBudgets(prospectId: string): Promise<ProspectBudgetLite[]> {
   const { data, error } = await supabase
     .from('budgets')
-    .select('id, budget_number, title, final_total, status, versao, valid_until, enviado_em, estado_da_versao_anterior, billing_type, parcelas, duration_months')
+    .select(
+      'id, budget_number, title, final_total, status, versao, valid_until, enviado_em, estado_da_versao_anterior, billing_type, parcelas, duration_months, service_id',
+    )
     .eq('prospect_id', prospectId)
     .order('updated_at', { ascending: false });
   if (error) throw error;
