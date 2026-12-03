@@ -56,7 +56,9 @@ describe('CAPACIDADES_SO_DA_PLATAFORMA espelha o atalho do super-admin no banco'
     .map((f) => readFileSync(join(dir, f), 'utf8'))
     .filter((sql) => /CREATE OR REPLACE FUNCTION public\.has_capability\s*\(/.test(sql))
     .pop() ?? '';
-  const naoVaoACliente = [...(ultima.match(/_capability\s+NOT IN\s*\(([^)]*)\)/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  // Sem os comentários: o cabeçalho de uma migration futura pode repetir a lista antiga.
+  const semComentarios = ultima.replace(/^\s*--.*$/gm, '');
+  const naoVaoACliente = [...(semComentarios.match(/_capability\s+NOT IN\s*\(([^)]*)\)/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
 
   it('a migration mais recente de has_capability tem a lista', () => {
     expect(naoVaoACliente.length).toBeGreaterThan(0);
