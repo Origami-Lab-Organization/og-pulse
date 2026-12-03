@@ -24,7 +24,8 @@
 --      muda, e a da US-0043 continua valendo quando entrar).
 --   4. A data do cancelamento é informada por quem marca: o gatilho `validar_data_do_cancelamento`
 --      recusa, com PU001, data futura ou anterior ao início do projeto (como a de conclusão,
---      US-0043). Sem data, grava agora.
+--      US-0043). Sem data, grava agora. Projeto que ainda não começou não é marcado como cancelado
+--      (Victor Couto, 03/12/2026): também PU001.
 --   5. Ao cancelar, a hora planejada dos meses abertos DEPOIS do mês do cancelamento é zerada a partir
 --      da data do cancelamento (era a partir de hoje), como na conclusão (20260917170000).
 --
@@ -704,16 +705,22 @@ SET search_path = public
 AS $$
 DECLARE
   v_data date;
+  v_hoje date;
 BEGIN
   -- Já cancelado e a data não mudou: nada a conferir (edição de outro campo).
   IF TG_OP = 'UPDATE' AND OLD.status = 'cancelled' AND NEW.cancelled_at IS NOT DISTINCT FROM OLD.cancelled_at THEN
     RETURN NEW;
   END IF;
 
+  v_hoje := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  IF NEW.start_date > v_hoje THEN
+    RAISE EXCEPTION 'O projeto ainda não começou e não pode ser marcado como cancelado.' USING ERRCODE = 'PU001';
+  END IF;
+
   NEW.cancelled_at := coalesce(NEW.cancelled_at, now());
   v_data := (NEW.cancelled_at AT TIME ZONE 'America/Sao_Paulo')::date;
 
-  IF v_data > (now() AT TIME ZONE 'America/Sao_Paulo')::date THEN
+  IF v_data > v_hoje THEN
     RAISE EXCEPTION 'A data do cancelamento não pode ser futura.' USING ERRCODE = 'PU001';
   END IF;
   IF v_data < NEW.start_date THEN
@@ -724,7 +731,7 @@ END;
 $$;
 
 COMMENT ON FUNCTION public.validar_data_do_cancelamento() IS
-  'US-0088: a data do cancelamento (cancelled_at) fica entre o início do projeto e hoje; sem data, agora.';
+  'US-0088: projeto que ainda não começou não é cancelado; a data do cancelamento (cancelled_at) fica entre o início do projeto e hoje; sem data, agora.';
 
 REVOKE ALL ON FUNCTION public.validar_data_do_cancelamento() FROM PUBLIC, anon, authenticated;
 

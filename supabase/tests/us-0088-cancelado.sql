@@ -7,7 +7,8 @@
 --   2. elenco: X em andamento com GP (projeto:editar, sem gerir-qualquer), A (admin de projetos) e E da
 --      equipe de X; 80 h de E em X no mês de hoje e no seguinte (e 80 h na equipe legada no mês de
 --      hoje); 7 h lançadas depois de hoje;
---   3. data do cancelamento: futura e anterior ao início recusadas com PU001; a gravação do front de
+--   3. data do cancelamento: futura e anterior ao início recusadas com PU001; projeto que ainda não
+--      começou recusado com PU001 (Victor Couto, 03/12/2026); a gravação do front de
 --      hoje (cancelled_at = agora) aceita — antes desta migration o gatilho de conclusão recusava
 --      ("Informe a data real de conclusão", 23514) e trocaria o status para completed;
 --   4. GP cancela X com a data de hoje: X fica `cancelled` (não vira `completed`);
@@ -51,7 +52,8 @@ BEGIN;
 --      muda, e a da US-0043 continua valendo quando entrar).
 --   4. A data do cancelamento é informada por quem marca: o gatilho `validar_data_do_cancelamento`
 --      recusa, com PU001, data futura ou anterior ao início do projeto (como a de conclusão,
---      US-0043). Sem data, grava agora.
+--      US-0043). Sem data, grava agora. Projeto que ainda não começou não é marcado como cancelado
+--      (Victor Couto, 03/12/2026): também PU001.
 --   5. Ao cancelar, a hora planejada dos meses abertos DEPOIS do mês do cancelamento é zerada a partir
 --      da data do cancelamento (era a partir de hoje), como na conclusão (20260917170000).
 --
@@ -731,16 +733,22 @@ SET search_path = public
 AS $$
 DECLARE
   v_data date;
+  v_hoje date;
 BEGIN
   -- Já cancelado e a data não mudou: nada a conferir (edição de outro campo).
   IF TG_OP = 'UPDATE' AND OLD.status = 'cancelled' AND NEW.cancelled_at IS NOT DISTINCT FROM OLD.cancelled_at THEN
     RETURN NEW;
   END IF;
 
+  v_hoje := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+  IF NEW.start_date > v_hoje THEN
+    RAISE EXCEPTION 'O projeto ainda não começou e não pode ser marcado como cancelado.' USING ERRCODE = 'PU001';
+  END IF;
+
   NEW.cancelled_at := coalesce(NEW.cancelled_at, now());
   v_data := (NEW.cancelled_at AT TIME ZONE 'America/Sao_Paulo')::date;
 
-  IF v_data > (now() AT TIME ZONE 'America/Sao_Paulo')::date THEN
+  IF v_data > v_hoje THEN
     RAISE EXCEPTION 'A data do cancelamento não pode ser futura.' USING ERRCODE = 'PU001';
   END IF;
   IF v_data < NEW.start_date THEN
@@ -751,7 +759,7 @@ END;
 $$;
 
 COMMENT ON FUNCTION public.validar_data_do_cancelamento() IS
-  'US-0088: a data do cancelamento (cancelled_at) fica entre o início do projeto e hoje; sem data, agora.';
+  'US-0088: projeto que ainda não começou não é cancelado; a data do cancelamento (cancelled_at) fica entre o início do projeto e hoje; sem data, agora.';
 
 REVOKE ALL ON FUNCTION public.validar_data_do_cancelamento() FROM PUBLIC, anon, authenticated;
 
@@ -992,6 +1000,34 @@ SELECT pg_temp.registrar('GP marca X como cancelado antes do início', 'recusado
     $q$UPDATE public.projects SET status = 'cancelled', portfolio_stage = 'completed', cancellation_reason = 'other', cancelled_at = %L, cancelled_by = %L WHERE id = %L$q$,
     (x_inicio - 1)::text || ' 12:00:00+00', gp_uid, x_id), false), ':', 1))
 FROM us0088_elenco;
+-- Projeto que ainda não começou (Victor Couto, 03/12/2026): X com início daqui a 30 dias, só nesta
+-- subtransação (desfeita), e o GP tenta cancelar com a data de hoje.
+CREATE FUNCTION pg_temp.cancelar_nao_comecado() RETURNS text LANGUAGE plpgsql AS $$
+DECLARE
+  el record;
+  _res text;
+BEGIN
+  SELECT * INTO el FROM us0088_elenco;
+  BEGIN
+    UPDATE public.projects SET start_date = el.d + 30 WHERE id = el.x_id;
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', el.gp_uid, 'role', 'authenticated')::text, true);
+    SET LOCAL ROLE authenticated;
+    EXECUTE format(
+      $q$UPDATE public.projects SET status = 'cancelled', portfolio_stage = 'completed', cancellation_reason = 'other', cancelled_at = %L, cancelled_by = %L WHERE id = %L$q$,
+      el.d::text || ' 12:00:00+00', el.gp_uid, el.x_id);
+    RAISE EXCEPTION USING ERRCODE = 'P0088';
+  EXCEPTION
+    WHEN SQLSTATE 'P0088' THEN _res := 'aceito';
+    WHEN OTHERS THEN _res := 'recusado ' || SQLSTATE || ': ' || SQLERRM;
+  END;
+  RETURN _res;
+END;
+$$;
+SELECT pg_temp.registrar('GP marca como cancelado projeto que ainda não começou',
+  'recusado PU001: O projeto ainda não começou e não pode ser marcado como cancelado.', pg_temp.cancelar_nao_comecado());
+SELECT pg_temp.registrar('X segue com o início de antes (a tentativa foi desfeita)', x_inicio::text,
+  (SELECT start_date::text FROM public.projects WHERE id = x_id)) FROM us0088_elenco;
+
 SELECT pg_temp.registrar('GP marca X como cancelado como o front de hoje (cancelled_at = agora)', 'aceito',
   pg_temp.escrever(gp_uid, format(
     $q$UPDATE public.projects SET status = 'cancelled', portfolio_stage = 'completed', cancellation_reason = 'other', cancelled_at = now(), cancelled_by = %L WHERE id = %L$q$,
