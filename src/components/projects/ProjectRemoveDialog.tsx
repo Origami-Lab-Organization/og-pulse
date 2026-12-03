@@ -12,6 +12,7 @@ import { erroDaDataDoCancelamento } from '@/lib/projetoCancelado';
 import type {
   CampoDaJustificativaProps,
   CamposDoArquivamentoProps,
+  MarcarComoCanceladoProps,
   ProjectRemoveDialogProps,
 } from '@/types/projetoRemocao';
 
@@ -88,6 +89,49 @@ function CampoDaJustificativa(props: CampoDaJustificativaProps) {
   );
 }
 
+/** "Marcar como cancelado" (US-0085), com a data do cancelamento (US-0088) e o motivo. */
+function MarcarComoCancelado(props: MarcarComoCanceladoProps) {
+  const { open, onOpenChange, projectName, startDate, onArchive, isProcessing } = props;
+  const [data, setData] = useState(hoje);
+  const [motivo, setMotivo] = useState<MotivoDoArquivamento | ''>('');
+  const [observacao, setObservacao] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setData(hoje());
+    setMotivo('');
+    setObservacao('');
+  }, [open]);
+
+  const diaDeHoje = hoje();
+  const erroDaData = erroDaDataDoCancelamento(data, startDate, diaDeHoje);
+  return (
+    <ConfirmarAcao
+      aberto={open}
+      onAbertoChange={onOpenChange}
+      titulo={`Marcar “${projectName}” como cancelado?`}
+      descricao="Com horas, custos ou parcelas lançados, o projeto não é excluído: sai do portfólio e o histórico fica."
+      rotuloConfirmar="Marcar como cancelado"
+      perigo={false}
+      onConfirmar={() => onArchive(motivo as MotivoDoArquivamento, observacao.trim(), data)}
+      carregando={isProcessing}
+      confirmarDesativado={!motivo || Boolean(erroDaData)}
+    >
+      <CamposDoArquivamento
+        data={data}
+        onData={setData}
+        inicio={startDate}
+        hoje={diaDeHoje}
+        erroDaData={erroDaData}
+        motivo={motivo}
+        onMotivo={setMotivo}
+        observacao={observacao}
+        onObservacao={setObservacao}
+      />
+    </ConfirmarAcao>
+  );
+}
+
 /**
  * Excluir projeto (US-0085). Com lançamento (hora, custo pago, parcela faturada ou recebida) o
  * banco não exclui: o diálogo vira "Marcar como cancelado", com a data do cancelamento (US-0088:
@@ -96,50 +140,15 @@ function CampoDaJustificativa(props: CampoDaJustificativaProps) {
  * paga), pede justificativa.
  */
 export function ProjectRemoveDialog(props: ProjectRemoveDialogProps) {
-  const { open, onOpenChange, projectId, projectName, startDate, onDelete, onArchive, isProcessing } = props;
+  const { open, onOpenChange, projectId, projectName, onDelete, isProcessing } = props;
   const { checando, temLancamento, temAtividade } = useChecagemDeRemocao(projectId, open);
   const [justificativa, setJustificativa] = useState('');
-  const [data, setData] = useState(hoje);
-  const [motivo, setMotivo] = useState<MotivoDoArquivamento | ''>('');
-  const [observacao, setObservacao] = useState('');
 
   useEffect(() => {
-    if (!open) return;
-    setJustificativa('');
-    setData(hoje());
-    setMotivo('');
-    setObservacao('');
+    if (open) setJustificativa('');
   }, [open]);
 
-  if (!checando && temLancamento) {
-    const diaDeHoje = hoje();
-    const erroDaData = erroDaDataDoCancelamento(data, startDate, diaDeHoje);
-    return (
-      <ConfirmarAcao
-        aberto={open}
-        onAbertoChange={onOpenChange}
-        titulo={`Marcar “${projectName}” como cancelado?`}
-        descricao="Com horas, custos ou parcelas lançados, o projeto não é excluído: sai do portfólio e o histórico fica."
-        rotuloConfirmar="Marcar como cancelado"
-        perigo={false}
-        onConfirmar={() => onArchive(motivo as MotivoDoArquivamento, observacao.trim(), data)}
-        carregando={isProcessing}
-        confirmarDesativado={!motivo || Boolean(erroDaData)}
-      >
-        <CamposDoArquivamento
-          data={data}
-          onData={setData}
-          inicio={startDate}
-          hoje={diaDeHoje}
-          erroDaData={erroDaData}
-          motivo={motivo}
-          onMotivo={setMotivo}
-          observacao={observacao}
-          onObservacao={setObservacao}
-        />
-      </ConfirmarAcao>
-    );
-  }
+  if (!checando && temLancamento) return <MarcarComoCancelado {...props} />;
 
   const justificativaOk = !temAtividade || justificativa.trim().length >= JUSTIFICATIVA_MINIMA;
 

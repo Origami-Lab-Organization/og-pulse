@@ -31,6 +31,9 @@ export interface ProjectRemoveDialogProps {
   isProcessing?: boolean;
 }
 
+/** O diálogo de "Marcar como cancelado": o mesmo contrato, sem o que só a exclusão usa. */
+export type MarcarComoCanceladoProps = Omit<ProjectRemoveDialogProps, 'projectId' | 'onDelete'>;
+
 export interface CamposDoArquivamentoProps {
   /** Dia do cancelamento (`yyyy-MM-dd`), entre `inicio` e `hoje`. */
   data: string;
