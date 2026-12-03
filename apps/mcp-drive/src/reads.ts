@@ -9,6 +9,7 @@
  */
 
 import { getSupabase } from './supabase.js';
+import { fracaoDoMesAteOCancelamento, type ProjetoTalvezCancelado } from './cancelado.js';
 
 interface NamedRef {
   nome: string;
@@ -34,6 +35,8 @@ interface ProjectRow {
 
 interface AllocationRow {
   employee_id: string;
+  year: number;
+  month: number;
   planned_hours: number | null;
   employee: { nome: string; cargo: string } | null;
 }
@@ -123,35 +126,55 @@ export async function listProjects(query?: string, stage?: string): Promise<stri
     .join('\n');
 }
 
-export async function listProjectTeam(projectId: string): Promise<string> {
-  const supabase = await getSupabase();
+interface PlanejadoDaPessoa {
+  nome: string;
+  cargo: string;
+  hours: number;
+  months: number;
+}
 
-  const { data, error } = await supabase
-    .from('project_role_allocations')
-    .select('employee_id, year, month, planned_hours, employee:employees(nome, cargo)')
-    .eq('project_id', projectId)
-    .order('year')
-    .order('month');
-
-  if (error) throw new Error(error.message);
-  if (!data || data.length === 0) return 'Ninguém alocado neste projeto.';
-
-  const byEmployee = new Map<string, { nome: string; cargo: string; hours: number; months: number }>();
-
-  for (const row of data as unknown as AllocationRow[]) {
-    const key = row.employee_id;
-    const current = byEmployee.get(key) ?? {
+/** Horas planejadas por pessoa; do projeto cancelado, só até a data do cancelamento (US-0088). */
+function planejadoPorPessoa(linhas: AllocationRow[], projeto: ProjetoTalvezCancelado | null): PlanejadoDaPessoa[] {
+  const byEmployee = new Map<string, PlanejadoDaPessoa>();
+  for (const row of linhas) {
+    const fracao = fracaoDoMesAteOCancelamento(projeto, row.year, row.month);
+    if (fracao === 0) continue;
+    const current = byEmployee.get(row.employee_id) ?? {
       nome: row.employee?.nome ?? '—',
       cargo: row.employee?.cargo ?? '—',
       hours: 0,
       months: 0,
     };
-    current.hours += Number(row.planned_hours ?? 0);
+    current.hours += Number(row.planned_hours ?? 0) * fracao;
     current.months += 1;
-    byEmployee.set(key, current);
+    byEmployee.set(row.employee_id, current);
   }
+  return [...byEmployee.values()];
+}
 
-  return [...byEmployee.values()]
+export async function listProjectTeam(projectId: string): Promise<string> {
+  const supabase = await getSupabase();
+
+  const [alocacoes, projetoRes] = await Promise.all([
+    supabase
+      .from('project_role_allocations')
+      .select('employee_id, year, month, planned_hours, employee:employees(nome, cargo)')
+      .eq('project_id', projectId)
+      .order('year')
+      .order('month'),
+    supabase.from('projects').select('status, cancelled_at').eq('id', projectId).maybeSingle(),
+  ]);
+
+  if (alocacoes.error) throw new Error(alocacoes.error.message);
+  if (projetoRes.error) throw new Error(projetoRes.error.message);
+
+  const pessoas = planejadoPorPessoa(
+    (alocacoes.data ?? []) as unknown as AllocationRow[],
+    projetoRes.data as ProjetoTalvezCancelado | null,
+  );
+  if (pessoas.length === 0) return 'Ninguém alocado neste projeto.';
+
+  return pessoas
     .sort((a, b) => b.hours - a.hours)
     .map(
       (person) =>
