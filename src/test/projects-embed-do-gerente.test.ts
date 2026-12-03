@@ -33,6 +33,56 @@ function selectsDeProjects(texto: string): string[] {
   return achados;
 }
 
+/** A cadeia de cada `.from('projects')`: até o fim da instrução ou a próxima consulta. */
+function cadeiasDeProjects(texto: string): string[] {
+  const achados: string[] = [];
+  for (const m of texto.matchAll(/\.from\(\s*['"`]projects['"`]\s*\)/g)) {
+    const resto = texto.slice((m.index ?? 0) + m[0].length);
+    const fim = resto.search(/;\s*\n|\.from\(/);
+    achados.push(resto.slice(0, fim === -1 ? 1200 : fim));
+  }
+  return achados;
+}
+
+/**
+ * Os valores de status filtrados na cadeia. `.not('status', 'in', '(a,b)')` escapa do tipo
+ * gerado; `.eq`, `.neq` e `.in` entram por garantia.
+ */
+function statusFiltrados(cadeia: string): string[] {
+  const valores: string[] = [];
+  for (const m of cadeia.matchAll(/\.not\(\s*'status'\s*,\s*'in'\s*,\s*'\(([^)]*)\)'\s*\)/g)) {
+    valores.push(...m[1].split(',').map((v) => v.trim().replace(/^"|"$/g, '')));
+  }
+  for (const m of cadeia.matchAll(/\.(?:eq|neq)\(\s*'status'\s*,\s*'([^']*)'\s*\)/g)) valores.push(m[1]);
+  for (const m of cadeia.matchAll(/\.in\(\s*'status'\s*,\s*\[([^\]]*)\]\s*\)/g)) {
+    valores.push(...[...m[1].matchAll(/'([^']*)'/g)].map((v) => v[1]));
+  }
+  return valores;
+}
+
+describe('projects filtra status só com valores do enum project_status', () => {
+  it('nenhum filtro de status de projects usa valor fora do enum (o archived dava 22P02)', async () => {
+    const { Constants } = await import('@/integrations/supabase/types');
+    const validos = new Set<string>(Constants.public.Enums.project_status);
+    const foraDoEnum: string[] = [];
+    for (const raiz of RAIZES) {
+      for (const arquivo of arquivos(raiz)) {
+        for (const cadeia of cadeiasDeProjects(readFileSync(arquivo, 'utf8'))) {
+          for (const v of statusFiltrados(cadeia)) {
+            if (!validos.has(v)) foraDoEnum.push(`${relative('.', arquivo)}: status '${v}'`);
+          }
+        }
+      }
+    }
+    expect(foraDoEnum).toEqual([]);
+  });
+
+  it('a varredura pega o filtro antigo dos filtros das Análises', () => {
+    const antigo = `.not('status', 'in', '("cancelled","archived")')`;
+    expect(statusFiltrados(antigo)).toEqual(['cancelled', 'archived']);
+  });
+});
+
 describe('projects embute employees sempre dizendo a chave', () => {
   it('nenhum select de projects pede employees(...) sem !chave', () => {
     const ambiguos: string[] = [];
