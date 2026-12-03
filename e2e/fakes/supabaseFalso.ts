@@ -1,5 +1,6 @@
 import type { Page, Request, Route } from '@playwright/test';
 import { MetodoHttp, RecursoDoPostgrest, ServicoDoSupabase, type Gravacao, type OpcoesDoSupabaseFalso, type RespostaDeRpc } from './tipos';
+import { CURRENT_PRODUCT_NEWS } from '../../src/content/productNews';
 
 /**
  * Supabase falso para o e2e (US-0075): responde no navegador, via `page.route`, às chamadas de
@@ -72,6 +73,8 @@ function feriadosDaConta(): Linha[] {
 
 export const PROJETO_EM_EXECUCAO = 'p-compete';
 export const PROJETO_EM_PLANEJAMENTO = 'p-plano';
+/** Projeto de que o Bruno não faz parte (US-0089: não aparece no Portfólio dele). */
+export const PROJETO_DE_OUTRA_EQUIPE = 'p-rota';
 
 function projetoFicticio(id: string, name: string, extra: Linha): Linha {
   return {
@@ -82,11 +85,15 @@ function projetoFicticio(id: string, name: string, extra: Linha): Linha {
   };
 }
 
-/** Dois projetos em que o Bruno (Colaborador) está alocado, para a visão do membro (US-0086). */
+/**
+ * Dois projetos em que o Bruno (Colaborador) está alocado, para a visão do membro (US-0086), e um
+ * de outra equipe, que o Portfólio dele não mostra (US-0089).
+ */
 function projetosDaConta() {
   const projects = [
     projetoFicticio(PROJETO_EM_EXECUCAO, 'Compete Minas', { description: 'Aumentar a competitividade de 40 empresas mineiras.' }),
     projetoFicticio(PROJETO_EM_PLANEJAMENTO, 'Plano 2027', { status: 'planning', portfolio_stage: 'planning' }),
+    projetoFicticio(PROJETO_DE_OUTRA_EQUIPE, 'Rota Sul', {}),
   ];
   const vinculo = (id: string, project_id: string, employee_id: string, role: string): Linha =>
     ({ id, project_id, employee_id, role, seniority: 'pleno', hours_per_month: 40, budget_role_id: null, created_at: '2026-06-01T00:00:00Z' });
@@ -160,6 +167,10 @@ export function contaFicticia() {
       atividade('at-hack', 'Hackathon', null, 'cc-adm'),
     ],
     company_holidays: feriadosDaConta(),
+    // As novidades do produto já vistas por todos, como o tour: o e2e é das telas, não do anúncio
+    // (US-0089: o Portfólio tem cabeçalho, e o anúncio abriria por cima da lista).
+    product_news_reads: [SUPER_ADMIN, EU, 'auth-carla', 'auth-lucas', 'auth-bruno', 'auth-paula', 'auth-elisa', 'auth-sofia']
+      .map((user_id) => ({ user_id, version: CURRENT_PRODUCT_NEWS.version, read_at: '2026-11-01T00:00:00Z' })) as Linha[],
     ...projetosDaConta(),
   };
 }
@@ -201,12 +212,41 @@ function querObjeto(req: Request): boolean {
   return (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
 }
 
-/** Filtros `col=eq.valor` e `not.is.null`; ordem e colunas a conta fictícia já atende. */
+/** Uma condição do `or`: `coluna.eq.valor` ou `coluna.in.(a,b)`. */
+function atende(linha: Linha, condicao: string): boolean {
+  const [coluna, operador, ...resto] = condicao.split('.');
+  const valor = resto.join('.');
+  if (operador === 'eq') return String(linha[coluna]) === valor;
+  if (operador === 'in') return valor.replace(/^\(|\)$/g, '').split(',').includes(String(linha[coluna]));
+  return true;
+}
+
+/** `or=(a.eq.x,b.in.(y,z))` em condições, separando só nas vírgulas de fora dos parênteses. */
+function condicoesDoOr(valor: string): string[] {
+  const corpo = valor.replace(/^\(|\)$/g, '');
+  const partes: string[] = [];
+  let profundidade = 0;
+  let atual = '';
+  for (const letra of corpo) {
+    if (letra === ',' && profundidade === 0) {
+      partes.push(atual);
+      atual = '';
+      continue;
+    }
+    if (letra === '(') profundidade += 1;
+    if (letra === ')') profundidade -= 1;
+    atual += letra;
+  }
+  return [...partes, atual];
+}
+
+/** Filtros `col=eq.valor`, `not.is.null` e `or` (US-0089); ordem e colunas a conta fictícia já atende. */
 function filtrar(linhas: Linha[], params: URLSearchParams): Linha[] {
   let saida = linhas;
   params.forEach((valor, coluna) => {
     if (valor.startsWith('eq.') && !coluna.includes('.')) saida = saida.filter((l) => String(l[coluna]) === valor.slice(3));
     if (valor === 'not.is.null') saida = saida.filter((l) => l[coluna] !== null && l[coluna] !== undefined);
+    if (coluna === 'or') saida = saida.filter((l) => condicoesDoOr(valor).some((c) => atende(l, c)));
   });
   return saida;
 }
