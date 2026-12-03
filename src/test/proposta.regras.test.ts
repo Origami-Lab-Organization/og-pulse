@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { qualificarDispensaBant } from '@/lib/prospecting/bant';
 import { calculateProspectingFunnel } from '@/lib/prospecting/metrics';
-import { ENTRADA_EM_PROPOSTA, entradaEmProposta, orcamentoDoGanho } from '@/lib/prospecting/proposta';
+import {
+  AVISO_DA_PROPOSTA,
+  ENTRADA_EM_PROPOSTA,
+  FRASE_PROPOSTA_SO_SAI_PARA_DESFECHO,
+  ROTULO_DO_AVISO,
+  aceitoAbreOGanho,
+  avisoDaProposta,
+  entradaEmProposta,
+  ganhoPedeEscolha,
+  opcoesDoGanho,
+  orcamentoDoAviso,
+  orcamentoDoGanho,
+  travaDaProposta,
+} from '@/lib/prospecting/proposta';
 import { podeTerOrcamento } from '@/lib/budget/estadoDoOrcamento';
 import {
   PROSPECT_BOARD_STAGES,
@@ -17,7 +30,13 @@ import type { ProspectActivityWithOwner } from '@/types/prospect';
 
 /** US-0092 (03/12/2026): a etapa Proposta e o Ganho pelo orçamento — as regras puras da tela e do MCP. */
 
-const orc = (id: string, status: string, enviado_em: string | null = null) => ({ id, title: `Orçamento ${id}`, status, enviado_em });
+const orc = (id: string, status: string, enviado_em: string | null = null, estado_da_versao_anterior: string | null = null) => ({
+  id,
+  title: `Orçamento ${id}`,
+  status,
+  enviado_em,
+  estado_da_versao_anterior,
+});
 
 describe('etapa Proposta', () => {
   it('fica entre Oportunidade qualificada e Ganho, com o rótulo "Proposta", no quadro', () => {
@@ -33,8 +52,8 @@ describe('etapa Proposta', () => {
     expect(advanceModeFor('proposta')).toBe('proposal');
   });
 
-  it('de Proposta dá para voltar à qualificada; de Ganho, também para Proposta', () => {
-    expect(previousStagesOf('proposta')).toContain('qualificado');
+  it('de Proposta não há volta (decisão 1, 03/12); de Ganho, a correção ainda volta para Proposta', () => {
+    expect(previousStagesOf('proposta')).toEqual([]);
     expect(previousStagesOf('ganho')).toContain('proposta');
   });
 
@@ -69,13 +88,29 @@ describe('Cenário 4: Ganho é o aceite do orçamento enviado', () => {
     expect(etapas.filter((stage) => canWin({ stage }))).toEqual(['proposta']);
   });
 
-  it('aceita o Enviado mais recente', () => {
-    const lista = [orc('a', 'sent', '2026-12-01T10:00:00Z'), orc('b', 'sent', '2026-12-02T10:00:00Z'), orc('c', 'draft')];
-    expect(orcamentoDoGanho(lista)?.id).toBe('b');
+  it('com um Enviado só, é ele', () => {
+    expect(orcamentoDoGanho([orc('e', 'sent'), orc('r', 'draft')])?.id).toBe('e');
+    expect(ganhoPedeEscolha([orc('e', 'sent'), orc('r', 'draft')])).toBe(false);
   });
 
-  it('o já Aceito vale antes do Enviado', () => {
-    expect(orcamentoDoGanho([orc('e', 'sent', '2026-12-02T10:00:00Z'), orc('a', 'approved')])?.id).toBe('a');
+  it('com mais de um Enviado, a pessoa escolhe; sem escolha, nenhum (decisão 4)', () => {
+    const lista = [orc('a', 'sent', '2026-12-01T10:00:00Z'), orc('b', 'sent', '2026-12-02T10:00:00Z'), orc('c', 'draft')];
+    expect(opcoesDoGanho(lista).map((o) => o.id)).toEqual(['a', 'b']);
+    expect(ganhoPedeEscolha(lista)).toBe(true);
+    expect(orcamentoDoGanho(lista)).toBeNull();
+    expect(orcamentoDoGanho(lista, 'a')?.id).toBe('a');
+  });
+
+  it('a escolha só vale entre as opções: Rascunho ou de outra Oportunidade, nenhum', () => {
+    const lista = [orc('a', 'sent'), orc('b', 'sent'), orc('c', 'draft')];
+    expect(orcamentoDoGanho(lista, 'c')).toBeNull();
+    expect(orcamentoDoGanho(lista, 'outro')).toBeNull();
+  });
+
+  it('o já Aceito vale antes do Enviado, e é a única opção', () => {
+    const lista = [orc('e', 'sent', '2026-12-02T10:00:00Z'), orc('a', 'approved')];
+    expect(orcamentoDoGanho(lista)?.id).toBe('a');
+    expect(opcoesDoGanho(lista).map((o) => o.id)).toEqual(['a']);
   });
 
   it('sem orçamento, ou só com Rascunho, não há Ganho', () => {
@@ -84,12 +119,73 @@ describe('Cenário 4: Ganho é o aceite do orçamento enviado', () => {
   });
 });
 
+describe('Decisão 1: Proposta sem volta', () => {
+  it('de Proposta só para Ganho ou Perda; para trás, a frase do banco', () => {
+    expect(travaDaProposta('proposta', 'ganho')).toBeNull();
+    expect(travaDaProposta('proposta', 'descartado')).toBeNull();
+    expect(travaDaProposta('proposta', 'qualificado')).toBe(FRASE_PROPOSTA_SO_SAI_PARA_DESFECHO);
+    expect(travaDaProposta('proposta', 'a_abordar')).toBe(FRASE_PROPOSTA_SO_SAI_PARA_DESFECHO);
+  });
+
+  it('fora de Proposta a trava não vale', () => {
+    expect(travaDaProposta('qualificado', 'a_abordar')).toBeNull();
+    expect(travaDaProposta('ganho', 'proposta')).toBeNull();
+  });
+});
+
 describe('BANT na volta para Oportunidade qualificada', () => {
-  it('voltar de Proposta (ou de um desfecho) é correção e não passa pelo BANT; avançar passa', () => {
-    expect(qualificarDispensaBant('proposta')).toBe(true);
+  it('voltar de um desfecho é correção e não passa pelo BANT; avançar passa; de Proposta não se volta', () => {
+    expect(qualificarDispensaBant('proposta')).toBe(false);
     expect(qualificarDispensaBant('ganho')).toBe(true);
     expect(qualificarDispensaBant('descartado')).toBe(true);
     expect(qualificarDispensaBant('reuniao_feita')).toBe(false);
+  });
+});
+
+describe('Decisão 2: aviso do orçamento vencido ou recusado', () => {
+  it('em Proposta, sem Enviado nem Aceito, o último Vencido ou Recusado dá o aviso', () => {
+    expect(avisoDaProposta('proposta', [orc('v', 'expired'), orc('r', 'rejected')])).toBe(AVISO_DA_PROPOSTA.VENCIDO);
+    expect(avisoDaProposta('proposta', [orc('r', 'rejected'), orc('v', 'expired')])).toBe(AVISO_DA_PROPOSTA.RECUSADO);
+    expect(ROTULO_DO_AVISO[AVISO_DA_PROPOSTA.VENCIDO]).toBe('Orçamento vencido');
+    expect(ROTULO_DO_AVISO[AVISO_DA_PROPOSTA.RECUSADO]).toBe('Orçamento recusado');
+  });
+
+  it('com um Enviado (ou Aceito), sem aviso', () => {
+    expect(avisoDaProposta('proposta', [orc('r', 'rejected'), orc('e', 'sent')])).toBeNull();
+    expect(avisoDaProposta('proposta', [orc('r', 'rejected'), orc('a', 'approved')])).toBeNull();
+  });
+
+  it('fora de Proposta, sem aviso', () => {
+    expect(avisoDaProposta('qualificado', [orc('r', 'rejected')])).toBeNull();
+    expect(avisoDaProposta('ganho', [orc('v', 'expired')])).toBeNull();
+  });
+
+  it('a nova versão em Rascunho mantém o aviso da anterior; enviada, ele sai', () => {
+    const rascunho = [orc('r', 'draft', null, 'rejected')];
+    expect(avisoDaProposta('proposta', rascunho)).toBe(AVISO_DA_PROPOSTA.RECUSADO);
+    expect(orcamentoDoAviso('proposta', rascunho)?.id).toBe('r');
+    expect(avisoDaProposta('proposta', [orc('r', 'draft', null, 'expired')])).toBe(AVISO_DA_PROPOSTA.VENCIDO);
+    expect(avisoDaProposta('proposta', [orc('r', 'sent', '2026-12-03T10:00:00Z', 'rejected')])).toBeNull();
+  });
+
+  it('a nova versão de um Enviado, em Rascunho, avisa que o orçamento está em rascunho', () => {
+    expect(avisoDaProposta('proposta', [orc('r', 'draft', null, 'sent')])).toBe(AVISO_DA_PROPOSTA.EM_RASCUNHO);
+  });
+
+  it('o Rascunho que nunca foi enviado não dá aviso, e o orçamento do aviso é o que terminou', () => {
+    const lista = [orc('novo', 'draft'), orc('velho', 'expired')];
+    expect(avisoDaProposta('proposta', [orc('novo', 'draft')])).toBeNull();
+    expect(orcamentoDoAviso('proposta', lista)?.id).toBe('velho');
+    expect(orcamentoDoAviso('qualificado', lista)).toBeNull();
+  });
+});
+
+describe('Decisão 4: Aceito abre o Ganho', () => {
+  it('abre para a Oportunidade fora de Ganho; sem Oportunidade ou já em Ganho, só registra a resposta', () => {
+    expect(aceitoAbreOGanho('proposta')).toBe(true);
+    expect(aceitoAbreOGanho('ganho')).toBe(false);
+    expect(aceitoAbreOGanho(null)).toBe(false);
+    expect(aceitoAbreOGanho(undefined)).toBe(false);
   });
 });
 

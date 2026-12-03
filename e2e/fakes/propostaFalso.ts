@@ -4,7 +4,7 @@ import { EstadoDoOrcamentoFalso, EtapaFalsa, type FuncaoFalsa, type TabelasFalsa
  * US-0092 — a Oportunidade qualificada com o orçamento em Rascunho no Supabase falso, e as duas
  * funções do banco do caminho Qualificada → Proposta → Ganho, com o efeito que os gatilhos da
  * migration 20261203180000 têm: enviar o orçamento leva a Oportunidade para Proposta, e o Ganho
- * aceita o orçamento enviado e leva o valor dele.
+ * aceita o orçamento enviado (o escolhido em `p_budget_id`, ou o único) e leva o valor dele.
  */
 
 type Linha = Record<string, unknown>;
@@ -42,6 +42,7 @@ export function tabelasDaProposta(tenant: string): Tabelas {
     budgets: [{
       id: ORCAMENTO, tenant_id: tenant, prospect_id: OPORTUNIDADE, budget_number: 'ORC-0001', title: 'Portal da Acme',
       final_total: VALOR_DO_ORCAMENTO, status: EstadoDoOrcamentoFalso.RASCUNHO, versao: 1, valid_until: null, enviado_em: null, updated_at: CRIADO_EM,
+      estado_da_versao_anterior: null, billing_type: null, parcelas: null, duration_months: 6,
     }],
   };
 }
@@ -61,7 +62,8 @@ export const FUNCOES_DA_PROPOSTA: Record<string, FuncaoFalsa> = {
   },
   mark_prospect_won: (tabelas, corpo) => {
     const op = daOportunidade(tabelas, corpo.p_prospect_id);
-    const enviado = orcamentosDa(tabelas, op.id).find((b) => b.status === EstadoDoOrcamentoFalso.ENVIADO) as Linha;
+    const enviados = orcamentosDa(tabelas, op.id).filter((b) => b.status === EstadoDoOrcamentoFalso.ENVIADO);
+    const enviado = (corpo.p_budget_id ? enviados.find((b) => b.id === corpo.p_budget_id) : enviados[0]) as Linha;
     Object.assign(enviado, { status: EstadoDoOrcamentoFalso.ACEITO });
     Object.assign(op, { stage: EtapaFalsa.GANHO, won_on: corpo.p_won_on, won_value: enviado.final_total, closed_at: agora() });
     return null;

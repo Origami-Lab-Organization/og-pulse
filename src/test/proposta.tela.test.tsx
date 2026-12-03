@@ -6,7 +6,10 @@ import type { ProspectWithCompany } from '@/types/prospect';
 
 /**
  * US-0092 na tela: mover para Proposta com o orçamento em Rascunho pergunta se ele já foi enviado
- * (Cenário 2), e o Ganho é o aceite do orçamento enviado, com o valor dele (Cenário 4).
+ * (Cenário 2), e o Ganho é o aceite do orçamento enviado, com o valor dele (Cenário 4). Decisões de
+ * 03/12/2026: com mais de um Enviado a pessoa escolhe qual foi aceito; com um, confere as condições;
+ * "Aceito" na página do orçamento abre o Ganho; o aviso do orçamento vencido ou recusado aparece na
+ * ficha com a nova versão e a Perda; o motivo da recusa aparece no orçamento.
  */
 
 const { servicos, toast } = vi.hoisted(() => ({
@@ -15,6 +18,9 @@ const { servicos, toast } = vi.hoisted(() => ({
     enviarOrcamento: vi.fn(async () => undefined),
     updateProspectStage: vi.fn(async () => undefined),
     markProspectWon: vi.fn(async () => undefined),
+    fetchProspectById: vi.fn(),
+    registrarResposta: vi.fn(async () => undefined),
+    novaVersaoDoOrcamento: vi.fn(async () => undefined),
   },
   toast: vi.fn(),
 }));
@@ -24,21 +30,51 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 vi.mock('@/hooks/use-toast', () => ({ toast, useToast: () => ({ toast }) }));
 vi.mock('@/services/prospectDealService', () => ({ fetchProspectBudgets: servicos.fetchProspectBudgets }));
-vi.mock('@/services/estadoDoOrcamentoService', () => ({ enviarOrcamento: servicos.enviarOrcamento }));
+vi.mock('@/services/estadoDoOrcamentoService', () => ({
+  enviarOrcamento: servicos.enviarOrcamento,
+  registrarResposta: servicos.registrarResposta,
+  novaVersaoDoOrcamento: servicos.novaVersaoDoOrcamento,
+  lerValidadePadrao: vi.fn(async () => 30),
+  gravarValidadePadrao: vi.fn(),
+  prorrogarOrcamento: vi.fn(),
+}));
 vi.mock('@/services/prospectService', () => ({
   updateProspectStage: servicos.updateProspectStage,
   markProspectWon: servicos.markProspectWon,
+  fetchProspectById: servicos.fetchProspectById,
+}));
+// O menu do Radix não abre no jsdom: aqui ele é uma lista de botões.
+vi.mock('@/components/ui/dropdown-menu', () => ({
+  DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DropdownMenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, onSelect }: { children: ReactNode; onSelect?: () => void }) => (
+    <button type="button" onClick={onSelect}>{children}</button>
+  ),
+  DropdownMenuTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 vi.mock('@/hooks/useProspectActivities', () => ({ useRegisterActivity: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock('@/components/prospeccao/ProspectProjectDialog', () => ({ ProspectProjectDialog: () => null }));
 
 import { ProspectAdvanceButton } from '@/components/prospeccao/ProspectAdvanceButton';
 import { ProspectWonDialog } from '@/components/prospeccao/ProspectWonDialog';
+import { AvisoDaPropostaNaFicha, AvisoNoCard } from '@/components/prospeccao/AvisoDaProposta';
+import { AcoesDoOrcamento } from '@/components/budgets/AcoesDoOrcamento';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { OrcamentoComEstado } from '@/types/estadoDoOrcamento';
 
 const oportunidade = (stage: string, extra: Partial<ProspectWithCompany> = {}) =>
   ({ id: 'p1', stage, contact_name: 'Ana', primary_channel: 'email', won_on: null, won_value: null, company: { name: 'ACME' }, ...extra }) as unknown as ProspectWithCompany;
 
-const orcamento = (id: string, status: string, final_total = 1000) => ({ id, title: `Orçamento ${id}`, status, final_total, enviado_em: null });
+const orcamento = (id: string, status: string, final_total = 1000, extra: Record<string, unknown> = {}) => ({
+  id,
+  budget_number: 7,
+  versao: 1,
+  title: `Orçamento ${id}`,
+  status,
+  final_total,
+  enviado_em: null,
+  ...extra,
+});
 
 function comConsulta(ui: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -117,7 +153,7 @@ describe('Cenário 4: Ganho é o aceite do orçamento enviado', () => {
     expect(screen.getByLabelText('Valor vendido')).toBeDisabled();
     fireEvent.click(registrar);
 
-    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 12345.67));
+    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 12345.67, 'e1'));
   });
 
   it('corrigir um Ganho que já existe continua como antes (valor digitado, e "sem valor" possível)', async () => {
@@ -128,5 +164,142 @@ describe('Cenário 4: Ganho é o aceite do orçamento enviado', () => {
     expect(screen.getByLabelText('Valor vendido')).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Registrar sem valor' })).toBeInTheDocument();
     expect(servicos.fetchProspectBudgets).not.toHaveBeenCalled();
+  });
+});
+
+describe('Decisão 4: o Ganho com o orçamento escolhido', () => {
+  it('com mais de um Enviado, a pessoa escolhe qual foi aceito; o Ganho leva aquele', async () => {
+    servicos.fetchProspectBudgets.mockResolvedValue([orcamento('e1', 'sent', 500), orcamento('e2', 'sent', 900)]);
+    comConsulta(<ProspectWonDialog prospect={oportunidade('proposta')} open onOpenChange={vi.fn()} />);
+
+    const escolha = await screen.findByRole('radio', { name: /Orçamento e2/ });
+    expect(screen.getByRole('button', { name: 'Registrar ganho' })).toBeDisabled();
+    fireEvent.click(escolha);
+
+    expect(await screen.findByLabelText('Condições do orçamento')).toHaveTextContent('Orçamento e2');
+    const registrar = screen.getByRole('button', { name: 'Registrar ganho' });
+    await waitFor(() => expect(registrar).toBeEnabled());
+    fireEvent.click(registrar);
+
+    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 900, 'e2'));
+  });
+
+  it('com um Enviado só, mostra as condições e os valores dele para conferir, sem escolha', async () => {
+    servicos.fetchProspectBudgets.mockResolvedValue([orcamento('e1', 'sent', 1500, { billing_type: 'monthly_fee', duration_months: 6 })]);
+    comConsulta(<ProspectWonDialog prospect={oportunidade('proposta')} open onOpenChange={vi.fn()} />);
+
+    const condicoes = await screen.findByLabelText('Condições do orçamento');
+    expect(condicoes).toHaveTextContent('#7 · v1 · Orçamento e1');
+    expect(condicoes).toHaveTextContent('6 meses');
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('aberto pelo orçamento, já vem com ele escolhido', async () => {
+    servicos.fetchProspectBudgets.mockResolvedValue([orcamento('e1', 'sent', 500), orcamento('e2', 'sent', 900)]);
+    comConsulta(<ProspectWonDialog prospect={oportunidade('proposta')} open onOpenChange={vi.fn()} orcamentoId="e1" />);
+
+    expect(await screen.findByLabelText('Condições do orçamento')).toHaveTextContent('Orçamento e1');
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar ganho' }));
+    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 500, 'e1'));
+  });
+});
+
+describe('Decisão 4: "Aceito" na página do orçamento abre o Ganho', () => {
+  const enviado = { ...orcamento('e1', 'sent', 800), prospect_id: 'p1', valid_until: null } as unknown as OrcamentoComEstado;
+
+  it('da Oportunidade em Proposta, abre o Ganho com o orçamento; fechar não registra nada', async () => {
+    servicos.fetchProspectById.mockResolvedValue(oportunidade('proposta'));
+    servicos.fetchProspectBudgets.mockResolvedValue([orcamento('e1', 'sent', 800)]);
+    comConsulta(<MemoryRouter><AcoesDoOrcamento orcamento={enviado} /></MemoryRouter>);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /Registrar resposta/ })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Aceito' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Registrar ganho' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Condições do orçamento')).toHaveTextContent('Orçamento e1');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(servicos.markProspectWon).not.toHaveBeenCalled();
+    expect(servicos.registrarResposta).not.toHaveBeenCalled();
+  });
+
+  it('sem Oportunidade, registra só a resposta, como antes', async () => {
+    const solto = { ...enviado, prospect_id: null } as unknown as OrcamentoComEstado;
+    comConsulta(<MemoryRouter><AcoesDoOrcamento orcamento={solto} /></MemoryRouter>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aceito' }));
+    await waitFor(() => expect(servicos.registrarResposta).toHaveBeenCalled());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('Decisão 6: o motivo da recusa no orçamento', () => {
+  it('o orçamento recusado pela Perda mostra o motivo', () => {
+    const recusado = { ...orcamento('r1', 'rejected'), motivo_da_recusa: 'sem_resposta', valid_until: null } as unknown as OrcamentoComEstado;
+    comConsulta(<MemoryRouter><AcoesDoOrcamento orcamento={recusado} /></MemoryRouter>);
+
+    expect(screen.getByText(/^Motivo: /)).toBeInTheDocument();
+  });
+});
+
+describe('Decisão 2: o aviso do orçamento vencido ou recusado', () => {
+  const naFicha = (onDescartar = vi.fn(), somenteLeitura = false) =>
+    comConsulta(
+      <MemoryRouter initialEntries={['/prospeccao']}>
+        <Routes>
+          <Route
+            path="/prospeccao"
+            element={<AvisoDaPropostaNaFicha prospect={oportunidade('proposta')} somenteLeitura={somenteLeitura} onDescartar={onDescartar} />}
+          />
+          <Route path="/budgets/:id/edit" element={<p>editor do orçamento</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  it('no card, só a etiqueta', () => {
+    render(<AvisoNoCard aviso="vencido" />);
+    expect(screen.getByText('Orçamento vencido')).toBeInTheDocument();
+  });
+
+  it('na ficha, o aviso com a nova versão e a Perda', async () => {
+    servicos.fetchProspectBudgets.mockResolvedValue([orcamento('r1', 'rejected')]);
+    const onDescartar = vi.fn();
+    naFicha(onDescartar);
+
+    const aviso = await screen.findByRole('status');
+    expect(aviso).toHaveTextContent('Orçamento recusado');
+    expect(aviso).toHaveTextContent('#7 · v1');
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar perda' }));
+    expect(onDescartar).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nova versão' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar versão 2' }));
+    await waitFor(() => expect(servicos.novaVersaoDoOrcamento).toHaveBeenCalledWith('r1'));
+    expect(await screen.findByText('editor do orçamento')).toBeInTheDocument();
+  });
+
+  it('com a nova versão em Rascunho, o aviso fica e o caminho é abrir o orçamento', async () => {
+    servicos.fetchProspectBudgets.mockResolvedValue([orcamento('r1', 'draft', 1000, { versao: 2, estado_da_versao_anterior: 'expired' })]);
+    naFicha();
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Orçamento vencido');
+    expect(screen.getByRole('link', { name: 'Abrir orçamento' })).toHaveAttribute('href', '/budgets/r1');
+  });
+
+  it('com o orçamento Enviado, sem aviso', async () => {
+    servicos.fetchProspectBudgets.mockResolvedValue([orcamento('e1', 'sent'), orcamento('r1', 'rejected')]);
+    naFicha();
+
+    await waitFor(() => expect(servicos.fetchProspectBudgets).toHaveBeenCalled());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('só leitura: o aviso sem os caminhos', async () => {
+    servicos.fetchProspectBudgets.mockResolvedValue([orcamento('v1', 'expired')]);
+    naFicha(vi.fn(), true);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Orçamento vencido');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

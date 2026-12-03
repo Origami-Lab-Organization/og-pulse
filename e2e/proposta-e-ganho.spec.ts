@@ -7,7 +7,9 @@ import type { Gravacao } from './fakes/tipos';
  * US-0092 — Qualificada → Proposta → Ganho pela ficha da Oportunidade. Com o orçamento em
  * Rascunho, ir para Proposta pergunta se ele já foi enviado ao cliente; confirmando, ele vira
  * Enviado e o banco leva a Oportunidade. O Ganho aceita o orçamento enviado e leva o valor dele,
- * sem valor digitado. No Supabase falso, as funções mudam a conta fictícia como os gatilhos.
+ * sem valor digitado: com um Enviado só, o diálogo mostra as condições dele para conferir, e o
+ * Ganho manda o orçamento aceito (`p_budget_id`). No Supabase falso, as funções mudam a conta
+ * fictícia como os gatilhos.
  */
 
 const COMERCIAL = ['prospeccao:ler', 'prospeccao:editar', 'orcamento:ler', 'orcamento:editar', 'orcamento:registrar-resposta'];
@@ -42,12 +44,16 @@ test('a Oportunidade qualificada vai para Proposta confirmando o envio e o Ganho
   const valor = ganho.getByLabel('Valor vendido');
   await expect(valor).toBeDisabled();
   await expect(valor).toHaveValue(/12\.345,67/);
+  const condicoes = ganho.getByLabel('Condições do orçamento');
+  await expect(condicoes).toContainText('Portal da Acme');
+  await expect(condicoes).toContainText('6 meses');
+  await expect(ganho.getByRole('radio')).toHaveCount(0);
   await ganho.getByRole('button', { name: 'Registrar ganho' }).click();
 
   await expect(etapa(ficha, 'Ganho')).toBeVisible();
   await expect(ficha.getByText(/^Ganho em \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
   expect(chamadas(gravacoes, 'mark_prospect_won')).toEqual([
-    { p_prospect_id: OPORTUNIDADE, p_won_on: expect.any(String), p_value: VALOR_DO_ORCAMENTO },
+    { p_prospect_id: OPORTUNIDADE, p_won_on: expect.any(String), p_value: VALOR_DO_ORCAMENTO, p_budget_id: 'orc-proposta' },
   ]);
   const tabelas = conta as unknown as Record<string, Record<string, unknown>[]>;
   expect(tabelas.prospects[0]).toMatchObject({ stage: 'ganho', won_value: VALOR_DO_ORCAMENTO });
