@@ -3,6 +3,7 @@ import { ProjectAllocationWithEmployee, ProjectTeamRowDB } from '@/types/equipe.
 import { AllocationMarginImpact, SimulationMonth } from '@/types/equipe.types';
 import { fetchEmployeeDirectoryMap, withDirectoryIdentity } from '@/services/employeeDirectoryService';
 import { todasAsPaginas } from '@/lib/paginacao';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { leituraComCusto } from '@/services/custoDaHoraService';
 import { FonteComCusto } from '@/types/custoDaHora';
 
@@ -62,7 +63,9 @@ export const equipeService = {
     ].join(', ');
 
     // O custo/hora vem da view (US-0086, ADR-0059): a tabela não entrega a coluna.
-    const fonte = includeCost ? leituraComCusto(FonteComCusto.ALOCACOES) : supabase.from('project_role_allocations' as any);
+    const fonte = includeCost
+      ? leituraComCusto(FonteComCusto.ALOCACOES)
+      : (supabase as unknown as SupabaseClient).from('project_role_allocations');
     const { data, error } = await (fonte
       .select(columns) as any)
       .eq('project_id', projectId)
