@@ -44,7 +44,8 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Projetos',
     url: '/projetos',
     tabs: [
-      { title: 'Portfólio', url: '/projetos/portfolio', requiresCapability: 'portfolio:ler' },
+      // US-0089: abre para quem lê projetos; `portfolio:ler` decide o alcance dentro da tela.
+      { title: 'Portfólio', url: '/projetos/portfolio', requiresCapability: 'projeto:ler' },
       { title: 'Alocações', url: '/projetos/alocacoes', requiresCapability: 'alocacao:ler' },
     ],
   },

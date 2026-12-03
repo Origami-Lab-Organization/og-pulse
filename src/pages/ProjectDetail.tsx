@@ -30,7 +30,7 @@ import { ProjectFilesTab } from "@/components/projects/detail/ProjectFilesTab";
 import { ProjectMeetingsTab } from "@/components/projects/detail/meetings/ProjectMeetingsTab";
 import { useProjectAllocations } from "@/hooks/useProjectRoles";
 import { ProjetoVistoPeloMembro } from "@/components/projects/membro/ProjetoVistoPeloMembro";
-import { trilhaDoProjeto } from "@/lib/visaoDoMembro";
+import { TRILHA_PORTFOLIO, trilhaDoProjeto } from "@/lib/visaoDoMembro";
 import {
   abaPermitida,
   acessoAsParcelas,
@@ -123,9 +123,9 @@ function ProjetoCompleto() {
   const canAccessFullProject = telaDoProjeto(can) === TelaDoProjeto.COMPLETA;
   // Custos, Financeiro, o olho e os cartões de valor: a mesma pergunta da RLS do financeiro (US-0087).
   const podeVerValores = podeVerValoresDoProjeto(can);
-  const canAccessPortfolio = can('portfolio:ler');
-  const homeRoute = canAccessPortfolio ? '/projetos/portfolio' : '/my-projects';
-  const homeCrumb = { label: canAccessPortfolio ? 'Portfólio' : 'Meus Projetos', href: homeRoute };
+  // O Portfólio abre para todos que leem projetos (US-0089): é a volta de todo mundo.
+  const homeRoute = TRILHA_PORTFOLIO.href;
+  const homeCrumb = TRILHA_PORTFOLIO;
   const initialTab = abaPermitida(pickInitialTab(searchParams.get("tab"), canAccessFullProject), podeVerValores);
   const { data: project, isLoading, error: projectError, refetch } = useProject(id);
   const { data: allocations = [] } = useProjectAllocations(id ?? '', false);
@@ -221,11 +221,7 @@ function ProjetoCompleto() {
           <p className="text-muted-foreground">
             Você não tem acesso a este projeto, ou ele não existe mais.
           </p>
-          {/* O botão levava sempre ao Portfólio, que exige `portfolio:ler` — quem não tem a
-              capacidade caía de uma tela que não pode abrir em outra que também não pode. */}
-          <Button onClick={() => navigate(homeRoute)}>
-            {canAccessPortfolio ? "Voltar para Portfólio" : "Voltar para Meus Projetos"}
-          </Button>
+          <Button onClick={() => navigate(homeRoute)}>Voltar para Portfólio</Button>
         </div>
       </AppLayout>
     );
@@ -267,7 +263,6 @@ function ProjetoCompleto() {
   const cancellation = project as typeof project & ProjectCancellationFields;
   const trilha = trilhaDoProjeto({
     produtoInterno: Boolean(project.is_internal_product),
-    podeVerPortfolio: canAccessPortfolio,
     podeVerProdutos: can('produto:ler'),
   });
 

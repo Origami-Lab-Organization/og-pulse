@@ -17,20 +17,14 @@ import {
 
 export const TRILHA_PORTFOLIO: TrilhaDoProjeto = { label: 'Portfólio', href: '/projetos/portfolio' };
 export const TRILHA_PRODUTOS: TrilhaDoProjeto = { label: 'Produtos', href: '/projetos/produtos' };
-export const TRILHA_MEUS_PROJETOS: TrilhaDoProjeto = { label: 'Meus Projetos', href: '/my-projects' };
 
 /**
  * O caminho no topo leva a uma tela que a pessoa abre: Produtos (produto interno, com
- * `produto:ler`), Portfólio (com `portfolio:ler`) ou, sem nenhum dos dois, Meus Projetos.
+ * `produto:ler`) ou o Portfólio, que abre para todos que leem projetos desde a US-0089 (antes,
+ * quem não tinha `portfolio:ler` voltava a "Meus Projetos").
  */
-export function trilhaDoProjeto(opcoes: {
-  produtoInterno: boolean;
-  podeVerPortfolio: boolean;
-  podeVerProdutos: boolean;
-}): TrilhaDoProjeto {
-  if (opcoes.produtoInterno && opcoes.podeVerProdutos) return TRILHA_PRODUTOS;
-  if (opcoes.podeVerPortfolio) return TRILHA_PORTFOLIO;
-  return TRILHA_MEUS_PROJETOS;
+export function trilhaDoProjeto(opcoes: { produtoInterno: boolean; podeVerProdutos: boolean }): TrilhaDoProjeto {
+  return opcoes.produtoInterno && opcoes.podeVerProdutos ? TRILHA_PRODUTOS : TRILHA_PORTFOLIO;
 }
 
 /** Marcos em aberto de hoje em diante, do mais próximo para o mais distante. */

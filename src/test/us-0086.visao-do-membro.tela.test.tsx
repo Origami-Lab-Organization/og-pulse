@@ -95,14 +95,14 @@ describe('US-0086 — tela do membro', () => {
     estado.projecaoPedida = [];
   });
 
-  it('cenário 1: as abas de leitura, sem Custos nem Financeiro, e o caminho para Meus Projetos', () => {
+  it('cenário 1: as abas de leitura, sem Custos nem Financeiro, e o caminho para o Portfólio (US-0089)', () => {
     abrir();
 
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
       'Visão Geral', 'Objetivos', 'Roadmap', 'Equipe', 'Stakeholders', 'Atividades', 'Arquivos', 'E-mails', 'Reuniões',
     ]);
     const trilha = screen.getByRole('navigation', { name: 'Trilha de navegação' });
-    expect(within(trilha).getByRole('link', { name: 'Meus Projetos' })).toHaveAttribute('href', '/my-projects');
+    expect(within(trilha).getByRole('link', { name: 'Portfólio' })).toHaveAttribute('href', '/projetos/portfolio');
     expect(estado.projecaoPedida).toEqual([ProjecaoDoProjeto.DO_MEMBRO]);
   });
 

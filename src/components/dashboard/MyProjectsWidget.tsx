@@ -58,7 +58,7 @@ export function MyProjectsWidget() {
         </span>
         <button
           type="button"
-          onClick={() => navigate("/my-projects")}
+          onClick={() => navigate("/projetos/portfolio")}
           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
         >
           Ver todos
