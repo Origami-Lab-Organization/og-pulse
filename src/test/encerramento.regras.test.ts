@@ -68,16 +68,21 @@ describe('cenário 1: quatro fases no cabeçalho', () => {
   });
 });
 
-describe('só linha Projetos, de cliente, com data de fim', () => {
-  it('entra o projeto de cliente da linha Projetos (sem diferença de caixa e espaços)', () => {
+describe('segue a linha Projetos, de cliente, com data de fim', () => {
+  it('entra o projeto de cliente da linha Projetos', () => {
     expect(entraNoEncerramentoComRenovacao(projeto(), PROJETOS)).toBe(true);
-    expect(entraNoEncerramentoComRenovacao(projeto(), '  projetos ')).toBe(true);
   });
 
-  it('Governo, Fomento, sem serviço ou serviço antigo sem linha ficam fora', () => {
+  it('linha antiga, serviço antigo sem linha e sem serviço seguem a linha Projetos', () => {
+    expect(entraNoEncerramentoComRenovacao(projeto(), 'Serviços Gerais')).toBe(true);
+    expect(entraNoEncerramentoComRenovacao(projeto(), null)).toBe(true);
+    expect(entraNoEncerramentoComRenovacao(projeto(), undefined)).toBe(true);
+  });
+
+  it('Governo e Fomento ficam fora (sem diferença de caixa e espaços)', () => {
     expect(entraNoEncerramentoComRenovacao(projeto(), 'Governo')).toBe(false);
     expect(entraNoEncerramentoComRenovacao(projeto(), 'Fomento')).toBe(false);
-    expect(entraNoEncerramentoComRenovacao(projeto(), null)).toBe(false);
+    expect(entraNoEncerramentoComRenovacao(projeto(), '  fomento ')).toBe(false);
   });
 
   it('contínuo, interno, produto interno e sem data de fim ficam fora', () => {

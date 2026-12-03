@@ -103,8 +103,10 @@ GRANT SELECT ON public.project_renovacoes TO authenticated;
 -- ── 4. Funções ─────────────────────────────────────────────────────────────────────────────
 
 -- O projeto entra no encerramento com renovação e entregáveis: de cliente (nem interno nem produto,
--- ADR-0049), não contínuo, com data de fim, e com o serviço da linha Projetos no catálogo (US-0048).
--- A linha é dado da conta, sem chave fixa: vale o nome, sem diferença de caixa e espaços.
+-- ADR-0049), não contínuo, com data de fim, e que segue a linha Projetos: toda linha do catálogo
+-- (US-0048) menos Governo e Fomento, que têm épico próprio. Linha antiga, serviço com a chave fixa de
+-- antes do catálogo e projeto sem serviço também seguem (Victor Couto, 02/12/2026). A linha é dado da
+-- conta, sem chave fixa: vale o nome, sem diferença de caixa e espaços.
 CREATE OR REPLACE FUNCTION public.projeto_no_encerramento_com_renovacao(p_project_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -115,15 +117,15 @@ AS $$
   SELECT EXISTS (
     SELECT 1
       FROM public.projects p
-      JOIN public.services s ON s.id::text = p.service_line AND s.tenant_id = p.tenant_id
-      JOIN public.service_lines l ON l.id = s.service_line_id
+      LEFT JOIN public.services s ON s.id::text = p.service_line AND s.tenant_id = p.tenant_id
+      LEFT JOIN public.service_lines l ON l.id = s.service_line_id
      WHERE p.id = p_project_id
        AND p.is_billable
        AND NOT p.is_internal_product
        AND p.client_id IS NOT NULL
        AND NOT p.is_continuous
        AND p.end_date IS NOT NULL
-       AND lower(btrim(l.name)) = 'projetos'
+       AND lower(btrim(coalesce(l.name, ''))) NOT IN ('governo', 'fomento')
   );
 $$;
 
@@ -293,7 +295,7 @@ BEGIN
     RAISE EXCEPTION 'Escolha abrir a Oportunidade de renovação ou confirmar que encerra.' USING ERRCODE = 'PU001';
   END IF;
   IF NOT public.projeto_no_encerramento_com_renovacao(p.id) THEN
-    RAISE EXCEPTION 'A renovação vale para projeto de cliente da linha Projetos, com data de fim.' USING ERRCODE = 'PU001';
+    RAISE EXCEPTION 'A renovação vale para projeto de cliente com data de fim, fora de Governo e Fomento.' USING ERRCODE = 'PU001';
   END IF;
   IF p.portfolio_stage IN ('planning', 'completed') THEN
     RAISE EXCEPTION 'A renovação se decide com o projeto em andamento.' USING ERRCODE = 'PU001';

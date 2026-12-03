@@ -25,6 +25,8 @@
 --   r20 GP conclui com os três ................................................ grava
 --   r21 GP reabre ............................................................. recusa (PU001)
 --   r22 admin reabre; r23 volta ao Encerramento sem data, com entregáveis e decisão
+--   r24 linha antiga ou sem linha segue a linha Projetos; r25 Governo e Fomento ficam fora
+--   r26 admin conclui projeto de Governo/Fomento sem entregáveis .............. grava
 --
 -- COMO RODAR (produção, nada fica gravado): o arquivo abre a transação (BEGIN), aplica as três
 -- migrations dentro dela, faz as provas e termina num único SELECT com o resultado. NÃO há COMMIT:
@@ -141,8 +143,10 @@ GRANT SELECT ON public.project_renovacoes TO authenticated;
 -- ── 4. Funções ─────────────────────────────────────────────────────────────────────────────
 
 -- O projeto entra no encerramento com renovação e entregáveis: de cliente (nem interno nem produto,
--- ADR-0049), não contínuo, com data de fim, e com o serviço da linha Projetos no catálogo (US-0048).
--- A linha é dado da conta, sem chave fixa: vale o nome, sem diferença de caixa e espaços.
+-- ADR-0049), não contínuo, com data de fim, e que segue a linha Projetos: toda linha do catálogo
+-- (US-0048) menos Governo e Fomento, que têm épico próprio. Linha antiga, serviço com a chave fixa de
+-- antes do catálogo e projeto sem serviço também seguem (Victor Couto, 02/12/2026). A linha é dado da
+-- conta, sem chave fixa: vale o nome, sem diferença de caixa e espaços.
 CREATE OR REPLACE FUNCTION public.projeto_no_encerramento_com_renovacao(p_project_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -153,15 +157,15 @@ AS $$
   SELECT EXISTS (
     SELECT 1
       FROM public.projects p
-      JOIN public.services s ON s.id::text = p.service_line AND s.tenant_id = p.tenant_id
-      JOIN public.service_lines l ON l.id = s.service_line_id
+      LEFT JOIN public.services s ON s.id::text = p.service_line AND s.tenant_id = p.tenant_id
+      LEFT JOIN public.service_lines l ON l.id = s.service_line_id
      WHERE p.id = p_project_id
        AND p.is_billable
        AND NOT p.is_internal_product
        AND p.client_id IS NOT NULL
        AND NOT p.is_continuous
        AND p.end_date IS NOT NULL
-       AND lower(btrim(l.name)) = 'projetos'
+       AND lower(btrim(coalesce(l.name, ''))) NOT IN ('governo', 'fomento')
   );
 $$;
 
@@ -331,7 +335,7 @@ BEGIN
     RAISE EXCEPTION 'Escolha abrir a Oportunidade de renovação ou confirmar que encerra.' USING ERRCODE = 'PU001';
   END IF;
   IF NOT public.projeto_no_encerramento_com_renovacao(p.id) THEN
-    RAISE EXCEPTION 'A renovação vale para projeto de cliente da linha Projetos, com data de fim.' USING ERRCODE = 'PU001';
+    RAISE EXCEPTION 'A renovação vale para projeto de cliente com data de fim, fora de Governo e Fomento.' USING ERRCODE = 'PU001';
   END IF;
   IF p.portfolio_stage IN ('planning', 'completed') THEN
     RAISE EXCEPTION 'A renovação se decide com o projeto em andamento.' USING ERRCODE = 'PU001';
@@ -1069,6 +1073,78 @@ SELECT 'r23 reaberto: Encerramento, sem data de conclusão, entregáveis e decis
        json_build_object('fase', p.portfolio_stage, 'status', p.status, 'conclusao', p.completed_date,
                          'entregaveis', (SELECT count(*) FROM public.project_entregaveis_encerramento e WHERE e.project_id = p.id))::text
   FROM public.projects p WHERE p.id::text = current_setting('us0043.projeto');
+
+-- ---------- linha do projeto (decisão de 02/12/2026): só Governo e Fomento ficam fora ----------
+-- Projetos de cliente faturáveis, não contínuos e com data de fim, de cada grupo de linha.
+INSERT INTO us0043_ensaio (prova, resultado, detalhe)
+SELECT 'r24 linha antiga ou sem linha segue a linha Projetos (função = true)',
+       CASE WHEN count(*) = 0 THEN 'sem caso' WHEN bool_and(public.projeto_no_encerramento_com_renovacao(p.id)) THEN 'ok' ELSE 'DIVERGE' END,
+       json_build_object('projetos', count(*), 'linhas', array_agg(DISTINCT coalesce(l.name, '(sem linha)')))::text
+  FROM public.projects p
+  LEFT JOIN public.services s ON s.id::text = p.service_line AND s.tenant_id = p.tenant_id
+  LEFT JOIN public.service_lines l ON l.id = s.service_line_id
+ WHERE p.is_billable AND NOT p.is_internal_product AND p.client_id IS NOT NULL AND NOT p.is_continuous
+   AND p.end_date IS NOT NULL AND coalesce(lower(btrim(l.name)), '') NOT IN ('projetos', 'governo', 'fomento');
+
+INSERT INTO us0043_ensaio (prova, resultado, detalhe)
+SELECT 'r25 Governo e Fomento ficam fora (função = false)',
+       CASE WHEN count(*) = 0 THEN 'sem caso' WHEN NOT bool_or(public.projeto_no_encerramento_com_renovacao(p.id)) THEN 'ok' ELSE 'DIVERGE' END,
+       json_build_object('projetos', count(*), 'linhas', array_agg(DISTINCT l.name))::text
+  FROM public.projects p
+  JOIN public.services s ON s.id::text = p.service_line AND s.tenant_id = p.tenant_id
+  JOIN public.service_lines l ON l.id = s.service_line_id
+ WHERE p.is_billable AND NOT p.is_internal_product AND p.client_id IS NOT NULL AND NOT p.is_continuous
+   AND p.end_date IS NOT NULL AND lower(btrim(l.name)) IN ('governo', 'fomento');
+
+-- r26: o admin conclui um projeto de Governo ou Fomento em andamento sem nenhum entregável (cenário 12a).
+-- Projeto e admin do mesmo tenant (o tenant das provas acima pode não ter Governo nem Fomento).
+DO $$
+DECLARE v_id uuid; v_admin uuid;
+BEGIN
+  SELECT p.id, u.user_id INTO v_id, v_admin
+    FROM public.projects p
+    JOIN public.services s ON s.id::text = p.service_line AND s.tenant_id = p.tenant_id
+    JOIN public.service_lines l ON l.id = s.service_line_id
+    JOIN LATERAL (SELECT r.user_id FROM public.user_tenant_roles r
+                   WHERE r.tenant_id = p.tenant_id
+                     AND public.has_capability(r.user_id, r.tenant_id, 'projeto:reabrir')
+                   ORDER BY r.user_id LIMIT 1) u ON true
+   WHERE lower(btrim(l.name)) IN ('governo', 'fomento') AND p.status::text NOT IN ('completed', 'cancelled')
+     AND coalesce(p.start_date, current_date) <= current_setting('us0043.hoje')::date
+     AND NOT EXISTS (SELECT 1 FROM public.project_entregaveis_encerramento e WHERE e.project_id = p.id)
+   ORDER BY p.name LIMIT 1;
+  PERFORM set_config('us0043.projeto_fomento', coalesce(v_id::text, ''), true);
+  PERFORM set_config('us0043.admin_fomento', coalesce(v_admin::text, ''), true);
+END $$;
+
+-- Preparo (como postgres, desfeito no fim): cronograma concluído, para a prova ser a dos entregáveis.
+UPDATE public.project_milestones SET status = 'completed', completed_date = coalesce(completed_date, current_setting('us0043.hoje')::date)
+ WHERE project_id::text = current_setting('us0043.projeto_fomento') AND status IS DISTINCT FROM 'completed';
+INSERT INTO public.project_milestones (project_id, title, start_date, end_date, status, completed_date)
+SELECT p.id, 'Ensaio US-0043', p.start_date, greatest(p.start_date, current_setting('us0043.hoje')::date), 'completed', current_setting('us0043.hoje')::date
+  FROM public.projects p
+ WHERE p.id::text = current_setting('us0043.projeto_fomento')
+   AND NOT EXISTS (SELECT 1 FROM public.project_milestones m WHERE m.project_id = p.id);
+
+SELECT pg_temp.us0043_como(current_setting('us0043.admin_fomento', true));
+SET LOCAL ROLE authenticated;
+
+DO $$ BEGIN
+  IF current_setting('us0043.projeto_fomento') = '' THEN
+    INSERT INTO us0043_ensaio (prova, resultado) VALUES ('r26 admin conclui projeto de Governo/Fomento sem entregáveis', 'sem caso');
+  ELSE
+    PERFORM public.concluir_projeto(current_setting('us0043.projeto_fomento')::uuid, current_setting('us0043.hoje')::date);
+    INSERT INTO us0043_ensaio (prova, resultado, detalhe)
+    SELECT 'r26 admin conclui projeto de Governo/Fomento sem entregáveis',
+           CASE WHEN p.portfolio_stage = 'completed' AND p.completed_date IS NOT NULL THEN 'ok' ELSE 'DIVERGE' END,
+           json_build_object('fase', p.portfolio_stage, 'conclusao', p.completed_date)::text
+      FROM public.projects p WHERE p.id::text = current_setting('us0043.projeto_fomento');
+  END IF;
+EXCEPTION WHEN OTHERS THEN
+  INSERT INTO us0043_ensaio (prova, resultado, detalhe) VALUES ('r26 admin conclui projeto de Governo/Fomento sem entregáveis', 'recusou', SQLSTATE || ' ' || SQLERRM);
+END $$;
+
+RESET ROLE;
 
 -- ---------- resultado (único SELECT final) ----------
 SELECT ordem, prova, resultado, detalhe FROM us0043_ensaio ORDER BY ordem;

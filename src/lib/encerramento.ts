@@ -4,7 +4,7 @@ import {
   ENTREGAVEIS_DE_ENCERRAMENTO,
   FUSO_DA_EMPRESA,
   JANELA_DA_RENOVACAO_DIAS,
-  LINHA_PROJETOS,
+  LINHAS_COM_EPICO_PROPRIO,
   PRAZO_DOS_ENTREGAVEIS_DIAS,
 } from '@/lib/encerramento.constants';
 import { PORTFOLIO_STAGE, type PortfolioAlert, type PortfolioStage } from '@/types/portfolio';
@@ -24,19 +24,22 @@ import {
 
 const dataBr = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}/${data.slice(0, 4)}`;
 
-/** A linha do serviço é a linha Projetos do catálogo (sem diferença de caixa e espaços). */
-export function ehDaLinhaProjetos(nomeDaLinha: string | null | undefined): boolean {
-  return (nomeDaLinha ?? '').trim().toLowerCase() === LINHA_PROJETOS;
+/**
+ * Segue a linha Projetos: toda linha que não é Governo nem Fomento, inclusive linha antiga e projeto
+ * sem linha no catálogo (sem diferença de caixa e espaços).
+ */
+export function segueALinhaProjetos(nomeDaLinha: string | null | undefined): boolean {
+  return !LINHAS_COM_EPICO_PROPRIO.includes((nomeDaLinha ?? '').trim().toLowerCase());
 }
 
 /**
- * Entra no encerramento com renovação e entregáveis: projeto de cliente da linha Projetos, com data
- * de fim. Contínuo, interno e produto interno (ADR-0049) ficam fora — mesma regra de
+ * Entra no encerramento com renovação e entregáveis: projeto de cliente que segue a linha Projetos,
+ * com data de fim. Contínuo, interno e produto interno (ADR-0049) ficam fora — mesma regra de
  * `projeto_no_encerramento_com_renovacao` no banco.
  */
 export function entraNoEncerramentoComRenovacao(projeto: ProjetoNoEncerramento, nomeDaLinha: string | null | undefined): boolean {
   if (projeto.is_billable === false || projeto.is_internal_product || projeto.is_continuous) return false;
-  return Boolean(projeto.end_date) && ehDaLinhaProjetos(nomeDaLinha);
+  return Boolean(projeto.end_date) && segueALinhaProjetos(nomeDaLinha);
 }
 
 /** A fase das quatro do cabeçalho: a mesma coluna do quadro (Encerramento pela data, US-0035). */

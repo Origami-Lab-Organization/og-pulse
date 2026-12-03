@@ -1,8 +1,11 @@
 import { FaseDoProjeto, TipoDeEntregavel } from '@/types/encerramento';
 import type { ProjectStatus } from '@/types/project';
 
-/** Nome da linha do catálogo em que vale o encerramento com renovação (decisão de 02/12/2026). */
-export const LINHA_PROJETOS = 'projetos';
+/**
+ * Linhas do catálogo com épico próprio, fora do encerramento com renovação. Todas as outras, inclusive
+ * linha antiga e projeto sem serviço, seguem a linha Projetos (Victor Couto, 02/12/2026).
+ */
+export const LINHAS_COM_EPICO_PROPRIO: readonly string[] = ['governo', 'fomento'];
 
 /** O GP decide a renovação nos últimos 45 dias corridos antes da data de fim (cenário 2). */
 export const JANELA_DA_RENOVACAO_DIAS = 45;

@@ -352,7 +352,13 @@ describe('"Concluir" e "Reabrir" por capacidade (cenários 11 e 14)', () => {
     expect(screen.getByRole('button', { name: 'Concluir projeto' })).toBeDisabled();
   });
 
-  it('fora da linha Projetos, concluir não pede entregável', () => {
+  it('linha antiga segue a linha Projetos: sem entregáveis, concluir fica travado', () => {
+    estado.linha = 'Serviços Gerais';
+    render(<AcoesDeEncerramentoDoProjeto project={projeto()} podeGerir />);
+    expect(screen.getByRole('button', { name: 'Concluir projeto' })).toBeDisabled();
+  });
+
+  it('Governo ou Fomento: concluir não pede entregável', () => {
     estado.linha = 'Governo';
     render(<AcoesDeEncerramentoDoProjeto project={projeto()} podeGerir />);
     expect(screen.getByRole('button', { name: 'Concluir projeto' })).toBeEnabled();
