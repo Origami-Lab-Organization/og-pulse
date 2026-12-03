@@ -1,5 +1,6 @@
 import type { Page, Request, Route } from '@playwright/test';
-import { MetodoHttp, RecursoDoPostgrest, ServicoDoSupabase, type Gravacao, type OpcoesDoSupabaseFalso } from './tipos';
+import { MetodoHttp, RecursoDoPostgrest, ServicoDoSupabase, type FuncaoFalsa, type Gravacao, type OpcoesDoSupabaseFalso, type TabelasFalsas as Tabelas } from './tipos';
+import { FUNCOES_DO_ENCERRAMENTO, tabelasDoEncerramento } from './encerramentoFalso';
 
 /**
  * Supabase falso para o e2e (US-0075): responde no navegador, via `page.route`, às chamadas de
@@ -207,7 +208,28 @@ interface Falso {
   conta: ContaFicticia;
   gravacoes: Gravacao[];
   recusar: Set<string>;
+  /** Funções que mudam a conta fictícia (US-0043), além das respostas fixas de `RPCS`. */
+  funcoes: Record<string, FuncaoFalsa>;
 }
+
+function responderRpc(route: Route, falso: Falso, nome: string) {
+  const funcao = falso.funcoes[nome];
+  if (!funcao) return json(route, RPCS[nome] ?? null);
+  const corpo = (route.request().postDataJSON() ?? {}) as Linha;
+  falso.gravacoes.push({ metodo: MetodoHttp.POST, tabela: `rpc/${nome}`, url: route.request().url(), cabecalhos: route.request().headers(), corpo });
+  return json(route, funcao(falso.conta as unknown as Tabelas, corpo));
+}
+
+/** INSERT com `.select()`: grava na conta fictícia e devolve a linha com id, como o PostgREST. */
+function gravarComRetorno(route: Route, falso: Falso, recurso: string, corpo: unknown) {
+  const tabelas = falso.conta as unknown as Tabelas;
+  const lista = (tabelas[recurso] ??= []);
+  const novas = (Array.isArray(corpo) ? corpo : [corpo]).map((c: Linha, i) => ({ id: `${recurso}-${lista.length + i + 1}`, ...c }));
+  lista.push(...novas);
+  return querObjeto(route.request()) ? json(route, novas[0], 201) : json(route, novas, 201);
+}
+
+const pedeRetorno = (req: Request) => (req.headers()['prefer'] ?? '').includes('return=representation');
 
 const ERRO_DA_RLS = { code: '42501', message: 'new row violates row-level security policy for table "user_tenant_roles"', details: null, hint: null };
 
@@ -232,6 +254,7 @@ function responderGravacao(route: Route, falso: Falso, recurso: string) {
   const corpo = req.postDataJSON() as Linha;
   falso.gravacoes.push({ metodo: req.method(), tabela: recurso, url: req.url(), cabecalhos: req.headers(), corpo });
   if (recurso === RecursoDoPostgrest.ACTIVITY_TYPES) return gravarAtividade(route, falso, corpo);
+  if (req.method() === MetodoHttp.POST && pedeRetorno(req)) return gravarComRetorno(route, falso, recurso, corpo);
   if (recurso !== RecursoDoPostgrest.USER_TENANT_ROLES) return route.fulfill({ status: 201, body: '' });
   if (falso.recusar.has(corpo.user_id as string)) return json(route, ERRO_DA_RLS, 403);
   const atual = falso.conta.user_tenant_roles.find((v) => v.user_id === corpo.user_id);
@@ -240,7 +263,7 @@ function responderGravacao(route: Route, falso: Falso, recurso: string) {
 }
 
 function responderRest(route: Route, falso: Falso, url: URL, recurso: string) {
-  if (recurso === RecursoDoPostgrest.RPC) return json(route, RPCS[url.pathname.split('/').pop() ?? ''] ?? null);
+  if (recurso === RecursoDoPostgrest.RPC) return responderRpc(route, falso, url.pathname.split('/').pop() ?? '');
   const metodo = route.request().method();
   if (metodo === MetodoHttp.GET || metodo === MetodoHttp.HEAD) return responderLeitura(route, falso.conta, recurso, url.searchParams);
   return responderGravacao(route, falso, recurso);
@@ -251,7 +274,12 @@ function responderRest(route: Route, falso: Falso, url: URL, recurso: string) {
  * respondidas daqui. `recusar` faz a troca de perfil daquela pessoa voltar com o erro da RLS.
  */
 export async function ligarSupabaseFalso(page: Page, opcoes: OpcoesDoSupabaseFalso = {}) {
-  const falso: Falso = { conta: contaFicticia(), gravacoes: [], recusar: new Set(opcoes.recusar ?? []) };
+  const falso: Falso = { conta: contaFicticia(), gravacoes: [], recusar: new Set(opcoes.recusar ?? []), funcoes: {} };
+  if (opcoes.capacidades) falso.funcoes.my_capabilities = () => opcoes.capacidades;
+  if (opcoes.encerramento) {
+    Object.assign(falso.conta, tabelasDoEncerramento(TENANT, opcoes.encerramento));
+    Object.assign(falso.funcoes, FUNCOES_DO_ENCERRAMENTO);
+  }
 
   // Nada sai para fora do Vite: o que não for o Supabase falso é abortado.
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());

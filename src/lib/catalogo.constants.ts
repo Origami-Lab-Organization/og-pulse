@@ -40,6 +40,14 @@ export const SEM_REGRA_DE_FIT = 'sem_fit';
 /** Opção do filtro de serviço para projetos sem serviço (US-0048). */
 export const SEM_SERVICO = 'sem_servico';
 
+/** Portfólio da linha (`service_lines.portfolio`, US-0043): marca própria, não o nome. */
+export const PORTFOLIO_DA_LINHA = {
+  PROJETOS: 'projetos',
+  GOVERNO: 'governo',
+  FOMENTO: 'fomento',
+} as const;
+export type PortfolioDaLinha = (typeof PORTFOLIO_DA_LINHA)[keyof typeof PORTFOLIO_DA_LINHA];
+
 /** Opção "todas/todos" dos filtros de linha e de serviço (o Select não aceita valor vazio). */
 export const TODOS_DO_FILTRO = '__todos__';
 

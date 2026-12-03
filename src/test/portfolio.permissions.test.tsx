@@ -101,7 +101,12 @@ vi.mock('@/components/portfolio/PortfolioFilters', () => ({
 // A página passou a ler catálogo, metas, previsões e prontidão do planejamento (US-0034,
 // US-0039, US-0048). São leituras do banco, fora do que este teste cobre: ficam inertes.
 vi.mock('@/hooks/useCatalogoDosProjetos', () => ({
-  useCatalogoDosProjetos: () => ({ services: [], lines: [] }),
+  useCatalogoDosProjetos: () => ({ services: [], lines: [], linhaEServico: () => null }),
+}));
+
+// Decisões de renovação e entregáveis do quadro (US-0043): leitura do banco, inerte aqui.
+vi.mock('@/hooks/useEncerramento', () => ({
+  useEncerramentosDoPortfolio: () => ({ data: new Map() }),
 }));
 
 vi.mock('@/hooks/usePortfolioGoals', () => ({
