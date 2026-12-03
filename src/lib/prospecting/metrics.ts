@@ -21,11 +21,12 @@ import type { ProspectActivityWithOwner, ProspectWithCompany } from '@/types/pro
  * avançar um contato o faria sumir do passo anterior e a conversão passaria de 100%.
  */
 const AGENDAMENTO_ALCANCADO = new Set([
-  'reuniao_agendada', 'reuniao_feita', 'qualificado', 'ganho', 'convertido',
+  'reuniao_agendada', 'reuniao_feita', 'qualificado', 'proposta', 'ganho', 'convertido',
 ]);
-const REUNIAO_FEITA_ALCANCADA = new Set(['reuniao_feita', 'qualificado', 'ganho', 'convertido']);
-// Ganho (28/09/2026) só vem de Reunião feita em diante: quem vendeu também qualificou.
-const QUALIFICACAO_ALCANCADA = new Set(['qualificado', 'ganho', 'convertido']);
+const REUNIAO_FEITA_ALCANCADA = new Set(['reuniao_feita', 'qualificado', 'proposta', 'ganho', 'convertido']);
+// Ganho (28/09/2026) só vem de Reunião feita em diante: quem vendeu também qualificou. Proposta
+// (US-0092) vem depois de Oportunidade qualificada.
+const QUALIFICACAO_ALCANCADA = new Set(['qualificado', 'proposta', 'ganho', 'convertido']);
 
 export interface FunnelStep {
   key: string;

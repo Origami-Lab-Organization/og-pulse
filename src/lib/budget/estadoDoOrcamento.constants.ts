@@ -60,8 +60,11 @@ export const CAPACIDADE_DA_ACAO: Readonly<Record<AcaoDoOrcamento, string>> = {
   [ACAO_DO_ORCAMENTO.NOVA_VERSAO]: 'orcamento:editar',
 };
 
-/** Etapas da Oportunidade em que o orçamento pode nascer: Oportunidade qualificada e Ganho. */
-export const ETAPAS_COM_ORCAMENTO: ReadonlySet<string> = new Set(['qualificado', 'ganho']);
+/**
+ * Etapas da Oportunidade em que o orçamento pode nascer: Oportunidade qualificada, Proposta (que é a
+ * qualificada com orçamento enviado, US-0092) e Ganho. Mesma regra de `budgets_nasce_na_oportunidade`.
+ */
+export const ETAPAS_COM_ORCAMENTO: ReadonlySet<string> = new Set(['qualificado', 'proposta', 'ganho']);
 
 /** Sem a configuração do admin, o Enviado vale 15 dias (decisão de 30/11/2026). */
 export const VALIDADE_PADRAO_DIAS = 15;

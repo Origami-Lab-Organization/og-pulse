@@ -8,7 +8,7 @@ import { BudgetWithDetails } from '@/types/budget';
 import { supabase } from '@/integrations/supabase/client';
 import { markProspectWon } from '@/services/prospectService';
 import { calculateCloseBusinessTotal, CloseBusinessInstallment } from '@/lib/closeBusinessFinancials';
-import { aceitarNoGanho } from '@/services/estadoDoOrcamentoService';
+import { exigirOrcamentoAceito } from '@/services/estadoDoOrcamentoService';
 import { CHAVE_DOS_ORCAMENTOS } from '@/hooks/useEstadoDoOrcamento';
 import { ProjectType } from '@/types/project';
 
@@ -52,7 +52,7 @@ export function useCloseBusinessDeal() {
 
       const { budget, managerId, paymentMethod, installmentsCount, dueDay, firstInvoiceDate, startDate, endDate, serviceLine } = input;
 
-      // --- No-budget mode (e.g. Financiamento da Inovação) ---
+      // --- Sem orçamento: só os Ganhos de antes da US-0092 (desde ela, todo Ganho tem um aceito) ---
       if (!budget) {
         const projectName = input.projectName;
         const clientId = input.clientId;
@@ -98,8 +98,8 @@ export function useCloseBusinessDeal() {
 
       // --- Standard mode (with budget) ---
 
-      // 1. O Ganho é o aceite do cliente (US-0058): registra pela função do banco, se ainda não foi.
-      await aceitarNoGanho(budget);
+      // 1. O projeto nasce do orçamento aceito: quem aceita é o Ganho, no banco (US-0092).
+      exigirOrcamentoAceito(budget);
 
       // 2. Create project linked to budget
       const resolvedClientId = budget.client_id || input.clientId;
@@ -266,7 +266,7 @@ export function useCloseBusinessDeal() {
       }
 
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
-      // O Ganho aceita o orçamento (aceitarNoGanho): a lista da Oportunidade e a página do orçamento
+      // O Ganho aceitou o orçamento (US-0092): a lista da Oportunidade e a página do orçamento
       // mostram o estado novo.
       queryClient.invalidateQueries({ queryKey: [CHAVE_DOS_ORCAMENTOS, input.prospectId] });
       queryClient.invalidateQueries({ queryKey: ['budget'] });

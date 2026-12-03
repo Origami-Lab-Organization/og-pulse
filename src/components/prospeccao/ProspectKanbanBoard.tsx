@@ -12,6 +12,9 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { usePendingProspectTasks } from '@/hooks/useProspectTasks';
 import { useUpdateProspectStage } from '@/hooks/useProspects';
+import { useLevarParaProposta } from '@/hooks/useLevarParaProposta';
+import { useAvisosDaProposta } from '@/hooks/useAvisosDaProposta';
+import { travaDaProposta, travaDoGanho } from '@/lib/prospecting/proposta';
 import {
   advanceModeFor,
   canWin,
@@ -45,6 +48,8 @@ const DIAS_NO_QUADRO = 30;
 
 type Dialogo = 'reuniao' | 'qualificar' | 'ganho' | 'perda';
 
+const MODO_PROPOSTA: ProspectAdvanceMode = 'proposal';
+
 /** O que soltar numa coluna abre antes de mover. Ausente = move direto. */
 const DIALOGO_DO_MODO: Partial<Record<ProspectAdvanceMode, Dialogo>> = {
   prompt: 'reuniao',
@@ -62,8 +67,10 @@ interface ProspectKanbanBoardProps {
 
 export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }: ProspectKanbanBoardProps) {
   const atualizarEtapa = useUpdateProspectStage();
+  const proposta = useLevarParaProposta();
   const { porContato: proximaTarefa } = usePendingProspectTasks();
   const bantPorOportunidade = useBantDoQuadro(prospects);
+  const avisoPorOportunidade = useAvisosDaProposta(prospects);
   const [arrastando, setArrastando] = useState<ProspectWithCompany | null>(null);
   const [dialogo, setDialogo] = useState<{ tipo: Dialogo; prospect: ProspectWithCompany } | null>(null);
   const [expandidas, setExpandidas] = useState<Set<ProspectStage>>(new Set());
@@ -96,23 +103,35 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
     const destino = resolverDestino(over.id, over.data.current);
     if (!prospect || !destino || destino === prospect.stage) return;
 
+    const recusa = recusaDoArrasto(prospect, destino);
+    if (recusa) {
+      toast({ title: 'Movimento não permitido', description: recusa, variant: 'destructive' });
+      return;
+    }
+
     // Voltar é correção: move direto, sem as regras nem os registros de chegada da etapa.
     if (isBackwardMove(prospect.stage, destino)) {
       atualizarEtapa.mutate({ id: prospect.id, stage: destino });
       return;
     }
 
-    const recusa = motivoDeRecusa(destino, prospect);
-    if (recusa) {
-      toast({ title: 'Movimento não permitido', description: recusa, variant: 'destructive' });
+    avancarPara(prospect, destino);
+  };
+
+  const avancarPara = (prospect: ProspectWithCompany, destino: ProspectStage) => {
+    // Reunião feita, Oportunidade qualificada, Ganho e Perda não movem em silêncio: abrem o registro
+    // do que aconteceu (a reunião, o serviço, a venda, o motivo), que some se não for capturado na hora.
+    const modo = advanceModeFor(destino);
+    const tipo = DIALOGO_DO_MODO[modo];
+    if (tipo) {
+      setDialogo({ tipo, prospect });
       return;
     }
 
-    // Reunião feita, Oportunidade qualificada, Ganho e Perda não movem em silêncio: abrem o registro
-    // do que aconteceu (a reunião, o serviço, a venda, o motivo), que some se não for capturado na hora.
-    const tipo = DIALOGO_DO_MODO[advanceModeFor(destino)];
-    if (tipo) {
-      setDialogo({ tipo, prospect });
+    // Proposta pede o orçamento enviado: com só o Rascunho, confirma o envio (US-0092). Não
+    // confirmando, o card fica onde estava (o quadro é o que o banco diz).
+    if (modo === MODO_PROPOSTA) {
+      void proposta.levar(prospect);
       return;
     }
 
@@ -145,6 +164,7 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
               emAndamentoPorEmpresa={emAndamentoPorEmpresa}
               proximaTarefaPorOportunidade={proximaTarefa}
               bantPorOportunidade={bantPorOportunidade}
+              avisoPorOportunidade={avisoPorOportunidade}
               onOpen={onOpen}
             />
           );
@@ -155,6 +175,7 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
       <QualificarOportunidadeDialog prospect={abertoPara('qualificar')} open={!!abertoPara('qualificar')} onOpenChange={fecharDialogo} />
       <ProspectWonDialog prospect={abertoPara('ganho')} open={!!abertoPara('ganho')} onOpenChange={fecharDialogo} />
       <DiscardProspectDialog prospect={abertoPara('perda')} open={!!abertoPara('perda')} onOpenChange={fecharDialogo} />
+      {proposta.confirmacao}
 
       <DragOverlay>
         {arrastando && (
@@ -200,6 +221,17 @@ function resolverDestino(overId: string | number, overData?: Record<string, unkn
  * board em ficção: alguém arrastaria porque "abriu o e-mail" ou "aceitou a conexão", e a
  * taxa de resposta — a métrica que paga a conta — passaria a medir otimismo.
  */
+/**
+ * Por que o card não pode ir para `destino`. De Proposta só se sai para Ganho ou Perda, e de Ganho
+ * só por Desfazer ganho (na ficha) ou Perda (US-0092), nem como correção: a mesma frase do banco.
+ * Voltar nas outras etapas é correção e não tem regra.
+ */
+function recusaDoArrasto(prospect: ProspectWithCompany, destino: ProspectStage): string | null {
+  const trava = travaDaProposta(prospect.stage, destino) ?? travaDoGanho(prospect.stage, destino);
+  if (trava || isBackwardMove(prospect.stage, destino)) return trava;
+  return motivoDeRecusa(destino, prospect);
+}
+
 function motivoDeRecusa(destino: ProspectStage, prospect: ProspectWithCompany): string | null {
   if (PROSPECT_MANUAL_STAGES.includes(destino)) return null;
   const regra = REGRAS_DE_DESTINO[destino];
@@ -211,7 +243,7 @@ function motivoDeRecusa(destino: ProspectStage, prospect: ProspectWithCompany): 
 const REGRAS_DE_DESTINO: Partial<Record<ProspectStage, (p: ProspectWithCompany) => string | null>> = {
   respondeu: () =>
     'Respondeu entra pelo registro de atividade com resposta, não pelo arraste. Use o botão "Respondeu".',
-  // Mesma regra do banco (prospects_outcome_rules): checar aqui só poupa o diálogo inútil.
-  ganho: (p) => (canWin(p) ? null : 'Ganho só a partir de Reunião feita ou Oportunidade qualificada.'),
+  // Mesma regra do banco (prospects_ganho_pelo_orcamento): checar aqui só poupa o diálogo inútil.
+  ganho: (p) => (canWin(p) ? null : 'Ganho só a partir de Proposta, com o orçamento enviado ao cliente.'),
   descartado: () => null,
 };

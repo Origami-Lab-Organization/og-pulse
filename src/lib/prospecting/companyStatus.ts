@@ -99,6 +99,7 @@ export const ETAPAS_EM_CONVERSA: readonly ProspectStage[] = [
   'reuniao_agendada',
   'reuniao_feita',
   'qualificado',
+  'proposta',
 ];
 
 /** Vendemos (Ganho) — ou, nas linhas antigas, passou ao Pipeline (Convertido). */

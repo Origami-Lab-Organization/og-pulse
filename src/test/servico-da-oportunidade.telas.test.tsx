@@ -21,7 +21,7 @@ import type { CompanyFit } from '@/types/receita';
 
 const estado = vi.hoisted(() => ({
   fits: null as CompanyFit[] | null,
-  orcamentos: [] as Array<{ id: string; status: string; service_id: string | null }>,
+  orcamentos: [] as Array<{ id: string; status: string; service_id: string | null; final_total?: number }>,
 }));
 
 const servicos = vi.hoisted(() => ({
@@ -63,7 +63,7 @@ vi.mock('@/hooks/useFitDoCatalogo', () => ({
   useFitDoCatalogo: () => ({ projetar: () => estado.fits, servicos: [], grupos: [], linhas: [] }),
 }));
 vi.mock('@/hooks/useEstadoDoOrcamento', () => ({
-  useOrcamentosDaOportunidade: () => ({ data: estado.orcamentos, isLoading: false, isError: false }),
+  useOrcamentosDaOportunidade: () => ({ data: estado.orcamentos, isLoading: false, isError: false, isSuccess: true }),
 }));
 vi.mock('@/hooks/useProspectDeal', () => ({ useProspectBudget: () => ({ data: null }) }));
 vi.mock('@/hooks/useProspectActivities', () => ({ useRegisterActivity: () => ({ mutate: vi.fn(), isPending: false }) }));
@@ -181,20 +181,26 @@ describe('qualificar a Oportunidade (Cenários 1 e 2)', () => {
 });
 
 describe('Ganho de quem ainda não tem serviço (Cenário 4)', () => {
+  // Desde a US-0092, o Ganho é o aceite do orçamento Enviado e sai de Proposta: é o caso das
+  // Oportunidades que o de-para levou a Proposta sem serviço.
+  const enviadoSemServico = { id: 'e1', status: 'sent', service_id: null, final_total: 1000 };
+
   it('pede o serviço, com o de maior fit escolhido, e o grava com o Ganho', async () => {
     estado.fits = [fit('s-mvp', 55)];
-    render(comConsultas(<ProspectWonDialog prospect={oportunidade()} open onOpenChange={vi.fn()} />));
+    estado.orcamentos = [enviadoSemServico];
+    render(comConsultas(<ProspectWonDialog prospect={oportunidade({ stage: 'proposta' })} open onOpenChange={vi.fn()} />));
 
     expect(seletor()).toHaveTextContent('Studio de Produto › MVP');
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar sem valor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar ganho' }));
 
-    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), null, 's-mvp'));
+    await waitFor(() => expect(servicos.markProspectWon).toHaveBeenCalledWith('p1', expect.any(String), 1000, 'e1', 's-mvp'));
   });
 
   it('sem serviço escolhido, não registra', () => {
-    render(comConsultas(<ProspectWonDialog prospect={oportunidade()} open onOpenChange={vi.fn()} />));
+    estado.orcamentos = [enviadoSemServico];
+    render(comConsultas(<ProspectWonDialog prospect={oportunidade({ stage: 'proposta' })} open onOpenChange={vi.fn()} />));
 
-    expect(screen.getByRole('button', { name: 'Registrar sem valor' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Registrar ganho' })).toBeDisabled();
   });
 
   it('quem já tem serviço não vê o seletor', () => {

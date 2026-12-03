@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 import { useRegisterActivity } from '@/hooks/useProspectActivities';
 import { useUpdateProspectStage } from '@/hooks/useProspects';
+import { useLevarParaProposta } from '@/hooks/useLevarParaProposta';
 import {
   PROSPECT_NEXT_STAGE,
   advanceModeFor,
@@ -39,6 +40,7 @@ export function ProspectAdvanceButton(
   const { prospect, onPrompt, onWin, onQualify, size = 'default', variant = 'outline' } = props;
   const registrar = useRegisterActivity();
   const moverEtapa = useUpdateProspectStage();
+  const proposta = useLevarParaProposta();
   const proxima = PROSPECT_NEXT_STAGE[prospect.stage];
 
   // Ganho e Perda não têm próximo passo: o card saiu do trabalho.
@@ -69,20 +71,24 @@ export function ProspectAdvanceButton(
     if (modo === 'activity') return registrarAtividade(false);
     if (modo === 'response') return registrarAtividade(true);
     if (modo === 'prompt') return onPrompt(proxima);
+    if (modo === 'proposal') return void proposta.levar(prospect);
     if (modo === 'qualify') return onQualify();
     if (modo === 'win') return onWin();
     moverEtapa.mutate({ id: prospect.id, stage: proxima });
   };
 
   return (
-    <Botao
-      size={size}
-      variant={variant}
-      onClick={avancar}
-      label={proxima === ETAPA_GANHO ? 'Marcar ganho' : getProspectStageLabel(proxima)}
-      ganho={proxima === ETAPA_GANHO}
-      disabled={registrar.isPending || moverEtapa.isPending}
-    />
+    <>
+      <Botao
+        size={size}
+        variant={variant}
+        onClick={avancar}
+        label={proxima === ETAPA_GANHO ? 'Marcar ganho' : getProspectStageLabel(proxima)}
+        ganho={proxima === ETAPA_GANHO}
+        disabled={registrar.isPending || moverEtapa.isPending}
+      />
+      {proposta.confirmacao}
+    </>
   );
 }
 

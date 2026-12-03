@@ -52,13 +52,18 @@ export function useGravarValidadePadrao() {
   });
 }
 
-/** Recarrega tudo que mostra o orçamento depois de uma ação. */
+/**
+ * Recarrega tudo que mostra o orçamento depois de uma ação. Enviar, recusar, vencer e prorrogar
+ * mudam a etapa da Oportunidade (Proposta, US-0092): o Pipeline recarrega junto.
+ */
 function useRecarregarOrcamento() {
   const qc = useQueryClient();
   return () => {
     qc.invalidateQueries({ queryKey: ['budgets'] });
     qc.invalidateQueries({ queryKey: ['budget'] });
     qc.invalidateQueries({ queryKey: [CHAVE_DOS_ORCAMENTOS] });
+    qc.invalidateQueries({ queryKey: ['prospects'] });
+    qc.invalidateQueries({ queryKey: ['prospect'] });
   };
 }
 

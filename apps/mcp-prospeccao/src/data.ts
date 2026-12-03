@@ -40,6 +40,7 @@ import type {
   ContactDeal,
   ContactFields,
   ContactFilter,
+  OrcamentoDoContato,
   PgError,
 } from './types.js';
 
@@ -307,7 +308,7 @@ export async function negocioDoContato(prospectId: string): Promise<ContactDeal>
   const [orcamento, projeto] = await Promise.all([
     supabase
       .from('budgets')
-      .select('id, budget_number, title, final_total, status')
+      .select('id, budget_number, title, final_total, status, estado_da_versao_anterior')
       .eq('prospect_id', prospectId)
       .order('updated_at', { ascending: false }),
     supabase
@@ -322,6 +323,7 @@ export async function negocioDoContato(prospectId: string): Promise<ContactDeal>
     // US-0058: a Oportunidade pode ter vários orçamentos; vale o aceito ou o mais recente não recusado.
     orcamento: orcamento.error ? null : (orcamentoVigente(orcamento.data ?? []) as ContactDeal['orcamento']),
     projeto: projeto.error ? null : (projeto.data as ContactDeal['projeto']),
+    orcamentos: orcamento.error ? [] : ((orcamento.data ?? []) as ContactDeal['orcamentos']),
   };
 }
 
@@ -461,13 +463,11 @@ export async function atualizarContato(id: string, campos: ContactFields): Promi
 }
 
 /**
- * Com `dia`, o histórico de etapa guarda o dia do fato em vez do dia do registro — a reunião
- * que aconteceu ontem. É o mesmo `set_prospect_stage` da tela (20260928160000).
- */
-/**
- * Move a etapa. `servicoId` (US-0091): o serviço escolhido ao qualificar; sem data, vai no mesmo
- * UPDATE da etapa (`stageUpdate`, o mesmo da tela); com data, a RPC só move a etapa, e o serviço é
- * gravado antes. Sem serviço, o banco recusa qualificar com a frase do PU001.
+ * Move a etapa. Com `dia`, o histórico de etapa guarda o dia do fato em vez do dia do registro — a
+ * reunião que aconteceu ontem; é o mesmo `set_prospect_stage` da tela (20260928160000).
+ * `servicoId` (US-0091): o serviço escolhido ao qualificar; sem data, vai no mesmo UPDATE da etapa
+ * (`stageUpdate`, o mesmo da tela); com data, a RPC só move a etapa, e o serviço é gravado antes.
+ * Sem serviço, o banco recusa qualificar com a frase do PU001.
  */
 export async function moverEtapa(id: string, etapa: ProspectStage, dia?: string, servicoId?: string): Promise<void> {
   const supabase = await getSupabase();
@@ -516,15 +516,55 @@ export async function servicosAtivos(): Promise<OpcaoSimples[]> {
 }
 
 /**
- * Registra (ou corrige) o Ganho: mesma RPC da tela. `valor` nulo é o ganho sem valor, que o
- * card sinaliza até alguém preencher. Data futura e valor negativo o banco recusa.
+ * Os orçamentos do contato, do mais novo para o mais antigo (US-0092: Proposta e Ganho dependem do
+ * Enviado). Sem `orcamento:ler`, a RLS devolve nenhum — e quem decide é o banco.
  */
-export async function marcarGanho(id: string, dia: string, valor: number | null, servicoId?: string): Promise<void> {
+export async function orcamentosDoContato(prospectId: string): Promise<OrcamentoDoContato[]> {
   const supabase = await getSupabase();
-  // Ganho de quem não tem serviço (US-0091): o serviço antes, como na tela.
-  if (servicoId) await definirServico(id, servicoId);
-  const { error } = await supabase.rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: dia, p_value: valor });
+  const { data, error } = await supabase
+    .from('budgets')
+    .select('id, title, final_total, status, enviado_em, estado_da_versao_anterior')
+    .eq('prospect_id', prospectId)
+    .order('updated_at', { ascending: false });
+  if (error) return [];
+  return (data ?? []) as OrcamentoDoContato[];
+}
+
+/** O Rascunho vira Enviado: mesma função do banco da tela (`enviar_orcamento`), com a validade padrão. */
+export async function enviarOrcamento(id: string): Promise<void> {
+  const supabase = await getSupabase();
+  const { error } = await supabase.rpc('enviar_orcamento', { p_id: id, p_validade: null });
   if (error) throw explicar(error);
+}
+
+/**
+ * Registra (ou corrige) o Ganho: mesma RPC da tela. Ganho novo é o aceite do orçamento enviado: o
+ * banco o aceita e grava o valor dele (US-0092). Corrigindo, `valor` nulo é o ganho sem valor.
+ * `servicoId` (US-0091): o serviço de quem ainda não tem, gravado antes, como na tela.
+ */
+export async function marcarGanho(
+  id: string,
+  dia: string,
+  valor: number | null,
+  orcamentoId: string | null = null,
+  servicoId?: string,
+): Promise<void> {
+  const supabase = await getSupabase();
+  if (servicoId) await definirServico(id, servicoId);
+  const { error } = await supabase.rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: dia, p_value: valor, p_budget_id: orcamentoId });
+  if (error) throw explicar(error);
+}
+
+/**
+ * Desfazer o Ganho (US-0092, decidido em 03/12/2026): volta a Proposta, e o banco devolve o
+ * orçamento Aceito a Enviado; o Ganho antigo sem orçamento o banco leva à Oportunidade qualificada.
+ * Devolve a etapa em que ficou. Mesma escrita da tela (`desfazerGanho` em prospectService).
+ */
+export async function desfazerGanho(id: string): Promise<ProspectStage> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.from('prospects').update({ stage: 'proposta' }).eq('id', id).select('stage').single();
+  if (error) throw explicar(error);
+  return (data as { stage: ProspectStage }).stage;
 }
 
 export async function descartar(id: string, motivo: string): Promise<void> {

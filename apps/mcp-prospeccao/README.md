@@ -27,10 +27,10 @@ ferramentas de Oportunidade saíram do `og-pulse-drive` em 29/09/2026.
 | `create_contact_with_company` | Cadastra contato com `company_id` **ou** empresa nova; reaproveita a empresa já cadastrada (CNPJ → LinkedIn → nome) e não duplica contato de mesmo nome/e-mail |
 | `update_contact` | Atualiza dados do contato, inclusive valor estimado, concorrente e observações (não muda etapa) |
 | `register_activity` | Registra um toque com relato obrigatório; o banco conta, agenda e move a etapa. Cadência esgotada fica em "Em cadência" — nenhum desfecho é automático |
-| `move_contact_stage` | Move para etapa conduzida à mão (A abordar, Reunião agendada, Reunião feita, Oportunidade qualificada), com a `data` do fato — é ela que conta nas métricas |
-| `mark_contact_won` | Registra o **Ganho** (de Reunião feita em diante): data obrigatória, valor opcional; chamar de novo corrige |
-| `undo_contact_win` | Desfaz o Ganho: volta para Oportunidade qualificada e apaga data e valor |
-| `discard_contact` | Registra a **Perda**, de qualquer etapa, com motivo da lista fechada |
+| `move_contact_stage` | Move para etapa conduzida à mão (A abordar, Reunião agendada, Reunião feita, Oportunidade qualificada, Proposta), com a `data` do fato — é ela que conta nas métricas. Proposta exige o orçamento enviado: com só o Rascunho, só com `orcamento_enviado=true` (a pessoa confirmou o envio), e ele vira Enviado. De Proposta não há volta: só Ganho ou Perda |
+| `mark_contact_won` | Registra o **Ganho**, só de Proposta: aceita o orçamento enviado e leva o valor dele (US-0092); com mais de um Enviado, `orcamento_id` é obrigatório; data obrigatória; chamar de novo corrige data e valor |
+| `undo_contact_win` | Desfaz o Ganho: volta para Proposta, o orçamento aceito volta a Enviado, e apaga data e valor (o Ganho antigo sem orçamento volta para Oportunidade qualificada) |
+| `discard_contact` | Registra a **Perda**, de qualquer etapa, com motivo da lista fechada; o orçamento enviado vira Recusado com o mesmo motivo |
 | `reopen_contact` | Reabre Perda (ou o antigo Sem resposta) em "A abordar" |
 | `list_prospect_tasks` | Tarefas de um contato, ou as pendentes de uma pessoa em todos os contatos |
 | `create_prospect_task` | Cria tarefa (texto + prazo); fica com o responsável do contato |
@@ -45,9 +45,11 @@ saiu em 30/09/2026 (migration `20260930120000_prospect_remove_competitor_name`).
 
 **Desfecho.** O servidor declara `instructions` para o cliente MCP: todo pedido comercial é
 feito aqui, e cada contato termina em Ganho (`mark_contact_won`) ou Perda (`discard_contact`).
-As regras dos dois moram no trigger `prospects_outcome_rules` (migration
-`20260928200000_prospect_ganho_perda`): Ganho só de Reunião feita em diante, data obrigatória,
-e sair do desfecho o limpa. O MCP só adianta a frase certa — quem recusa é o banco.
+As regras dos dois moram nos gatilhos do banco: `prospects_outcome_rules` (migration
+`20260928200000_prospect_ganho_perda`: data obrigatória, e sair do desfecho o limpa) e, desde a
+US-0092 (migration `20261203180000_proposta_e_ganho_pelo_orcamento`), Ganho só de Proposta, com o
+orçamento enviado, que ele aceita e cujo valor leva; Perda recusa o orçamento enviado. O MCP só
+adianta a frase certa (`src/proposta.ts`, com a regra da tela) — quem recusa é o banco.
 
 **Duplicidade.** O nome só reaproveita empresa quando CNPJ e LinkedIn não a contradizem; com
 mais de um homônimo indistinguível, a ferramenta para e pede o `company_id`. A regra está em

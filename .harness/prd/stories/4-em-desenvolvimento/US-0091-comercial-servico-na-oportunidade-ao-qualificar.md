@@ -201,3 +201,22 @@ US-0092 (migration 20261203180000), `prospects_nao_fica_sem_servico` deve valer 
 `proposta`: o WHEN dele passa a `NEW.stage IN ('qualificado', 'proposta', 'ganho')`, e
 `prospects_exige_servico` ganha a frase da etapa Proposta. A 20261203180000 não recria
 `abrir_oportunidade_de_renovacao` nem toca no serviço (conferido em 03/12/2026).
+
+**Feito na junção (03/12/2026).** O branch desta história foi juntado no da US-0092 (merge
+5e0119f7). A 170000 não mudou. A 180000 recria `prospects_exige_servico` e os três gatilhos a partir
+da versão da 170000:
+
+- `proposta` entra no WHEN;
+- há frases próprias de Proposta;
+- a origem `proposta` não tem dispensa.
+
+O envio de orçamento de qualificada sem serviço pela pessoa é recusado, porque levaria a
+Oportunidade a Proposta sem serviço. Desde a US-0092, o Ganho sai de Proposta com o orçamento
+Enviado e só volta por Desfazer. Por isso o caso c13 do ensaio passou a usar o Desfazer, e a volta
+direta para qualificada é recusada (c13a). O ensaio único das duas migrations
+(`supabase/tests/us-0091-0092-juncao.sql`) teve 80 de 80 casos certos: os 27 desta história, os 41
+da US-0092 e 12 da junção. Os testes desta história foram adaptados ao Ganho pelo orçamento e
+passam: regras 14, telas 13, MCP 7.
+
+O de-para levou 3 Oportunidades a Proposta sem serviço, e 5 qualificadas antigas seguem sem
+serviço. Os dois casos estão em "Para decidir" na US-0092.

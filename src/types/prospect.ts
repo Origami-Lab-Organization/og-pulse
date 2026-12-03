@@ -16,6 +16,8 @@ export type ProspectStage =
   | 'reuniao_agendada'
   | 'reuniao_feita'
   | 'qualificado'
+  /** Orçamento enviado ao cliente, esperando a resposta (03/12/2026, US-0092). */
+  | 'proposta'
   | 'ganho'
   | 'descartado'
   /** Só em linhas antigas: desde 28/09/2026 a cadência esgotada não encerra mais o contato. */
@@ -81,6 +83,12 @@ export const PROSPECT_STAGE_META: Record<ProspectStage, ProspectStageMeta> = {
     color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
     stallDays: null,
   },
+  proposta: {
+    id: 'proposta',
+    label: 'Proposta',
+    color: 'bg-warning-subtle text-warning-emphasis',
+    stallDays: null,
+  },
   ganho: {
     id: 'ganho',
     label: 'Ganho',
@@ -122,6 +130,7 @@ export const PROSPECT_FUNNEL_STAGES: readonly ProspectStage[] = [
   'reuniao_agendada',
   'reuniao_feita',
   'qualificado',
+  'proposta',
 ];
 
 /**
@@ -148,12 +157,19 @@ export const PROSPECT_TERMINAL_STAGES: readonly ProspectStage[] = [
 ];
 
 /**
- * Para onde o card pode VOLTAR (01/10/2026): qualquer etapa de trabalho anterior à atual; de
- * Ganho ou Perda, qualquer etapa de trabalho. Voltar é correção — o card avançou por engano,
+ * Sem "Voltar para…" (US-0092, decididos de 03/12/2026): de Proposta só se sai para Ganho ou Perda;
+ * de Ganho, só por Desfazer ganho (que volta a Proposta) ou Perda.
+ */
+const SEM_VOLTA: ReadonlySet<ProspectStage> = new Set<ProspectStage>(['proposta', 'ganho']);
+
+/**
+ * Para onde o card pode VOLTAR (01/10/2026): qualquer etapa de trabalho anterior à atual; da
+ * Perda, qualquer etapa de trabalho; de Proposta e de Ganho, nenhuma (`SEM_VOLTA`). Voltar é correção — o card avançou por engano,
  * a reunião foi desmarcada —, então move direto, sem as regras de chegada de cada etapa: a
  * atividade que já foi registrada continua contando, só a etapa volta.
  */
 export function previousStagesOf(stage: ProspectStage): ProspectStage[] {
+  if (SEM_VOLTA.has(stage)) return [];
   if (PROSPECT_OUTCOME_STAGES.includes(stage)) return [...PROSPECT_FUNNEL_STAGES];
   const indice = PROSPECT_FUNNEL_STAGES.indexOf(stage);
   return indice > 0 ? PROSPECT_FUNNEL_STAGES.slice(0, indice) : [];
@@ -163,8 +179,11 @@ export function isBackwardMove(from: ProspectStage, to: ProspectStage): boolean 
   return previousStagesOf(from).includes(to);
 }
 
-/** De onde se chega a Ganho: venda sem reunião feita não existe. Regra também no banco. */
-export const PROSPECT_WIN_ORIGINS: readonly ProspectStage[] = ['reuniao_feita', 'qualificado'];
+/**
+ * De onde se chega a Ganho: só de Proposta, com o orçamento enviado ao cliente, que o Ganho aceita
+ * (US-0092, 03/12/2026). Regra também no banco (`prospects_ganho_pelo_orcamento`).
+ */
+export const PROSPECT_WIN_ORIGINS: readonly ProspectStage[] = ['proposta'];
 
 /** Recorte das colunas de desfecho: mostram os recentes, e o resto a um clique. */
 export interface ProspectColumnCut {
@@ -190,6 +209,8 @@ export const PROSPECT_MANUAL_STAGES: readonly ProspectStage[] = [
   'reuniao_agendada',
   'reuniao_feita',
   'qualificado',
+  // Entra também ao enviar o orçamento; movida à mão, confirma o envio do Rascunho (US-0092).
+  'proposta',
 ];
 
 /**
@@ -207,7 +228,8 @@ export const PROSPECT_NEXT_STAGE: Partial<Record<ProspectStage, ProspectStage>> 
   respondeu: 'reuniao_agendada',
   reuniao_agendada: 'reuniao_feita',
   reuniao_feita: 'qualificado',
-  qualificado: 'ganho',
+  qualificado: 'proposta',
+  proposta: 'ganho',
 };
 
 /**
@@ -221,15 +243,18 @@ export const PROSPECT_NEXT_STAGE: Partial<Record<ProspectStage, ProspectStage>> 
  *   existiriam dois donos da mesma regra e a taxa de resposta mediria otimismo;
  * - `reuniao_feita` abre o registro de como a reunião foi, antes de mover;
  * - `qualificado` abre a escolha do serviço (US-0091), que o banco exige;
- * - `ganho` abre o registro da venda (data e valor); `descartado` (Perda), o do motivo.
+ * - `proposta` exige o orçamento enviado: com Rascunho, confirma o envio antes de mover;
+ * - `ganho` abre o registro da venda (data e o valor do orçamento); `descartado` (Perda), o do motivo.
  */
-export type ProspectAdvanceMode = 'activity' | 'response' | 'prompt' | 'qualify' | 'win' | 'loss' | 'stage';
+export type ProspectAdvanceMode = 'activity' | 'response' | 'prompt' | 'qualify' | 'proposal' | 'win' | 'loss' | 'stage';
 
 const PROSPECT_ADVANCE_MODE: Partial<Record<ProspectStage, ProspectAdvanceMode>> = {
   em_cadencia: 'activity',
   respondeu: 'response',
   reuniao_feita: 'prompt',
   qualificado: 'qualify',
+  // Proposta pede o orçamento enviado: confirma o envio do Rascunho antes de mover (US-0092).
+  proposta: 'proposal',
   ganho: 'win',
   descartado: 'loss',
 };
@@ -696,7 +721,7 @@ export function isProspectReadOnly(prospect: Pick<ProspectDB, 'stage'>): boolean
   return prospect.stage === 'convertido';
 }
 
-/** Ganho só de Reunião feita em diante — o banco recusa o resto (prospects_outcome_rules). */
+/** Ganho só de Proposta — o banco recusa o resto (prospects_ganho_pelo_orcamento). */
 export function canWin(prospect: Pick<ProspectDB, 'stage'>): boolean {
   return PROSPECT_WIN_ORIGINS.includes(prospect.stage);
 }

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { mensagemParaUsuario } from '@/lib/errors/userMessage';
+import { CHAVE_DOS_ORCAMENTOS } from '@/hooks/useEstadoDoOrcamento';
 import {
   addOpportunityContact,
   createProspect,
@@ -12,6 +13,7 @@ import {
   markProspectWon,
   removeOpportunityContact,
   reopenProspect,
+  desfazerGanho,
   updateOpportunityContactRole,
   updateProspect,
   updateProspectStage,
@@ -53,6 +55,10 @@ function invalidarProspeccao(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ['prospects'] });
   qc.invalidateQueries({ queryKey: ['prospect'] });
   qc.invalidateQueries({ queryKey: ['prospect-contacts'] });
+}
+
+function invalidarOrcamentos(qc: ReturnType<typeof useQueryClient>) {
+  [CHAVE_DOS_ORCAMENTOS, 'budgets', 'budget'].forEach((chave) => qc.invalidateQueries({ queryKey: [chave] }));
 }
 
 export function useCreateProspect() {
@@ -101,12 +107,30 @@ export function useUpdateProspectStage() {
   });
 }
 
+/** Desfazer o Ganho (US-0092): volta a Proposta e o orçamento Aceito volta a Enviado. */
+export function useDesfazerGanho() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: string }) => desfazerGanho(id),
+    onSuccess: (etapa) => {
+      invalidarProspeccao(qc);
+      invalidarOrcamentos(qc);
+      toast({ title: 'Ganho desfeito', description: `Agora em ${getProspectStageLabel(etapa)}.` });
+    },
+    onError: (err: unknown) => {
+      toast({ title: 'Erro ao desfazer o ganho', description: mensagemParaUsuario(err), variant: 'destructive' });
+    },
+  });
+}
+
 export function useDiscardProspect() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) => discardProspect(id, reason),
     onSuccess: () => {
       invalidarProspeccao(qc);
+      // A Perda recusa o orçamento enviado, com o mesmo motivo (US-0092).
+      invalidarOrcamentos(qc);
       toast({ title: 'Perda registrada' });
     },
     onError: (err: unknown) => {
@@ -146,10 +170,12 @@ export function useDeleteProspect() {
 export function useMarkProspectWon() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, wonOn, value, serviceId }: { id: string; wonOn: string; value: number | null; serviceId?: string | null }) =>
-      markProspectWon(id, wonOn, value, serviceId),
+    mutationFn: (v: { id: string; wonOn: string; value: number | null; budgetId?: string | null; serviceId?: string | null }) =>
+      markProspectWon(v.id, v.wonOn, v.value, v.budgetId ?? null, v.serviceId ?? null),
     onSuccess: (_data, variables) => {
       invalidarProspeccao(qc);
+      // O Ganho aceita o orçamento enviado (US-0092): a lista e a página do orçamento mudam.
+      invalidarOrcamentos(qc);
       toast({
         title: 'Ganho registrado',
         description: variables.value === null ? 'Sem valor por enquanto — o card fica sinalizado até alguém preencher.' : undefined,

@@ -5,14 +5,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BudgetWithDetails } from '@/types/budget';
 
 /**
- * O Ganho com orçamento aceita o orçamento (US-0058, `aceitarNoGanho`). A lista de orçamentos da
- * Oportunidade e a página do orçamento têm de mostrar o estado novo, sem recarregar a tela.
+ * O projeto do Ganho nasce do orçamento aceito (o Ganho o aceitou no banco, US-0092). A lista de
+ * orçamentos da Oportunidade e a página do orçamento têm de mostrar o estado novo, sem recarregar a tela.
  */
 
 vi.mock('@/integrations/supabase/client', async () => ({ supabase: (await import('./supabaseFalso')).supabaseFalso.client }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ employee: { id: 'e1', tenant_id: 't1' } }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }), toast: vi.fn() }));
-vi.mock('@/services/estadoDoOrcamentoService', () => ({ aceitarNoGanho: vi.fn(async () => undefined) }));
+vi.mock('@/services/estadoDoOrcamentoService', () => ({ exigirOrcamentoAceito: vi.fn(() => undefined) }));
 vi.mock('@/services/projectService', () => ({
   projectService: { create: vi.fn(async () => ({ id: 'proj1', name: 'Projeto' })) },
 }));

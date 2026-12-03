@@ -7,16 +7,16 @@ import type { ServiceLine } from '@/types/serviceLine';
 
 /**
  * O serviço da Oportunidade (US-0091): escolhido ao qualificar, obrigatório em Oportunidade
- * qualificada e Ganho. As regras de verdade moram no banco (20261203170000); aqui ficam as mesmas
+ * qualificada, Proposta (US-0092) e Ganho. As regras de verdade moram no banco (20261203170000); aqui ficam as mesmas
  * contas para a tela e o MCP mostrarem a escolha certa antes de o banco recusar.
  */
 
 /** Etapas em que a Oportunidade não fica sem serviço. */
-export const ETAPAS_COM_SERVICO: readonly ProspectStage[] = ['qualificado', 'ganho'];
+export const ETAPAS_COM_SERVICO: readonly ProspectStage[] = ['qualificado', 'proposta', 'ganho'];
 
 /**
- * Ir para `destino` pede o serviço: entrar em Oportunidade qualificada ou Ganho sem ele. Voltar de
- * Ganho ou Perda é correção e não pede, como o BANT (US-0038).
+ * Ir para `destino` pede o serviço: entrar em Oportunidade qualificada, Proposta ou Ganho sem ele.
+ * Voltar de Ganho ou Perda é correção e não pede, como o BANT (US-0038).
  */
 export function pedeServico(origem: ProspectStage, destino: ProspectStage, servicoId: string | null | undefined): boolean {
   if (servicoId || origem === destino) return false;

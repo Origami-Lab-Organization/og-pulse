@@ -8,6 +8,10 @@ export interface OrcamentoComEstado {
   valid_until?: string | null;
   margin_override_pending?: boolean | null;
   is_template?: boolean | null;
+  /** A Oportunidade do orçamento: "Aceito" abre o Ganho dela (US-0092). */
+  prospect_id?: string | null;
+  /** O motivo da Perda que recusou o orçamento (US-0092), da lista dos motivos de Perda. */
+  motivo_da_recusa?: string | null;
 }
 
 export interface PropsDaEtiquetaDoEstado {

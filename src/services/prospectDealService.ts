@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { ProspectBudgetLite, ProspectProjectLite } from '@/types/prospectDeal';
+import type { OrcamentoDoQuadro, ProspectBudgetLite, ProspectProjectLite } from '@/types/prospectDeal';
 
 /**
  * O negócio do contato (29/09/2026): o orçamento e o projeto que nasceram dele.
@@ -13,11 +13,27 @@ import type { ProspectBudgetLite, ProspectProjectLite } from '@/types/prospectDe
 export async function fetchProspectBudgets(prospectId: string): Promise<ProspectBudgetLite[]> {
   const { data, error } = await supabase
     .from('budgets')
-    .select('id, budget_number, title, final_total, status, versao, valid_until, service_id')
+    .select(
+      'id, budget_number, title, final_total, status, versao, valid_until, enviado_em, estado_da_versao_anterior, billing_type, parcelas, duration_months, service_id',
+    )
     .eq('prospect_id', prospectId)
     .order('updated_at', { ascending: false });
   if (error) throw error;
   return (data ?? []) as unknown as ProspectBudgetLite[];
+}
+
+/**
+ * Os orçamentos das Oportunidades em Proposta do quadro, numa leitura só (US-0092: o aviso de
+ * orçamento vencido ou recusado no card). Do mais novo para o mais antigo, como a ficha.
+ */
+export async function fetchOrcamentosDasPropostas(prospectIds: string[]): Promise<OrcamentoDoQuadro[]> {
+  const { data, error } = await supabase
+    .from('budgets')
+    .select('prospect_id, status, estado_da_versao_anterior')
+    .in('prospect_id', prospectIds)
+    .order('updated_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as unknown as OrcamentoDoQuadro[];
 }
 
 export async function fetchProspectProject(prospectId: string): Promise<ProspectProjectLite | null> {

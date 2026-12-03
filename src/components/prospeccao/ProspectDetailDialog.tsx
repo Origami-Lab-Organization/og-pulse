@@ -13,6 +13,7 @@ import { useSaveCardCompany } from '@/hooks/useProspectCompanies';
 import { useProspectFiles } from '@/hooks/useProspectFiles';
 import {
   useDeleteProspect,
+  useDesfazerGanho,
   useProspects,
   useReopenProspect,
   useUpdateProspect,
@@ -114,6 +115,7 @@ function Ficha(props: ProspectDetailDialogProps & { prospect: ProspectWithCompan
   const edicao = useEdicaoDaFicha(prospect, open);
   const reabrir = useReopenProspect();
   const moverEtapa = useUpdateProspectStage();
+  const desfazerGanho = useDesfazerGanho();
   const excluir = useDeleteProspect();
   const devolver = useDevolverParaALista();
   const { can } = useAuth();
@@ -140,7 +142,7 @@ function Ficha(props: ProspectDetailDialogProps & { prospect: ProspectWithCompan
         onRegistrarReuniao={() => setReuniaoAberta(true)}
         onQualificar={() => setQualificando(true)}
         onReabrir={() => reabrir.mutate({ id: prospect.id })}
-        onDesfazerGanho={() => moverEtapa.mutate({ id: prospect.id, stage: 'qualificado' })}
+        onDesfazerGanho={() => desfazerGanho.mutate({ id: prospect.id })}
         onVoltar={(stage) => moverEtapa.mutate({ id: prospect.id, stage })}
         onExcluir={() => setConfirmarExclusao(true)}
         onDevolver={() => devolver.mutate(prospect, { onSuccess: () => onOpenChange(false) })}

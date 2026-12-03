@@ -21,6 +21,7 @@ import {
   type ProspectWithCompany,
 } from '@/types/prospect';
 import { resolveProspectValue } from '@/lib/prospecting/value';
+import { ROTULO_DO_AVISO, avisoDaProposta } from '@/lib/prospecting/proposta';
 import { LEI_DO_BEM_LABEL, isSituacaoAtiva, leiDoBemSignal, porteLabel } from '@/lib/prospecting/receita';
 import { industryLabel, industrySignal } from '@/lib/prospecting/industria';
 import { companyFit } from '@/lib/prospecting/fit';
@@ -290,6 +291,12 @@ export function redeDaEmpresa(socios: ProspectCompanyPartnerDB[]): string {
   return [`**Rede da empresa (${ativos.length}):**`, ...linhas].join('\n');
 }
 
+/** Em Proposta sem orçamento Enviado: o aviso da tela e os dois caminhos (US-0092, 03/12/2026). */
+function avisoDoNegocio(p: ProspectWithCompany, n: ContactDeal): string | null {
+  const aviso = avisoDaProposta(p.stage, n.orcamentos);
+  return aviso ? `${ROTULO_DO_AVISO[aviso]} — envie uma nova versão do orçamento (pela tela) ou registre a Perda (discard_contact)` : null;
+}
+
 /** O negócio do contato: valor pela regra única (ADR-0017), orçamento e projeto vinculados. */
 export function negocio(p: ProspectWithCompany, n: ContactDeal): string {
   const valor = resolveProspectValue({ ...p, budget: n.orcamento });
@@ -304,6 +311,7 @@ export function negocio(p: ProspectWithCompany, n: ContactDeal): string {
           : 'nenhum vinculado (ou sem permissão de orçamento)',
       ],
       ['Projeto', n.projeto ? `${n.projeto.name} · ${n.projeto.status}` : p.stage === ETAPA_GANHO ? 'ainda não criado' : null],
+      ['Aviso', avisoDoNegocio(p, n)],
     ],
     '\n',
   );

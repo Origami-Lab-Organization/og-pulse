@@ -2,6 +2,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { cn } from '@/lib/utils';
 import type { PendingTaskLite, ProspectColumnCut, ProspectStage, ProspectWithCompany } from '@/types/prospect';
 import type { BantDaOportunidade } from '@/types/bant';
+import type { AvisoDaProposta } from '@/types/proposta';
 import { ProspectKanbanCard } from './ProspectKanbanCard';
 
 interface ProspectKanbanColumnProps {
@@ -14,6 +15,8 @@ interface ProspectKanbanColumnProps {
   proximaTarefaPorOportunidade: Map<string, PendingTaskLite>;
   /** O BANT de cada oportunidade (US-0022). */
   bantPorOportunidade: Map<string, BantDaOportunidade>;
+  /** O aviso de orçamento vencido ou recusado das Oportunidades em Proposta (US-0092). */
+  avisoPorOportunidade?: Map<string, AvisoDaProposta>;
   onOpen: (prospect: ProspectWithCompany) => void;
 }
 
@@ -68,7 +71,7 @@ function RodapeDoRecorte({ recorte, mostrando }: { recorte: ProspectColumnCut; m
 }
 
 function Cards(props: ProspectKanbanColumnProps) {
-  const { prospects, stage, emAndamentoPorEmpresa, proximaTarefaPorOportunidade, bantPorOportunidade, onOpen } = props;
+  const { prospects, stage, emAndamentoPorEmpresa, proximaTarefaPorOportunidade, bantPorOportunidade, avisoPorOportunidade, onOpen } = props;
   return (
     <>
       {prospects.map((prospect) => (
@@ -79,6 +82,7 @@ function Cards(props: ProspectKanbanColumnProps) {
           emAndamentoPorEmpresa={emAndamentoPorEmpresa}
           proximaTarefa={proximaTarefaPorOportunidade.get(prospect.id)}
           bant={bantPorOportunidade.get(prospect.id)}
+          aviso={avisoPorOportunidade?.get(prospect.id)}
           onOpen={onOpen}
         />
       ))}

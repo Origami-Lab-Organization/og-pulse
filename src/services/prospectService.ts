@@ -3,7 +3,6 @@ import { todasAsPaginas } from '@/lib/paginacao';
 import type { ProspectAttachment } from '@/lib/prospectAttachments';
 import { discardUpdate, reopenUpdate, stageUpdate } from '@/lib/prospecting/transitions';
 import {
-  PROSPECT_OUTCOME_STAGES,
   toISODate,
   type PendingTaskLite,
   type ProspectActivityWithOwner,
@@ -14,7 +13,7 @@ import {
   type ProspectWithCompany,
 } from '@/types/prospect';
 import { fetchEvidenciasBant } from '@/services/bantService';
-import { bantDaOportunidade, oQueFaltaParaQualificar } from '@/lib/prospecting/bant';
+import { bantDaOportunidade, oQueFaltaParaQualificar, qualificarDispensaBant } from '@/lib/prospecting/bant';
 import type { ActivityLite, ProspectStageChangeDB } from '@/types/prospectMetrics';
 
 /**
@@ -185,11 +184,12 @@ const ETAPA_QUALIFICADA: ProspectStage = 'qualificado';
 
 /**
  * Regra do BANT na entrada em "Oportunidade qualificada": nota 75 e nenhum "Não atende". Voltar
- * de Ganho ou Perda para ela é correção e não passa pela regra (como o "Voltar para…").
+ * de Ganho ou Perda para ela é correção e não passa pela regra (como o "Voltar para…"); de Proposta
+ * não há volta (US-0092), e o banco recusa com a frase da trava.
  */
 async function exigirBantParaQualificar(id: string): Promise<void> {
   const oportunidade = await fetchProspectById(id);
-  if (!oportunidade || PROSPECT_OUTCOME_STAGES.includes(oportunidade.stage)) return;
+  if (!oportunidade || qualificarDispensaBant(oportunidade.stage)) return;
   const falta = oQueFaltaParaQualificar(bantDaOportunidade(oportunidade, await fetchEvidenciasBant(id)));
   if (falta) throw new BantInsuficiente(falta);
 }
@@ -212,6 +212,19 @@ export async function updateProspectStage(id: string, stage: ProspectStage, occu
 export async function definirServico(id: string, serviceId: string): Promise<void> {
   const { error } = await tabela('prospects').update({ service_id: serviceId }).eq('id', id);
   if (error) throw error;
+}
+
+const ETAPA_PROPOSTA: ProspectStage = 'proposta';
+
+/**
+ * Desfazer o Ganho (US-0092, decidido em 03/12/2026): volta a Proposta, e o banco devolve o
+ * orçamento Aceito a Enviado. O Ganho antigo sem orçamento Aceito nem Enviado o banco leva à
+ * Oportunidade qualificada, como antes. Devolve a etapa em que a Oportunidade ficou.
+ */
+export async function desfazerGanho(id: string): Promise<ProspectStage> {
+  const { data, error } = await tabela('prospects').update({ stage: ETAPA_PROPOSTA }).eq('id', id).select('stage').single();
+  if (error) throw error;
+  return (data as { stage: ProspectStage }).stage;
 }
 
 export async function discardProspect(id: string, reason: string): Promise<void> {
@@ -471,13 +484,20 @@ export async function deleteTask(id: string): Promise<void> {
 
 /**
  * Fechamos negócio (28/09/2026). A RPC move para Ganho e data o histórico pelo dia do
- * fechamento; as regras (só de Reunião feita em diante, data obrigatória) moram no banco.
- * `value` nulo é o ganho registrado sem valor — o card sinaliza até alguém preencher.
- * Chamar de novo em quem já está em Ganho corrige data e valor.
+ * fechamento; as regras (só de Proposta, com o orçamento enviado, US-0092) moram no banco.
+ * `budgetId` é o orçamento que o cliente aceitou: com mais de um Enviado o banco exige a escolha;
+ * nulo, vale o já Aceito ou o único Enviado. Chamar de novo em quem já está em Ganho corrige data
+ * e valor (`value` nulo é o ganho sem valor, só na correção dos Ganhos antigos).
  */
-/** Ganho de quem ainda não tem serviço (US-0091): o serviço é gravado antes do Ganho. */
-export async function markProspectWon(id: string, wonOn: string, value: number | null, serviceId?: string | null): Promise<void> {
+export async function markProspectWon(
+  id: string,
+  wonOn: string,
+  value: number | null,
+  budgetId: string | null = null,
+  serviceId: string | null = null,
+): Promise<void> {
+  // Ganho de quem ainda não tem serviço (US-0091): o serviço é gravado antes do Ganho.
   if (serviceId) await definirServico(id, serviceId);
-  const { error } = await rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: wonOn, p_value: value });
+  const { error } = await rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: wonOn, p_value: value, p_budget_id: budgetId });
   if (error) throw error;
 }
