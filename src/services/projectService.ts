@@ -13,6 +13,7 @@ import {
   InstallmentStatus,
 } from '@/types/project';
 import { fetchEmployeeDirectoryMap, withDirectoryIdentity } from '@/services/employeeDirectoryService';
+import { momentoDoCancelamento } from '@/lib/projetoCancelado';
 import { ProjecaoDoProjeto } from '@/types/visaoDoMembro';
 import { FonteComCusto } from '@/types/custoDaHora';
 import { leituraComCusto } from '@/services/custoDaHoraService';
@@ -708,7 +709,8 @@ export const projectService = {
     }
   },
 
-  async archive(id: string, input: { reason: string; notes: string; cancelledBy: string }): Promise<void> {
+  /** Marca como cancelado (US-0085) no dia em que o cliente cancelou (`cancelledAt`, `yyyy-MM-dd`, US-0088). */
+  async archive(id: string, input: { reason: string; notes: string; cancelledAt: string; cancelledBy: string }): Promise<void> {
     const { error } = await supabase
       .from('projects')
       .update({
@@ -716,7 +718,7 @@ export const projectService = {
         portfolio_stage: 'completed',
         cancellation_reason: input.reason,
         cancellation_notes: input.notes,
-        cancelled_at: new Date().toISOString(),
+        cancelled_at: momentoDoCancelamento(input.cancelledAt),
         cancelled_by: input.cancelledBy,
       })
       .eq('id', id);

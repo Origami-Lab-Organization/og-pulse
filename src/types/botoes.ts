@@ -22,6 +22,11 @@ export interface ConfirmarAcaoProps {
   carregando?: boolean;
   /** Trava o botão de confirmar (ex.: motivo obrigatório ainda vazio). */
   confirmarDesativado?: boolean;
+  /**
+   * Por que o verbo está travado, quando a pessoa não tem como destravar ali (ex.: "O projeto ainda
+   * não começou…"). Aparece numa dica (Tooltip) ao passar o mouse ou focar o botão, não solta na tela.
+   */
+  motivoDesativado?: string;
   /** Forma controlada: quem abre e fecha é a tela. */
   aberto?: boolean;
   onAbertoChange?: (aberto: boolean) => void;
@@ -29,6 +34,16 @@ export interface ConfirmarAcaoProps {
   gatilho?: ReactNode;
   /** Campos extras entre o corpo e o rodapé (ex.: motivo da recusa). */
   children?: ReactNode;
+}
+
+/** O verbo da confirmação, com a dica do motivo quando travado. */
+export interface BotaoDeConfirmarProps {
+  rotulo: string;
+  perigo: boolean;
+  carregando: boolean;
+  desativado?: boolean;
+  motivoDesativado?: string;
+  onClick: () => void;
 }
 
 export type IconeDoMenu = ComponentType<{ className?: string }>;
