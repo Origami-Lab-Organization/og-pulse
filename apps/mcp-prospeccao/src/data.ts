@@ -36,6 +36,7 @@ import type {
   ContactDeal,
   ContactFields,
   ContactFilter,
+  OrcamentoDoContato,
   PgError,
 } from './types.js';
 
@@ -469,8 +470,30 @@ export async function moverEtapa(id: string, etapa: ProspectStage, dia?: string)
 }
 
 /**
- * Registra (ou corrige) o Ganho: mesma RPC da tela. `valor` nulo é o ganho sem valor, que o
- * card sinaliza até alguém preencher. Data futura e valor negativo o banco recusa.
+ * Os orçamentos do contato, do mais novo para o mais antigo (US-0092: Proposta e Ganho dependem do
+ * Enviado). Sem `orcamento:ler`, a RLS devolve nenhum — e quem decide é o banco.
+ */
+export async function orcamentosDoContato(prospectId: string): Promise<OrcamentoDoContato[]> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase
+    .from('budgets')
+    .select('id, title, final_total, status, enviado_em')
+    .eq('prospect_id', prospectId)
+    .order('updated_at', { ascending: false });
+  if (error) return [];
+  return (data ?? []) as OrcamentoDoContato[];
+}
+
+/** O Rascunho vira Enviado: mesma função do banco da tela (`enviar_orcamento`), com a validade padrão. */
+export async function enviarOrcamento(id: string): Promise<void> {
+  const supabase = await getSupabase();
+  const { error } = await supabase.rpc('enviar_orcamento', { p_id: id, p_validade: null });
+  if (error) throw explicar(error);
+}
+
+/**
+ * Registra (ou corrige) o Ganho: mesma RPC da tela. Ganho novo é o aceite do orçamento enviado: o
+ * banco o aceita e grava o valor dele (US-0092). Corrigindo, `valor` nulo é o ganho sem valor.
  */
 export async function marcarGanho(id: string, dia: string, valor: number | null): Promise<void> {
   const supabase = await getSupabase();

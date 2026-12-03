@@ -24,6 +24,15 @@ export interface ClientLite {
 }
 
 /** Orçamento e projeto que nasceram do contato — `budgets/projects.prospect_id`. */
+/** Um orçamento do contato, o bastante para Proposta e Ganho (US-0092). */
+export interface OrcamentoDoContato {
+  id: string;
+  title: string;
+  final_total: number | null;
+  status: string;
+  enviado_em: string | null;
+}
+
 export interface ContactDeal {
   orcamento: { id: string; budget_number: string; title: string; final_total: number; status: string } | null;
   projeto: { id: string; name: string; status: string } | null;
