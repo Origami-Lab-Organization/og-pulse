@@ -1,13 +1,13 @@
 # US-0094 — Ativos do Portfólio de Projetos regularizados, com a linha de base de quem não tem orçamento
 
-- **Status:** Em refinamento
+- **Status:** Pronta para desenvolver
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Projetos
 - **Pipe:** Projetos
 - **Épico:** Portfólio de Projetos (épico 5 de 25/11, item 5.2)
 - **Prioridade:** 1
-- **Aprovada por / em:** —
+- **Aprovada por / em:** Victor Couto, 03/12/2026 (desenvolver depois da US-0093)
 - **Relacionadas:** US-0039, US-0046, US-0052, US-0091, US-0093
 
 ## Descrição
