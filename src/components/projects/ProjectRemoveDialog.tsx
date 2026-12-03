@@ -1,87 +1,123 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { projectService } from '@/services/projectService';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useChecagemDeRemocao } from '@/hooks/useChecagemDeRemocao';
+import { MotivoDoArquivamento, ROTULO_DO_MOTIVO } from '@/lib/projetoRemocao.constants';
+import type {
+  CampoDaJustificativaProps,
+  CamposDoArquivamentoProps,
+  ProjectRemoveDialogProps,
+} from '@/types/projetoRemocao';
 
-interface ProjectRemoveDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  projectId: string;
-  projectName: string;
-  /** Pode devolver a promessa da exclusão: a confirmação fica aberta e carregando até ela terminar. */
-  onDelete: () => void | Promise<unknown>;
-  onArchive: (reason: string, notes: string) => void;
-  isProcessing?: boolean;
+const JUSTIFICATIVA_MINIMA = 10;
+
+function Carregando() {
+  return (
+    <div className="space-y-3 py-2">
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-3/4" />
+    </div>
+  );
 }
 
-export function ProjectRemoveDialog({
-  open,
-  onOpenChange,
-  projectId,
-  projectName,
-  onDelete,
-  isProcessing,
-}: ProjectRemoveDialogProps) {
-  const [checking, setChecking] = useState(true);
-  const [hasActivity, setHasActivity] = useState(false);
-  const [justification, setJustification] = useState('');
+function CamposDoArquivamento(props: CamposDoArquivamentoProps) {
+  const { motivo, onMotivo, observacao, onObservacao } = props;
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="archive-reason">Motivo *</Label>
+        <Select value={motivo} onValueChange={(v) => onMotivo(v as MotivoDoArquivamento)}>
+          <SelectTrigger id="archive-reason">
+            <SelectValue placeholder="Selecione" />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.values(MotivoDoArquivamento).map((m) => (
+              <SelectItem key={m} value={m}>
+                {ROTULO_DO_MOTIVO[m]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="archive-notes">Observação</Label>
+        <Textarea id="archive-notes" value={observacao} onChange={(e) => onObservacao(e.target.value)} rows={3} />
+      </div>
+    </div>
+  );
+}
+
+function CampoDaJustificativa(props: CampoDaJustificativaProps) {
+  const { valor, onChange } = props;
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="delete-justification">
+        Justificativa para exclusão *{' '}
+        <span className="text-muted-foreground font-normal">(mín. {JUSTIFICATIVA_MINIMA} caracteres)</span>
+      </Label>
+      <Textarea id="delete-justification" value={valor} onChange={(e) => onChange(e.target.value)} rows={4} />
+      <p className="text-xs text-muted-foreground">
+        {valor.trim().length}/{JUSTIFICATIVA_MINIMA} caracteres mínimos
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Excluir projeto (US-0085). Com lançamento (hora, custo pago, parcela faturada ou recebida) o
+ * banco não exclui: o diálogo vira "Marcar como cancelado", com motivo, e o verbo não é vermelho — o histórico
+ * fica. Sem lançamento, exclui como antes: com atividade (OKR, marco, stakeholder, comissão paga),
+ * pede justificativa.
+ */
+export function ProjectRemoveDialog(props: ProjectRemoveDialogProps) {
+  const { open, onOpenChange, projectId, projectName, onDelete, onArchive, isProcessing } = props;
+  const { checando, temLancamento, temAtividade } = useChecagemDeRemocao(projectId, open);
+  const [justificativa, setJustificativa] = useState('');
+  const [motivo, setMotivo] = useState<MotivoDoArquivamento | ''>('');
+  const [observacao, setObservacao] = useState('');
 
   useEffect(() => {
-    if (open && projectId) {
-      setChecking(true);
-      setJustification('');
-      projectService.hasActivity(projectId).then((result) => {
-        setHasActivity(result);
-        setChecking(false);
-      }).catch(() => {
-        setHasActivity(true);
-        setChecking(false);
-      });
-    }
-  }, [open, projectId]);
+    if (!open) return;
+    setJustificativa('');
+    setMotivo('');
+    setObservacao('');
+  }, [open]);
 
-  const canDelete = !hasActivity || justification.trim().length >= 10;
+  if (!checando && temLancamento) {
+    return (
+      <ConfirmarAcao
+        aberto={open}
+        onAbertoChange={onOpenChange}
+        titulo={`Marcar “${projectName}” como cancelado?`}
+        descricao="Com horas, custos ou parcelas lançados, o projeto não é excluído: sai do portfólio e o histórico fica."
+        rotuloConfirmar="Marcar como cancelado"
+        perigo={false}
+        onConfirmar={() => onArchive(motivo as MotivoDoArquivamento, observacao.trim())}
+        carregando={isProcessing}
+        confirmarDesativado={!motivo}
+      >
+        <CamposDoArquivamento motivo={motivo} onMotivo={setMotivo} observacao={observacao} onObservacao={setObservacao} />
+      </ConfirmarAcao>
+    );
+  }
 
-  // A confirmação única do sistema (padrão de botões, 02/12/2026): pergunta, perda em uma frase e
-  // o verbo em vermelho. Com atividade no projeto, a justificativa continua obrigatória.
+  const justificativaOk = !temAtividade || justificativa.trim().length >= JUSTIFICATIVA_MINIMA;
+
   return (
     <ConfirmarAcao
       aberto={open}
       onAbertoChange={onOpenChange}
       titulo={`Excluir “${projectName}”?`}
-      descricao="Todos os dados associados serão perdidos, incluindo: time alocado, parcelas, timesheets, orçamento, fornecedores, materiais, comissões e o lead comercial vinculado. Esta ação é irreversível e não pode ser desfeita."
-      rotuloConfirmar="Excluir Definitivamente"
+      descricao="Equipe, parcelas, custos, marcos e o orçamento vinculado saem junto, sem volta."
+      rotuloConfirmar="Excluir"
       onConfirmar={onDelete}
       carregando={isProcessing}
-      confirmarDesativado={checking || !canDelete}
+      confirmarDesativado={checando || !justificativaOk}
     >
-      {checking ? (
-        <div className="space-y-3 py-2">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
-        </div>
-      ) : (
-        hasActivity && (
-          <div className="space-y-1.5">
-            <Label htmlFor="delete-justification">
-              Justificativa para exclusão *{' '}
-              <span className="text-muted-foreground font-normal">(mín. 10 caracteres)</span>
-            </Label>
-            <Textarea
-              id="delete-justification"
-              value={justification}
-              onChange={(e) => setJustification(e.target.value)}
-              placeholder="Descreva o motivo da exclusão deste projeto..."
-              rows={4}
-            />
-            <p className="text-xs text-muted-foreground">
-              {justification.trim().length}/10 caracteres mínimos
-            </p>
-          </div>
-        )
-      )}
+      {checando ? <Carregando /> : temAtividade && <CampoDaJustificativa valor={justificativa} onChange={setJustificativa} />}
     </ConfirmarAcao>
   );
 }

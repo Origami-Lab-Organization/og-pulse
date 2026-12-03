@@ -13,6 +13,8 @@ interface BudgetWizardFooterProps {
   wizardSteps: WizardStep[];
   isSubmitting: boolean;
   isSaveDisabled?: boolean;
+  /** Trava o "Próximo" (ex.: sem o modelo de receita, US-0058). */
+  isNextDisabled?: boolean;
   onPrevious: () => void;
   onNext: () => void;
   onCancel: () => void;
@@ -25,6 +27,7 @@ export function BudgetWizardFooter({
   wizardSteps,
   isSubmitting,
   isSaveDisabled,
+  isNextDisabled = false,
   onPrevious,
   onNext,
   onCancel,
@@ -85,7 +88,7 @@ export function BudgetWizardFooter({
           )}
 
           {currentStep < totalSteps ? (
-            <Button type="button" size="sm" onClick={onNext}>
+            <Button type="button" size="sm" onClick={onNext} disabled={isNextDisabled}>
               Próximo
             </Button>
           ) : (

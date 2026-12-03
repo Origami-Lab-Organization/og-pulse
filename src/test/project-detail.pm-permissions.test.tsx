@@ -71,6 +71,7 @@ vi.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenuItem: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => (
     <button onClick={onClick}>{children}</button>
   ),
+  DropdownMenuSeparator: () => <hr />,
   DropdownMenuTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
@@ -230,6 +231,36 @@ describe('ProjectDetail PM permissions', () => {
     expect(screen.getByText('Tela do membro project-1')).toBeInTheDocument();
     expect(screen.queryByText('Financeiro')).not.toBeInTheDocument();
     expect(screen.queryByText('Custos')).not.toBeInTheDocument();
+  });
+
+  // US-0085, cenário 3: excluir projeto é do admin de projetos — a mesma pergunta da policy de
+  // `projects` DELETE (projeto:editar E projeto:gerir-qualquer). O GP edita, mas não exclui.
+  it('o GP do projeto edita, mas nao ve Excluir', () => {
+    projectState.project = makeProject('manager-1');
+
+    render(<ProjectDetail />);
+
+    expect(screen.getByText('Editar')).toBeInTheDocument();
+    expect(screen.queryByText('Excluir')).not.toBeInTheDocument();
+  });
+
+  it('o admin de projetos ve Excluir, mesmo em projeto que nao gere', () => {
+    authState.capabilities = ['projeto:editar', 'projeto:gerir-qualquer'];
+
+    render(<ProjectDetail />);
+
+    expect(screen.getByText('Excluir')).toBeInTheDocument();
+    expect(screen.queryByText(/Marcar como cancelado/)).not.toBeInTheDocument();
+  });
+
+  it('quem so tem pessoa:editar-papel nao ve Excluir: a capacidade e a do banco', () => {
+    authState.capabilities = ['projeto:editar', 'pessoa:editar-papel'];
+    projectState.project = makeProject('manager-1');
+
+    render(<ProjectDetail />);
+
+    expect(screen.getByText('Editar')).toBeInTheDocument();
+    expect(screen.queryByText('Excluir')).not.toBeInTheDocument();
   });
 
   it('permite edicao para o PM do projeto ainda nao concluido', () => {

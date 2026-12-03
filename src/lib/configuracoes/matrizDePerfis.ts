@@ -1,3 +1,5 @@
+import { excecaoVigente } from '@/lib/configuracoes/pessoasDosPerfis';
+import type { UserCapabilityOverrideDB } from '@/types/accessProfile';
 import type { AlteracoesDaMatriz, CelulasDaMatriz } from '@/types/configuracaoTelas';
 
 /**
@@ -42,4 +44,26 @@ export function entradasPorPerfil(alteracoes: AlteracoesDaMatriz): { roleId: str
  */
 export function perfisCom(gravado: CelulasDaMatriz, alteracoes: AlteracoesDaMatriz, roleIds: readonly string[], capability: string): number {
   return roleIds.filter((id) => marcado(gravado, alteracoes, id, capability)).length;
+}
+
+type ExcecaoDoSuperAdmin = Pick<UserCapabilityOverrideDB, 'capability' | 'enabled' | 'valid_until'>;
+
+/**
+ * Capacidades que o super-admin tem pela regra comum de `has_capability` (exceção dentro do prazo
+ * primeiro, depois o perfil). Vale para as que o atalho dele não dá (20261202215000). Na prática é o
+ * perfil: a tela de Exceções não oferece o super-admin; as exceções dele que existem (na Origami,
+ * `prospeccao:gerar-insights`, de 20261127160000) foram gravadas por migration e continuam valendo.
+ */
+export function capacidadesDoSuperAdmin(
+  doPerfil: ReadonlySet<string>,
+  excecoes: readonly ExcecaoDoSuperAdmin[],
+  hoje: string,
+): Set<string> {
+  const resultado = new Set(doPerfil);
+  for (const e of excecoes) {
+    if (!excecaoVigente(e.valid_until, hoje)) continue;
+    if (e.enabled) resultado.add(e.capability);
+    else resultado.delete(e.capability);
+  }
+  return resultado;
 }

@@ -1,4 +1,10 @@
 import { supabase } from '@/integrations/supabase/client';
+import { colunaDoTeto, colunasDaHora } from '@/lib/budget/cobrancaPorHora';
+import { calcularOrcamento, entradaDoInput, totaisGravados } from '@/lib/budget/calculoDoFormulario';
+import { colunasDaIndicacao } from '@/lib/budget/comissaoPorIndicacao';
+import { categoriaDoCusto } from '@/lib/budget/custosDoOrcamento';
+import { gravarComissoes } from '@/services/comissoesDoOrcamentoService';
+import { ESTADO_DO_ORCAMENTO } from '@/lib/budget/estadoDoOrcamento.constants';
 import {
   BudgetDB,
   BudgetWithDetails,
@@ -6,8 +12,6 @@ import {
   UpdateBudgetInput,
   BudgetStatus,
   BudgetCalculation,
-  calculateBudgetTotals,
-  calculateSuccessFeeTotals,
   BudgetRoleWithMonths,
 } from '@/types/budget';
 
@@ -55,6 +59,9 @@ type BudgetRoleRow = {
   role_name: string;
   seniority: string;
   hourly_rate: number;
+  tarifa?: number | null;
+  piso_horas_mes?: number | null;
+  teto_horas_mes?: number | null;
   created_at: string;
 };
 
@@ -82,32 +89,15 @@ type BudgetSupplierRow = {
   created_at: string;
 };
 
+/** Mesmo texto do gatilho `budgets_nasce_na_oportunidade` (20261202230000). */
+export const ERRO_SEM_OPORTUNIDADE = 'O orçamento nasce de uma Oportunidade qualificada.';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const fromTable = (table: string) => supabase.from(table as any);
 
+/** A regra única do formulário (calcularOrcamento), a mesma que a página do orçamento resume. */
 function computeTotals(input: CreateBudgetInput, durationMonths: number): BudgetCalculation {
-  if (input.billingType === 'success_fee') {
-    return calculateSuccessFeeTotals(
-      input.roles,
-      input.materials || [],
-      input.suppliers || [],
-      durationMonths,
-      input.successFeePercent ?? 0,
-      input.expectedRevenue12m ?? input.estimatedBase ?? 0,
-      input.plannedCosts ?? 0
-    );
-  }
-  return calculateBudgetTotals(
-    input.roles,
-    input.materials || [],
-    input.suppliers || [],
-    durationMonths,
-    input.adminExpensesPercent,
-    input.taxesPercent,
-    input.commissionPercent,
-    input.netMarginPercent,
-    input.discountValue
-  );
+  return calcularOrcamento(entradaDoInput(input, durationMonths)).calculo;
 }
 
 export const budgetService = {
@@ -307,6 +297,10 @@ export const budgetService = {
     createdBy: string,
     options?: { isTemplate?: boolean; templateForServiceId?: string }
   ): Promise<BudgetDB> {
+    // US-0058: fora do modelo de serviço, o orçamento nasce da Oportunidade. O banco recusa sem ela
+    // (gatilho budgets_nasce_na_oportunidade); aqui o erro sai antes de gastar o número.
+    if (!options?.isTemplate && !input.prospectId) throw new Error(ERRO_SEM_OPORTUNIDADE);
+
     // Generate budget number
     const budgetNumber = await this.generateBudgetNumber(tenantId);
 
@@ -318,6 +312,7 @@ export const budgetService = {
       .insert({
         tenant_id: tenantId,
         budget_number: budgetNumber,
+        prospect_id: input.prospectId ?? null,
         title: input.title,
         valid_until: input.validUntil || null,
         client_id: input.clientId || null,
@@ -330,9 +325,7 @@ export const budgetService = {
         commission_percent: input.commissionPercent,
         net_margin_percent: input.netMarginPercent,
         discount_value: input.discountValue,
-        subtotal: totals.laborCost,
-        total_with_fees: input.billingType === 'no_revenue' ? 0 : totals.sellingPrice,
-        final_total: input.billingType === 'no_revenue' ? 0 : totals.finalTotal,
+        ...totaisGravados(totals, input.billingType),
         monthly_value: input.monthlyValue ?? null,
         is_recurring: input.isRecurring ?? false,
         billing_type: input.billingType ?? null,
@@ -348,6 +341,14 @@ export const budgetService = {
         margin_override_pending: input.marginOverridePending || false,
         is_template: options?.isTemplate ?? false,
         template_for_service_id: options?.templateForServiceId ?? null,
+        // US-0058: o orçamento nasce Rascunho, com o serviço e o modelo. O modelo de serviço
+        // (template) também: o padrão do banco ainda é 'proposal', lido como Enviado.
+        status: ESTADO_DO_ORCAMENTO.RASCUNHO,
+        service_id: input.serviceId ?? null,
+        revenue_model_id: input.revenueModelId ?? null,
+        parcelas: input.parcelas ?? null,
+        ...colunaDoTeto(input),
+        ...colunasDaIndicacao(input),
       })
       .select()
       .single();
@@ -368,6 +369,7 @@ export const budgetService = {
           role_name: roleInput.roleName,
           seniority: roleInput.seniority,
           hourly_rate: roleInput.hourlyRate,
+          ...colunasDaHora(roleInput),
         })
         .select()
         .single();
@@ -407,6 +409,7 @@ export const budgetService = {
           budget_id: createdBudget.id,
           description: m.description,
           value: m.value || 0,
+          categoria: categoriaDoCusto(m),
         }));
 
       if (materialsToInsert.length > 0) {
@@ -442,6 +445,9 @@ export const budgetService = {
       }
     }
 
+    // US-0063: comissões pagas, uma por beneficiário.
+    await gravarComissoes(createdBudget.id, input.comissoes);
+
     return createdBudget;
   },
 
@@ -472,6 +478,10 @@ export const budgetService = {
     if (input.title !== undefined) updateData.title = input.title;
     if (input.status !== undefined) updateData.status = input.status;
     if (input.validUntil !== undefined) updateData.valid_until = input.validUntil || null;
+    if (input.serviceId !== undefined) updateData.service_id = input.serviceId;
+    if (input.revenueModelId !== undefined) updateData.revenue_model_id = input.revenueModelId;
+    if (input.parcelas !== undefined) updateData.parcelas = input.parcelas;
+    Object.assign(updateData, colunaDoTeto(input), colunasDaIndicacao(input));
     if (input.clientId !== undefined) updateData.client_id = input.clientId || null;
     if (input.leadName !== undefined) updateData.lead_name = input.leadName || null;
     if (input.leadContact !== undefined) updateData.lead_contact = input.leadContact || null;
@@ -492,12 +502,7 @@ export const budgetService = {
       updateData.margin_override_pending = input.marginOverridePending;
     }
 
-    if (totals) {
-      const isNoRevenue = input.billingType === 'no_revenue';
-      updateData.subtotal = totals.laborCost;
-      updateData.total_with_fees = isNoRevenue ? 0 : totals.sellingPrice;
-      updateData.final_total = isNoRevenue ? 0 : totals.finalTotal;
-    }
+    if (totals) Object.assign(updateData, totaisGravados(totals, input.billingType));
     if (input.monthlyValue !== undefined) updateData.monthly_value = input.monthlyValue ?? null;
     if (input.isRecurring !== undefined) updateData.is_recurring = input.isRecurring;
     if (input.billingType !== undefined) updateData.billing_type = input.billingType ?? null;
@@ -540,6 +545,7 @@ export const budgetService = {
             role_name: roleInput.roleName,
             seniority: roleInput.seniority,
             hourly_rate: roleInput.hourlyRate,
+            ...colunasDaHora(roleInput),
           })
           .select()
           .single();
@@ -591,6 +597,7 @@ export const budgetService = {
             budget_id: id,
             description: m.description,
             value: m.value || 0,
+            categoria: categoriaDoCusto(m),
           }));
 
         if (materialsToInsert.length > 0) {
@@ -640,23 +647,12 @@ export const budgetService = {
       }
     }
 
+    // US-0063: comissões pagas (sem a lista na entrada, não mexe).
+    await gravarComissoes(id, input.comissoes);
+
     return updatedBudget;
   },
 
-  async updateStatus(id: string, status: BudgetStatus): Promise<BudgetDB> {
-    const { data, error } = await fromTable('budgets')
-      .update({ status })
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error updating budget status:', error);
-      throw error;
-    }
-
-    return data as unknown as BudgetDB;
-  },
 
   async delete(id: string): Promise<void> {
     const { error } = await fromTable('budgets')
@@ -667,54 +663,5 @@ export const budgetService = {
       console.error('Error deleting budget:', error);
       throw error;
     }
-  },
-
-  async duplicate(id: string, tenantId: string, createdBy: string): Promise<BudgetDB> {
-    // Get original budget with details
-    const original = await this.getById(id);
-    if (!original) {
-      throw new Error('Budget not found');
-    }
-
-    // Create input from original
-    const input: CreateBudgetInput = {
-      title: `${original.title} (Cópia)`,
-      validUntil: original.valid_until || undefined,
-      clientId: original.client_id || undefined,
-      leadName: original.lead_name || undefined,
-      leadContact: original.lead_contact || undefined,
-      startDate: original.start_date,
-      durationMonths: original.duration_months,
-      adminExpensesPercent: original.admin_expenses_percent,
-      taxesPercent: original.taxes_percent,
-      commissionPercent: original.commission_percent,
-      netMarginPercent: 0,
-      discountValue: (original as any).discount_value ?? 0,
-      notes: original.notes || undefined,
-      roles: original.roles.map((role) => ({
-        tempId: crypto.randomUUID(),
-        roleRateId: role.role_rate_id || '',
-        roleName: role.role_name,
-        seniority: role.seniority,
-        hourlyRate: role.hourly_rate,
-        months: role.months.map((m) => ({
-          monthNumber: m.month_number,
-          hours: m.hours,
-        })),
-      })),
-      materials: (original.materials || []).map((m) => ({
-        tempId: crypto.randomUUID(),
-        description: m.description,
-        value: m.value,
-      })),
-      suppliers: (original.suppliers || []).map((s) => ({
-        tempId: crypto.randomUUID(),
-        name: s.name,
-        description: s.description || '',
-        monthlyValue: s.monthly_value,
-      })),
-    };
-
-    return this.create(input, tenantId, createdBy);
   },
 };

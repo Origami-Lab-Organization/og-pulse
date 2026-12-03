@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  excecaoVigente,
   atribuicoesASalvar,
   escolherPerfil,
   excecoesPorPessoa,
@@ -165,6 +166,15 @@ describe('o que salvar', () => {
       gravadas: ['carla'],
       falhas: [{ userId: 'joao', nome: 'João Ávila', mensagem: 'explicado: boom' }],
     });
+  });
+});
+
+describe('exceção vigente (o mesmo corte de has_capability)', () => {
+  it('sem prazo ou com prazo de hoje em diante vale; vencida ontem não', () => {
+    expect(excecaoVigente(null, '2026-12-03')).toBe(true);
+    expect(excecaoVigente('2026-12-03', '2026-12-03')).toBe(true);
+    expect(excecaoVigente('2026-12-31', '2026-12-03')).toBe(true);
+    expect(excecaoVigente('2026-12-02', '2026-12-03')).toBe(false);
   });
 });
 

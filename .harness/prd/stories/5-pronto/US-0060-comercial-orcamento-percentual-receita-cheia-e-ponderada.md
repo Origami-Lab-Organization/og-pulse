@@ -77,6 +77,14 @@ impostos). Projeto baseado em sucesso guarda o valor que geramos e o valor que r
   fixo puro, e cobre os custos; o percentual vem por cima. A margem mostrada soma o fixo e o percentual
   ponderado pela chance padrão do serviço.
 
+## Decisão depois do teste (Victor Couto, 02/12/2026)
+
+- No modelo "Escopo fixo + Percentual", a **comissão em percentual incide só sobre a parte de escopo
+  fixo**. A parte em percentual (êxito) não paga comissão: dela saem só os impostos e as despesas
+  administrativas. Assim, mudar a comissão mexe no preço e na margem do fixo, e a contribuição do
+  percentual para a margem do conjunto não muda. As comissões pagas em percentual (US-0063) entram no
+  markup do fixo; as em valor são custo.
+
 ## Contexto técnico
 
 - **Comportamento atual:** PROVADO: `budgets.success_fee_percent`, `success_fee_type` e
@@ -89,4 +97,6 @@ impostos). Projeto baseado em sucesso guarda o valor que geramos e o valor que r
 
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| — | — |
+| 1. Receita cheia e ponderada | `src/test/orcamento.percentual.test.ts` (ponderada pela chance; sem chance, a cheia) |
+| 1b. Escopo fixo + percentual | Mesmo teste: a margem do conjunto soma o fixo e 74% da ponderada (sem comissão sobre o percentual, decisão de 02/12/2026) |
+| 2. Margem pela ponderada | Mesmo teste: `margemDaRegra` confere a ponderada (percentual) e o conjunto (combinado) |
