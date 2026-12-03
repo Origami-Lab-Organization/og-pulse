@@ -1,6 +1,6 @@
 # US-0088 — Projeto cancelado conta nos números até o cancelamento
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** correção
 - **Prontidão:** PRONTA
 - **Épico:** Portfólio de projetos
