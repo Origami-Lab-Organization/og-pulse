@@ -340,12 +340,12 @@ os projetos, porque o defeito está no cálculo das telas, não nos dados lança
 |---|---|---|---|---|
 | [US-0025](stories/5-pronto/US-0025-projetos-custo-do-projeto-igual-em-todas-as-abas.md) | O custo do projeto é o mesmo em todas as abas | GP ou admin | Pronto | Pronta |
 | [US-0026](stories/5-pronto/US-0026-projetos-grafico-de-custos-mostra-todos-os-meses.md) | O gráfico de custos mostra todos os meses do projeto | GP ou admin | Pronto | Pronta |
-| [US-0027](stories/4-em-desenvolvimento/US-0027-projetos-mao-de-obra-mostra-horas-lancadas.md) | A seção Mão de Obra mostra as horas lançadas | GP ou admin | Em desenvolvimento | Pronta com ressalvas |
+| [US-0027](stories/5-pronto/US-0027-projetos-mao-de-obra-mostra-horas-lancadas.md) | A seção Mão de Obra mostra as horas lançadas | GP ou admin | Pronto | Pronta com ressalvas |
 | [US-0028](stories/5-pronto/US-0028-projetos-grafico-planejado-x-realizado-so-com-totais.md) | O gráfico Planejado × Realizado mostra só os totais | GP ou admin | Pronto | Pronta com ressalvas |
-| [US-0029](stories/4-em-desenvolvimento/US-0029-projetos-total-dos-custos-lancados.md) | Ver o total dos custos lançados | GP ou admin | Em desenvolvimento | Pronta |
-| [US-0030](stories/4-em-desenvolvimento/US-0030-projetos-lancamento-so-dentro-do-periodo.md) | Lançar horas e custos só dentro do período do projeto | GP ou admin | Em desenvolvimento | Pronta |
+| [US-0029](stories/5-pronto/US-0029-projetos-total-dos-custos-lancados.md) | Ver o total dos custos lançados | GP ou admin | Pronto | Pronta |
+| [US-0030](stories/5-pronto/US-0030-projetos-lancamento-so-dentro-do-periodo.md) | Lançar horas e custos só dentro do período do projeto | GP ou admin | Pronto | Pronta |
 | [US-0031](stories/5-pronto/US-0031-projetos-forecast-usa-todos-os-meses.md) | O forecast e a curva da aba Financeiro usam todos os meses do projeto | GP ou admin | Pronto | Pronta |
-| [US-0032](stories/4-em-desenvolvimento/US-0032-projetos-card-de-forecast-claro.md) | O card de forecast diz o que significa | GP ou admin | Em desenvolvimento | Pronta |
+| [US-0032](stories/5-pronto/US-0032-projetos-card-de-forecast-claro.md) | O card de forecast diz o que significa | GP ou admin | Pronto | Pronta |
 | [US-0033](stories/5-pronto/US-0033-projetos-pl-realizado.md) | Ver o P&L realizado ao lado do projetado | GP ou admin | Pronto | Pronta |
 
 #### Ordem de implementação proposta
@@ -476,6 +476,7 @@ Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o é
 |---|---|---|---|---|
 | [US-0091](stories/4-em-desenvolvimento/US-0091-comercial-servico-na-oportunidade-ao-qualificar.md) | O serviço é escolhido na Oportunidade, ao qualificar | Pessoa do comercial | Em desenvolvimento | Pronta |
 | [US-0092](stories/4-em-desenvolvimento/US-0092-comercial-proposta-e-ganho-pelo-orcamento.md) | Etapa Proposta e Ganho só com o orçamento aceito | Pessoa do comercial | Em desenvolvimento | Pronta |
+| [US-0093](stories/3-pronta-para-desenvolver/01-US-0093-comercial-ganho-cria-o-projeto-com-tudo-herdado.md) | O Ganho cria o projeto, com o CNPJ de faturamento e tudo herdado do orçamento | Pessoa do comercial | Pronta para desenvolver | Pronta |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 
