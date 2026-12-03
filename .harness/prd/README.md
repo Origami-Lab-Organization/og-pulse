@@ -462,6 +462,20 @@ sozinho na validade).
 | [US-0064](stories/5-pronto/US-0064-projetos-aditivo-do-orcamento.md) | Aditivo do orçamento, registrado pelo GP | GP | Pronto | Pronta |
 | [US-0076](stories/5-pronto/US-0076-comercial-orcamento-por-hora-pelo-custo-da-hora.md) | Orçamento por hora calculado pelo Custo da Hora | Pessoa do comercial | Pronto | Pronta |
 
+**Épico 4 — Do Pipeline ao projeto** (pipe Projetos: Comercial → Projetos; refino aberto em
+03/12/2026)
+
+Levantamento do que já existe (03/12/2026): 4.1 não existe (só o orçamento guarda o serviço); 4.2
+parcial (o projeto herda título, cliente, valor, prazo e custos, mas o Ganho ainda aceita sem
+orçamento ou com Rascunho, não há etapa Proposta nem CNPJ de faturamento, e o projeto não herda
+serviço, modelo, tarifa, teto e piso). Ordem proposta: 4.1, 4.2 em duas histórias (Ganho só com
+Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o épico 5 (5.2, 5.1,
+5.3).
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0091](stories/2-em-refinamento/01-US-0091-comercial-servico-na-oportunidade-ao-qualificar.md) | O serviço é escolhido na Oportunidade, ao qualificar | Pessoa do comercial | Em refinamento | Pronta (aguarda o ok) |
+
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 
 Pedido do Victor Couto (25/11/2026): férias deixam de ser lançadas à mão como atividade e passam a
