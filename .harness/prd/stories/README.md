@@ -29,8 +29,8 @@ A ordem segue o roadmap de 02/12/2026 (`../README.md`, seção Roadmap) e o que 
 
 Histórias de Projetos que já estão no código (decisão do Victor, 27/11/2026): US-0031, US-0034 a
 US-0037, US-0039 e US-0046 a US-0048 foram para `5-pronto/`. US-0027, US-0029, US-0030 e US-0032
-ficam em `4-em-desenvolvimento/` até ele conferir na tela os cenários marcados como pendentes na
-Implementação de cada uma. A ordem delas fica para a próxima priorização.
+ficaram em `4-em-desenvolvimento/` até ele conferir na tela os cenários pendentes; conferidas na
+8080 em 03/12/2026, foram para `5-pronto/` (PR #174).
 
 Ainda não existe check automático que confira pasta e cabeçalho, como o
 `npm run check:stories` do Origami Buds. Até existir, a conferência é feita no
