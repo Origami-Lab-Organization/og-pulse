@@ -19,21 +19,40 @@ pessoa e configuração num lugar só (`../context.md`).
 
 A lógica do sistema. Toda história, módulo melhorado ou módulo novo segue este mapa.
 
+**Módulos de negócio** (o que a empresa vende e executa):
+
 | Módulo | Para quê |
 |---|---|
 | **Comercial** | Vender: Prospecção, Pipeline, Oportunidade, orçamento, Ganho. Vende projetos e também fomento para clientes |
 | **Projetos** | Executar os projetos vendidos: portfólio, planejamento, equipe, horas, custos, encerramento |
 | **Fomento** | Buscar fomento para clientes (vendido no Comercial) e editais para a própria empresa, num pipe próprio |
 | **Governo** | Buscar editais de governo, participar e executar os projetos ganhos |
-| **Pessoas** | Gestão de pessoas |
-| **Financeiro** | Gestão financeira |
-| **Contábil** | Gestão contábil |
+**Áreas de suporte** (da empresa como um todo, não de cada módulo de negócio; Victor Couto,
+03/12/2026):
+
+| Área | Para quê |
+|---|---|
+| **Pessoas** | Gestão de pessoas da empresa |
+| **Financeiro** | Gestão financeira da empresa |
+| **Contábil** | Gestão contábil da empresa |
 | **Estratégia** | OKRs da empresa e OKRs das linhas de serviço |
+
+**E ainda:**
+
+| Módulo | Para quê |
+|---|---|
 | **Minha área** | O que é da pessoa: lançar horas, bater ponto, pedir reembolso, agendar férias, ver o holerite |
 | **Configuração do admin** | A conta: regras, perfis, catálogo, configurações |
 
-**Análises:** cada módulo tem as suas (horas em Projetos, folha e custo/hora em Pessoas, a
-financeira no Financeiro), e uma área à parte mostra a empresa como um todo, cruzando os módulos.
+**Análises:** cada módulo de negócio tem as suas (horas e resultado em Projetos, por exemplo); as
+áreas de suporte olham a empresa inteira (folha e custo/hora em Pessoas, a análise financeira no
+Financeiro), e uma área à parte mostra a empresa como um todo, cruzando os módulos.
+
+**Para encaixar — produtos e projetos internos.** O que a empresa desenvolve para ela mesma
+(produto interno, projeto interno) não é vendido no Comercial. Falta decidir em que módulo vive,
+como as pessoas lançam horas nele e como o custo cai no centro de custo correto (ADR-0031, ADR-0035,
+ADR-0049). Vai ser refinado no épico "Projetos e produtos internos" (épico 7 de 25/11, ordem 3 do
+roadmap).
 
 **Venda por módulo:** a arquitetura pensa em módulos, porque a venda será assim (a conta liga o que
 contratou). Por ora o Pulse segue só com o uso da Origami: a contratação por módulo não entra no
