@@ -19,7 +19,10 @@ export const INSTALLMENTS_GRID =
 interface InstallmentRowProps {
   installment: ProjectInstallmentDB;
   today: Date;
+  /** Criar, apagar e mudar valor e vencimento. */
   canManage: boolean;
+  /** Marcar NF emitida e recebimento (e editar NF e datas): quem gere ou o financeiro (US-0087). */
+  canRegister?: boolean;
   editing: boolean;
   saving: boolean;
   formatCurrency: (value: number) => string;
@@ -34,6 +37,7 @@ export function InstallmentRow({
   installment,
   today,
   canManage,
+  canRegister = canManage,
   editing,
   saving,
   formatCurrency,
@@ -69,9 +73,10 @@ export function InstallmentRow({
       : nf || invoiceDate
         ? 'invoiced'
         : 'pending';
+    // Quem só registra (o financeiro) não muda valor nem vencimento: manda só NF, datas e status.
+    const valorEVencimento = canManage ? { value: Number(value) || 0, dueDate } : {};
     onSave({
-      value: Number(value) || 0,
-      dueDate,
+      ...valorEVencimento,
       // `null` apaga; `undefined` seria descartado por `updateInstallment` e o campo
       // limpo pela pessoa voltaria intacto ao recarregar.
       invoiceNumber: nf || null,
@@ -85,8 +90,17 @@ export function InstallmentRow({
     return (
       <div className={cn(INSTALLMENTS_GRID, 'border-b border-border/60 bg-primary/[0.04] py-3 text-sm')}>
         <div className="font-mono text-muted-foreground">{installment.installment_number}</div>
-        <Input type="number" min={0} value={value} onChange={(e) => setValue(e.target.value)} className="h-8" />
-        <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="h-8" />
+        {canManage ? (
+          <>
+            <Input type="number" min={0} value={value} onChange={(e) => setValue(e.target.value)} className="h-8" />
+            <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="h-8" />
+          </>
+        ) : (
+          <>
+            <div className="font-mono font-semibold text-foreground">{formatCurrency(Number(installment.value))}</div>
+            <div className="font-mono text-muted-foreground">{formatDate(installment.due_date)}</div>
+          </>
+        )}
         <div className="text-xs text-muted-foreground">—</div>
         <div className="flex flex-col gap-1">
           <Input placeholder="Nº NF" value={nf} onChange={(e) => setNf(e.target.value)} className="h-8" />
@@ -139,9 +153,21 @@ export function InstallmentRow({
             Concluída
           </span>
         ) : (
-          canManage && quickAction !== 'none' && (
+          canRegister && quickAction !== 'none' && (
             <InstallmentQuickAction kind={quickAction} onClick={onQuickAction} disabled={saving} />
           )
+        )}
+        {canRegister && (
+          <Button
+            size="icon"
+            variant="outline"
+            className="h-8 w-8 rounded-lg"
+            title="Editar parcela"
+            aria-label="Editar parcela"
+            onClick={onEdit}
+          >
+            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+          </Button>
         )}
         {canManage && (
           <>
@@ -149,16 +175,8 @@ export function InstallmentRow({
               size="icon"
               variant="outline"
               className="h-8 w-8 rounded-lg"
-              title="Editar parcela"
-              onClick={onEdit}
-            >
-              <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-            </Button>
-            <Button
-              size="icon"
-              variant="outline"
-              className="h-8 w-8 rounded-lg"
               title="Excluir parcela"
+              aria-label="Excluir parcela"
               onClick={onDelete}
             >
               <Trash2 className="h-3.5 w-3.5 text-destructive" />

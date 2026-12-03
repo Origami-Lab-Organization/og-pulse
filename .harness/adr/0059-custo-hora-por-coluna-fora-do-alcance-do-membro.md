@@ -118,3 +118,83 @@ de teste que impede a volta. **Escolhida.**
   `src/test/us-0086.visao-do-membro.*.test.ts(x)`, e2e `e2e/visao-do-membro.spec.ts`.
 - Ensaio em produção (BEGIN … ROLLBACK, impersonando membro, GP e financeiro): no relatório da
   US-0086 e na tabela Implementação da história.
+
+## Revisão de 02/12/2026 (US-0087): as condições comerciais de `projects` pelo mesmo caminho
+
+### Contexto
+
+Decisão do Victor (US-0087, cenário 2): a taxa de sucesso, o número de parcelas e a forma de
+pagamento do projeto (`projects.success_fee_percent`, `installments_count`, `payment_method`) só
+chegam, na tela e pela API, a quem tem `financeiro:ler`. As três moram em `projects`, que a empresa
+inteira lê por linha (nome, datas, fase, GP: Meus Projetos, timesheet, atividades, portfólio).
+
+### Alternativas
+
+**(b) Mover as três para `project_financials`** — o caminho do ADR-0024 para `total_value`, e a
+tabela já tem a leitura por `financeiro:ler`. Recusada porque mexe em toda a **escrita**, e não só na
+leitura:
+- a escrita passa a exigir `financeiro:editar` (a policy de `project_financials`), e hoje é
+  `projeto:editar`: o formulário do projeto, o fechamento da Oportunidade (`useCloseBusinessDeal`
+  cria o projeto) e quem gera parcelas mudariam de regra junto;
+- `aplicar_aditivo` (definer, US-0064) grava `projects.installments_count`, e o Edge Function
+  `seed-demo-tenant` insere as três em `projects` — o Edge Function tem deploy à parte da migration;
+- a contração seria `DROP COLUMN` (perde o dado se o rollback não o reconstruir) e exigiria
+  gatilho de espelho `projects → project_financials` durante a transição para o front antigo e para
+  a função do aditivo.
+
+**(c) Privilégio por coluna + view, como o custo/hora desta ADR.** Escolhida: a escrita não muda
+(UPDATE/INSERT não exigem SELECT da coluna gravada; funções definer, views e a service role não são
+afetadas) e a contração se desfaz com um GRANT.
+
+### Decisão
+
+1. **View `projects_condicoes_comerciais`** (`20261203130000`): `project_id`, `tenant_id` e as três
+   colunas, dono da migration como dono, `security_barrier`, filtro
+   `has_capability(auth.uid(), p.tenant_id, 'financeiro:ler')` por tenant — o mesmo predicado da
+   leitura de `project_financials`.
+2. **Contração** (`20261203131000`): `REVOKE SELECT ON projects FROM anon, authenticated` e
+   `GRANT SELECT (todas menos as três)` a `authenticated`, com a lista do catálogo.
+3. **Front**: toda leitura de `projects` lista as colunas (`COLUNAS_DO_PROJETO`, em
+   `src/services/condicoesComerciaisService.ts`); `getById` junta as condições da view (nulas para
+   quem não lê o financeiro); refazer parcelas sem o número novo lê o gravado pela view.
+
+### Custo assumido — maior que nas quatro tabelas da US-0086
+
+`projects` é a tabela mais lida e a que mais ganha coluna (20 migrations de 2026 acrescentam coluna nela). Daqui
+em diante:
+- `select('*')`, `.select()` depois de gravar e `projects(*)` embutido dão 42501 **para todo mundo**;
+- coluna nova em `projects` nasce sem SELECT para `authenticated`: a migration que a cria leva o
+  `GRANT SELECT (coluna) ON public.projects TO authenticated`, e a coluna entra em `COLUNAS_DO_PROJETO`.
+
+Mitigação: a varredura `src/test/us-0087.condicoes-comerciais.test.ts` barra os três padrões no front
+(`src/`, `apps/`) **e** a migration posterior à contração que acrescenta coluna em `projects` sem o
+GRANT; o ensaio confere o catálogo (função ou view `security_invoker` que leia a tabela inteira ou as
+três colunas, policy que as cite) e roda a lista do front como membro e como GP.
+
+### Inventário de quem lia as três colunas (02/12/2026)
+
+- **Front (`src/`)**: Visão Geral (`ProjectOverviewTab`, "Informações Financeiras"), formulário do
+  projeto (prefill), gerar parcelas (`GenerateInstallmentsWizard`), `projectService.update`
+  (refazer parcelas) e `ProjectDetailDialog` (sem uso). Todos recebem o projeto de `getById`, que
+  passou a juntar a view.
+- **`select('*')`/`.select()` em `projects`**: `projectService.getAll`, `getByClient`, `search`,
+  `getById`, o retorno de `create` e de `update`, e o retorno de `useUpdatePortfolioStage`. Nenhum
+  `projects(*)` embutido.
+- **MCP (`apps/`)**: `mcp-drive` e `mcp-prospeccao` leem `projects` com colunas explícitas, sem as três.
+- **Edge Functions**: `seed-demo-tenant` grava as três com a service role (não afetada); as demais
+  (`empresas-receita` com a sessão do usuário, `notify-*`, `timesheet-alert-managers`,
+  `transcription-enqueue`, `teams-meeting-register`) leem colunas explícitas, sem as três.
+- **Funções SQL**: só `aplicar_aditivo` (definer, grava `installments_count`). As de projeto da
+  US-0043 (`projects%ROWTYPE`) também são definer. O ensaio lista do catálogo qualquer função invoker
+  que leia a tabela inteira ou as três.
+- **Relatórios e portfólio**: nenhum lê as três (o portfólio lê `project_financials`).
+
+### Ordem de deploy
+
+`20261203130000` é compatível com o front de antes. `20261203131000` **não**: o front antigo pede
+`select('*')` em `projects` ao abrir o projeto, na lista, na busca e nos projetos do cliente, e
+`.select()` ao criar, editar e mudar a fase — tudo daria 42501. Ela vai num deploy posterior ao do
+front da US-0087 (commit próprio, o último da história).
+
+Rollback: `supabase/rollback/20261203131000_condicoes_comerciais_fora_do_alcance_rollback.sql` devolve o
+SELECT da tabela inteira; o front da US-0087 continua funcionando.
