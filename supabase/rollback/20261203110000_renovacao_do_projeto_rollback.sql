@@ -1,5 +1,5 @@
 -- Rollback de 20261203110000: saem as funções e a tabela da decisão de renovação, a coluna
--- prospects.renovacao_do_projeto_id e a capacidade projeto:reabrir.
+-- prospects.renovacao_do_projeto_id, service_lines.portfolio e a capacidade projeto:reabrir.
 -- PERDA DE DADO: as decisões (quem, quando, qual) e o vínculo da Oportunidade com o projeto de
 -- origem. As Oportunidades de renovação continuam no Pipeline, com o título e a observação.
 -- Rodar antes os rollbacks de 20261203112000 e 20261203111000, que usam as funções daqui.
@@ -17,6 +17,8 @@ DROP TABLE IF EXISTS public.project_renovacoes;
 
 DROP INDEX IF EXISTS public.prospects_renovacao_do_projeto_idx;
 ALTER TABLE public.prospects DROP COLUMN IF EXISTS renovacao_do_projeto_id;
+ALTER TABLE public.service_lines DROP CONSTRAINT IF EXISTS service_lines_portfolio_check;
+ALTER TABLE public.service_lines DROP COLUMN IF EXISTS portfolio;
 
 ALTER TABLE public.role_capabilities DISABLE TRIGGER trg_role_capabilities_keeps_admin;
 ALTER TABLE public.user_capability_overrides DISABLE TRIGGER trg_user_capability_overrides_keeps_admin;

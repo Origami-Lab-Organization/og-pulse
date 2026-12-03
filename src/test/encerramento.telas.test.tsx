@@ -16,6 +16,7 @@ import {
   type EntregavelFeito,
 } from '@/types/encerramento';
 import type { ProjectWithRelations } from '@/types/project';
+import type { PortfolioDaLinha } from '@/lib/catalogo.constants';
 
 /**
  * US-0043 — telas do encerramento: o bloco da renovação, os entregáveis, "Concluir projeto" e
@@ -34,7 +35,7 @@ const mutacoes = vi.hoisted(() => ({
 const estado = vi.hoisted(() => ({
   capacidades: [] as string[],
   encerramento: { decisao: null, entregaveis: [] } as EncerramentoDoProjeto,
-  linha: 'Projetos' as string | null,
+  linha: 'projetos' as PortfolioDaLinha | null,
   okrs: [] as { key_results: unknown[] }[],
 }));
 
@@ -54,7 +55,7 @@ vi.mock('@/hooks/useEncerramento', async () => {
     useSituacaoDoEncerramento: (projeto: Parameters<typeof entraNoEncerramentoComRenovacao>[0]) => {
       const entra = entraNoEncerramentoComRenovacao(projeto, estado.linha);
       return {
-        nomeDaLinha: estado.linha,
+        portfolioDaLinha: estado.linha,
         encerramento: estado.encerramento,
         isLoading: false,
         entra,
@@ -143,7 +144,7 @@ beforeEach(() => {
   prontidao.mockResolvedValue({ ready: true, missing: [], warnings: [] });
   estado.capacidades = ['projeto:editar'];
   estado.encerramento = { decisao: null, entregaveis: [] };
-  estado.linha = 'Projetos';
+  estado.linha = 'projetos';
   estado.okrs = [{ key_results: [{}] }];
 });
 
@@ -352,8 +353,8 @@ describe('"Concluir" e "Reabrir" por capacidade (cenários 11 e 14)', () => {
     expect(screen.getByRole('button', { name: 'Concluir projeto' })).toBeDisabled();
   });
 
-  it('linha antiga segue a linha Projetos: sem entregáveis, concluir fica travado', () => {
-    estado.linha = 'Serviços Gerais';
+  it('sem linha no catálogo segue a linha Projetos: sem entregáveis, concluir fica travado', () => {
+    estado.linha = null;
     render(<AcoesDeEncerramentoDoProjeto project={projeto()} podeGerir />);
     expect(screen.getByRole('button', { name: 'Concluir projeto' })).toBeDisabled();
   });
@@ -366,7 +367,7 @@ describe('"Concluir" e "Reabrir" por capacidade (cenários 11 e 14)', () => {
   });
 
   it('Governo ou Fomento: concluir não pede entregável', () => {
-    estado.linha = 'Governo';
+    estado.linha = 'governo';
     render(<AcoesDeEncerramentoDoProjeto project={projeto()} podeGerir />);
     expect(screen.getByRole('button', { name: 'Concluir projeto' })).toBeEnabled();
   });
@@ -428,10 +429,10 @@ describe('Visão Geral: renovação e entregáveis por capacidade', () => {
   });
 
   it('fora da linha Projetos, contínuo ou interno, nada aparece', () => {
-    estado.linha = 'Fomento';
+    estado.linha = 'fomento';
     const { rerender } = render(<EncerramentoNaVisaoGeral project={projeto()} podeGerir />);
     expect(screen.queryByText('Este projeto vai ter continuidade?')).not.toBeInTheDocument();
-    estado.linha = 'Projetos';
+    estado.linha = 'projetos';
     rerender(<EncerramentoNaVisaoGeral project={projeto({ is_continuous: true })} podeGerir />);
     expect(screen.queryByText('Este projeto vai ter continuidade?')).not.toBeInTheDocument();
     rerender(<EncerramentoNaVisaoGeral project={projeto({ is_billable: false })} podeGerir />);

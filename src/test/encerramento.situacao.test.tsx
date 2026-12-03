@@ -7,12 +7,12 @@ import { useSituacaoDoEncerramento } from '@/hooks/useEncerramento';
 // US-0043 (decisão de 02/12/2026): sem linha no catálogo segue a linha Projetos, então a página
 // espera o catálogo antes de dizer que o projeto entra no encerramento com renovação.
 
-const catalogo = vi.hoisted(() => ({ carregando: true, linha: null as string | null }));
+const catalogo = vi.hoisted(() => ({ carregando: true, linha: null as null | { nome: string; portfolio: string } }));
 
 vi.mock('@/hooks/useCatalogoDosProjetos', () => ({
   useCatalogoDosProjetos: () => ({
     carregando: catalogo.carregando,
-    linhaEServico: () => (catalogo.linha ? { linha: { nome: catalogo.linha, icone: 'camadas' }, servico: 'Serviço' } : null),
+    linhaEServico: () => (catalogo.linha ? { linha: { ...catalogo.linha, icone: 'camadas' }, servico: 'Serviço' } : null),
   }),
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ employee: { id: 'e1', tenant_id: 't1' } }) }));
@@ -47,14 +47,14 @@ describe('useSituacaoDoEncerramento espera o catálogo', () => {
     expect(result.current.isLoading).toBe(true);
   });
 
-  it('catálogo carregado: Governo fica fora, linha antiga e sem linha entram', async () => {
+  it('catálogo carregado: a marca decide, não o nome; sem linha entra', async () => {
     catalogo.carregando = false;
-    catalogo.linha = 'Governo';
+    catalogo.linha = { nome: 'Governo Federal (renomeada)', portfolio: 'governo' };
     const governo = renderHook(() => useSituacaoDoEncerramento(projeto), { wrapper });
     await waitFor(() => expect(governo.result.current.isLoading).toBe(false));
     expect(governo.result.current.entra).toBe(false);
 
-    catalogo.linha = 'Serviços Gerais';
+    catalogo.linha = { nome: 'Serviços Gerais', portfolio: 'projetos' };
     expect(renderHook(() => useSituacaoDoEncerramento(projeto), { wrapper }).result.current.entra).toBe(true);
 
     catalogo.linha = null;

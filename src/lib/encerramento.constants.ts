@@ -1,11 +1,13 @@
 import { FaseDoProjeto, TipoDeEntregavel } from '@/types/encerramento';
 import type { ProjectStatus } from '@/types/project';
+import { PORTFOLIO_DA_LINHA, type PortfolioDaLinha } from '@/lib/catalogo.constants';
 
 /**
- * Linhas do catálogo com épico próprio, fora do encerramento com renovação. Todas as outras, inclusive
- * linha antiga e projeto sem serviço, seguem a linha Projetos (Victor Couto, 02/12/2026).
+ * Portfólios com épico próprio, fora do encerramento com renovação. Toda outra linha, inclusive linha
+ * antiga e projeto sem serviço, segue a linha Projetos (Victor Couto, 02/12/2026). Lido da marca
+ * `service_lines.portfolio`, não do nome, que o admin renomeia.
  */
-export const LINHAS_COM_EPICO_PROPRIO: readonly string[] = ['governo', 'fomento'];
+export const PORTFOLIOS_COM_EPICO_PROPRIO: readonly PortfolioDaLinha[] = [PORTFOLIO_DA_LINHA.GOVERNO, PORTFOLIO_DA_LINHA.FOMENTO];
 
 /** O GP decide a renovação nos últimos 45 dias corridos antes da data de fim (cenário 2). */
 export const JANELA_DA_RENOVACAO_DIAS = 45;

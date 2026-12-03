@@ -93,10 +93,12 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 - **Dado** um projeto da linha Projetos, não contínuo, em Entrega de Valor ou Encerramento, com
   45 dias ou menos até a data de fim;
-- (é da linha Projetos todo projeto de cliente cujo serviço não é das linhas Governo ou Fomento:
-  o da linha Projetos, o de linha antiga como Serviços Gerais, o de chave antiga sem linha no
-  catálogo e o sem serviço. Em 02/12/2026, o Clube de Benefícios, em Serviços Gerais, é o caso
-  real em produção.)
+- (a linha não vem do nome: cada linha do catálogo ganha a marca `service_lines.portfolio`
+  ('projetos' | 'governo' | 'fomento'; nasce 'projetos'), no modelo de `services.regra_de_fit`
+  (US-0047). É da linha Projetos todo projeto de cliente cujo serviço não está numa linha marcada
+  como Governo ou Fomento: o da linha Projetos, o de linha antiga como Serviços Gerais, o de chave
+  antiga sem linha no catálogo e o sem serviço. Em 02/12/2026, o Clube de Benefícios, em Serviços
+  Gerais, é o caso real em produção.)
 - **Quando** o GP do projeto ou o admin abre a Visão Geral;
 - **Então** vê o bloco "Este projeto vai ter continuidade?" com "Abrir Oportunidade de
   renovação" e "Confirmar que encerra";
@@ -235,8 +237,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 12a: projeto fora da renovação e dos entregáveis**
 
-- **Dado** um projeto cujo serviço é das linhas Governo ou Fomento (até migrar para o portfólio
-  dele), um projeto contínuo ou um projeto interno;
+- **Dado** um projeto cujo serviço está numa linha marcada Governo ou Fomento (até migrar para o
+  portfólio dele), um projeto contínuo ou um projeto interno;
 - **Então** o bloco de renovação e o de entregáveis não aparecem;
 - **E** "Concluir projeto" fica habilitado, com o calendário do cenário 11.
 
@@ -396,8 +398,8 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
 
 Branch `feat/us-0043-encerramento-com-renovacao`. Migrations `20261203110000_renovacao_do_projeto`,
 `20261203111000_entregaveis_de_encerramento` e `20261203112000_concluir_e_reabrir_projeto` (rollbacks em
-`supabase/rollback/`); ensaio em produção em `supabase/tests/us-0043-encerramento.sql` (r00 a r26, com r10b e r12b), rodado em 03/12/2026
-dentro de BEGIN…ROLLBACK: os 29 casos passaram. Em produção nenhum GP de projeto da linha Projetos
+`supabase/rollback/`); ensaio em produção em `supabase/tests/us-0043-encerramento.sql` (r00 a r28, com r10b e r12b), rodado em 03/12/2026
+dentro de BEGIN…ROLLBACK: os 31 casos passaram. Em produção nenhum GP de projeto da linha Projetos
 está sem a Prospecção (o perfil Gerente nasce com ela); o preparo do ensaio cria esse GP dentro da
 transação, com a exceção individual que nega `prospeccao:ler` e `prospeccao:editar`.
 Testes: `src/test/encerramento.regras.test.ts` (regras), `src/test/encerramento.telas.test.tsx` (telas por
@@ -405,8 +407,11 @@ capacidade), `src/test/portfolio.kanban.test.tsx` (quadro) e `e2e/encerramento-c
 (fluxo no Supabase falso) e `src/test/encerramento.situacao.test.tsx` (a página espera o catálogo antes de
 decidir a linha).
 Linha do projeto (decisão de 02/12/2026): `projeto_no_encerramento_com_renovacao` e
-`segueALinhaProjetos` deixam fora só Governo e Fomento (`LINHAS_COM_EPICO_PROPRIO`); linha antiga, chave
-antiga sem linha e projeto sem serviço seguem a linha Projetos.
+`segueALinhaProjetos` deixam fora só as linhas marcadas Governo e Fomento na coluna nova
+`service_lines.portfolio` (`PORTFOLIOS_COM_EPICO_PROPRIO`), não pelo nome, que o admin renomeia; linha
+antiga, chave antiga sem linha e projeto sem serviço seguem a linha Projetos. A migration marca as linhas
+hoje chamadas Governo e Fomento (ensaio r28: 1 e 1 em produção); a escolha na tela do catálogo entra com
+os épicos de Governo e Fomento. Ensaio r27: renomear a linha de Fomento não muda a regra.
 
 | Cenário | Prova (teste ou evidência) |
 |---|---|

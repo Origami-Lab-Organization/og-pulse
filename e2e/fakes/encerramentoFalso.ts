@@ -32,7 +32,7 @@ function projetoDoCenario(tenant: string, cenario: CenarioDoEncerramento): Linha
 export function tabelasDoEncerramento(tenant: string, cenario: CenarioDoEncerramento): Tabelas {
   return {
     projects: [projetoDoCenario(tenant, cenario)],
-    service_lines: [{ id: 'linha-projetos', tenant_id: tenant, name: 'Projetos', description: null, icone: 'camadas', is_active: true, sort_order: 0, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }],
+    service_lines: [{ id: 'linha-projetos', tenant_id: tenant, name: 'Projetos', description: null, icone: 'camadas', portfolio: 'projetos', is_active: true, sort_order: 0, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }],
     services: [{ id: 'svc-portal', tenant_id: tenant, name: 'Dev. de Software', service_line_id: 'linha-projetos', billing_type: 'fixed_scope', is_active: true, has_default_value: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }],
     project_milestones: [{ id: 'marco-1', project_id: PROJETO, name: 'Entrega final', status: 'completed', due_date: diaDaqui(5) }],
     project_renovacoes: [],

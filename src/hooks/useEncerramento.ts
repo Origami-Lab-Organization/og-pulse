@@ -134,11 +134,11 @@ export function useEnviarEntregavel(projectId: string) {
 export function useSituacaoDoEncerramento(projeto: ProjetoNoEncerramento & { id: string; service_line: string | null }) {
   const { linhaEServico, carregando: carregandoCatalogo } = useCatalogoDosProjetos();
   const { data: encerramento = SEM_ENCERRAMENTO, isLoading } = useEncerramentoDoProjeto(projeto.id);
-  const nomeDaLinha = linhaEServico(projeto.service_line)?.linha?.nome ?? null;
+  const portfolioDaLinha = linhaEServico(projeto.service_line)?.linha?.portfolio ?? null;
   // Sem o catálogo, todo projeto pareceria sem linha (e seguiria a linha Projetos): espera carregar.
-  const entra = !carregandoCatalogo && entraNoEncerramentoComRenovacao(projeto, nomeDaLinha);
+  const entra = !carregandoCatalogo && entraNoEncerramentoComRenovacao(projeto, portfolioDaLinha);
   return {
-    nomeDaLinha,
+    portfolioDaLinha,
     encerramento,
     isLoading: isLoading || carregandoCatalogo,
     entra,

@@ -22,7 +22,7 @@ import {
 
 /** US-0043 — regras do encerramento com renovação (cenários 1 a 14). */
 
-const PROJETOS = 'Projetos';
+const PROJETOS = 'projetos' as const;
 
 const projeto = (extra: Partial<ProjetoNoEncerramento> = {}): ProjetoNoEncerramento => ({
   portfolio_stage: 'value_delivery',
@@ -73,16 +73,14 @@ describe('segue a linha Projetos, de cliente, com data de fim', () => {
     expect(entraNoEncerramentoComRenovacao(projeto(), PROJETOS)).toBe(true);
   });
 
-  it('linha antiga, serviço antigo sem linha e sem serviço seguem a linha Projetos', () => {
-    expect(entraNoEncerramentoComRenovacao(projeto(), 'Serviços Gerais')).toBe(true);
+  it('serviço antigo sem linha e sem serviço seguem a linha Projetos (linha antiga já nasce marcada Projetos)', () => {
     expect(entraNoEncerramentoComRenovacao(projeto(), null)).toBe(true);
     expect(entraNoEncerramentoComRenovacao(projeto(), undefined)).toBe(true);
   });
 
-  it('Governo e Fomento ficam fora (sem diferença de caixa e espaços)', () => {
-    expect(entraNoEncerramentoComRenovacao(projeto(), 'Governo')).toBe(false);
-    expect(entraNoEncerramentoComRenovacao(projeto(), 'Fomento')).toBe(false);
-    expect(entraNoEncerramentoComRenovacao(projeto(), '  fomento ')).toBe(false);
+  it('linhas marcadas Governo e Fomento ficam fora, qualquer que seja o nome', () => {
+    expect(entraNoEncerramentoComRenovacao(projeto(), 'governo')).toBe(false);
+    expect(entraNoEncerramentoComRenovacao(projeto(), 'fomento')).toBe(false);
   });
 
   it('contínuo, interno, produto interno e sem data de fim ficam fora', () => {
@@ -112,7 +110,7 @@ describe('cenários 2 e 3: hora de decidir a renovação', () => {
   });
 
   it('fora da linha Projetos, contínuo ou interno, o bloco não aparece nem na janela', () => {
-    expect(mostraBlocoDeRenovacao(projeto(), 'Governo', '2026-12-20')).toBe(false);
+    expect(mostraBlocoDeRenovacao(projeto(), 'governo', '2026-12-20')).toBe(false);
     expect(mostraBlocoDeRenovacao(projeto({ is_continuous: true }), PROJETOS, '2026-12-20')).toBe(false);
     expect(mostraBlocoDeRenovacao(projeto({ is_billable: false }), PROJETOS, '2026-12-20')).toBe(false);
   });
@@ -136,7 +134,7 @@ describe('pendências no sino do card (cenários 2, 4, 5, 6a e 10)', () => {
 
   it('fora da janela, ou fora da linha Projetos, não há pendência de renovação', () => {
     expect(pendenciasDeEncerramento(projeto(), PROJETOS, SEM_NADA, '2026-10-01')).toEqual([]);
-    expect(pendenciasDeEncerramento(projeto(), 'Governo', SEM_NADA, '2026-12-20')).toEqual([]);
+    expect(pendenciasDeEncerramento(projeto(), 'governo', SEM_NADA, '2026-12-20')).toEqual([]);
     expect(pendenciasDeEncerramento(projeto({ is_continuous: true }), PROJETOS, SEM_NADA, '2026-12-20')).toEqual([]);
   });
 

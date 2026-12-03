@@ -4,9 +4,10 @@ import {
   ENTREGAVEIS_DE_ENCERRAMENTO,
   FUSO_DA_EMPRESA,
   JANELA_DA_RENOVACAO_DIAS,
-  LINHAS_COM_EPICO_PROPRIO,
+  PORTFOLIOS_COM_EPICO_PROPRIO,
   PRAZO_DOS_ENTREGAVEIS_DIAS,
 } from '@/lib/encerramento.constants';
+import type { PortfolioDaLinha } from '@/lib/catalogo.constants';
 import { PORTFOLIO_STAGE, type PortfolioAlert, type PortfolioStage } from '@/types/portfolio';
 import {
   FaseDoProjeto,
@@ -25,11 +26,11 @@ import {
 const dataBr = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}/${data.slice(0, 4)}`;
 
 /**
- * Segue a linha Projetos: toda linha que não é Governo nem Fomento, inclusive linha antiga e projeto
- * sem linha no catálogo (sem diferença de caixa e espaços).
+ * Segue a linha Projetos: toda linha que não está marcada Governo nem Fomento, inclusive linha antiga
+ * e projeto sem linha no catálogo (sem portfólio).
  */
-export function segueALinhaProjetos(nomeDaLinha: string | null | undefined): boolean {
-  return !LINHAS_COM_EPICO_PROPRIO.includes((nomeDaLinha ?? '').trim().toLowerCase());
+export function segueALinhaProjetos(portfolioDaLinha: PortfolioDaLinha | null | undefined): boolean {
+  return !portfolioDaLinha || !PORTFOLIOS_COM_EPICO_PROPRIO.includes(portfolioDaLinha);
 }
 
 /**
@@ -37,9 +38,9 @@ export function segueALinhaProjetos(nomeDaLinha: string | null | undefined): boo
  * com data de fim. Contínuo, interno e produto interno (ADR-0049) ficam fora — mesma regra de
  * `projeto_no_encerramento_com_renovacao` no banco.
  */
-export function entraNoEncerramentoComRenovacao(projeto: ProjetoNoEncerramento, nomeDaLinha: string | null | undefined): boolean {
+export function entraNoEncerramentoComRenovacao(projeto: ProjetoNoEncerramento, portfolioDaLinha: PortfolioDaLinha | null | undefined): boolean {
   if (projeto.is_billable === false || projeto.is_internal_product || projeto.is_continuous) return false;
-  return Boolean(projeto.end_date) && segueALinhaProjetos(nomeDaLinha);
+  return Boolean(projeto.end_date) && segueALinhaProjetos(portfolioDaLinha);
 }
 
 /** A fase das quatro do cabeçalho: a mesma coluna do quadro (Encerramento pela data, US-0035). */
@@ -74,8 +75,8 @@ export function naJanelaDaRenovacao(projeto: ProjetoNoEncerramento, hoje: string
 }
 
 /** O bloco "Este projeto vai ter continuidade?" aparece (com ou sem decisão). */
-export function mostraBlocoDeRenovacao(projeto: ProjetoNoEncerramento, nomeDaLinha: string | null | undefined, hoje: string): boolean {
-  return entraNoEncerramentoComRenovacao(projeto, nomeDaLinha) && naJanelaDaRenovacao(projeto, hoje);
+export function mostraBlocoDeRenovacao(projeto: ProjetoNoEncerramento, portfolioDaLinha: PortfolioDaLinha | null | undefined, hoje: string): boolean {
+  return entraNoEncerramentoComRenovacao(projeto, portfolioDaLinha) && naJanelaDaRenovacao(projeto, hoje);
 }
 
 /** Prazo dos entregáveis: uma semana depois da data de fim. */
@@ -127,11 +128,11 @@ function pendenciaDeEntregaveis(projeto: ProjetoNoEncerramento, encerramento: En
  */
 export function pendenciasDeEncerramento(
   projeto: ProjetoNoEncerramento,
-  nomeDaLinha: string | null | undefined,
+  portfolioDaLinha: PortfolioDaLinha | null | undefined,
   encerramento: EncerramentoDoProjeto,
   hoje: string,
 ): PortfolioAlert[] {
-  if (!entraNoEncerramentoComRenovacao(projeto, nomeDaLinha) || !estaEmAndamento(projeto)) return [];
+  if (!entraNoEncerramentoComRenovacao(projeto, portfolioDaLinha) || !estaEmAndamento(projeto)) return [];
   const renovacao = naJanelaDaRenovacao(projeto, hoje) ? pendenciaDeRenovacao(projeto, encerramento) : [];
   return [...renovacao, ...pendenciaDeEntregaveis(projeto, encerramento, hoje)];
 }

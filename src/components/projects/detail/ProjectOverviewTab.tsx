@@ -97,7 +97,7 @@ export function ProjectOverviewTab({ project, onNavigateToTab, canManageProject 
   // Pendências: as mesmas do sino do portfólio, com o forecast da aba Financeiro (US-0037).
   const hideValues = useHideValues();
   // Renovação e entregáveis de encerramento entram nas mesmas pendências (US-0043).
-  const { nomeDaLinha, encerramento } = useSituacaoDoEncerramento(project);
+  const { portfolioDaLinha, encerramento } = useSituacaoDoEncerramento(project);
   const alerts = useMemo(() => {
     const forecast = buildProjectForecast({
       months: plannedMargin.costSummary.months,
@@ -119,8 +119,8 @@ export function ProjectOverviewTab({ project, onNavigateToTab, canManageProject 
       forecastMargin: forecast.forecastMargin,
       hasCostPlanned: plannedMargin.costSummary.totalPlanned > 0,
       target: financialSettings?.gross_margin_target_percent ?? 0,
-    }, hideValues), ...nfDue, ...pendenciasDeEncerramento(project, nomeDaLinha, encerramento, format(new Date(), 'yyyy-MM-dd'))];
-  }, [project, metrics.contractValue, plannedMargin.costSummary, plannedMargin.commissionPlanned, financialSettings, hideValues, nomeDaLinha, encerramento]);
+    }, hideValues), ...nfDue, ...pendenciasDeEncerramento(project, portfolioDaLinha, encerramento, format(new Date(), 'yyyy-MM-dd'))];
+  }, [project, metrics.contractValue, plannedMargin.costSummary, plannedMargin.commissionPlanned, financialSettings, hideValues, portfolioDaLinha, encerramento]);
 
   const getPaymentMethodLabel = (method: string) => {
     const found = PAYMENT_METHOD_OPTIONS.find((m) => m.value === method);

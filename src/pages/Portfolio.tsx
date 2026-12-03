@@ -30,7 +30,7 @@ export default function Portfolio() {
   const [searchQuery, setSearchQuery] = useState('')
   const [clientId, setClientId] = useState('')
   const [escolha, setEscolha] = useState<EscolhaDoFiltro>(FILTRO_VAZIO)
-  const { services, linhaEServico } = useCatalogoDosProjetos()
+  const { services, linhaEServico, carregando: carregandoCatalogo } = useCatalogoDosProjetos()
   const { data: encerramentos } = useEncerramentosDoPortfolio()
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const [scope, setScope] = useState<PortfolioScope>('all')
@@ -73,15 +73,17 @@ export default function Portfolio() {
     (project: PortfolioProject) => [
       ...alertsOf(project, today, forecasts.byProject.get(project.id), hideValues),
       ...planningAlerts(readiness?.get(project.id)),
-      // US-0043: decidir a renovação e os entregáveis de encerramento.
-      ...pendenciasDeEncerramento(
-        project,
-        linhaEServico(project.service_line ?? null)?.linha?.nome,
-        encerramentos?.get(project.id) ?? { decisao: null, entregaveis: [] },
-        today,
-      ),
+      // US-0043: decidir a renovação e os entregáveis de encerramento (depois do catálogo, que diz a linha).
+      ...(carregandoCatalogo
+        ? []
+        : pendenciasDeEncerramento(
+            project,
+            linhaEServico(project.service_line ?? null)?.linha?.portfolio,
+            encerramentos?.get(project.id) ?? { decisao: null, entregaveis: [] },
+            today,
+          )),
     ],
-    [today, forecasts.byProject, hideValues, readiness, linhaEServico, encerramentos],
+    [today, forecasts.byProject, hideValues, readiness, linhaEServico, encerramentos, carregandoCatalogo],
   )
 
   return (

@@ -9,6 +9,7 @@
 --    sobre projetos que o banco já usa (US-0030). Decidir, entregar e concluir seguem
 --    `projeto:editar` + `can_manage_project`, como editar o projeto.
 -- 2. `prospects.renovacao_do_projeto_id`: a Oportunidade de renovação liga ao projeto de origem.
+-- 2a. `service_lines.portfolio`: a linha diz se é de Projetos, Governo ou Fomento, sem depender do nome.
 -- 3. `project_renovacoes`: a decisão, com histórico (desfazer marca `desfeita_*`, não apaga).
 --    Uma decisão valendo por projeto (índice único parcial): dois cliques ou duas pessoas ao mesmo
 --    tempo não abrem duas renovações — a função ainda trava a linha do projeto antes de conferir.
@@ -68,6 +69,24 @@ COMMENT ON COLUMN public.prospects.renovacao_do_projeto_id IS
 CREATE INDEX IF NOT EXISTS prospects_renovacao_do_projeto_idx
   ON public.prospects (renovacao_do_projeto_id) WHERE renovacao_do_projeto_id IS NOT NULL;
 
+-- ── 2a. A linha do catálogo diz a que portfólio pertence ──────────────────────────────────────
+
+-- O encerramento com renovação vale para a linha Projetos; Governo e Fomento têm épicos próprios.
+-- A regra não lê o nome (texto livre, que o admin renomeia no catálogo): lê esta marca, no modelo
+-- de `services.regra_de_fit` (US-0047). Nasce 'projetos'; as linhas hoje chamadas Governo e Fomento
+-- recebem a marca delas aqui. A escolha na tela do catálogo entra com os épicos de Governo e Fomento.
+ALTER TABLE public.service_lines
+  ADD COLUMN IF NOT EXISTS portfolio text NOT NULL DEFAULT 'projetos';
+ALTER TABLE public.service_lines DROP CONSTRAINT IF EXISTS service_lines_portfolio_check;
+ALTER TABLE public.service_lines
+  ADD CONSTRAINT service_lines_portfolio_check CHECK (portfolio IN ('projetos', 'governo', 'fomento'));
+UPDATE public.service_lines SET portfolio = lower(btrim(name))
+ WHERE lower(btrim(name)) IN ('governo', 'fomento') AND portfolio = 'projetos';
+
+COMMENT ON COLUMN public.service_lines.portfolio IS
+  'US-0043: portfólio da linha (projetos, governo, fomento). Só a linha projetos tem renovação e '
+  'entregáveis de encerramento. Não depende do nome, que o admin renomeia.';
+
 -- ── 3. A decisão ───────────────────────────────────────────────────────────────────────────
 
 CREATE TABLE IF NOT EXISTS public.project_renovacoes (
@@ -118,9 +137,9 @@ CREATE TRIGGER prospects_exige_bant_ao_nascer_qualificada
 
 -- O projeto entra no encerramento com renovação e entregáveis: de cliente (nem interno nem produto,
 -- ADR-0049), não contínuo, com data de fim, e que segue a linha Projetos: toda linha do catálogo
--- (US-0048) menos Governo e Fomento, que têm épico próprio. Linha antiga, serviço com a chave fixa de
--- antes do catálogo e projeto sem serviço também seguem (Victor Couto, 02/12/2026). A linha é dado da
--- conta, sem chave fixa: vale o nome, sem diferença de caixa e espaços.
+-- (US-0048) menos as marcadas Governo e Fomento (`service_lines.portfolio`), que têm épico próprio.
+-- Linha antiga, serviço com a chave fixa de antes do catálogo e projeto sem serviço também seguem
+-- (Victor Couto, 02/12/2026).
 CREATE OR REPLACE FUNCTION public.projeto_no_encerramento_com_renovacao(p_project_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -139,7 +158,7 @@ AS $$
        AND p.client_id IS NOT NULL
        AND NOT p.is_continuous
        AND p.end_date IS NOT NULL
-       AND lower(btrim(coalesce(l.name, ''))) NOT IN ('governo', 'fomento')
+       AND coalesce(l.portfolio, 'projetos') = 'projetos'
   );
 $$;
 
