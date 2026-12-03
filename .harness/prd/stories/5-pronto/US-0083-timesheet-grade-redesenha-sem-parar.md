@@ -1,6 +1,6 @@
 # US-0083 — Grade do timesheet se redesenha sem parar e a aba passa de 400 MB
 
-- **Status:** Em desenvolvimento (correção no ar pelo PR #162; falta provar o Cenário 3)
+- **Status:** Pronto (correção no PR #162; Cenário 3 provado no PR #163, mesclado em 02/12/2026)
 - **Tipo:** bug
 - **Prontidão:** Pronta
 - **Épico:** Correções
@@ -88,7 +88,7 @@ regressão (`timesheet.autosave-sem-loop.test.tsx`), que prova os Cenários 1 e 
 
 O Cenário 3 (lançar, apagar e aceitar sugestão continuam gravando) é provado no PR #163, numa linha
 de projeto com sugestão (`trackSuggestions` ligado, `suggestions` preenchida) e o `handleBlur`
-gravando: o teste do #162 monta as linhas sem sugestão e não exercita a gravação. A história fica em
-desenvolvimento até o #163 entrar no main. Ficou de fora, sem efeito no laço: memorizar
+gravando: o teste do #162 monta as linhas sem sugestão e não exercita a gravação. O #163 entrou no main
+em 02/12/2026. Ficou de fora, sem efeito no laço: memorizar
 `weekDays` pela data de início em `WeeklyTimesheetGrid` e `EmployeeTimesheetPage`.
 

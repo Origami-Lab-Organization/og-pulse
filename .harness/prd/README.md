@@ -59,7 +59,7 @@ A ordem de desenvolvimento. Substitui a ordem do roadmap de 25/11
 
 | Ordem | Épico | O que entra | Situação |
 |---|---|---|---|
-| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha | Correção no ar (Lucas, #162); teste do Cenário 3 no #163 |
+| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha | Pronto: correção no ar (Lucas, #162) e Cenário 3 provado (#163) |
 | 2 | Portfólio de projetos | US-0043 (encerramento com renovação); visão do membro e permissões por capacidade (no protótipo) | A refinar |
 | 3 | Do Pipeline ao fim do projeto | Épico 4 (Do Pipeline ao projeto), épico 5 (Portfólio de Projetos, menos o 5.4, que é a US-0043 da ordem 2, e menos o Portfólio de Governo, que vai para a ordem 5) e épico 7 (projetos e produtos internos), do roadmap de 25/11 | Histórias a escrever |
 | 4 | Fomento | Pipeline de Fomento, que nasce no Pipeline comercial com gestão própria, e o portfólio de Fomento (épico 6 de 25/11), para onde migram os projetos de Lei do Bem | A refinar |
@@ -566,4 +566,4 @@ Bugs de produção, um por história, fora dos épicos de produto.
 |---|---|---|---|---|
 | [US-0074](stories/5-pronto/US-0074-pessoas-versoes-do-funcionario-nao-gravam.md) | Toda mudança na ficha do funcionário volta a gravar o marco financeiro | Admin ou DP | Pronto | Pronta |
 | [US-0077](stories/5-pronto/US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Pronto | Pronta |
-| [US-0083](stories/4-em-desenvolvimento/US-0083-timesheet-grade-redesenha-sem-parar.md) | A grade do timesheet para de se redesenhar sozinha e a aba não passa de 400 MB | Quem lança horas e o gestor | Em desenvolvimento (correção no ar pelo #162) | Pronta |
+| [US-0083](stories/5-pronto/US-0083-timesheet-grade-redesenha-sem-parar.md) | A grade do timesheet para de se redesenhar sozinha e a aba não passa de 400 MB | Quem lança horas e o gestor | Pronto (#162 e #163) | Pronta |
