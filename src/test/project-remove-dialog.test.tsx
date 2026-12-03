@@ -7,7 +7,7 @@ import { MotivoDoArquivamento } from '@/lib/projetoRemocao.constants';
 
 /**
  * US-0085, cenário 3: com lançamento (hora, custo pago, parcela faturada ou recebida) o diálogo não
- * exclui e oferece Arquivar, com motivo; sem lançamento, exclui como antes (justificativa quando há
+ * exclui e oferece "Marcar como cancelado", com motivo; sem lançamento, exclui como antes (justificativa quando há
  * atividade). A regra de "tem lançamento" é do banco; aqui ela chega pelo service.
  */
 
@@ -48,14 +48,14 @@ describe('ProjectRemoveDialog', () => {
     servico.hasActivity.mockResolvedValue(false);
   });
 
-  it('com lançamento, não exclui: oferece Arquivar, sem vermelho, e exige o motivo', async () => {
+  it('com lançamento, não exclui: oferece Marcar como cancelado, sem vermelho, e exige o motivo', async () => {
     servico.temLancamento.mockResolvedValue(true);
     const { onArchive, onDelete } = renderizar();
 
-    expect(await screen.findByRole('heading', { name: 'Arquivar “Alpha”?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Marcar “Alpha” como cancelado?' })).toBeInTheDocument();
     const dialogo = within(confirmacao());
     expect(dialogo.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
-    const arquivar = dialogo.getByRole('button', { name: 'Arquivar' });
+    const arquivar = dialogo.getByRole('button', { name: 'Marcar como cancelado' });
     expect(arquivar).toBeDisabled();
     expect(arquivar).not.toHaveClass('bg-destructive');
 
@@ -102,11 +102,11 @@ describe('ProjectRemoveDialog', () => {
     await waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1));
   });
 
-  it('sem conseguir confirmar se há lançamento, fica no caminho que não apaga: Arquivar', async () => {
+  it('sem conseguir confirmar se há lançamento, fica no caminho que não apaga: Marcar como cancelado', async () => {
     servico.temLancamento.mockRejectedValue(new Error('rede'));
     renderizar();
 
-    expect(await screen.findByRole('heading', { name: 'Arquivar “Alpha”?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Marcar “Alpha” como cancelado?' })).toBeInTheDocument();
     expect(within(confirmacao()).queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
   });
 

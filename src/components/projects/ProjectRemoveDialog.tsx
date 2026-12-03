@@ -68,7 +68,7 @@ function CampoDaJustificativa(props: CampoDaJustificativaProps) {
 
 /**
  * Excluir projeto (US-0085). Com lançamento (hora, custo pago, parcela faturada ou recebida) o
- * banco não exclui: o diálogo vira "Arquivar", com motivo, e o verbo não é vermelho — o histórico
+ * banco não exclui: o diálogo vira "Marcar como cancelado", com motivo, e o verbo não é vermelho — o histórico
  * fica. Sem lançamento, exclui como antes: com atividade (OKR, marco, stakeholder, comissão paga),
  * pede justificativa.
  */
@@ -91,9 +91,9 @@ export function ProjectRemoveDialog(props: ProjectRemoveDialogProps) {
       <ConfirmarAcao
         aberto={open}
         onAbertoChange={onOpenChange}
-        titulo={`Arquivar “${projectName}”?`}
+        titulo={`Marcar “${projectName}” como cancelado?`}
         descricao="Com horas, custos ou parcelas lançados, o projeto não é excluído: sai do portfólio e o histórico fica."
-        rotuloConfirmar="Arquivar"
+        rotuloConfirmar="Marcar como cancelado"
         perigo={false}
         onConfirmar={() => onArchive(motivo as MotivoDoArquivamento, observacao.trim())}
         carregando={isProcessing}

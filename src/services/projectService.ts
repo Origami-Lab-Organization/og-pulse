@@ -579,7 +579,7 @@ export const projectService = {
 
   /**
    * Hora > 0, custo pago ou parcela faturada/recebida (US-0085). Projeto com lançamento não se
-   * exclui — o gatilho do banco recusa com PU001 — e a tela oferece Arquivar. A regra mora só no
+   * exclui — o gatilho do banco recusa com PU001 — e a tela oferece "Marcar como cancelado". A regra mora só no
    * banco (`projeto_tem_lancamento`), para a tela e o gatilho nunca divergirem.
    */
   async temLancamento(projectId: string): Promise<boolean> {

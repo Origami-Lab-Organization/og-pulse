@@ -246,7 +246,7 @@ describe('ProjectDetail PM permissions', () => {
     render(<ProjectDetail />);
 
     expect(screen.getByText('Excluir')).toBeInTheDocument();
-    expect(screen.queryByText(/Arquivar/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Marcar como cancelado/)).not.toBeInTheDocument();
   });
 
   it('quem so tem pessoa:editar-papel nao ve Excluir: a capacidade e a do banco', () => {

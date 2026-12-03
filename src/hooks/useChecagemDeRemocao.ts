@@ -5,7 +5,7 @@ import type { ChecagemDeRemocao } from '@/types/projetoRemocao';
 /**
  * Antes de excluir projeto (US-0085): tem lançamento (só arquiva) e tem atividade (exclui com
  * justificativa)? Lê de novo a cada abertura do diálogo. Sem conseguir confirmar, fica no caminho
- * que não apaga nada: trata como "tem lançamento" e oferece Arquivar.
+ * que não apaga nada: trata como "tem lançamento" e oferece "Marcar como cancelado".
  */
 export function useChecagemDeRemocao(projectId: string, aberto: boolean) {
   const consulta = useQuery({

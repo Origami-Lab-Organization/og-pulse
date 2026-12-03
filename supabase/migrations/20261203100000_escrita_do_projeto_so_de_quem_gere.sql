@@ -30,10 +30,10 @@
 --      nasceu espelhando `pessoa:editar-papel`, é quem `can_manage_project` deixa alcançar
 --      qualquer projeto e quem lança em projeto concluído, US-0030). O GP não exclui mais.
 --   4. Projeto com lançamento não é excluído por ninguém: o gatilho BEFORE DELETE
---      `trg_projects_guarda_exclusao` recusa com PU001 ("arquive em vez de excluir").
+--      `trg_projects_guarda_exclusao` recusa com PU001 ("marque como cancelado em vez de excluir").
 --      Lançamento = hora > 0, custo pago (ou mês de custo com realizado > 0) e parcela faturada
 --      ou recebida. A regra mora em `projeto_tem_lancamento(uuid)`, que a tela também chama para
---      trocar "Excluir" por "Arquivar". O CASCADE de projects apaga horas, custos, parcelas,
+--      trocar "Excluir" por "Marcar como cancelado". O CASCADE de projects apaga horas, custos, parcelas,
 --      comissões, equipe, marcos, OKRs, arquivos, e-mails, transcrições etc. (lista no PR).
 --      Sem usuário (auth.uid() nulo: service role, migrations, limpeza de conta de teste) o
 --      gatilho não recusa.
@@ -377,7 +377,7 @@ BEGIN
   END IF;
 
   IF public.projeto_tem_lancamento(OLD.id) THEN
-    RAISE EXCEPTION 'Projeto com lançamentos: arquive em vez de excluir.'
+    RAISE EXCEPTION 'Projeto com lançamentos: marque como cancelado em vez de excluir.'
       USING ERRCODE = 'PU001';
   END IF;
 
