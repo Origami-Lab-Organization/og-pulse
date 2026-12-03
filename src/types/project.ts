@@ -1,3 +1,4 @@
+import type { CnpjDeFaturamentoDoProjeto } from '@/types/ganhoComProjeto';
 export type ProjectType =
   | "fixed_scope"
   | "continuous"
@@ -152,6 +153,8 @@ export interface ProjectCostDB {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  /** Veio do orçamento aceito no Ganho (US-0093): o planejado muda só por aditivo. */
+  herdado_do_orcamento?: boolean;
   /** Data do pagamento, separada da data do custo (US-0030). Nula enquanto não pago. */
   paid_at?: string | null;
   /** Custo recorrente migrado do modelo legado (ADR-0004); o detalhe mensal fica em `months`. */
@@ -293,8 +296,10 @@ export interface UpdateInstallmentInput {
 }
 
 // Extended types with relations
-export interface ProjectWithRelations extends ProjectDB {
+export interface ProjectWithRelations extends ProjectDB, CnpjDeFaturamentoDoProjeto {
   portfolio_stage?: string | null;
+  /** A forma de receita herdada do orçamento aceito no Ganho (US-0093). */
+  forma_de_receita?: string | null;
   client?: {
     id: string;
     company_name: string;
@@ -381,6 +386,8 @@ export interface ProjectCommissionDB {
   paid_to: string | null;
   notes: string | null;
   created_at: string;
+  /** Veio do orçamento aceito no Ganho (US-0093): muda só por aditivo; o pagamento é livre. */
+  herdada_do_orcamento?: boolean;
 }
 
 export const SENIORITY_OPTIONS = [

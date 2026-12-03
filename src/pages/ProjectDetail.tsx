@@ -36,7 +36,8 @@ import {
   abaPermitida,
   acessoAsParcelas,
   podeVerValoresDoProjeto,
-  semCamposFinanceiros,
+  camposDaEdicaoDoProjeto,
+  financeiroNaEdicao,
   telaDoProjeto,
 } from "@/lib/acessoAoProjeto";
 import { TelaDoProjeto } from "@/types/acessoAoProjeto";
@@ -143,7 +144,7 @@ function ProjetoCompleto() {
   const handleUpdate = (data: CreateProjectInput, justification?: string) => {
     if (!project) return;
     updateProject.mutate(
-      { id: project.id, updates: podeVerValores ? data : semCamposFinanceiros(data), justification },
+      { id: project.id, updates: camposDaEdicaoDoProjeto(data, podeVerValores, !!project.nasceu_do_ganho), justification },
       { onSuccess: () => setEditDialogOpen(false) },
     );
   };
@@ -320,7 +321,7 @@ function ProjetoCompleto() {
         isSubmitting={updateProject.isPending}
         requireJustification={isCompleted && isAdmin}
         canChangeManager={isAdmin}
-        podeVerFinanceiro={podeVerValores}
+        podeVerFinanceiro={financeiroNaEdicao(podeVerValores, project?.nasceu_do_ganho)}
       />
       <ProjectRemoveDialog
         open={removeDialogOpen}

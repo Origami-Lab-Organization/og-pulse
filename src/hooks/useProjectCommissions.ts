@@ -18,6 +18,8 @@ export interface ProjectCommission {
   approved_by: string | null;
   approved_at: string | null;
   rejection_reason: string | null;
+  /** Veio do orçamento aceito no Ganho (US-0093): muda só por aditivo; o pagamento é livre. */
+  herdada_do_orcamento?: boolean;
 }
 
 export function useProjectCommissions(projectId: string | undefined) {

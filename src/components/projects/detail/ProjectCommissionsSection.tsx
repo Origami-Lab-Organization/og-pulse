@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
+import type { PropsDoEditarComissao } from '@/types/acoesDoProjetoDoGanho';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -323,9 +324,7 @@ export function ProjectCommissionsSection({
                                   Desfazer
                                 </Button>
                               )}
-                              <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => openDialog(commission, 'edit')}>
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
+                              <EditarComissao comissao={commission} onEditar={() => openDialog(commission, 'edit')} />
                             </div>
                           </TableCell>
                         )}
@@ -520,5 +519,15 @@ export function ProjectCommissionsSection({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** A comissão herdada do orçamento no Ganho (US-0093) muda só por aditivo: sem o editar. */
+function EditarComissao({ comissao, onEditar }: PropsDoEditarComissao) {
+  if (comissao.herdada_do_orcamento) return null;
+  return (
+    <Button size="sm" variant="ghost" className="h-8 w-8 p-0" aria-label="Editar comissão" onClick={onEditar}>
+      <Pencil className="h-3.5 w-3.5" />
+    </Button>
   );
 }

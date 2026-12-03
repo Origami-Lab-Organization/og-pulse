@@ -85,3 +85,33 @@ export function semCamposFinanceiros(input: CreateProjectInput): Partial<CreateP
   } = input;
   return resto;
 }
+
+/**
+ * Edição do projeto que nasceu do Ganho (US-0093): o contrato herdado muda só por aditivo, então o
+ * formulário não manda valor, condições, parcelas, a continuidade e a renovação (que refazem as
+ * parcelas) nem o modelo de receita — o banco recusaria (`trg_projects_trava_do_ganho`).
+ */
+export function semCamposDoContratoDoGanho(input: CreateProjectInput): Partial<CreateProjectInput> {
+  const {
+    isContinuous: _continuo,
+    renewalDate: _renovacao,
+    serviceRevenueModelId: _modelo,
+    ...resto
+  } = semCamposFinanceiros(input);
+  return resto;
+}
+
+/** O que a edição do projeto grava, pela origem do projeto e pelo acesso ao financeiro. */
+export function camposDaEdicaoDoProjeto(
+  input: CreateProjectInput,
+  podeVerValores: boolean,
+  nasceuDoGanho: boolean,
+): Partial<CreateProjectInput> {
+  if (nasceuDoGanho) return semCamposDoContratoDoGanho(input);
+  return podeVerValores ? input : semCamposFinanceiros(input);
+}
+
+/** A aba Financeiro do formulário: some sem `financeiro:ler` e no projeto do Ganho (US-0093). */
+export function financeiroNaEdicao(podeVerValores: boolean, nasceuDoGanho: boolean | null | undefined): boolean {
+  return podeVerValores && !nasceuDoGanho;
+}
