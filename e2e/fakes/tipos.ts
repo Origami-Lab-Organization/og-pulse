@@ -38,6 +38,8 @@ export interface OpcoesDoSupabaseFalso {
   capacidades?: string[];
   /** US-0043: um projeto da linha Projetos em Encerramento, com as funções do encerramento. */
   encerramento?: CenarioDoEncerramento;
+  /** US-0092: a Oportunidade qualificada com o orçamento em Rascunho, e as funções do caminho. */
+  proposta?: boolean;
 }
 
 /** O projeto do e2e do encerramento: o que muda em relação ao padrão (fase, datas, status). */
@@ -55,4 +57,18 @@ export type FuncaoFalsa = (tabelas: TabelasFalsas, corpo: Record<string, unknown
 export enum DecisaoFalsa {
   RENOVACAO = 'renovacao',
   ENCERRA = 'encerra',
+}
+
+/** US-0092: as etapas da Oportunidade no caminho Qualificada → Proposta → Ganho. */
+export enum EtapaFalsa {
+  QUALIFICADA = 'qualificado',
+  PROPOSTA = 'proposta',
+  GANHO = 'ganho',
+}
+
+/** US-0092: o estado do orçamento, como o banco grava (`budgets.status`). */
+export enum EstadoDoOrcamentoFalso {
+  RASCUNHO = 'draft',
+  ENVIADO = 'sent',
+  ACEITO = 'approved',
 }
