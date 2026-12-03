@@ -7,7 +7,7 @@
 - **Pipe:** Projetos
 - **Épico:** Portfólio de Projetos (épico 5 de 25/11, item 5.3)
 - **Prioridade:** 2
-- **Aprovada por / em:** —
+- **Aprovada por / em:** Victor Couto, 03/12/2026 (desenvolver quando o primeiro orçamento por hora for Enviado)
 - **Quando desenvolver:** quando o primeiro orçamento com cobrança por hora for Enviado (por exemplo,
   a renovação da Consultoria 99 com piso e teto)
 - **Relacionadas:** US-0061, US-0076, US-0093, US-0030, US-0037, US-0089
