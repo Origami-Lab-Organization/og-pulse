@@ -87,6 +87,14 @@ efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita
   ocupação do mês é proporcional aos dias até o cancelamento (Cenário 3).
 - A data do cancelamento é informada por quem marca, não a do clique (Cenário 5), aprovado em
   03/12/2026. Ao lado de uma ação que cancela, o botão de sair é "Voltar" (padrão de botões).
+- NF emitida e não recebida de projeto cancelado (Victor Couto, 03/12/2026): continua no faturado, no
+  a receber e nas atrasadas até ser recebida ou baixada — o cliente deve. Só a parcela não emitida (nem
+  NF nem recebimento) sai da receita prevista e do saldo em aberto.
+- Parcela recebida depois da data do cancelamento (Victor Couto, 03/12/2026): conta, no mês em que foi
+  recebida.
+- Projeto que ainda não começou (início depois de hoje) não pode ser marcado como cancelado (Victor
+  Couto, 03/12/2026): sem lançamento, o diálogo é Excluir; com lançamento, "Marcar como cancelado"
+  aparece travado, com o porquê numa dica (Tooltip); o banco recusa com PU001.
 
 ## Contexto técnico
 
@@ -117,26 +125,23 @@ cancelamento é o dia de `cancelled_at` em São Paulo; a tela grava meio-dia UTC
 
 | Cenário | Como foi feito | Prova |
 |---|---|---|
-| 1. O realizado conta | Horas até `cancelled_at`; custo realizado com dia (comissão paga) até o dia, com só mês (fornecedor, material, outras categorias) até o mês do cancelamento; parcela recebida conta sempre. Receita, evolução, finanças por projeto, custo por centro, ocupação, horas por pessoa e KPI de alocação. | `projeto-cancelado.regras.test.ts` (cenário 1); `projeto-cancelado.analises.test.tsx` ("horas até o cancelamento, parcela recebida…"); ensaio 23, 24, 26, 28–30, 32 |
-| 2. O que não aconteceu não conta | Parcela do cancelado só conta recebida: sai da receita prevista, do saldo em aberto, do faturado, do a receber e das atrasadas. Custo planejado (fornecedor, material, comissão, categorias) na fração do mês: 0 depois do cancelamento. | `projeto-cancelado.regras.test.ts` (cenário 2); `projeto-cancelado.analises.test.tsx` ("a recebida do cancelado conta; a em aberto…") |
-| 3. Alocação até o cancelamento | Planejado × fração do mês (1 antes, dias/dias do mês no mês, 0 depois) nas quatro RPCs, na evolução e no MCP; ao cancelar, o planejado dos meses abertos depois do mês do cancelamento é zerado (`zerar_planejado_ao_concluir_projeto` usa a data do cancelamento). A disponibilidade ao alocar (`useEmployeeMonthlyLoad`) lê as RPCs: a pessoa fica livre. | `projeto-cancelado.regras.test.ts` (cenário 3, 80 h × 17/31); `projeto-cancelado.mcp.test.ts`; ensaio 1–6, 18–22, 25, 27 |
-| 4. Fora do portfólio ativo | Portfólio e listas de horas já tiravam (`status`/`portfolio_stage = 'completed'`, que o cancelamento grava). Nas Análises, o filtro de projeto e de gerente passa a trazer o cancelado. | `projeto-cancelado.analises.test.tsx` ("o cancelado aparece no filtro…"); ensaio 17 (fica `cancelled / completed`), 31 (GP não lança hora: PU001) |
-| 5. A data do cancelamento | "Marcar como cancelado" (componente `MarcarComoCancelado`) pede a data, já com hoje, `min` = início, `max` = hoje, com o erro na tela; vai para `projectService.archive` → `cancelled_at`. No banco, o gatilho `validar_data_do_cancelamento` recusa futura ou antes do início com PU001; o gatilho de conclusão não dispara para o cancelado. Botão de sair: "Voltar". | `project-remove-dialog.test.tsx` ("a data do cancelamento vem com hoje…", "data futura ou antes do início…"); `projeto-cancelado.servico.test.ts`; `projeto-cancelado.regras.test.ts` (cenário 5); ensaio 13–16 |
+| 1. O realizado conta | Horas até `cancelled_at`; custo realizado com dia (comissão paga) até o dia, com só mês (fornecedor, material, outras categorias) até o mês do cancelamento; parcela recebida conta sempre, no mês em que foi recebida (mesmo depois do cancelamento). Receita, evolução, finanças por projeto, custo por centro, ocupação, horas por pessoa e KPI de alocação. | `projeto-cancelado.regras.test.ts` (cenário 1); `projeto-cancelado.analises.test.tsx` ("horas até o cancelamento, parcela recebida…"); ensaio 25, 26, 28, 30–32, 34 |
+| 2. O que não aconteceu não conta | Parcela do cancelado só conta emitida (NF emitida ou recebida): a não emitida sai da receita prevista e do saldo em aberto; a NF emitida e não recebida segue no faturado, no a receber e nas atrasadas. Custo planejado (fornecedor, material, comissão, categorias) na fração do mês: 0 depois do cancelamento. | `projeto-cancelado.regras.test.ts` (cenário 2); `projeto-cancelado.analises.test.tsx` ("do cancelado contam a recebida e a NF emitida…", "horas até o cancelamento…") |
+| 3. Alocação até o cancelamento | Planejado × fração do mês (1 antes, dias/dias do mês no mês, 0 depois) nas quatro RPCs, na evolução e no MCP; ao cancelar, o planejado dos meses abertos depois do mês do cancelamento é zerado (`zerar_planejado_ao_concluir_projeto` usa a data do cancelamento). A disponibilidade ao alocar (`useEmployeeMonthlyLoad`) lê as RPCs: a pessoa fica livre. | `projeto-cancelado.regras.test.ts` (cenário 3, 80 h × 17/31); `projeto-cancelado.mcp.test.ts`; ensaio 1–6, 20–24, 27, 29 |
+| 4. Fora do portfólio ativo | Portfólio e listas de horas já tiravam (`status`/`portfolio_stage = 'completed'`, que o cancelamento grava). Nas Análises, o filtro de projeto e de gerente passa a trazer o cancelado. | `projeto-cancelado.analises.test.tsx` ("o cancelado aparece no filtro…"); ensaio 19 (fica `cancelled / completed`), 33 (GP não lança hora: PU001) |
+| 5. A data do cancelamento | "Marcar como cancelado" (componente `MarcarComoCancelado`) pede a data, já com hoje, `min` = início, `max` = hoje, com o erro na tela; vai para `projectService.archive` → `cancelled_at`. No banco, o gatilho `validar_data_do_cancelamento` recusa futura ou antes do início com PU001; o gatilho de conclusão não dispara para o cancelado. Botão de sair: "Voltar". Projeto que ainda não começou: sem lançamento, Excluir; com lançamento, o verbo travado com o porquê numa dica (`motivoDesativado` do `ConfirmarAcao`), sem campos; o banco recusa com PU001 ("O projeto ainda não começou e não pode ser marcado como cancelado."). | `project-remove-dialog.test.tsx` ("a data do cancelamento vem com hoje…", "data futura ou antes do início…", "projeto que ainda não começou…" e "…sem lançamento cai em Excluir"); `projeto-cancelado.servico.test.ts`; `projeto-cancelado.regras.test.ts` (cenário 5); ensaio 13–18 |
 
 **Migration:** `20261203140000_projeto_cancelado_conta_ate_o_cancelamento.sql` (rollback em
 `supabase/rollback/`). Só expande: as RPCs mantêm assinatura e colunas; o front em produção grava
-`cancelled_at = agora`, passa pela guarda nova e volta a conseguir cancelar (ensaio 15). O gatilho de
+`cancelled_at = agora`, passa pela guarda nova e volta a conseguir cancelar (ensaio 17). O gatilho de
 conclusão ganhou só um `WHEN` (a função não mudou), então a versão da função da US-0043 (#166) continua
 valendo quando entrar.
 
 **Ensaio em produção** (`supabase/tests/us-0088-cancelado.sql`, BEGIN…ROLLBACK, migration colada,
-impersonando GP e admin): **33 de 33**. Ida e volta migration → rollback conferida na mesma transação.
+impersonando GP e admin): **35 de 35** (03/12/2026, depois das decisões do dia). Ida e volta migration → rollback conferida na mesma transação.
 
-**Fora desta história (para decidir):**
-- Projeto com início no futuro não tem data válida ("nem futura nem anterior ao início"): não dá para
-  marcá-lo como cancelado. Hoje não há nenhum em produção.
-- NF emitida e não recebida de projeto cancelado conta como em aberto (sai do faturado e do a
-  receber); parcela recebida depois da data do cancelamento conta.
-- Os avisos de parcela (`avisar_parcelas_da_conta`) seguem avisando parcela em aberto de cancelado, e
-  o filtro de cliente das Análises (`comProjetoRecente`, US-0048) não traz cliente cujo projeto recente
+**Fora desta história (cada um vira história própria, sem código aqui):**
+- Os avisos de parcela (`avisar_parcelas_da_conta`) seguem avisando parcela não emitida de projeto
+  cancelado.
+- O filtro de cliente das Análises (`comProjetoRecente`, US-0048) não traz cliente cujo projeto recente
   foi cancelado.
