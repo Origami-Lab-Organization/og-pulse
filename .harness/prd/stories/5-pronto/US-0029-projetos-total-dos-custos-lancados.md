@@ -1,6 +1,6 @@
 # US-0029 — Ver o total dos custos lançados
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Custos do projeto
