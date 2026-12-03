@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom';
 import { Building2, Calendar, User, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ProjectWithRelations } from '@/types/project';
-import { PORTFOLIO_STAGE_LABELS, PortfolioStage } from '@/types/portfolio';
 import { PROJECT_STATUS_LABELS, ProjectStatus } from '@/types/project';
+import { FASES_DO_PROJETO } from '@/lib/encerramento.constants';
+import { faseDoProjeto } from '@/lib/encerramento';
+import type { FaseDoProjeto } from '@/types/encerramento';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -18,14 +20,6 @@ interface ProjectHeaderProps {
   extraMeta?: React.ReactNode;
 }
 
-// Ordem oficial dos estágios do portfólio (jornada gp.md) — usada no stepper.
-const STAGE_ORDER: PortfolioStage[] = [
-  'planning',
-  'value_delivery',
-  'results_presentation',
-  'learning_case',
-  'completed',
-];
 
 // Status que renderizam como "saudável" (badge verde de ênfase). Demais
 // status caem no estilo neutro/semântico correspondente.
@@ -37,12 +31,16 @@ const STATUS_TONE: Record<ProjectStatus, 'ok' | 'neutral' | 'danger'> = {
   cancelled: 'danger',
 };
 
-function StageStepper({ current }: { current: PortfolioStage }) {
-  const currentIndex = STAGE_ORDER.indexOf(current);
+/**
+ * Quatro fases (US-0043): Planejamento → Entrega de Valor → Encerramento → Concluído. Encerramento
+ * segue a data de fim, como a coluna do quadro (US-0035), e reúne as duas fases antigas.
+ */
+function StageStepper({ current }: { current: FaseDoProjeto }) {
+  const currentIndex = FASES_DO_PROJETO.findIndex((item) => item.fase === current);
 
   return (
-    <ol className="flex flex-nowrap items-center gap-x-1 overflow-x-auto">
-      {STAGE_ORDER.map((stage, index) => {
+    <ol className="flex flex-nowrap items-center gap-x-1 overflow-x-auto" aria-label="Fases do projeto">
+      {FASES_DO_PROJETO.map(({ fase: stage, rotulo }, index) => {
         const isCurrent = index === currentIndex;
         const isDone = index < currentIndex;
         return (
@@ -67,9 +65,9 @@ function StageStepper({ current }: { current: PortfolioStage }) {
                   aria-hidden
                 />
               )}
-              {PORTFOLIO_STAGE_LABELS[stage]}
+              {rotulo}
             </span>
-            {index < STAGE_ORDER.length - 1 && (
+            {index < FASES_DO_PROJETO.length - 1 && (
               <span
                 className={cn(
                   'h-px w-5 shrink-0',
@@ -119,7 +117,7 @@ function ProjectMeta({ project, extra }: { project: ProjectWithRelations; extra?
 }
 
 export function ProjectHeader({ project, actions, subtitle, extraMeta }: ProjectHeaderProps) {
-  const stage = (project.portfolio_stage || 'planning') as PortfolioStage;
+  const stage = faseDoProjeto(project, format(new Date(), 'yyyy-MM-dd'));
   const status = (project.status || 'planning') as ProjectStatus;
   const tone = STATUS_TONE[status];
 
