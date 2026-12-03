@@ -1,14 +1,14 @@
 # US-0093 — O Ganho cria o projeto, com o CNPJ de faturamento e tudo herdado do orçamento
 
-- **Status:** Em refinamento
+- **Status:** Pronta para desenvolver
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Comercial
 - **Pipe:** Projetos (e Fomento para clientes)
 - **Épico:** Do Pipeline ao projeto (épico 4 de 25/11, item 4.2, parte b)
 - **Prioridade:** 9
-- **Aprovada por / em:** —
-- **Relacionadas:** US-0091, US-0092, US-0045, US-0050, US-0058 a US-0064, US-0076, ADR-0017, ADR-0024, ADR-0037, ADR-0044
+- **Aprovada por / em:** Victor Couto, 03/12/2026 (começa depois da US-0091 e da US-0092 na 8080)
+- **Relacionadas:** US-0091, US-0092, US-0045, US-0050, US-0058 a US-0064, US-0076, ADR-0060, ADR-0017, ADR-0024, ADR-0037, ADR-0044
 
 ## Descrição
 
