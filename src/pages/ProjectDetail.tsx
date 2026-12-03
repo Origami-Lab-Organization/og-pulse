@@ -7,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,20 +43,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { CreateProjectInput } from "@/types/project";
 import type { CapabilityKey } from "@/lib/access/capabilities";
 import { useState } from "react";
+import { rotuloDoMotivo, type MotivoDoArquivamento } from "@/lib/projetoRemocao.constants";
 import { useQueryClient } from "@tanstack/react-query";
 
 // Tab estilo underline para o detalhe do projeto. Anula o visual de pílula do
 // TabsTrigger base (bg/shadow) e aplica sublinhado verde escuro no estado ativo.
 const projectTabClass =
   "relative rounded-none border-b-2 border-transparent bg-transparent px-3 py-2.5 font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary-deep data-[state=active]:bg-transparent data-[state=active]:text-primary-deep data-[state=active]:shadow-none";
-
-const CANCELLATION_REASON_LABELS: Record<string, string> = {
-  client_cancellation: "Cancelamento pelo cliente",
-  scope_change: "Mudança de escopo",
-  budget_constraint: "Restrição orçamentária",
-  strategic_decision: "Decisão estratégica",
-  other: "Outro",
-};
 
 type ProjectCancellationFields = {
   cancellation_reason?: string | null;
@@ -136,17 +130,10 @@ export default function ProjectDetail() {
     navigate("/projetos/portfolio");
   };
 
-  const handleArchive = (reason: string, notes: string) => {
+  const handleArchive = async (reason: MotivoDoArquivamento, notes: string) => {
     if (!project) return;
-    archiveProject.mutate(
-      { id: project.id, reason, notes },
-      {
-        onSuccess: () => {
-          setRemoveDialogOpen(false);
-          navigate("/projetos/portfolio");
-        },
-      },
-    );
+    await archiveProject.mutateAsync({ id: project.id, reason, notes });
+    navigate("/projetos/portfolio");
   };
 
   if (authLoading || isLoading) {
@@ -238,6 +225,9 @@ export default function ProjectDetail() {
   // aqui divergia do banco: desligar `projeto:gerir-qualquer` na tela de perfis passaria a
   // negar a gravacao sem a interface esconder o botao (PUL-201, TD-0018).
   const canManageProject = isManager && (canManageAnyProject || isProjectManager);
+  // Mesma pergunta que a policy de `projects` DELETE (US-0085): só o admin de projetos exclui;
+  // o GP não. Com lançamento, o diálogo arquiva em vez de excluir.
+  const canDeleteProject = isManager && canManageAnyProject;
   // Seguindo .harness/patterns/security.md e OWASP A01: gerente ve o tenant,
   // mas escrita no detalhe depende do projeto especifico.
   const canEdit = canManageProject && (isAdmin || !isCompleted);
@@ -257,7 +247,7 @@ export default function ProjectDetail() {
   const canManageFolders = canManageProject && !filesReadOnly;
   const cancellation = project as typeof project & ProjectCancellationFields;
 
-  const showMenu = canAccessFullProject && (canEdit || isAdmin);
+  const showMenu = canAccessFullProject && (canEdit || canDeleteProject);
   // O olho de ocultar valores vem do `AppLayout` agora — antes havia DOIS na mesma tela,
   // com máscaras diferentes e preferências que não conversavam.
   const showHideValuesToggle = canAccessFullProject;
@@ -280,13 +270,14 @@ export default function ProjectDetail() {
                   Editar
                 </DropdownMenuItem>
               )}
-              {isAdmin && (
+              {canEdit && canDeleteProject && <DropdownMenuSeparator />}
+              {canDeleteProject && (
                 <DropdownMenuItem
                   onClick={() => setRemoveDialogOpen(true)}
                   className="text-destructive focus:text-destructive"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Excluir / Arquivar
+                  Excluir
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -363,9 +354,7 @@ export default function ProjectDetail() {
             <div className="space-y-1">
               <p className="font-medium text-foreground">
                 Motivo:{" "}
-                {CANCELLATION_REASON_LABELS[
-                  cancellation.cancellation_reason
-                ] || cancellation.cancellation_reason}
+                {rotuloDoMotivo(cancellation.cancellation_reason)}
               </p>
               {cancellation.cancellation_notes && (
                 <p className="text-muted-foreground">

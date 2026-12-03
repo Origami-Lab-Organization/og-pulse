@@ -59,7 +59,7 @@ decisao pendente **P2**.
 | Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `financeiro:ler` — custo, comissao, parcela, fornecedor; Financeiro › Impostos (`/financeiro/impostos`, `das_do_mes` e bucket privado `das-guias`, US-0072) | sim | sim | — | — | `is_admin_or_manager` (ADR-0022) |
-| `financeiro:editar` | sim | PM | — | — | `can_manage_project` (ADR-0002) |
+| `financeiro:editar` — custo (`project_costs`, `project_cost_months`), parcela, comissão, fornecedor (`project_suppliers`, meses e realizados), material, assinatura, valor do contrato (`project_financials` INSERT/UPDATE; o DELETE é `lancamento:desfazer`) e horas/custo planejados da equipe (`project_member_months`) | sim | PM | — | — | `has_capability('financeiro:editar') AND can_manage_project` dentro do EXISTS de `projects p` (US-0085, 20261203100000). Até ali a policy conferia só a capacidade: qualquer Gerente gravava no projeto de outro GP pela API |
 | `impostos:editar` — lança o DAS do mês, envia a guia e muda a alíquota dos orçamentos pela RPC definer `definir_aliquota_dos_orcamentos` (nova versão do Financeiro só com o imposto). Nasceu em 20261202217000 porque o DAS com `financeiro:editar` deixava o Gerente mudar o imposto da conta inteira; vai também para o perfil Administrativo (US-0082) | sim | — | — | — | RLS de escrita de `das_do_mes` e do bucket `das-guias` + `has_capability` na RPC |
 | `margem:ler` | sim | sim | — | — | derivado de `financeiro:ler` |
 | `margem:ler-detalhe-mao-de-obra` | sim | PM `!` | — | — | UI: `canSeeLaborBreakdown`; RLS permite a qualquer gerente — **D8** |
@@ -146,6 +146,7 @@ tinha `pipeline:ler`/`pipeline:editar`.
 |---|---|---|---|---|---|
 | `projeto:ler` | sim | sim | — | alocado `!` | `/projects/:id` sem guard de perfil — **D7** |
 | `projeto:editar` | sim | PM | — | — | `can_manage_project` (ADR-0002) |
+| *(excluir projeto)* `projeto:editar` + `projeto:gerir-qualquer` — item "Excluir" do menu do projeto. Com lançamento (hora > 0, custo pago ou mês com realizado, parcela faturada ou recebida) não exclui: o diálogo oferece Arquivar (`status = cancelled`, motivo obrigatório; sai do portfólio e das listas de lançamento) | sim | — | — | — | policy `projects` DELETE com as duas capacidades (US-0085, 20261203100000; antes `projeto:editar` + `can_manage_project`, o GP excluía o próprio projeto) + gatilho `trg_projects_guarda_exclusao` (PU001, só com usuário) + RPC definer `projeto_tem_lancamento(uuid)` (conta + `projeto:editar`, ADR-0021), que a tela usa para escolher o diálogo |
 | `projeto:registrar-aditivo` — registrar e aprovar o aditivo do orçamento no projeto que gere: valor, prazo ou horas, com o motivo (US-0064, função definer `registrar_aditivo`, 20261130160000). Nasce com quem tem `projeto:editar`; vale junto com `can_manage_project`. A lista de aditivos (`project_aditivos`) é lida com `financeiro:ler` | sim | PM | — | — | `has_capability` + `can_manage_project` na função; RLS de leitura por `financeiro:ler` |
 | `aditivo:aprovar-fora-da-regra` — aprovar ou recusar (com motivo) o aditivo com a margem abaixo do mínimo da configuração financeira vigente (US-0064, função definer `decidir_aditivo`, 20261130160000). Nasce espelhando `pessoa:editar-papel` (o admin) | sim | — | — | — | `has_capability` na função |
 | `projeto:gerir-qualquer` — alcanca projeto que a pessoa nao gerencia; desde 23/11/2026 tambem libera lancar, editar e apagar horas e custos em projeto concluido (US-0030) | sim | — | — | — | criada em 04/09; substituiu `has_role(admin)` dentro de `can_manage_project`; triggers `guard_project_timesheet_entry` e `guard_project_cost_entry` (20261123220000) |
@@ -193,6 +194,7 @@ transcrever aquela reuniao ali. Se virar problema, vira capacidade propria, nao 
 | `ponto:auditar` | sim | — | sim | — | `time_tracking_audit_log_select_admin_rh` |
 | `ponto:configurar` | sim | — | — | — | `time_tracking_settings_write_admin` |
 | `ponto:travar-periodo` — fechar e reabrir competencia | sim | — | sim | — | `time_tracking_period_locks_write_admin_rh` — capacidade criada no grupo 5c (TD-0019) |
+| *(lançar e corrigir hora de outra pessoa no projeto)* `financeiro:editar` no projeto que gere — Equipe › timesheet da pessoa, correção da auditoria | sim | PM | — | — | policies "Admins and managers can insert/update/delete project timesheets": `financeiro:editar AND can_manage_project` (US-0085, 20261203100000); no UPDATE também a própria linha de quem está alocado (travar a própria semana no envio). A própria hora segue "Employees can ... own timesheets" (exige alocação). Quem não gere nem está alocado não lança, nem com `financeiro:editar` |
 | `ferias:solicitar` | sim | sim | sim | sim | proprio registro |
 | `ferias:aprovar` | sim | gestor designado | — | — | `is_vacation_approver` (ADR-0003 vacation) |
 | `ferias:gerir` — `/rh/ferias` | sim | sim | — `!` | — | rota `requireManager` — **D4** |
@@ -276,7 +278,7 @@ seed reproduz quem ja via aquele tipo de dado.
 | Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
 | `integracoes:gerir` — conectar, desconectar e sincronizar o Conta Azul; mapear centros de custo; escolher a pasta do Comercial no OneDrive (`onedrive_do_comercial`, US-0053, 20261126100000: gravar só com esta capacidade; ler com ela ou com `prospeccao:ler`) | sim | — | — | — | `has_capability` nas Edge Functions `conta-azul-*`; espelha `configuracao:editar` |
-| `conciliacao:receber` — parcelas de projeto x contas a receber do Conta Azul; tela Financeiro › Conciliação | sim | — | — | — | nasceu espelhando `financeiro:ler` (parte 1) e saiu do Gerente em `20261001140000`: Gerente vê recebimento pelo projeto (Italo, 01/10). RLS da receita no espelho e de `conta_azul_matches`; RPCs de ação conferem com `assert_tenant_access` + `has_capability` |
+| `conciliacao:receber` — parcelas de projeto x contas a receber do Conta Azul; tela Financeiro › Conciliação. Desde a US-0085 (03/12/2026), com `financeiro:editar`, também registrar a parcela faturada ou recebida (UPDATE de `project_installments`) em qualquer projeto, sem gerir o projeto: é o financeiro que confere o contas a receber. Criar e apagar parcela seguem de quem gere | sim | — | — | — | nasceu espelhando `financeiro:ler` (parte 1) e saiu do Gerente em `20261001140000`: Gerente vê recebimento pelo projeto (Italo, 01/10). RLS da receita no espelho e de `conta_azul_matches`; RPCs de ação conferem com `assert_tenant_access` + `has_capability` |
 | `conciliacao:pagar` — contas a pagar do Conta Azul, **inclusive pagamento de folha** | sim | — | — | — | espelha `folha:ler`; RLS da linha de despesa no espelho (parte 2) |
 
 A linha de `conta_azul_connections` (empresa ligada, status) se le com qualquer uma das tres.
