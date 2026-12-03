@@ -51,8 +51,13 @@ efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita
 
 **Cenário 3: alocações até o cancelamento**
 
-- **Dado** pessoas alocadas no projeto cancelado;
-- **Então** a alocação até a data do cancelamento conta na ocupação e no custo daquele período;
+- **Dado** pessoas alocadas no projeto cancelado (ex.: 80 h/mês, cancelado em 17/12);
+- **Então** no custo do projeto contam só as horas e os custos lançados até a data do
+  cancelamento: a alocação planejada não vira custo;
+- **E** a equipe é desalocada a partir da data do cancelamento: no mês do cancelamento, a ocupação
+  conta a alocação proporcional aos dias corridos até `projects.cancelled_at` (80 h × 17/31 ≈ 44 h);
+  nos meses seguintes, nada (`project_role_allocations` e `project_member_months` guardam hora por
+  mês, sem dia: a proporção é calculada na leitura);
 - **E** a partir do cancelamento a pessoa fica livre para outra alocação.
 
 **Cenário 4: fora do portfólio ativo**
@@ -65,6 +70,9 @@ efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita
 - Parcela não recebida e alocação depois do cancelamento não contam (Cenários 2 e 3), leitura da
   regra "o que ficou registrado até o cancelamento permanece", confirmada.
 - O botão que cancela o projeto com lançamento se chama "Marcar como cancelado" (US-0085).
+- Alocação no mês do cancelamento (Victor Couto, 03/12/2026): "conta apenas os custos e horas
+  lançadas até a data de cancelamento e desaloca equipe a partir da data de cancelamento". A
+  ocupação do mês é proporcional aos dias até o cancelamento (Cenário 3).
 
 ## Contexto técnico
 
