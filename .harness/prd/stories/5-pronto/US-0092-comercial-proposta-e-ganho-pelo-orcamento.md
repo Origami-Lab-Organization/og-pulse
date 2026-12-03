@@ -1,6 +1,6 @@
 # US-0092 — Etapa Proposta e Ganho só com o orçamento aceito
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Comercial
