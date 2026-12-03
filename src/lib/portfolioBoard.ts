@@ -22,7 +22,7 @@ export const CLOSING_WINDOW_DAYS = 20;
 
 const RECEIVED: InstallmentStatus = 'received';
 
-const addDays = (date: string, n: number) =>
+export const addDays = (date: string, n: number) =>
   new Date(Date.parse(`${date}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Faltam 20 dias ou menos para a data de fim (ou ela já passou). Contínuo nunca encerra. */
@@ -158,6 +158,15 @@ export function alertsOf(
 ): PortfolioAlert[] {
   if (project.portfolio_stage === PORTFOLIO_STAGE.COMPLETED) return [];
   return [...overdueInstallmentAlerts(project, today), ...stageAlerts(project, today), ...marginAlert(forecast, hide)];
+}
+
+/**
+ * Pendências do projeto que não mostram valor (US-0087): só as de fase (planejamento parado,
+ * prazo vencido). Parcela vencida e margem ficam para quem lê o financeiro.
+ */
+export function alertasSemValores(project: AlertProject, today: string): PortfolioAlert[] {
+  if (project.portfolio_stage === PORTFOLIO_STAGE.COMPLETED) return [];
+  return stageAlerts(project, today);
 }
 
 /** Margem bruta do portfólio: margens projetadas dos projetos ativos, ponderadas pelo contrato. */

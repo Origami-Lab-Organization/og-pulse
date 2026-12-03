@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { superAdminTemPeloAtalho } from '@/lib/access/capabilities';
 import { cn } from '@/lib/utils';
 import { DOMAIN_LABELS, PROFILE_ADMIN_CAPABILITY } from '@/types/accessProfile';
 import type { MatrizDePerfisProps } from '@/types/configuracaoTelas';
@@ -17,7 +18,7 @@ import { marcado, perfisCom } from '@/lib/configuracoes/matrizDePerfis';
  *
  * Célula alterada e ainda não salva ganha fundo de destaque, para o admin ver o que vai gravar.
  *
- * US-0066: o super-admin vem na primeira coluna, travado e com tudo marcado. Não é um perfil (é a
+ * US-0066: o super-admin vem na primeira coluna, travado e marcado em tudo que o atalho dele dá. Não é um perfil (é a
  * pessoa que criou a conta), e o banco responde "sim" para ele em qualquer capacidade, menos nas
  * que nunca vão a cliente (`plataforma:ler-uso`, `prospeccao:gerar-insights`, 20261202215000).
  */
@@ -74,7 +75,7 @@ export function MatrizDePerfis(props: MatrizDePerfisProps) {
                     </TableCell>
                     {superAdmin && (
                       <TableCell className="bg-muted/50 py-2 text-center">
-                        <Checkbox checked disabled aria-label={`${cap.label} · Super-admin`} />
+                        <Checkbox checked={superAdminTemPeloAtalho(cap.key) || superAdmin.foraDoAtalho.has(cap.key)} disabled aria-label={`${cap.label} · Super-admin`} />
                       </TableCell>
                     )}
                     {roles.map((role) => {

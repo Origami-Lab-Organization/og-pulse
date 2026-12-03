@@ -1424,17 +1424,23 @@ async function readUploadedItem(response: Response, driveId: string): Promise<Dr
   return toDriveEntry((await response.json()) as GraphDriveItem, driveId);
 }
 
+/**
+ * `manterAnterior`: com o mesmo nome na pasta, o OneDrive renomeia o novo em vez de substituir o
+ * antigo (o value book trocado continua na pasta, US-0043). Sem ele, o envio simples substitui.
+ */
 export async function uploadDriveFile(
   token: string,
   driveId: string,
   parentItemId: string,
   file: Blob,
   fileName: string,
+  manterAnterior = false,
 ): Promise<DriveEntry> {
   const target = `${GRAPH_BASE}${itemsBase(driveId)}/${parentItemId}:/${encodePathSegment(fileName)}`;
 
   if (file.size <= SIMPLE_UPLOAD_MAX_BYTES) {
-    const response = await putBytes(`${target}:/content`, file, { Authorization: `Bearer ${token}` });
+    const conflito = manterAnterior ? '?@microsoft.graph.conflictBehavior=rename' : '';
+    const response = await putBytes(`${target}:/content${conflito}`, file, { Authorization: `Bearer ${token}` });
     return readUploadedItem(response, driveId);
   }
 

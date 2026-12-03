@@ -393,12 +393,12 @@ membro e permissões por capacidade. Protótipo: `prototipos/portfolio-de-projet
 | [US-0036](stories/5-pronto/US-0036-projetos-metas-e-margem-do-portfolio.md) | Metas de receita e margem bruta do portfólio | Admin | Pronto | Pronta |
 | [US-0037](stories/5-pronto/US-0037-projetos-sino-de-pendencias-no-card.md) | Sino de pendências no card e pendências na Visão Geral | GP | Pronto | Pronta |
 | [US-0039](stories/5-pronto/US-0039-projetos-planejamento-guiado-por-checklist.md) | Planejar o projeto guiado por um checklist que acompanha o preenchimento | GP ou admin | Pronto | Pronta |
-| [US-0043](stories/3-pronta-para-desenvolver/01-US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Pronta para desenvolver | Pronta |
-| [US-0086](stories/3-pronta-para-desenvolver/02-US-0086-projetos-visao-do-membro.md) | Visão do membro: o projeto sem dado financeiro | Membro da equipe | Pronta para desenvolver | Pronta |
-| [US-0087](stories/3-pronta-para-desenvolver/03-US-0087-projetos-telas-seguem-as-capacidades.md) | As telas do projeto seguem as capacidades do banco | Todos | Pronta para desenvolver | Pronta |
-| [US-0088](stories/3-pronta-para-desenvolver/04-US-0088-projetos-cancelado-conta-ate-o-cancelamento.md) | Projeto cancelado conta nos números até o cancelamento | Dono da conta | Pronta para desenvolver | Pronta |
-| [US-0089](stories/3-pronta-para-desenvolver/05-US-0089-projetos-valores-do-portfolio-so-com-financeiro.md) | Portfólio para todos, com valores só para quem lê o financeiro | Pessoa da equipe | Pronta para desenvolver | Pronta |
-| [US-0090](stories/3-pronta-para-desenvolver/06-US-0090-projetos-cancelado-nos-avisos-e-no-filtro-de-cliente.md) | Projeto cancelado nos avisos de parcela e no filtro de cliente das Análises | Pessoa do financeiro | Pronta para desenvolver | Pronta |
+| [US-0043](stories/5-pronto/US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Pronto | Pronta |
+| [US-0086](stories/4-em-desenvolvimento/US-0086-projetos-visao-do-membro.md) | Visão do membro: o projeto sem dado financeiro | Membro da equipe | Em desenvolvimento | Pronta |
+| [US-0087](stories/4-em-desenvolvimento/US-0087-projetos-telas-seguem-as-capacidades.md) | As telas do projeto seguem as capacidades do banco | Todos | Em desenvolvimento | Pronta |
+| [US-0088](stories/5-pronto/US-0088-projetos-cancelado-conta-ate-o-cancelamento.md) | Projeto cancelado conta nos números até o cancelamento | Dono da conta | Pronto | Pronta |
+| [US-0089](stories/4-em-desenvolvimento/US-0089-projetos-valores-do-portfolio-so-com-financeiro.md) | Portfólio para todos, com valores só para quem lê o financeiro | Pessoa da equipe | Em desenvolvimento | Pronta |
+| [US-0090](stories/4-em-desenvolvimento/US-0090-projetos-cancelado-nos-avisos-e-no-filtro-de-cliente.md) | Projeto cancelado nos avisos de parcela e no filtro de cliente das Análises | Pessoa do financeiro | Em desenvolvimento | Pronta |
 | [US-0045](stories/5-pronto/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | A empresa é o cadastro do cliente (pré-requisito da US-0043; épico 2 abaixo) | Pessoa do comercial ou GP | Pronto | Pronta |
 
 O modo planejamento foi aprovado pelo Victor em 23/11/2026 (protótipo versão 8) e virou a
@@ -474,8 +474,8 @@ Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o é
 
 | ID | História | Persona | Status | Prontidão |
 |---|---|---|---|---|
-| [US-0091](stories/3-pronta-para-desenvolver/07-US-0091-comercial-servico-na-oportunidade-ao-qualificar.md) | O serviço é escolhido na Oportunidade, ao qualificar | Pessoa do comercial | Pronta para desenvolver | Pronta |
-| [US-0092](stories/3-pronta-para-desenvolver/08-US-0092-comercial-proposta-e-ganho-pelo-orcamento.md) | Etapa Proposta e Ganho só com o orçamento aceito | Pessoa do comercial | Pronta para desenvolver | Pronta |
+| [US-0091](stories/4-em-desenvolvimento/US-0091-comercial-servico-na-oportunidade-ao-qualificar.md) | O serviço é escolhido na Oportunidade, ao qualificar | Pessoa do comercial | Em desenvolvimento | Pronta |
+| [US-0092](stories/4-em-desenvolvimento/US-0092-comercial-proposta-e-ganho-pelo-orcamento.md) | Etapa Proposta e Ganho só com o orçamento aceito | Pessoa do comercial | Em desenvolvimento | Pronta |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 

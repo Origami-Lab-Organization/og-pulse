@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PortfolioKanbanBoard } from '@/components/portfolio/PortfolioKanbanBoard';
 import { PortfolioProject } from '@/hooks/usePortfolioProjects';
@@ -9,7 +9,6 @@ const dnd = vi.hoisted(() => ({
 }));
 
 const updateStageMutate = vi.hoisted(() => vi.fn());
-const checkCompletionReadiness = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => vi.fn());
 
 vi.mock('@dnd-kit/core', () => ({
@@ -115,12 +114,6 @@ vi.mock('@/components/catalogo/ServicoDoProjeto', () => ({
   ServicoDoProjeto: () => null,
 }));
 
-vi.mock('@/hooks/useProjectPlanningReadiness', () => ({
-  useProjectPlanningReadiness: () => ({
-    checkCompletionReadiness,
-  }),
-}));
-
 const baseProject: PortfolioProject = {
   id: 'project-1',
   name: 'Projeto Alpha',
@@ -159,13 +152,6 @@ function renderBoard(
   );
 }
 
-function todayInputValue() {
-  const today = new Date();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${today.getFullYear()}-${month}-${day}`;
-}
-
 async function dropProject(targetId: string) {
   await act(async () => {
     await dnd.dragEnd?.({
@@ -179,15 +165,6 @@ describe('PortfolioKanbanBoard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     dnd.dragEnd = undefined;
-    checkCompletionReadiness.mockResolvedValue({
-      ready: true,
-      missing: [],
-      warnings: [],
-      pendingInstallmentsCount: 0,
-      totalInstallmentsCount: 0,
-      pendingMilestonesCount: 0,
-      totalMilestonesCount: 1,
-    });
   });
 
   // US-0035 (27/11/2026): o quadro tem quatro colunas. Apresentação de Resultados e Aprendizado e
@@ -214,14 +191,15 @@ describe('PortfolioKanbanBoard', () => {
     }));
   });
 
-  it('bloqueia movimento de projeto concluido para gerente nao-admin', async () => {
-    renderBoard({ ...baseProject, portfolio_stage: 'completed' });
+  // US-0043, cenário 14: projeto concluído só sai de Concluído pelo "Reabrir projeto", no projeto.
+  it('projeto concluido nao sai de Concluido pelo quadro, nem para o admin', async () => {
+    renderBoard({ ...baseProject, portfolio_stage: 'completed', completed_date: '2026-02-10' });
 
     await dropProject('value_delivery');
 
     expect(updateStageMutate).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-      description: 'Apenas administradores podem mover projetos concluídos.',
+      description: 'Projeto concluído não sai do Concluído pelo quadro: o admin usa "Reabrir projeto", no projeto.',
     }));
   });
 
@@ -243,117 +221,33 @@ describe('PortfolioKanbanBoard', () => {
     });
   });
 
-  it('abre o modal de data ao tentar concluir', async () => {
+  // US-0043, cenário 13: concluir é no projeto, com os entregáveis. O card não muda de coluna.
+  it('arrastar para Concluido nao conclui e avisa que se conclui no projeto', async () => {
     renderBoard();
 
     await dropProject('completed');
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText('Concluir projeto?')).toBeInTheDocument();
-    expect(screen.getByLabelText('Data real de conclusão')).toHaveAttribute('type', 'date');
     expect(updateStageMutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Concluir é no projeto',
+      description: 'Abra o projeto e conclua por "Concluir projeto", com os entregáveis de encerramento.',
+    }));
   });
 
-  it('bloqueia conclusao com etapa do cronograma pendente', async () => {
-    // ADR-0038 (855328c2): a prontidão é lida ao abrir o diálogo (avisos) e de novo ao confirmar
-    // (bloqueio). Com `Once`, a abertura consumia o cenário pendente e a confirmação via "pronto".
-    checkCompletionReadiness.mockResolvedValue({
-      ready: false,
-      missing: ['Todas as etapas do cronograma concluídas (1 de 2 pendentes)'],
-      warnings: [],
-      pendingInstallmentsCount: 0,
-      totalInstallmentsCount: 0,
-      pendingMilestonesCount: 1,
-      totalMilestonesCount: 2,
-    });
-    renderBoard();
-    await dropProject('completed');
+  it('arrastar sobre um card de Concluido tambem nao conclui', async () => {
+    render(
+      <PortfolioKanbanBoard
+        projects={[baseProject, { ...baseProject, id: 'project-2', portfolio_stage: 'completed', completed_date: '2026-02-10' }]}
+        year={2026}
+        today={BOARD_TODAY}
+        canEditProject={() => true}
+      />,
+    );
 
-    fireEvent.click(screen.getByText('Concluir projeto'));
+    await dropProject('project-2');
 
-    await waitFor(() => {
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-        title: 'Projeto não pode ser concluído',
-      }));
-    });
     expect(updateStageMutate).not.toHaveBeenCalled();
-  });
-
-  // ADR-0038: parcela pendente avisa, mas nao bloqueia a conclusao.
-  it('avisa e conclui mesmo com parcela pendente', async () => {
-    checkCompletionReadiness.mockResolvedValue({
-      ready: true,
-      missing: [],
-      warnings: ['1 de 3 pagamentos ainda não recebidos'],
-      pendingInstallmentsCount: 1,
-      totalInstallmentsCount: 3,
-      pendingMilestonesCount: 0,
-      totalMilestonesCount: 1,
-    });
-    renderBoard();
-    await dropProject('completed');
-
-    expect(await screen.findByText(/1 de 3 pagamentos ainda não recebidos/)).toBeInTheDocument();
-
-    const completionDate = todayInputValue();
-    fireEvent.change(screen.getByLabelText('Data real de conclusão'), {
-      target: { value: completionDate },
-    });
-    fireEvent.click(screen.getByText('Concluir projeto'));
-
-    await waitFor(() => {
-      expect(updateStageMutate).toHaveBeenCalledWith({
-        projectId: 'project-1',
-        newStage: 'completed',
-        completedDate: completionDate,
-      });
-    });
-  });
-
-  it('conclui quando todas as etapas e parcelas estao finalizadas', async () => {
-    renderBoard();
-    await dropProject('completed');
-    const completionDate = todayInputValue();
-    fireEvent.change(screen.getByLabelText('Data real de conclusão'), {
-      target: { value: completionDate },
-    });
-
-    fireEvent.click(screen.getByText('Concluir projeto'));
-
-    await waitFor(() => {
-      expect(updateStageMutate).toHaveBeenCalledWith({
-        projectId: 'project-1',
-        newStage: 'completed',
-        completedDate: completionDate,
-      });
-    });
-  });
-
-  it('considera projeto sem parcelas como quitado quando o cronograma esta concluido', async () => {
-    // Sem parcelas (ADR-0038): a prontidão é lida ao abrir o diálogo e de novo ao confirmar.
-    checkCompletionReadiness.mockResolvedValue({
-      ready: true,
-      missing: [],
-      warnings: [],
-      pendingInstallmentsCount: 0,
-      totalInstallmentsCount: 0,
-      pendingMilestonesCount: 0,
-      totalMilestonesCount: 1,
-    });
-    renderBoard();
-    await dropProject('completed');
-    const completionDate = todayInputValue();
-    fireEvent.change(screen.getByLabelText('Data real de conclusão'), {
-      target: { value: completionDate },
-    });
-
-    fireEvent.click(screen.getByText('Concluir projeto'));
-
-    await waitFor(() => {
-      expect(updateStageMutate).toHaveBeenCalledWith(expect.objectContaining({
-        newStage: 'completed',
-        completedDate: completionDate,
-      }));
-    });
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Concluir é no projeto' }));
   });
 });

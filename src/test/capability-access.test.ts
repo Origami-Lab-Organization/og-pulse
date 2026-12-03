@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CAPABILITY_KEYS, hasAnyCapability } from '@/lib/access/capabilities';
+import { CAPABILITY_KEYS, CAPACIDADES_SO_DA_PLATAFORMA, hasAnyCapability } from '@/lib/access/capabilities';
 
 describe('hasAnyCapability', () => {
   const granted = new Set(['financeiro:ler', 'prospeccao:ler']);
@@ -42,5 +42,28 @@ describe('CAPABILITY_KEYS espelha o vocabulário seeded por migration', () => {
 
   it('não tem chave duplicada', () => {
     expect(new Set(CAPABILITY_KEYS).size).toBe(CAPABILITY_KEYS.length);
+  });
+});
+
+describe('CAPACIDADES_SO_DA_PLATAFORMA espelha o atalho do super-admin no banco', () => {
+  // A lista do front tem de ser a mesma do `_capability NOT IN (...)` da migration mais recente que
+  // define has_capability (20261202215000 em diante). Uma capacidade nova só num dos lados aparece
+  // marcada (ou desmarcada) errado na coluna do super-admin da matriz de perfis.
+  const dir = join(process.cwd(), 'supabase', 'migrations');
+  const ultima = readdirSync(dir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()
+    // Sem os comentários: o cabeçalho de uma migration futura pode citar a linha do CREATE ou repetir a lista antiga.
+    .map((f) => readFileSync(join(dir, f), 'utf8').replace(/^\s*--.*$/gm, ''))
+    .filter((sql) => /CREATE OR REPLACE FUNCTION public\.has_capability\s*\(/.test(sql))
+    .pop() ?? '';
+  const naoVaoACliente = [...(ultima.match(/_capability\s+NOT IN\s*\(([^)]*)\)/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+
+  it('a migration mais recente de has_capability tem a lista', () => {
+    expect(naoVaoACliente.length).toBeGreaterThan(0);
+  });
+
+  it('o front e o banco listam as mesmas capacidades', () => {
+    expect([...CAPACIDADES_SO_DA_PLATAFORMA].sort()).toEqual([...naoVaoACliente].sort());
   });
 });

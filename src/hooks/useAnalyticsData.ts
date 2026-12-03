@@ -9,6 +9,8 @@ import { getFallbackHourlyCost } from '@/lib/employeeCost';
 import type { Tables } from '@/integrations/supabase/types';
 import { todasAsPaginas } from '@/lib/paginacao';
 import { fetchSuppliersWithActuals, fetchMaterials } from '@/services/projectCostsService';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 /** Hora lançada no projeto, só com o que entra no custo. */
 type TimesheetCostRow = Pick<Tables<'project_timesheets'>, 'project_id' | 'project_member_id' | 'hours' | 'work_date' | 'cost_per_hour'>;
@@ -140,8 +142,7 @@ export function useAnalyticsData(filters: AnalyticsFilters) {
           .gte('invoice_date', startStr)
           .lte('invoice_date', endStr),
         todasAsPaginas<TimesheetCostRow>((de, ate) =>
-          supabase
-            .from('project_timesheets')
+          leituraComCusto(FonteComCusto.LANCAMENTOS)
             .select('project_id, project_member_id, hours, work_date, cost_per_hour')
             .in('project_id', projectIds)
             .gte('work_date', startStr)
@@ -422,17 +423,20 @@ export function useAnalyticsFilterOptions() {
         // Deriva gerentes diretamente dos projetos — fonte única de verdade, independe do flag is_gerente
         supabase
           .from('projects')
-          .select('manager_id, manager:employees(id, nome)')
+          .select('manager_id, manager:employees!projects_manager_id_fkey(id, nome)')
           .eq('tenant_id', tenantId)
           .not('manager_id', 'is', null)
-          .not('status', 'in', '("cancelled","archived")'),
+          .neq('status', 'cancelled'),
         supabase
           .from('projects')
           .select('id, name')
           .eq('tenant_id', tenantId)
-          .not('status', 'in', '("cancelled","archived")')
+          .neq('status', 'cancelled')
           .order('name'),
       ]);
+
+      if (managersRawRes.error) throw managersRawRes.error;
+      if (projectsRes.error) throw projectsRes.error;
 
       // Deduplica gerentes por ID e ordena por nome
       const seenIds = new Set<string>();

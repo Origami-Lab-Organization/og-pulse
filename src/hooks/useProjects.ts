@@ -3,12 +3,14 @@ import { projectService } from '@/services/projectService';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { mensagemParaUsuario } from '@/lib/errors/userMessage';
 import {
   CreateProjectInput,
   CreateProjectMemberInput,
   CreateInstallmentInput,
   UpdateInstallmentInput,
 } from '@/types/project';
+import { ProjecaoDoProjeto } from '@/types/visaoDoMembro';
 
 export const useProjects = () => {
   const { employee } = useAuth();
@@ -45,12 +47,16 @@ function valeTentarDeNovo(tentativa: number, erro: unknown): boolean {
   return tentativa < 2;
 }
 
-export const useProject = (id: string | undefined) => {
+/**
+ * O projeto. Na projeção do membro (US-0086) a leitura não pede custo/hora, salário nem nada do
+ * financeiro; a chave do cache separa as duas para a completa nunca servir a tela do membro.
+ */
+export const useProject = (id: string | undefined, projecao: ProjecaoDoProjeto = ProjecaoDoProjeto.COMPLETA) => {
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
   return useQuery({
-    queryKey: ['project', id],
-    queryFn: () => projectService.getById(id!, tenantId),
+    queryKey: projecao === ProjecaoDoProjeto.COMPLETA ? ['project', id] : ['project', id, projecao],
+    queryFn: () => projectService.getById(id!, tenantId, projecao),
     enabled: !!id && !!tenantId,
     retry: valeTentarDeNovo,
   });
@@ -168,7 +174,8 @@ export const useDeleteProject = () => {
     onError: (error: Error) => {
       toast({
         title: 'Erro ao excluir projeto',
-        description: error.message,
+        // PU001 do banco ("Projeto com lançamentos: marque como cancelado em vez de excluir.") passa como está.
+        description: mensagemParaUsuario(error, 'Não foi possível excluir o projeto. Tente de novo em instantes.'),
         variant: 'destructive',
       });
     },
@@ -190,14 +197,14 @@ export const useArchiveProject = () => {
       queryClient.invalidateQueries({ queryKey: ['portfolio-projects'] });
       queryClient.invalidateQueries({ queryKey: ['project'] });
       toast({
-        title: 'Projeto arquivado',
-        description: 'O projeto foi cancelado e arquivado com sucesso.',
+        title: 'Projeto marcado como cancelado',
+        description: 'Ele saiu do portfólio ativo; horas, custos e parcelas continuam registrados.',
       });
     },
     onError: (error: Error) => {
       toast({
-        title: 'Erro ao arquivar projeto',
-        description: error.message,
+        title: 'Erro ao marcar o projeto como cancelado',
+        description: mensagemParaUsuario(error, 'Não foi possível marcar o projeto como cancelado. Tente de novo em instantes.'),
         variant: 'destructive',
       });
     },

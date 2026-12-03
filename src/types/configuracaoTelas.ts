@@ -99,13 +99,15 @@ export interface MatrizDePerfisProps {
   bloquearGaveta: boolean;
   /** Endereço do "N pessoas" de um perfil: a aba Pessoas filtrada por ele (US-0075). */
   linkDasPessoas: (roleId: string) => string;
-  /** Super-admin da conta (US-0066): coluna travada, com tudo marcado. Nulo quando a conta não tem. */
+  /** Super-admin da conta (US-0066): coluna travada, marcada no que o atalho dele dá. Nulo quando a conta não tem. */
   superAdmin: SuperAdminNaMatriz | null;
 }
 
 export interface SuperAdminNaMatriz {
   /** "você" quando é quem está na tela; senão o nome da pessoa. */
   rotulo: string;
+  /** O que ele tem pelo perfil e pelas exceções, para as capacidades que o atalho não dá. */
+  foraDoAtalho: ReadonlySet<string>;
 }
 
 export type CampoPercentualFinanceiro =
