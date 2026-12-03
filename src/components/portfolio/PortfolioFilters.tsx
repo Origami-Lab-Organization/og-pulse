@@ -51,7 +51,8 @@ export function PortfolioFilters(props: PortfolioFiltersProps) {
 
   useEffect(() => {
     if (!tenantId) return;
-    // US-0048: só clientes com projeto em andamento ou concluído há pouco.
+    // US-0048: só clientes com projeto em andamento ou concluído há pouco. Sem o cancelado
+    // (US-0090): o Portfólio não mostra o projeto cancelado.
     clientService.comProjetoRecente(tenantId).then(setClients).catch(() => setClients([]));
   }, [tenantId]);
 

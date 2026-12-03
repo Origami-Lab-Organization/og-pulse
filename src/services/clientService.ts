@@ -2,8 +2,9 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { tabela } from '@/services/prospectingTables';
 import { countCommercialContactsByClient } from '@/services/commercialContactService';
-import { ClientDB, CreateClientInput } from '@/types/client';
+import type { ClientDB, CreateClientInput, OpcoesDoFiltroDeClientes } from '@/types/client';
 import { MESES_DE_ENCERRAMENTO_RECENTE, STATUS_CONCLUIDO, STATUS_EM_ANDAMENTO } from '@/lib/clientesDoFiltro.constants';
+import { STATUS_CANCELADO } from '@/lib/projetoCancelado';
 import { format, subMonths } from 'date-fns';
 
 export interface ClienteDoFiltro {
@@ -14,19 +15,30 @@ export interface ClienteDoFiltro {
 
 export type ClienteDaCarteira = Database['public']['Functions']['carteira_de_clientes']['Returns'][number];
 
+/** O `or` do PostgREST com os projetos que contam como recentes para o filtro de clientes. */
+function projetoRecente({ incluirCanceladoRecente = false }: OpcoesDoFiltroDeClientes): string {
+  const desde = format(subMonths(new Date(), MESES_DE_ENCERRAMENTO_RECENTE), 'yyyy-MM-dd');
+  const recentes = [
+    `status.in.(${STATUS_EM_ANDAMENTO.join(',')})`,
+    `and(status.eq.${STATUS_CONCLUIDO},completed_date.gte.${desde})`,
+  ];
+  if (incluirCanceladoRecente) recentes.push(`and(status.eq.${STATUS_CANCELADO},cancelled_at.gte.${desde})`);
+  return recentes.join(',');
+}
+
 export const clientService = {
   /**
    * US-0048: clientes dos filtros do Portfólio e de Análises — só os que têm projeto em
-   * andamento ou concluído nos últimos meses, não o cadastro inteiro.
+   * andamento ou concluído nos últimos meses, não o cadastro inteiro. Com
+   * `incluirCanceladoRecente` (US-0090, só nas Análises), também o cancelado no mesmo período.
    */
-  async comProjetoRecente(tenantId: string): Promise<ClienteDoFiltro[]> {
-    const desde = format(subMonths(new Date(), MESES_DE_ENCERRAMENTO_RECENTE), 'yyyy-MM-dd');
+  async comProjetoRecente(tenantId: string, opcoes: OpcoesDoFiltroDeClientes = {}): Promise<ClienteDoFiltro[]> {
     const { data, error } = await supabase
       .from('projects')
       .select('client:clients(id, company_name, trading_name)')
       .eq('tenant_id', tenantId)
       .not('client_id', 'is', null)
-      .or(`status.in.(${STATUS_EM_ANDAMENTO.join(',')}),and(status.eq.${STATUS_CONCLUIDO},completed_date.gte.${desde})`);
+      .or(projetoRecente(opcoes));
     if (error) throw error;
     const porId = new Map<string, ClienteDoFiltro>();
     for (const { client } of data ?? []) if (client) porId.set(client.id, client);
