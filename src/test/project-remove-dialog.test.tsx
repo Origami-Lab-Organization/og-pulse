@@ -2,10 +2,18 @@ import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { addDays, format } from 'date-fns';
 import { ProjectRemoveDialog } from '@/components/projects/ProjectRemoveDialog';
 import { MotivoDoArquivamento } from '@/lib/projetoRemocao.constants';
 
+const HOJE = format(new Date(), 'yyyy-MM-dd');
+const AMANHA = format(addDays(new Date(), 1), 'yyyy-MM-dd');
+const INICIO = '2026-01-05';
+
 /**
+ * US-0088, cenário 5: "Marcar como cancelado" pede a data do cancelamento, já com hoje, nem futura
+ * nem anterior ao início do projeto.
+ *
  * US-0085, cenário 3: com lançamento (hora, custo pago, parcela faturada ou recebida) o diálogo não
  * exclui e oferece "Marcar como cancelado", com motivo; sem lançamento, exclui como antes (justificativa quando há
  * atividade). A regra de "tem lançamento" é do banco; aqui ela chega pelo service.
@@ -31,6 +39,7 @@ function renderizar(onDelete = vi.fn(), onArchive = vi.fn()) {
       onOpenChange={vi.fn()}
       projectId="projeto-1"
       projectName="Alpha"
+      startDate={INICIO}
       onDelete={onDelete}
       onArchive={onArchive}
     />,
@@ -68,8 +77,50 @@ describe('ProjectRemoveDialog', () => {
     expect(arquivar).toBeEnabled();
 
     fireEvent.click(arquivar);
-    await waitFor(() => expect(onArchive).toHaveBeenCalledWith(MotivoDoArquivamento.Escopo, 'cliente pausou'));
+    await waitFor(() => expect(onArchive).toHaveBeenCalledWith(MotivoDoArquivamento.Escopo, 'cliente pausou', HOJE));
     expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it('a data do cancelamento vem com hoje e vai junto com o motivo', async () => {
+    servico.temLancamento.mockResolvedValue(true);
+    const { onArchive } = renderizar();
+
+    const data = await screen.findByLabelText(/Data do cancelamento/);
+    expect(data).toHaveValue(HOJE);
+    expect(data).toHaveAttribute('min', INICIO);
+    expect(data).toHaveAttribute('max', HOJE);
+
+    const dialogo = within(confirmacao());
+    fireEvent.keyDown(dialogo.getByRole('combobox'), { key: 'Enter' });
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Mudança de escopo' }));
+    fireEvent.change(data, { target: { value: '2026-03-10' } });
+    fireEvent.click(dialogo.getByRole('button', { name: 'Marcar como cancelado' }));
+
+    await waitFor(() => expect(onArchive).toHaveBeenCalledWith(MotivoDoArquivamento.Escopo, '', '2026-03-10'));
+  });
+
+  it('data futura ou antes do início do projeto não deixa marcar como cancelado', async () => {
+    servico.temLancamento.mockResolvedValue(true);
+    renderizar();
+
+    const data = await screen.findByLabelText(/Data do cancelamento/);
+    const dialogo = within(confirmacao());
+    fireEvent.keyDown(dialogo.getByRole('combobox'), { key: 'Enter' });
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Mudança de escopo' }));
+    const marcar = dialogo.getByRole('button', { name: 'Marcar como cancelado' });
+    expect(marcar).toBeEnabled();
+
+    fireEvent.change(data, { target: { value: AMANHA } });
+    expect(dialogo.getByText('A data do cancelamento não pode ser futura.')).toBeInTheDocument();
+    expect(marcar).toBeDisabled();
+
+    fireEvent.change(data, { target: { value: '2026-01-04' } });
+    expect(dialogo.getByText('A data do cancelamento não pode ser anterior ao início do projeto.')).toBeInTheDocument();
+    expect(marcar).toBeDisabled();
+
+    fireEvent.change(data, { target: { value: '' } });
+    expect(dialogo.getByText('Escolha a data do cancelamento.')).toBeInTheDocument();
+    expect(marcar).toBeDisabled();
   });
 
   it('sem lançamento e sem atividade, exclui direto com o verbo em vermelho', async () => {

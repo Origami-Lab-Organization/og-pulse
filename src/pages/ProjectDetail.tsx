@@ -130,9 +130,9 @@ export default function ProjectDetail() {
     navigate("/projetos/portfolio");
   };
 
-  const handleArchive = async (reason: MotivoDoArquivamento, notes: string) => {
+  const handleArchive = async (reason: MotivoDoArquivamento, notes: string, cancelledAt: string) => {
     if (!project) return;
-    await archiveProject.mutateAsync({ id: project.id, reason, notes });
+    await archiveProject.mutateAsync({ id: project.id, reason, notes, cancelledAt });
     navigate("/projetos/portfolio");
   };
 
@@ -302,6 +302,7 @@ export default function ProjectDetail() {
         onOpenChange={setRemoveDialogOpen}
         projectId={project.id}
         projectName={project.name}
+        startDate={project.start_date}
         onDelete={handleDelete}
         onArchive={handleArchive}
         isProcessing={deleteProject.isPending || archiveProject.isPending}

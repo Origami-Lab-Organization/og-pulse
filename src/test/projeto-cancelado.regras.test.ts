@@ -5,6 +5,7 @@ import {
   corteDoProjeto,
   cortesDosProjetos,
   custosLancadosAteOCorte,
+  erroDaDataDoCancelamento,
   custosPrevistosAteOCorte,
   fornecedoresAteOCorte,
   fracaoDoPlanejado,
@@ -12,6 +13,7 @@ import {
   materiaisAteOCorte,
   mesDoProjeto,
   mesLancadoConta,
+  momentoDoCancelamento,
   parcelaConta,
   soLancadoAteOCorte,
   soParcelasQueContam,
@@ -196,5 +198,22 @@ describe('cenário 3: alocação até o cancelamento', () => {
   it('mês do projeto vira mês do calendário a partir do início', () => {
     expect(mesDoProjeto('2026-10-15', 1)).toEqual({ ano: 2026, mes: 9 });
     expect(mesDoProjeto('2026-10-15', 4)).toEqual({ ano: 2027, mes: 0 });
+  });
+});
+
+describe('cenário 5: a data do cancelamento', () => {
+  it('fica entre o início do projeto e hoje', () => {
+    expect(erroDaDataDoCancelamento('2026-12-03', '2026-10-01', '2026-12-03')).toBeNull();
+    expect(erroDaDataDoCancelamento('2026-10-01', '2026-10-01', '2026-12-03')).toBeNull();
+    expect(erroDaDataDoCancelamento('2026-12-04', '2026-10-01', '2026-12-03')).toBe('A data do cancelamento não pode ser futura.');
+    expect(erroDaDataDoCancelamento('2026-09-30', '2026-10-01', '2026-12-03')).toBe(
+      'A data do cancelamento não pode ser anterior ao início do projeto.',
+    );
+    expect(erroDaDataDoCancelamento('', '2026-10-01', '2026-12-03')).toBe('Escolha a data do cancelamento.');
+  });
+
+  it('grava meio-dia UTC, que é o mesmo dia em São Paulo e volta como o dia escolhido', () => {
+    expect(momentoDoCancelamento('2026-12-17')).toBe('2026-12-17T12:00:00.000Z');
+    expect(corteDoProjeto({ status: 'cancelled', cancelled_at: momentoDoCancelamento('2026-12-17') })).toEqual(CORTE);
   });
 });

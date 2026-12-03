@@ -193,3 +193,19 @@ export function custosPrevistosAteOCorte<T extends CustoNoMesDoAno>(linhas: read
     return corte ? { ...c, value: c.value * fracaoDoPlanejado(corte, { ano, mes: c.monthIndex }) } : c;
   });
 }
+
+/** A data do cancelamento fica entre o início do projeto e hoje (cenário 5, como a de conclusão). Null = válida. */
+export function erroDaDataDoCancelamento(data: string, inicio: string | null | undefined, hoje: string): string | null {
+  if (!data) return 'Escolha a data do cancelamento.';
+  if (data > hoje) return 'A data do cancelamento não pode ser futura.';
+  if (inicio && data < inicio) return 'A data do cancelamento não pode ser anterior ao início do projeto.';
+  return null;
+}
+
+/**
+ * O instante gravado em `cancelled_at` para o dia escolhido: meio-dia UTC, que é o mesmo dia em
+ * São Paulo (onde o banco lê a data) e em qualquer fuso do Brasil.
+ */
+export function momentoDoCancelamento(data: string): string {
+  return `${data}T12:00:00.000Z`;
+}

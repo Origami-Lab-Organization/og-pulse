@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
+import { format } from 'date-fns';
 import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useChecagemDeRemocao } from '@/hooks/useChecagemDeRemocao';
 import { MotivoDoArquivamento, ROTULO_DO_MOTIVO } from '@/lib/projetoRemocao.constants';
+import { erroDaDataDoCancelamento } from '@/lib/projetoCancelado';
 import type {
   CampoDaJustificativaProps,
   CamposDoArquivamentoProps,
@@ -13,6 +16,7 @@ import type {
 } from '@/types/projetoRemocao';
 
 const JUSTIFICATIVA_MINIMA = 10;
+const hoje = () => format(new Date(), 'yyyy-MM-dd');
 
 function Carregando() {
   return (
@@ -24,9 +28,27 @@ function Carregando() {
 }
 
 function CamposDoArquivamento(props: CamposDoArquivamentoProps) {
-  const { motivo, onMotivo, observacao, onObservacao } = props;
+  const { data, onData, inicio, hoje: diaDeHoje, erroDaData, motivo, onMotivo, observacao, onObservacao } = props;
   return (
     <div className="space-y-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="archive-date">Data do cancelamento *</Label>
+        <Input
+          id="archive-date"
+          type="date"
+          min={inicio}
+          max={diaDeHoje}
+          value={data}
+          onChange={(e) => onData(e.target.value)}
+          aria-invalid={Boolean(erroDaData)}
+          aria-describedby={erroDaData ? 'archive-date-error' : undefined}
+        />
+        {erroDaData && (
+          <p id="archive-date-error" className="text-sm text-destructive">
+            {erroDaData}
+          </p>
+        )}
+      </div>
       <div className="space-y-1.5">
         <Label htmlFor="archive-reason">Motivo *</Label>
         <Select value={motivo} onValueChange={(v) => onMotivo(v as MotivoDoArquivamento)}>
@@ -68,25 +90,30 @@ function CampoDaJustificativa(props: CampoDaJustificativaProps) {
 
 /**
  * Excluir projeto (US-0085). Com lançamento (hora, custo pago, parcela faturada ou recebida) o
- * banco não exclui: o diálogo vira "Marcar como cancelado", com motivo, e o verbo não é vermelho — o histórico
- * fica. Sem lançamento, exclui como antes: com atividade (OKR, marco, stakeholder, comissão paga),
- * pede justificativa.
+ * banco não exclui: o diálogo vira "Marcar como cancelado", com a data do cancelamento (US-0088:
+ * hoje por padrão, entre o início do projeto e hoje) e o motivo, e o verbo não é vermelho — o
+ * histórico fica. Sem lançamento, exclui como antes: com atividade (OKR, marco, stakeholder, comissão
+ * paga), pede justificativa.
  */
 export function ProjectRemoveDialog(props: ProjectRemoveDialogProps) {
-  const { open, onOpenChange, projectId, projectName, onDelete, onArchive, isProcessing } = props;
+  const { open, onOpenChange, projectId, projectName, startDate, onDelete, onArchive, isProcessing } = props;
   const { checando, temLancamento, temAtividade } = useChecagemDeRemocao(projectId, open);
   const [justificativa, setJustificativa] = useState('');
+  const [data, setData] = useState(hoje);
   const [motivo, setMotivo] = useState<MotivoDoArquivamento | ''>('');
   const [observacao, setObservacao] = useState('');
 
   useEffect(() => {
     if (!open) return;
     setJustificativa('');
+    setData(hoje());
     setMotivo('');
     setObservacao('');
   }, [open]);
 
   if (!checando && temLancamento) {
+    const diaDeHoje = hoje();
+    const erroDaData = erroDaDataDoCancelamento(data, startDate, diaDeHoje);
     return (
       <ConfirmarAcao
         aberto={open}
@@ -95,11 +122,21 @@ export function ProjectRemoveDialog(props: ProjectRemoveDialogProps) {
         descricao="Com horas, custos ou parcelas lançados, o projeto não é excluído: sai do portfólio e o histórico fica."
         rotuloConfirmar="Marcar como cancelado"
         perigo={false}
-        onConfirmar={() => onArchive(motivo as MotivoDoArquivamento, observacao.trim())}
+        onConfirmar={() => onArchive(motivo as MotivoDoArquivamento, observacao.trim(), data)}
         carregando={isProcessing}
-        confirmarDesativado={!motivo}
+        confirmarDesativado={!motivo || Boolean(erroDaData)}
       >
-        <CamposDoArquivamento motivo={motivo} onMotivo={setMotivo} observacao={observacao} onObservacao={setObservacao} />
+        <CamposDoArquivamento
+          data={data}
+          onData={setData}
+          inicio={startDate}
+          hoje={diaDeHoje}
+          erroDaData={erroDaData}
+          motivo={motivo}
+          onMotivo={setMotivo}
+          observacao={observacao}
+          onObservacao={setObservacao}
+        />
       </ConfirmarAcao>
     );
   }

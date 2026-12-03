@@ -19,14 +19,26 @@ export interface ProjectRemoveDialogProps {
   onOpenChange: (open: boolean) => void;
   projectId: string;
   projectName: string;
+  /** Início do projeto (`yyyy-MM-dd`): a data do cancelamento não pode ser anterior a ele. */
+  startDate: string;
   /** Pode devolver a promessa: a confirmação fica aberta e carregando até ela terminar. */
   onDelete: () => void | Promise<unknown>;
-  /** Idem. `reason` é um `MotivoDoArquivamento`; `notes` pode vir vazio. */
-  onArchive: (reason: MotivoDoArquivamento, notes: string) => void | Promise<unknown>;
+  /**
+   * Idem. `reason` é um `MotivoDoArquivamento`; `notes` pode vir vazio; `cancelledAt` é o dia em que
+   * o cliente cancelou (`yyyy-MM-dd`, US-0088).
+   */
+  onArchive: (reason: MotivoDoArquivamento, notes: string, cancelledAt: string) => void | Promise<unknown>;
   isProcessing?: boolean;
 }
 
 export interface CamposDoArquivamentoProps {
+  /** Dia do cancelamento (`yyyy-MM-dd`), entre `inicio` e `hoje`. */
+  data: string;
+  onData: (data: string) => void;
+  inicio: string;
+  hoje: string;
+  /** Mensagem do que está errado na data; null = válida. */
+  erroDaData: string | null;
   motivo: MotivoDoArquivamento | '';
   onMotivo: (motivo: MotivoDoArquivamento) => void;
   observacao: string;
