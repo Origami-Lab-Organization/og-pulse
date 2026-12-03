@@ -91,6 +91,9 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 - **Dado** um projeto da linha Projetos (o serviço do projeto é da linha Projetos no catálogo),
   não contínuo, em Entrega de Valor ou Encerramento, com 45 dias ou menos até a data de fim;
+- (projeto sem serviço, ou com serviço que não resolve para uma linha do catálogo, não é da linha
+  Projetos: segue o cenário 12a. Em 02/12/2026 nenhum projeto em andamento em produção está nesse
+  caso: todos resolvem para Projetos, Fomento, Governo ou Serviços Gerais.)
 - **Quando** o GP do projeto ou o admin abre a Visão Geral;
 - **Então** vê o bloco "Este projeto vai ter continuidade?" com "Abrir Oportunidade de
   renovação" e "Confirmar que encerra";
@@ -156,7 +159,7 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 7: entregáveis de encerramento**
 
-- **Dado** um projeto em Encerramento;
+- **Dado** um projeto da linha Projetos em Encerramento;
 - **Quando** o GP do projeto ou o admin abre a Visão Geral;
 - **Então** vê "Entregáveis de encerramento · N de 3", com o prazo: uma semana depois da data
   de fim;
@@ -204,7 +207,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 11: concluir o projeto**
 
-- **Dado** os três entregáveis prontos;
+- **Dado** um projeto da linha Projetos com os três entregáveis prontos, ou um projeto de outra
+  linha (cenário 12a);
 - **Quando** o GP do projeto ou o admin clica em "Concluir projeto";
 - **Então** abre a confirmação com um calendário para escolher a data de conclusão, já
   preenchida com hoje, porque o GP pode ter esquecido de concluir no dia;
@@ -217,8 +221,15 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 12: concluir sem os entregáveis**
 
-- **Dado** algum entregável faltando;
+- **Dado** um projeto da linha Projetos com algum entregável faltando;
 - **Então** "Concluir projeto" fica desabilitado, com o aviso do que falta.
+
+**Cenário 12a: projeto de outra linha ainda no Portfólio de projetos**
+
+- **Dado** um projeto cuja linha não é Projetos (Governo e Fomento até migrarem para os portfólios
+  deles, ou sem linha resolvida);
+- **Então** o bloco de renovação e o de entregáveis não aparecem;
+- **E** "Concluir projeto" fica habilitado, com o calendário do cenário 11.
 
 **Cenário 13: sem arrasto para Concluído**
 

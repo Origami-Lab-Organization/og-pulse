@@ -82,4 +82,5 @@
 - **Provas:** ensaio em produção impersonando um membro (não lê custo/hora nem horas de colegas);
   testes de tela da visão do membro; e2e do caminho por "Meus Projetos" e por `/projects/:id`;
   `capability-matrix.md` atualizada (`horas-projeto:ler` do Colab. passa de `alocado` para
-  `proprio`; custo/hora deixa de ter escopo `proprio`).
+  `proprio`; linha nova para o custo da hora nas tabelas de projeto — `project_member_months`,
+  `project_timesheets`, `project_role_allocations` — com Colab. "—", revisando a PUL-164).

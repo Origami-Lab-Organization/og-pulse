@@ -464,4 +464,4 @@ Bugs de produção, um por história, fora dos épicos de produto.
 |---|---|---|---|---|
 | [US-0074](stories/5-pronto/US-0074-pessoas-versoes-do-funcionario-nao-gravam.md) | Toda mudança na ficha do funcionário volta a gravar o marco financeiro | Admin ou DP | Pronto | Pronta |
 | [US-0077](stories/5-pronto/US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Pronto | Pronta |
-| [US-0085](stories/5-pronto/US-0085-projetos-escrita-so-de-quem-gere.md) | Custos, parcelas, horas e exclusão do projeto só por quem pode | Dono da conta | Pronto (PR #165) | Pronta |
+| US-0085 | Custos, parcelas, horas e exclusão do projeto só por quem pode | Dono da conta | Pronto (PR #165; o link entra com o arquivo) | Pronta |
