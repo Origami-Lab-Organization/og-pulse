@@ -91,7 +91,9 @@ contração seria `DROP COLUMN`. O custo assumido — `projects` sem `select('*'
 **Ensaio**: `supabase/tests/us-0087-condicoes-comerciais.sql` (as três migrations coladas, BEGIN … ROLLBACK,
 elenco por consulta, exceções só na transação). Com a `20261203130500` e os casos p1–p4 (decisão 2), 36
 casos; no Postgres local (PGlite) com esquema mínimo, 36 de 36, e p1–p2 falham sem a migration nova.
-A rodada de produção acima (32 de 32) é anterior a eles: falta rodar de novo.
+Rodada em produção em 03/12/2026, com as três migrations (130000, 130500 e 131000) no BEGIN…ROLLBACK:
+36 de 36 casos passaram, inclusive p1 (concluir sem `financeiro:ler`, PU001) e p2 (pedir aprovação
+sem a capacidade, 42501).
 
 **Fora do escopo.** O Portfólio e as Análises mostram R$ 0 para quem tem `portfolio:ler` sem
 `financeiro:ler` (o banco não entrega o valor). Vai para uma história própria (decisão 4, Victor Couto,
