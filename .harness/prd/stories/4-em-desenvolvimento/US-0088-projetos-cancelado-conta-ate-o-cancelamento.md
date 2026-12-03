@@ -140,6 +140,21 @@ valendo quando entrar.
 **Ensaio em produção** (`supabase/tests/us-0088-cancelado.sql`, BEGIN…ROLLBACK, migration colada,
 impersonando GP e admin): **35 de 35** (03/12/2026, depois das decisões do dia). Ida e volta migration → rollback conferida na mesma transação.
 
+**Correção de produção (achada na revisão do bot, 03/12/2026):** os filtros de gerente e de projeto
+das Análises estão vazios em produção. O `.not('status','in','("cancelled","archived")')` de
+`useAnalyticsFilterOptions` dá 22P02 (`archived` não existe no enum `project_status`) e o
+`.data || []` engolia o erro. Além disso, o embed `manager:employees(id, nome)` ficou ambíguo
+(PGRST201) desde que `projects` ganhou a FK `onedrive_linked_by` — conferido em produção: há
+`projects_manager_id_fkey` e `projects_onedrive_linked_by_fkey`; o tipo gerado já acusava o erro.
+O mesmo embed estava na receita (`useRevenueAnalytics`) e nas finanças por projeto
+(`useProjectFinancials`). Correção: o filtro de status sai (o cancelado entra, Cenário 4), as duas
+consultas lançam o erro, o embed usa `employees!projects_manager_id_fkey` nas três e a tela mostra
+"Não foi possível carregar os filtros. Tente de novo em instantes." no lugar da lista vazia
+(`mensagemParaUsuario`). Prova: `projeto-cancelado.analises.test.tsx` — o PostgREST falso recusa
+`archived` (22P02) e o embed sem dica (PGRST201) como a produção, e "consulta de projetos que falha
+vira erro na tela"; os dois testes de filtro falham com o hook do main. `analytics-erro-dos-filtros.test.tsx`
+(o alerta aparece; sem erro, não).
+
 **Fora desta história (cada um vira história própria, sem código aqui):**
 - Os avisos de parcela (`avisar_parcelas_da_conta`) seguem avisando parcela não emitida de projeto
   cancelado.
