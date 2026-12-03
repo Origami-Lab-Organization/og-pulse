@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { addDays, format } from 'date-fns';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
@@ -16,6 +17,13 @@ vi.mock('@/hooks/useProjectCommissions', () => ({ useProjectCommissions: leitura
 vi.mock('@/hooks/useFinancialSettings', () => ({ useFinancialSettings: leituraDoFinanceiro }));
 vi.mock('@/components/projects/detail/ProjectTeamThisMonth', () => ({
   ProjectTeamThisMonth: () => <section>Equipe do mês</section>,
+}));
+// O encerramento (US-0043) tem teste próprio; aqui basta saber que ele aparece e que as pendências chegam.
+vi.mock('@/components/projects/detail/encerramento/EncerramentoNaVisaoGeral', () => ({
+  EncerramentoNaVisaoGeral: () => <section>Bloco do encerramento</section>,
+}));
+vi.mock('@/hooks/useEncerramento', () => ({
+  useSituacaoDoEncerramento: () => ({ portfolioDaLinha: null, encerramento: { decisao: null, entregaveis: [] } }),
 }));
 vi.mock('@/hooks/useProjectPlanning', () => ({ useProjectWonOn: () => ({ data: '2026-11-20' }) }));
 vi.mock('@/hooks/useBudgets', () => ({ useBudget: () => ({ data: { budget_number: 'ORC-0042' } }) }));
@@ -50,6 +58,30 @@ describe('Visão Geral sem financeiro:ler', () => {
     expect(screen.queryByText('Informações Financeiras')).not.toBeInTheDocument();
     expect(screen.queryByText('Valor do Contrato')).not.toBeInTheDocument();
     expect(screen.queryByText('Forma de Pagamento')).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/R\$/);
+  });
+});
+
+describe('Visão Geral sem financeiro:ler, no fim do projeto', () => {
+  const dia = (n: number) => format(addDays(new Date(), n), 'yyyy-MM-dd');
+  const noFim = {
+    ...projeto,
+    status: 'active',
+    portfolio_stage: 'value_delivery',
+    start_date: dia(-200),
+    end_date: dia(-2),
+    is_billable: true,
+    installments: [{ id: 'i1', installment_number: 1, value: 40000, due_date: dia(-10), status: 'pending' }],
+  } as unknown as ProjectWithRelations;
+
+  it('o GP decide a renovação e vê as pendências de fase, sem a parcela vencida (que mostra valor)', () => {
+    render(<ProjectOverviewTab project={noFim} podeGerir mostrarValores={false} />);
+
+    expect(screen.getByText('Bloco do encerramento')).toBeInTheDocument();
+    const pendencias = screen.getByRole('region', { name: 'Pendências e decisões' });
+    expect(within(pendencias).getByText(/Decidir a renovação: o projeto termina em/)).toBeInTheDocument();
+    expect(within(pendencias).getByText(/e ainda não foi concluído/)).toBeInTheDocument();
+    expect(within(pendencias).queryByText(/Parcela/)).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/R\$/);
   });
 });

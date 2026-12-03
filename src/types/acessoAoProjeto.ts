@@ -24,6 +24,8 @@ export enum AbaFinanceiraDoProjeto {
 export interface VisaoGeralSemValoresProps {
   project: ProjectWithRelations;
   onNavigateToTab?: (tab: string) => void;
+  /** Quem gere o projeto decide a renovação e entrega o encerramento (US-0043), com ou sem valores. */
+  podeGerir: boolean;
 }
 
 /**

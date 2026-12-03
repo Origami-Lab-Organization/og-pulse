@@ -62,7 +62,7 @@ function computeOverviewKpis(input: {
  * indicadores, o contrato, as condições de pagamento e as pendências (que são de NF e margem).
  */
 export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir, mostrarValores = true }: ProjectOverviewTabProps) {
-  if (!mostrarValores) return <VisaoGeralSemValores project={project} onNavigateToTab={onNavigateToTab} />;
+  if (!mostrarValores) return <VisaoGeralSemValores project={project} onNavigateToTab={onNavigateToTab} podeGerir={podeGerir} />;
   return <VisaoGeralComValores project={project} onNavigateToTab={onNavigateToTab} podeGerir={podeGerir} />;
 }
 
