@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   abaPermitida,
   acessoAsParcelas,
+  ctaDoPlanejamento,
   abasDoPlanejamento,
   checklistVisivel,
   podeVerValoresDoProjeto,
@@ -117,5 +118,19 @@ describe('parcelas (Victor Couto, 02/12/2026)', () => {
 
   it('o Gerente de outro projeto (financeiro:editar, sem conciliacao:receber) não registra', () => {
     expect(acessoAsParcelas(com('financeiro:ler', 'financeiro:editar'), false)).toEqual({ gerir: false, registrar: false });
+  });
+});
+
+describe('planejar exige financeiro:ler (Victor Couto, 02/12/2026)', () => {
+  it('sem a capacidade, concluir, pedir e aprovar viram o concluir desabilitado', () => {
+    for (const cta of ['conclude', 'request_approval', 'awaiting_admin', 'admin_concludes', 'admin_decides'] as const) {
+      expect(ctaDoPlanejamento(cta, false)).toBe('blocked');
+    }
+  });
+
+  it('com a capacidade, e para quem só lê, nada muda', () => {
+    expect(ctaDoPlanejamento('conclude', true)).toBe('conclude');
+    expect(ctaDoPlanejamento('request_approval', true)).toBe('request_approval');
+    expect(ctaDoPlanejamento('read_only', false)).toBe('read_only');
   });
 });

@@ -11,7 +11,7 @@ import {
   type PerguntaDeCapacidade,
 } from '@/types/acessoAoProjeto';
 import type { CreateProjectInput } from '@/types/project';
-import type { PlanningChecklist, PlanningItemKey } from '@/types/projectPlanning';
+import type { PlanningChecklist, PlanningCta, PlanningItemKey } from '@/types/projectPlanning';
 
 const ABAS_FINANCEIRAS = new Set<string>(Object.values(AbaFinanceiraDoProjeto));
 const ABA_DE_CUSTOS_DO_PLANEJAMENTO: PlanningItemKey = 'costs';
@@ -56,6 +56,16 @@ export function abasDoPlanejamento(podeVerValores: boolean) {
 export function checklistVisivel(checklist: PlanningChecklist, podeVerValores: boolean): PlanningChecklist {
   if (podeVerValores) return checklist;
   return { ...checklist, items: checklist.items.filter((item) => item.key !== ABA_DE_CUSTOS_DO_PLANEJAMENTO) };
+}
+
+/**
+ * Planejar exige `financeiro:ler` (Victor Couto, 02/12/2026): sem ela, concluir, pedir a aprovação e
+ * aprovar viram o botão de concluir desabilitado — o mesmo do checklist incompleto. Quem só lê
+ * continua só lendo. No banco: gatilho de `projects` e policy do pedido (20261203130500).
+ */
+export function ctaDoPlanejamento(cta: PlanningCta, podeVerValores: boolean): PlanningCta {
+  if (podeVerValores || cta === 'read_only') return cta;
+  return 'blocked';
 }
 
 /**

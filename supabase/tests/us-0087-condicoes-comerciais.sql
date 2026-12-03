@@ -1,7 +1,7 @@
 -- US-0087 — ensaio em produção das condições comerciais do projeto e da tabela "Quem pode o quê",
 -- numa transação desfeita (nada fica gravado).
 --
--- O QUE PROVA, com as duas migrations da US-0087 coladas abaixo e aplicadas dentro da transação
+-- O QUE PROVA, com as três migrations da US-0087 coladas abaixo e aplicadas dentro da transação
 -- (pessoas e projeto escolhidos por consulta, sem id fixo; as tentativas rodam pelo papel
 -- `authenticated`, como pelo PostgREST):
 --   X  = projeto em andamento (não concluído nem cancelado, sem pedido de aprovação aberto)
@@ -38,13 +38,20 @@
 --   A  a3      aprovar o planejamento abaixo do orçado ............................. aceito
 --   A  a4      planejar: criar objetivo em X ....................................... aceito
 --   A  a5      definir metas do portfólio .......................................... aceito
+--   planejar exige financeiro:ler (20261203130500; X volta ao Planejamento só nesta transação):
+--   GP sem financeiro:ler (exceção que nega, na transação):
+--      p1  concluir o planejamento ............................................... PU001
+--      p2  pedir aprovação abaixo do orçado ...................................... 42501
+--   GP com financeiro:ler:
+--      p3  concluir o planejamento ............................................... aceito
+--      p4  pedir aprovação abaixo do orçado ...................................... aceito
 --
--- COMO RODAR (produção, nada fica gravado): o arquivo abre a transação (BEGIN), aplica as duas
+-- COMO RODAR (produção, nada fica gravado): o arquivo abre a transação (BEGIN), aplica as três
 -- migrations dentro dela, faz as provas e termina num único SELECT com o resultado, seguido de
 -- ROLLBACK. Não há COMMIT. Cada escrita aceita ainda é desfeita na hora (subtransação que levanta
 -- P0087 logo depois de executar).
 --   npx supabase db query --linked -f supabase/tests/us-0087-condicoes-comerciais.sql
--- Depois de aplicadas as migrations, apague os dois blocos de migration e rode o resto (com o
+-- Depois de aplicadas as migrations, apague os blocos de migration e rode o resto (com o
 -- BEGIN do topo).
 
 BEGIN;
@@ -99,6 +106,71 @@ GRANT SELECT ON public.projects_condicoes_comerciais TO authenticated;
 
 -- O PostgREST relê o schema (view nova).
 NOTIFY pgrst, 'reload schema';
+
+-- ════════════ migration: 20261203130500_planejar_exige_financeiro_ler.sql ════════════
+-- US-0087 (decisão do Victor Couto, 02/12/2026): planejar exige `financeiro:ler`. Sem a capacidade, o
+-- GP não conclui o planejamento nem pede a aprovação do admin — o planejamento é comparado com o
+-- orçado vendido (contrato, comissão, equipe e custos), que ele não lê. Precisa de alguém com ela.
+--
+-- No banco, os dois caminhos são:
+--   1. concluir: UPDATE de `projects` que tira `portfolio_stage` de 'planning'
+--      (`concludePlanning` na tela; a policy de UPDATE de `projects` é `projeto:editar` +
+--      `can_manage_project`, que também serve para editar os dados do projeto, por isso não muda).
+--      Gatilho novo `trg_projects_planejamento_exige_financeiro`, BEFORE UPDATE OF portfolio_stage:
+--      sair do Planejamento pede `financeiro:ler` no tenant do projeto (PU001). Fora da regra:
+--      marcar como cancelado (status 'cancelled', US-0085) e a escrita sem usuário (migrations,
+--      service role).
+--   2. pedir aprovação: INSERT em `project_planning_approvals`. A policy "Project editors can
+--      request planning approval" (20261124180000) ganha `financeiro:ler`.
+-- A aprovação abaixo do orçado no banco segue sendo a TD-0032 (não muda aqui).
+--
+-- Versão 130500: entre a expansão (130000) e a contração (131000) da US-0087. A contração vai num
+-- PR posterior; uma versão maior que a dela aplicada antes faria o `db push` recusar a 131000.
+--
+-- COMPATÍVEL COM O FRONT EM PRODUÇÃO: o front de hoje continua concluindo e pedindo aprovação para
+-- quem tem `financeiro:ler` (todo Gerente e admin no seed); para quem não tem, o banco passa a
+-- recusar com a frase do PU001, que a tela mostra por `mensagemParaUsuario`.
+--
+-- Rollback: supabase/rollback/20261203130500_planejar_exige_financeiro_ler_rollback.sql
+
+CREATE OR REPLACE FUNCTION public.exigir_financeiro_para_concluir_planejamento()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+BEGIN
+  IF OLD.portfolio_stage = 'planning'
+     AND NEW.portfolio_stage IS DISTINCT FROM 'planning'
+     AND NEW.status IS DISTINCT FROM 'cancelled'
+     AND auth.uid() IS NOT NULL
+     AND NOT public.has_capability(auth.uid(), OLD.tenant_id, 'financeiro:ler') THEN
+    RAISE EXCEPTION 'Só quem lê o financeiro do projeto conclui o planejamento. Peça a quem tem essa permissão.'
+      USING ERRCODE = 'PU001';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+COMMENT ON FUNCTION public.exigir_financeiro_para_concluir_planejamento() IS
+  'Sair do Planejamento pede financeiro:ler (US-0087, Victor Couto, 02/12/2026). Cancelar e escrita sem usuário não passam pela regra.';
+
+REVOKE ALL ON FUNCTION public.exigir_financeiro_para_concluir_planejamento() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_projects_planejamento_exige_financeiro ON public.projects;
+CREATE TRIGGER trg_projects_planejamento_exige_financeiro
+  BEFORE UPDATE OF portfolio_stage ON public.projects
+  FOR EACH ROW EXECUTE FUNCTION public.exigir_financeiro_para_concluir_planejamento();
+
+DROP POLICY IF EXISTS "Project editors can request planning approval" ON public.project_planning_approvals;
+CREATE POLICY "Project editors can request planning approval"
+  ON public.project_planning_approvals FOR INSERT TO authenticated
+  WITH CHECK (
+    public.has_capability(auth.uid(), tenant_id, 'projeto:editar')
+    AND public.has_capability(auth.uid(), tenant_id, 'financeiro:ler')
+    AND public.can_manage_project(auth.uid(), project_id)
+    AND public.project_child_tenant_matches(project_id, tenant_id)
+  );
 
 -- ════════════ migration: 20261203131000_condicoes_comerciais_fora_do_alcance.sql ════════════
 -- US-0087 (cenário 2, parte 2 de 2: CONTRAIR) — quem não tem `financeiro:ler` não lê, pela API, a
@@ -386,6 +458,29 @@ BEGIN
     format($q$INSERT INTO public.project_okrs (project_id, objective) VALUES (%L, 'ensaio US-0087')$q$, el.x_id));
   PERFORM pg_temp.tentar('A (admin)', el.a_uid, 'a5 definir metas do portfólio', 'aceito',
     format('INSERT INTO public.portfolio_goals (tenant_id, year, revenue_target, gross_margin_target_percent) VALUES (%L, 2099, 1, 50)', el.tenant_id));
+
+  -- ---------- planejar exige financeiro:ler (20261203130500) ----------
+  -- Preparo, como postgres: X volta ao Planejamento e o pedido aberto do preparo é cancelado
+  -- (um pedido aberto por projeto). Tudo desfeito no ROLLBACK.
+  UPDATE public.project_planning_approvals SET status = 'cancelled' WHERE project_id = el.x_id AND status = 'requested';
+  UPDATE public.projects SET portfolio_stage = 'planning' WHERE id = el.x_id;
+
+  -- O GP sem financeiro:ler (exceção que nega a capacidade, só nesta transação).
+  INSERT INTO public.user_capability_overrides (user_id, tenant_id, capability, enabled, reason)
+  VALUES (el.gp_uid, el.tenant_id, 'financeiro:ler', false, 'ensaio US-0087 (transação desfeita)')
+  ON CONFLICT (user_id, tenant_id, capability) DO UPDATE SET enabled = false, valid_until = NULL;
+  PERFORM pg_temp.tentar('GP sem financeiro:ler', el.gp_uid, 'p1 concluir o planejamento de X', 'erro:PU001',
+    format($q$UPDATE public.projects SET portfolio_stage = 'value_delivery', status = 'active' WHERE id = %L$q$, el.x_id));
+  PERFORM pg_temp.tentar('GP sem financeiro:ler', el.gp_uid, 'p2 pedir aprovação abaixo do orçado', 'erro:42501',
+    format($q$INSERT INTO public.project_planning_approvals (tenant_id, project_id, status, planned_result, budgeted_result) VALUES (%L, %L, 'requested', 0, 1)$q$, el.tenant_id, el.x_id));
+
+  -- O mesmo GP com financeiro:ler.
+  UPDATE public.user_capability_overrides SET enabled = true
+   WHERE user_id = el.gp_uid AND tenant_id = el.tenant_id AND capability = 'financeiro:ler';
+  PERFORM pg_temp.tentar('GP com financeiro:ler', el.gp_uid, 'p3 concluir o planejamento de X', 'aceito',
+    format($q$UPDATE public.projects SET portfolio_stage = 'value_delivery', status = 'active' WHERE id = %L$q$, el.x_id));
+  PERFORM pg_temp.tentar('GP com financeiro:ler', el.gp_uid, 'p4 pedir aprovação abaixo do orçado', 'aceito',
+    format($q$INSERT INTO public.project_planning_approvals (tenant_id, project_id, status, planned_result, budgeted_result) VALUES (%L, %L, 'requested', 0, 1)$q$, el.tenant_id, el.x_id));
 END;
 $prova$;
 

@@ -10,7 +10,7 @@ import { planningApprovalKey, useProjectPlanning } from '@/hooks/useProjectPlann
 import { mensagemParaUsuario } from '@/lib/errors/userMessage';
 import { planningCta, returnedReason } from '@/lib/projectPlanning';
 import { PLANNING_APPROVAL_STATUS, PLANNING_TABS } from '@/lib/projectPlanning.constants';
-import { abasDoPlanejamento, checklistVisivel } from '@/lib/acessoAoProjeto';
+import { abasDoPlanejamento, checklistVisivel, ctaDoPlanejamento } from '@/lib/acessoAoProjeto';
 import {
   concludePlanning,
   decidePlanningApproval,
@@ -111,13 +111,15 @@ export function ProjectPlanningView(props: ProjectPlanningViewProps) {
   const justDone = usePlanningJustDone(checklist, ready);
   useCancelStaleApproval({ approval, plannedResult: comparison.planned.result, employeeId: employee?.id, ready, onCancelled: actions.refresh });
 
-  const cta = planningCta({
+  const ctaPelaRegra = planningCta({
     canEdit,
     canApprove: can('planejamento:aprovar-abaixo-do-orcado'),
     allRequiredDone: checklist.allRequiredDone,
     shortfall: comparison.shortfall,
     approval,
   });
+  // Concluir e pedir aprovação pedem `financeiro:ler` (US-0087).
+  const cta = ctaDoPlanejamento(ctaPelaRegra, podeVerValores);
   const openApproval = approval?.status === PLANNING_APPROVAL_STATUS.REQUESTED ? approval : null;
   const doneByKey = new Map(checklist.items.map((item) => [item.key, item.done] as const));
 
