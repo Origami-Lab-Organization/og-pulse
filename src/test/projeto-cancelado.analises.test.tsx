@@ -72,7 +72,7 @@ describe('cenário 4: filtros das Análises', () => {
 });
 
 describe('receita das Análises com projeto cancelado', () => {
-  it('a recebida do cancelado conta; a em aberto (pendente ou só faturada) não é previsão nem a receber', async () => {
+  it('do cancelado contam a recebida e a NF emitida (a receber e atrasada); a não emitida não é previsão', async () => {
     supabaseFalso.responder('services', { data: [] });
     supabaseFalso.responder('service_lines', { data: [] });
     const { result } = renderHook(() => useRevenueAnalytics(FILTROS), { wrapper: envolver() });
@@ -81,11 +81,13 @@ describe('receita das Análises com projeto cancelado', () => {
 
     expect(chamadasDe(supabaseFalso.daTabela('projects')[0], 'neq')).toEqual([]);
     const cliente1 = receita.byClient.find((c) => c.id === 'c1');
-    expect(cliente1).toMatchObject({ received: 100, planned: 100, faturado: 100 });
+    expect(cliente1).toMatchObject({ received: 100, planned: 400, faturado: 400 });
     expect(receita.byClient.find((c) => c.id === 'c2')).toMatchObject({ received: 0, planned: 400 });
-    expect(receita.periodReceivables.map((p) => p.projectId)).toEqual(['ativo']);
-    expect(receita.totalReceivable).toBe(0);
-    expect(receita.overdueNFs.concat(receita.overdueReceipts).some((p) => p.projectId === 'cancelado')).toBe(false);
+    // A parcela 2 do cancelado (pendente, sem NF) sai; a 3 (NF emitida, não paga) fica.
+    expect(receita.periodReceivables.map((p) => `${p.projectId} ${p.installmentNumber}`)).toEqual(['cancelado 3', 'ativo 1']);
+    expect(receita.totalReceivable).toBe(300);
+    expect(receita.overdueReceipts.map((p) => `${p.projectId} ${p.installmentNumber}`)).toEqual(['cancelado 3']);
+    expect(receita.overdueNFs.some((p) => p.projectId === 'cancelado')).toBe(false);
   });
 });
 
@@ -120,9 +122,11 @@ describe('evolução financeira com projeto cancelado', () => {
     // Cenário 1: realizado do cancelado até 17/12 (100) + o do ativo (100).
     expect(dezembro.laborCost).toBe(200);
     expect(novembro.revenueReal).toBe(100);
-    expect(novembro.faturado).toBe(100);
-    // Cenário 2: as parcelas em aberto do cancelado não são previstas; a do ativo, sim.
-    expect(novembro.revenueExpected).toBe(100);
+    expect(novembro.faturado).toBe(400);
+    // Cenário 2: a parcela não emitida do cancelado (dezembro) não é prevista; a NF emitida de
+    // novembro segue prevista e em aberto; a do ativo, sim.
+    expect(novembro.revenueExpected).toBe(400);
+    expect(novembro.revenuePlanned).toBe(300);
     expect(dezembro.revenueExpected).toBe(400);
     expect(dezembro.revenuePlanned).toBe(400);
     // Cenário 3: 80 h × 17/31 no mês do cancelamento, mais as 80 h do ativo; novembro inteiro.

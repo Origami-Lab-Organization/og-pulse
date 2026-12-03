@@ -134,7 +134,7 @@ export function useAnalyticsData(filters: AnalyticsFilters) {
           .lte('payment_date', endStr),
         supabase
           .from('project_installments')
-          .select('project_id, value, due_date, status')
+          .select('project_id, value, due_date, status, invoice_date')
           .in('project_id', projectIds)
           .gte('due_date', startStr)
           .lte('due_date', endStr),
@@ -184,7 +184,7 @@ export function useAnalyticsData(filters: AnalyticsFilters) {
           .lte('paid_date', endStr),
       ]);
 
-      // US-0088: do cancelado, só o realizado até o cancelamento e as parcelas recebidas.
+      // US-0088: do cancelado, só o realizado até o cancelamento e as parcelas emitidas.
       const corteDe = cortesDosProjetos(projects);
       const inicioDe = (id: string) => projects.find((p) => p.id === id)?.start_date;
       const installments = installmentsRes.data || [];

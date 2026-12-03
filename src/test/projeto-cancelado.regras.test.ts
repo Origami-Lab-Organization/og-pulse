@@ -84,21 +84,24 @@ describe('cenário 1: o realizado até o cancelamento conta', () => {
 });
 
 describe('cenário 2: o que não aconteceu não conta', () => {
-  it('parcela de cancelado só conta recebida; a de projeto em andamento, sempre', () => {
-    expect(parcelaConta(CORTE, 'received')).toBe(true);
-    expect(parcelaConta(CORTE, 'pending')).toBe(false);
-    expect(parcelaConta(CORTE, 'invoiced')).toBe(false);
-    expect(parcelaConta(CORTE, 'overdue')).toBe(false);
-    expect(parcelaConta(null, 'pending')).toBe(true);
+  it('parcela de cancelado só conta emitida (NF ou recebida); a de projeto em andamento, sempre', () => {
+    expect(parcelaConta(CORTE, { status: 'received' })).toBe(true);
+    // NF emitida e não recebida segue: o cliente deve (Victor Couto, 03/12/2026).
+    expect(parcelaConta(CORTE, { status: 'invoiced' })).toBe(true);
+    expect(parcelaConta(CORTE, { status: 'overdue', invoice_date: '2026-11-15' })).toBe(true);
+    expect(parcelaConta(CORTE, { status: 'pending' })).toBe(false);
+    expect(parcelaConta(CORTE, { status: 'overdue', invoice_date: null })).toBe(false);
+    expect(parcelaConta(null, { status: 'pending' })).toBe(true);
   });
 
-  it('a lista de parcelas perde as em aberto do cancelado', () => {
+  it('a lista de parcelas perde só as não emitidas do cancelado', () => {
     const parcelas = [
       { project_id: CANCELADO, status: 'received', value: 10 },
       { project_id: CANCELADO, status: 'pending', value: 20 },
+      { project_id: CANCELADO, status: 'invoiced', invoice_date: '2026-11-15', value: 25 },
       { project_id: ATIVO, status: 'pending', value: 30 },
     ];
-    expect(soParcelasQueContam(parcelas, corteDe).map((p) => p.value)).toEqual([10, 30]);
+    expect(soParcelasQueContam(parcelas, corteDe).map((p) => p.value)).toEqual([10, 25, 30]);
   });
 
   it('fornecedor: realizado até o mês do corte; previsto na fração do mês', () => {

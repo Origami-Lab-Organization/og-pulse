@@ -303,7 +303,7 @@ export function useFinancialEvolution(
         // Tudo que vence no ano, recebido ou não: dá o plano cheio e o saldo em aberto.
         supabase
           .from('project_installments')
-          .select('project_id, due_date, value, status')
+          .select('project_id, due_date, value, status, invoice_date')
           .in('project_id', projectIds)
           .gte('due_date', yearStart)
           .lte('due_date', yearEnd),
@@ -354,7 +354,7 @@ export function useFinancialEvolution(
       ]);
 
       const holidays = (holidaysRes.data || []) as Holiday[];
-      // US-0088: do cancelado, o realizado até o cancelamento e as parcelas recebidas; o planejado
+      // US-0088: do cancelado, o realizado até o cancelamento e as parcelas emitidas; o planejado
       // do mês do cancelamento na proporção dos dias, e o dos meses seguintes, nada.
       const corteDe = cortesDosProjetos(projects);
       const inicioDe = (id: string) => projectMap.get(id)?.start_date;

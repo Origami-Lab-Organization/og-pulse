@@ -17,8 +17,11 @@ import type {
  *
  * - O realizado até a data do cancelamento (`projects.cancelled_at`) conta: horas lançadas, custos
  *   lançados ou pagos, parcelas recebidas.
- * - O previsto que não aconteceu não conta: parcela não recebida sai da receita prevista, do a
- *   receber e do faturado; custo planejado a partir do cancelamento sai.
+ * - O previsto que não aconteceu não conta: parcela não emitida (nem NF nem recebimento) sai da
+ *   receita prevista e do saldo em aberto; custo planejado a partir do cancelamento sai. A NF emitida
+ *   e não recebida continua no faturado, no a receber e nas atrasadas até ser recebida ou baixada:
+ *   o cliente deve (Victor Couto, 03/12/2026). A parcela recebida conta no mês em que foi recebida,
+ *   mesmo depois do cancelamento.
  * - Alocação: no mês do cancelamento conta a parte proporcional aos dias corridos até a data
  *   (80 h × 17/31 ≈ 44 h); nos meses seguintes, nada.
  *
@@ -27,7 +30,7 @@ import type {
  */
 
 export const STATUS_CANCELADO = 'cancelled';
-const PARCELA_RECEBIDA = 'received';
+const PARCELA_EMITIDA = new Set(['invoiced', 'received']);
 
 /** O corte do projeto; `null` quando ele não está cancelado. */
 export function corteDoProjeto(projeto: Omit<ProjetoComCancelamento, 'id'>): CorteDoCancelamento | null {
@@ -70,9 +73,18 @@ export function fracaoDoPlanejado(corte: CorteDoCancelamento | null, mes: MesDoC
   return Number(corte.data.slice(8, 10)) / getDaysInMonth(new Date(mes.ano, mes.mes, 1));
 }
 
-/** Parcela de projeto cancelado só conta recebida; a de projeto não cancelado, sempre. */
-export function parcelaConta(corte: CorteDoCancelamento | null, status: string | null | undefined): boolean {
-  return !corte || status === PARCELA_RECEBIDA;
+/** O que a parcela precisa trazer para saber se foi emitida. */
+export interface ParcelaParaOCorte {
+  status?: string | null;
+  invoice_date?: string | null;
+}
+
+/**
+ * Parcela de projeto cancelado só conta emitida (NF emitida ou recebida); a de projeto não
+ * cancelado, sempre.
+ */
+export function parcelaConta(corte: CorteDoCancelamento | null, parcela: ParcelaParaOCorte): boolean {
+  return !corte || PARCELA_EMITIDA.has(parcela.status ?? '') || Boolean(parcela.invoice_date);
 }
 
 /** O mês do calendário de um mês relativo do projeto (1 = mês do início). */
@@ -82,11 +94,11 @@ export function mesDoProjeto(inicio: string, monthNumber: number): MesDoCalendar
 }
 
 /** Só as parcelas que contam (ver `parcelaConta`). */
-export function soParcelasQueContam<T extends { project_id: string; status?: string | null }>(
+export function soParcelasQueContam<T extends ParcelaParaOCorte & { project_id: string }>(
   parcelas: readonly T[],
   corteDe: CorteDe,
 ): T[] {
-  return parcelas.filter((p) => parcelaConta(corteDe(p.project_id), p.status));
+  return parcelas.filter((p) => parcelaConta(corteDe(p.project_id), p));
 }
 
 /** Só o que foi lançado até o corte do projeto, pela data que `dataDe` devolve. */

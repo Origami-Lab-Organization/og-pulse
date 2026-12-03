@@ -136,7 +136,8 @@ export function useRevenueAnalytics(
       if (overdueRes.error) throw overdueRes.error;
       if (allRes.error) throw allRes.error;
 
-      // US-0088: do cancelado, só a parcela recebida conta; a em aberto não é a receber nem previsão.
+      // US-0088: do cancelado, só a parcela emitida conta (a NF não recebida segue a receber e atrasada:
+      // o cliente deve); a não emitida não é previsão nem saldo em aberto.
       const corteDe = cortesDosProjetos(projects);
       const overdueData = soParcelasQueContam(overdueRes.data || [], corteDe);
       const allData = soParcelasQueContam(allRes.data || [], corteDe);
