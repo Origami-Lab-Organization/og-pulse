@@ -1,13 +1,13 @@
 # US-0092 — Etapa Proposta e Ganho só com o orçamento aceito
 
-- **Status:** Em refinamento
+- **Status:** Pronta para desenvolver
 - **Tipo:** história
-- **Prontidão:** PRONTA (aguarda o ok do Victor)
+- **Prontidão:** PRONTA
 - **Módulo:** Comercial
 - **Pipe:** Projetos (e Fomento para clientes)
 - **Épico:** Do Pipeline ao projeto (épico 4 de 25/11, item 4.2, parte a)
-- **Prioridade:** 1
-- **Aprovada por / em:** —
+- **Prioridade:** 8
+- **Aprovada por / em:** Victor Couto, 03/12/2026
 - **Relacionadas:** US-0091, US-0058, US-0059 a US-0062, ADR-0017, ADR-0040
 
 ## Descrição
@@ -81,8 +81,8 @@ Proposta (`src/types/prospect.ts`); o Ganho não exige orçamento (`mark_prospec
 2. Ganho = aceite do orçamento enviado, num passo só; sem orçamento ou com Rascunho, não há Ganho.
 3. Perda em Proposta recusa o orçamento enviado.
 
-Proposta de refino, a confirmar no ok da história: o Cenário 3 (recusado ou vencido devolve para
-Oportunidade qualificada).
+4. Orçamento recusado ou vencido, sem outro enviado, devolve a Oportunidade para Oportunidade
+   qualificada (Cenário 3, confirmado no ok da história).
 
 ## Contexto técnico
 
