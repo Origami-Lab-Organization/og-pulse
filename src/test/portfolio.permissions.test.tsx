@@ -26,8 +26,10 @@ const portfolioState = vi.hoisted(() => ({
   },
 }));
 
+// Gerente e admin leem o portfólio inteiro e o financeiro (US-0089: a tela segue as capacidades).
+const podeTudo = () => true;
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ employee: authState.employee }),
+  useAuth: () => ({ employee: authState.employee, can: podeTudo }),
 }));
 
 vi.mock('@/contexts/HideValuesContext', () => ({

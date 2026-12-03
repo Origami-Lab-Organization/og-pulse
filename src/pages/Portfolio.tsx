@@ -17,46 +17,60 @@ import { usePortfolioForecasts } from '@/hooks/usePortfolioForecasts'
 import { usePortfolioGoals } from '@/hooks/usePortfolioGoals'
 import { usePlanningReadiness } from '@/hooks/useProjectPlanning'
 import { planningAlerts } from '@/lib/projectPlanning'
-import { PORTFOLIO_STAGE, type PortfolioScope } from '@/types/portfolio'
+import {
+  PORTFOLIO_STAGE,
+  type AcessoAoPortfolio,
+  type PortfolioProjectForecast,
+  type PortfolioScope,
+} from '@/types/portfolio'
+import {
+  acessoAoPortfolio,
+  alcanceInicial,
+  equipeDoFiltro,
+  gerenteDoFiltro,
+  rotuloDoAlcance,
+} from '@/lib/acessoAoPortfolio'
+
+const SEM_PENDENCIAS = () => []
 
 /**
- * Portfólio de Projetos (US-0034, US-0035): indicadores com o período escrito, quadro com
- * Planejamento, Entrega de Valor, Encerramento (pela data de fim) e Concluído no ano.
- * Sem visão em lista e sem selo de alcance: o alcance é o filtro "Meus projetos | Todos".
+ * Quem abre a tela e com que alcance (US-0089). O GP abre nos próprios projetos; o admin, em todos;
+ * quem não tem `portfolio:ler` não escolhe alcance. É escolha da tela: a leitura e a escrita
+ * continuam governadas pelo RLS (.harness/patterns/security.md).
  */
-export default function Portfolio() {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [clientId, setClientId] = useState('')
-  const [escolha, setEscolha] = useState<EscolhaDoFiltro>(FILTRO_VAZIO)
-  const { services } = useCatalogoDosProjetos()
-  const [year, setYear] = useState(String(new Date().getFullYear()))
+function useAlcanceDoPortfolio() {
+  const { employee, can } = useAuth()
+  const employeeId = employee?.id
+  const isAdmin = Boolean(employee?.isAdmin)
+  const acesso = useMemo(() => acessoAoPortfolio(can), [can])
   const [scope, setScope] = useState<PortfolioScope>('all')
-  const [hideValues] = useHideValuesPreference()
-  const { employee } = useAuth()
-  const isAdmin = employee?.isAdmin ?? false
   const didApplyInitialScope = useRef(false)
 
   useEffect(() => {
-    // O GP abre nos próprios projetos; o admin, em todos. É escolha da tela: a leitura e a
-    // escrita continuam governadas pelo RLS (.harness/patterns/security.md).
-    if (didApplyInitialScope.current || !employee?.id) return
-    setScope(isAdmin ? 'all' : 'mine')
+    if (didApplyInitialScope.current || !employeeId) return
+    setScope(alcanceInicial(acesso, isAdmin))
     didApplyInitialScope.current = true
-  }, [employee?.id, isAdmin])
+  }, [employeeId, isAdmin, acesso])
 
-  const canEditProject = (project: PortfolioProject) => isAdmin || project.manager_id === employee?.id
+  return { acesso, scope, setScope, employeeId, isAdmin }
+}
 
-  const { data: projects = [], isLoading } = usePortfolioProjects(searchQuery, {
-    clientId,
-    servicos: servicosDoFiltro(escolha, services),
-    managerId: scope === 'mine' ? employee?.id ?? '' : '',
-  })
-  const yearNumber = Number(year)
-  const today = format(new Date(), 'yyyy-MM-dd')
-  const kpis = useMemo(() => portfolioKpis(projects, yearNumber), [projects, yearNumber])
-  const { data: goals = null } = usePortfolioGoals(yearNumber)
-  const forecasts = usePortfolioForecasts(projects)
+/** Indicadores, metas e margem: a tela só os mostra com `financeiro:ler`, e só então os pede. */
+function useNumerosDoPortfolio(projects: PortfolioProject[], year: number, acesso: AcessoAoPortfolio) {
+  const kpis = useMemo(() => portfolioKpis(projects, year), [projects, year])
+  const { data: goals } = usePortfolioGoals(year, { ativo: acesso.metas })
+  const forecasts = usePortfolioForecasts(projects, { ativo: acesso.valores })
   const margin = useMemo(() => portfolioMargin([...forecasts.byProject.values()]), [forecasts.byProject])
+  return { kpis, goals: goals ?? null, margin, forecasts }
+}
+
+/** Prontidão do planejamento ("N de M obrigatórios") e as pendências do sino de cada card. */
+function usePendenciasDoPortfolio(
+  projects: PortfolioProject[],
+  byProject: Map<string, PortfolioProjectForecast>,
+  hideValues: boolean,
+  today: string,
+) {
   const planningProjects = useMemo(
     () =>
       projects
@@ -68,24 +82,75 @@ export default function Portfolio() {
   const planningOf = useCallback((project: PortfolioProject) => readiness?.get(project.id), [readiness])
   const projectAlerts = useCallback(
     (project: PortfolioProject) => [
-      ...alertsOf(project, today, forecasts.byProject.get(project.id), hideValues),
+      ...alertsOf(project, today, byProject.get(project.id), hideValues),
       ...planningAlerts(readiness?.get(project.id)),
     ],
-    [today, forecasts.byProject, hideValues, readiness],
+    [today, byProject, hideValues, readiness],
   )
+  return { planningOf, projectAlerts }
+}
+
+/** O quadro carregando: quatro colunas em esqueleto. */
+function EsqueletoDoQuadro() {
+  return (
+    <div className='grid grid-cols-[repeat(4,minmax(260px,1fr))] gap-4 overflow-x-auto'>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i}>
+          <Skeleton className='mb-2 h-10 w-full rounded-t-lg' />
+          <Skeleton className='h-32 w-full' />
+          <Skeleton className='mt-2 h-32 w-full' />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Portfólio de Projetos (US-0034, US-0035): indicadores com o período escrito, quadro com
+ * Planejamento, Entrega de Valor, Encerramento (pela data de fim) e Concluído no ano.
+ * Sem visão em lista e sem selo de alcance: o alcance é o filtro "Meus projetos | Todos".
+ *
+ * US-0089: abre para todos que leem projetos. Sem `portfolio:ler`, só os projetos de que a pessoa
+ * faz parte e sem o filtro de alcance; sem `financeiro:ler`, sem indicadores, metas, olho, valor
+ * e sino — e a consulta nem pede o financeiro (`acessoAoPortfolio`).
+ */
+export default function Portfolio() {
+  const [searchQuery, setSearchQuery] = useState('')
+  const [clientId, setClientId] = useState('')
+  const [escolha, setEscolha] = useState<EscolhaDoFiltro>(FILTRO_VAZIO)
+  const { services } = useCatalogoDosProjetos()
+  const [year, setYear] = useState(String(new Date().getFullYear()))
+  const [hideValues] = useHideValuesPreference()
+  const { acesso, scope, setScope, employeeId, isAdmin } = useAlcanceDoPortfolio()
+
+  const canEditProject = (project: PortfolioProject) => isAdmin || project.manager_id === employeeId
+
+  const { data: projects = [], isLoading } = usePortfolioProjects(searchQuery, {
+    clientId,
+    servicos: servicosDoFiltro(escolha, services),
+    managerId: gerenteDoFiltro(acesso, scope, employeeId),
+    comValores: acesso.valores,
+    equipeDe: equipeDoFiltro(acesso, employeeId),
+  })
+  const yearNumber = Number(year)
+  const today = format(new Date(), 'yyyy-MM-dd')
+  const { kpis, goals, margin, forecasts } = useNumerosDoPortfolio(projects, yearNumber, acesso)
+  const { planningOf, projectAlerts } = usePendenciasDoPortfolio(projects, forecasts.byProject, hideValues, today)
 
   return (
     <AppLayout title='Portfólio de Projetos' description='Projetos em execução, receita do ano e o que vem a seguir.'>
       <div className='flex flex-col gap-4'>
-        <PortfolioKPIBar
-          kpis={kpis}
-          year={yearNumber}
-          scopeLabel={scope === 'mine' ? 'Meus projetos' : 'Todos os projetos'}
-          goals={goals}
-          margin={margin}
-          isLoading={isLoading}
-          isMarginLoading={forecasts.isLoading}
-        />
+        {acesso.valores && (
+          <PortfolioKPIBar
+            kpis={kpis}
+            year={yearNumber}
+            scopeLabel={rotuloDoAlcance(acesso, scope)}
+            goals={goals}
+            margin={margin}
+            isLoading={isLoading}
+            isMarginLoading={forecasts.isLoading}
+          />
+        )}
 
         <div className='flex flex-wrap items-center gap-3'>
           <PortfolioFilters
@@ -97,6 +162,7 @@ export default function Portfolio() {
             onEscolhaChange={setEscolha}
             onYearChange={setYear}
             onScopeChange={setScope}
+            mostraAlcance={acesso.todosOsProjetos}
           />
           <div className='relative min-w-[260px] flex-1'>
             <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
@@ -111,15 +177,7 @@ export default function Portfolio() {
         </div>
 
         {isLoading ? (
-          <div className='grid grid-cols-[repeat(4,minmax(260px,1fr))] gap-4 overflow-x-auto'>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i}>
-                <Skeleton className='mb-2 h-10 w-full rounded-t-lg' />
-                <Skeleton className='h-32 w-full' />
-                <Skeleton className='mt-2 h-32 w-full' />
-              </div>
-            ))}
-          </div>
+          <EsqueletoDoQuadro />
         ) : (
           <PortfolioKanbanBoard
             projects={projects}
@@ -127,8 +185,9 @@ export default function Portfolio() {
             today={today}
             canEditProject={canEditProject}
             hideValues={hideValues}
-            alertsOf={projectAlerts}
+            alertsOf={acesso.valores ? projectAlerts : SEM_PENDENCIAS}
             planningOf={planningOf}
+            mostraValores={acesso.valores}
           />
         )}
       </div>

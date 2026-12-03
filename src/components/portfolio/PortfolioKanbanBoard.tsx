@@ -57,6 +57,8 @@ interface PortfolioKanbanBoardProps {
   alertsOf?: (project: PortfolioProject) => PortfolioAlert[];
   /** Prontidão do planejamento de cada projeto ("N de M obrigatórios", US-0039). */
   planningOf?: (project: PortfolioProject) => PlanningReadiness | undefined;
+  /** Valor e sino nos cards (`financeiro:ler`, US-0089). Padrão: sim. */
+  mostraValores?: boolean;
 }
 
 /** Quem tem algo fora do planejado vem primeiro; depois quem pede atenção; depois o resto. */
@@ -89,6 +91,7 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
     hideValues,
     alertsOf = () => [],
     planningOf,
+    mostraValores,
   } = props;
   const [activeProject, setActiveProject] = useState<PortfolioProject | null>(null);
   const [completionDialog, setCompletionDialog] = useState<CompletionDialogState | null>(null);
@@ -254,6 +257,7 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
                 hideValues={hideValues}
                 alertsOf={alertsOf}
                 planningOf={planningOf}
+                mostraValores={mostraValores}
               />
             ))}
           </div>
@@ -268,6 +272,7 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
                 today={today}
                 canDrag
                 hideValues={hideValues}
+                mostraValores={mostraValores}
               />
             </div>
           ) : null}

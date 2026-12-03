@@ -35,3 +35,18 @@ export async function projetosComAlocacao(employeeId: string): Promise<string[]>
   if (error || !data) return [];
   return [...new Set(data.map((row) => row.project_id))];
 }
+
+/**
+ * Todos os projetos de cuja equipe a pessoa faz parte, concluídos inclusive: alocação
+ * (`project_role_allocations`) ou membro (`project_members`, o legado) — a mesma regra do
+ * `is_project_team_member`. O Portfólio de quem não tem `portfolio:ler` é recortado por aqui (US-0089).
+ */
+export async function projetosDaEquipe(employeeId: string): Promise<string[]> {
+  const [alocacoes, membros] = await Promise.all([
+    supabase.from('project_role_allocations').select('project_id').eq('employee_id', employeeId),
+    supabase.from('project_members').select('project_id').eq('employee_id', employeeId),
+  ]);
+  if (alocacoes.error) throw alocacoes.error;
+  if (membros.error) throw membros.error;
+  return [...new Set([...(alocacoes.data ?? []), ...(membros.data ?? [])].map((linha) => linha.project_id))];
+}
