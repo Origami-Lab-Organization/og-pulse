@@ -101,6 +101,15 @@ function projetosDaConta() {
     project_milestones: [
       { project_id: PROJETO_EM_EXECUCAO, title: 'Diagnóstico das 10 primeiras empresas', deliverables: null, start_date: '2099-11-01', end_date: '2099-12-12', status: 'pending', completed_date: null },
     ] as Linha[],
+    // US-0087: duas parcelas do Compete Minas, uma pendente e uma com NF emitida.
+    project_installments: [
+      { id: 'parc-1', project_id: PROJETO_EM_EXECUCAO, installment_number: 1, value: 30000, due_date: '2099-01-10', status: 'pending', invoice_number: null, invoice_date: null, payment_date: null, notes: null },
+      { id: 'parc-2', project_id: PROJETO_EM_EXECUCAO, installment_number: 2, value: 30000, due_date: '2099-02-10', status: 'invoiced', invoice_number: 'NF-102', invoice_date: '2026-11-20', payment_date: null, notes: null },
+    ] as Linha[],
+    // US-0087: as condições comerciais, pela view (o banco de verdade só as entrega com financeiro:ler).
+    projects_condicoes_comerciais: [
+      { project_id: PROJETO_EM_EXECUCAO, tenant_id: TENANT, payment_method: 'por_entrega', installments_count: 4, success_fee_percent: null },
+    ] as Linha[],
   };
 }
 

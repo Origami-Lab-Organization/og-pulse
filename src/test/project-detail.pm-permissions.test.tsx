@@ -220,6 +220,8 @@ describe('ProjectDetail PM permissions', () => {
   // mostrava só Atividades e Arquivos para quem era admin. O conjunto de abas é
   // consequência da capacidade, então o teste fixa as duas pontas.
   it('quem tem capacidade de projeto ve o detalhe completo', () => {
+    // Custos e Financeiro seguem `financeiro:ler` desde a US-0087 (as duas, como o Gerente do seed).
+    authState.capabilities = ['projeto:editar', 'financeiro:ler'];
     render(<ProjectDetail />);
 
     expect(screen.getByText('Visão Geral')).toBeInTheDocument();

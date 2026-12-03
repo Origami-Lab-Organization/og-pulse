@@ -17,6 +17,11 @@ import { momentoDoCancelamento } from '@/lib/projetoCancelado';
 import { ProjecaoDoProjeto } from '@/types/visaoDoMembro';
 import { FonteComCusto } from '@/types/custoDaHora';
 import { leituraComCusto } from '@/services/custoDaHoraService';
+import {
+  COLUNAS_DO_PROJETO,
+  comCondicoesComerciais,
+  lerCondicoesComerciais,
+} from '@/services/condicoesComerciaisService';
 
 /**
  * As colunas do projeto que a visão do membro lê (US-0086): nada de condição de contrato
@@ -222,12 +227,18 @@ async function saveNewProjectTotalValue(project: { id: string; name: string }, t
   );
 }
 
+/** O número de parcelas gravado, pela view (a tabela não o devolve a `authenticated`, US-0087). */
+async function parcelasGravadas(projectId: string): Promise<number> {
+  const condicoes = await lerCondicoesComerciais([projectId]);
+  return Number(condicoes.get(projectId)?.installments_count ?? 0);
+}
+
 export const projectService = {
   async getAll(tenantId: string, options?: ProjectFilterOptions): Promise<ProjectWithRelations[]> {
     let query = supabase
       .from('projects')
       .select(`
-        *,
+        ${COLUNAS_DO_PROJETO},
         financials:project_financials(total_value),
         client:clients(id, company_name, trading_name),
         manager:employees!projects_manager_id_fkey(id, nome, cargo),
@@ -254,7 +265,7 @@ export const projectService = {
     const { data, error } = await supabase
       .from('projects')
       .select(`
-        *,
+        ${COLUNAS_DO_PROJETO},
         financials:project_financials(total_value),
         client:clients(id, company_name, trading_name),
         manager:employees!projects_manager_id_fkey(id, nome, cargo)
@@ -280,7 +291,7 @@ export const projectService = {
     let query = supabase
       .from('projects')
       .select(`
-        *,
+        ${COLUNAS_DO_PROJETO},
         financials:project_financials(total_value),
         client:clients(id, company_name, trading_name),
         manager:employees!projects_manager_id_fkey(id, nome, cargo)
@@ -300,7 +311,7 @@ export const projectService = {
     if (!data) return null;
 
     // Depois do projeto, o resto depende só do id: tudo de uma vez, e não em fila.
-    const [{ data: members }, custos, directory, { data: installments }, suppliers, materials, service] = await Promise.all([
+    const [{ data: members }, custos, condicoes, directory, { data: installments }, suppliers, materials, service] = await Promise.all([
       supabase
         .from('project_members')
         .select(`
@@ -309,6 +320,8 @@ export const projectService = {
         `)
         .eq('project_id', id),
       custoDosVinculos(id),
+      // Taxa de sucesso, parcelas e forma de pagamento: só pela view, a quem lê o financeiro (US-0087).
+      lerCondicoesComerciais([id]),
       // Identidade dos membros e do gerente pelo diretório quando o embed vier
       // vazio por RLS (PUL-162). Campos de custo seguem só para admin/gerente.
       fetchEmployeeDirectoryMap(),
@@ -331,7 +344,7 @@ export const projectService = {
     fillManagerFromDirectory(data as Record<string, unknown>, directory);
 
     return {
-      ...withTotalValue(data),
+      ...comCondicoesComerciais(withTotalValue(data), condicoes.get(id)),
       members: membersWithIdentity,
       installments: installments || [],
       suppliers: suppliers || [],
@@ -372,7 +385,8 @@ export const projectService = {
         is_internal_product: input.isBillable === false && (input.isInternalProduct ?? false),
         prospect_id: input.prospectId || null,
       })
-      .select()
+      // Colunas explícitas: as condições comerciais não voltam a `authenticated` (US-0087).
+      .select(COLUNAS_DO_PROJETO)
       .single();
 
     if (projectError) {
@@ -461,7 +475,7 @@ export const projectService = {
       .from('projects')
       .update(updateData)
       .eq('id', id)
-      .select()
+      .select(COLUNAS_DO_PROJETO)
       .single();
 
     if (error) {
@@ -505,7 +519,7 @@ export const projectService = {
         projectTotalValue = Number(currentFinancials?.total_value ?? 0);
       }
       const projectRenewalDate = updates.renewalDate || data.renewal_date;
-      const projectInstallmentsCount = updates.installmentsCount !== undefined ? updates.installmentsCount : data.installments_count;
+      const projectInstallmentsCount = updates.installmentsCount ?? (await parcelasGravadas(id));
 
       if (projectFirstInvoiceDate) {
         // Delete existing installments that haven't been invoiced or received
@@ -968,7 +982,7 @@ export const projectService = {
     const { data, error } = await supabase
       .from('projects')
       .select(`
-        *,
+        ${COLUNAS_DO_PROJETO},
         financials:project_financials(total_value),
         client:clients(id, company_name, trading_name),
         manager:employees!projects_manager_id_fkey(id, nome, cargo)
