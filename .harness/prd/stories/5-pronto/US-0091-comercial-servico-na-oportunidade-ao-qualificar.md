@@ -1,6 +1,6 @@
 # US-0091 — O serviço é escolhido na Oportunidade, ao qualificar
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Comercial
