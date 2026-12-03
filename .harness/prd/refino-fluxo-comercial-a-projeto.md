@@ -198,6 +198,9 @@
 
 ## Roadmap proposto (25/11/2026)
 
+> A ordem abaixo foi substituída pelo roadmap de 02/12/2026, em `README.md`; os épicos valem
+> como detalhe.
+
 Os números de US são dados ao escrever cada história (US-0046 a US-0048 reservadas em 25/11/2026). A US-0043 e a US-0045 existem e serão
 revisadas.
 

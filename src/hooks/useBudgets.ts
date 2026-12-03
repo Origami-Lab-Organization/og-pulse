@@ -44,7 +44,7 @@ export function useCreateBudget(options?: { isTemplate?: boolean; templateForSer
         });
       }
     },
-    onError: (error: any) => {
+    onError: (error: { message?: string; details?: string }) => {
       console.error('Error creating budget:', error);
       toast({
         title: 'Erro ao criar orçamento',
@@ -82,30 +82,6 @@ export function useUpdateBudget() {
   });
 }
 
-export function useUpdateBudgetStatus() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: BudgetStatus }) =>
-      budgetService.updateStatus(id, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['budgets'] });
-      toast({
-        title: 'Sucesso',
-        description: 'Status atualizado com sucesso!',
-      });
-    },
-    onError: () => {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao atualizar status. Tente novamente.',
-        variant: 'destructive',
-      });
-    },
-  });
-}
-
 export function useDeleteBudget() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -123,33 +99,6 @@ export function useDeleteBudget() {
       toast({
         title: 'Erro',
         description: 'Erro ao excluir orçamento. Tente novamente.',
-        variant: 'destructive',
-      });
-    },
-  });
-}
-
-export function useDuplicateBudget() {
-  const queryClient = useQueryClient();
-  const { employee } = useAuth();
-  const { toast } = useToast();
-  const tenantId = employee?.tenant_id;
-  const createdBy = employee?.id;
-
-  return useMutation({
-    mutationFn: (id: string) =>
-      budgetService.duplicate(id, tenantId!, createdBy!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['budgets'] });
-      toast({
-        title: 'Sucesso',
-        description: 'Orçamento duplicado com sucesso!',
-      });
-    },
-    onError: () => {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao duplicar orçamento. Tente novamente.',
         variant: 'destructive',
       });
     },

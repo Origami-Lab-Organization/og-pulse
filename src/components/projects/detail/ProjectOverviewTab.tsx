@@ -10,6 +10,7 @@ import { useProjectCommissions } from '@/hooks/useProjectCommissions';
 import { useProjectPlannedMargin } from '@/hooks/useProjectPlannedMargin';
 import { ProjectPendingPanel } from './ProjectPendingPanel';
 import { ProjectTeamThisMonth } from './ProjectTeamThisMonth';
+import { AditivosDoProjeto } from '@/components/projects/aditivo/AditivosDoProjeto';
 import { alertsOf } from '@/lib/portfolioBoard';
 import { buildProjectForecast } from '@/lib/projectForecast';
 import { useHideValues } from '@/contexts/HideValuesContext';
@@ -19,6 +20,8 @@ interface ProjectOverviewTabProps {
   project: ProjectWithRelations;
   /** Abre outra aba do projeto (o "Ver equipe" do bloco da equipe). */
   onNavigateToTab?: (tab: string) => void;
+  /** Quem gere este projeto: registra aditivo (US-0064). */
+  podeGerir: boolean;
 }
 
 const executedPercent = (actual: number, planned: number) => (planned > 0 ? (actual / planned) * 100 : 0);
@@ -48,7 +51,7 @@ function computeOverviewKpis(input: {
   };
 }
 
-export function ProjectOverviewTab({ project, onNavigateToTab }: ProjectOverviewTabProps) {
+export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir }: ProjectOverviewTabProps) {
   const formatCurrency = useMaskedCurrency();
   const formatPercent = useMaskedPercent();
   // Custo, comissão e margem PLANEJADOS e custo REALIZADO: regra única do custo do
@@ -195,6 +198,8 @@ export function ProjectOverviewTab({ project, onNavigateToTab }: ProjectOverview
       </div>
 
       <ProjectTeamThisMonth project={project} onOpenTeam={onNavigateToTab ? () => onNavigateToTab('team') : undefined} />
+
+      <AditivosDoProjeto project={project} podeGerir={podeGerir} />
 
     </div>
   );

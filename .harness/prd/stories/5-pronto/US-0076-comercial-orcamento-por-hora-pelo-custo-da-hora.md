@@ -147,4 +147,6 @@ Branch `feat/us-0076-hora-pelo-custo` (PR #151). Migration `20261202200000_orcam
 | 5. Desconto | Cálculo: desconto de R$ 4,90 → R$ 240,00 e R$ 115.200,00. Victor conferiu na tela. |
 | 6. Nome Custo da Hora | Orçamento, página do orçamento, ajudas e guia público. |
 
-Testes automatizados não foram escritos: os testes estão desativados no Harness por decisão do time.
+Testes automatizados (religados em 02/12/2026): `src/test/orcamento.cobranca-por-hora.test.ts` (cenários
+1, 2, 3, 4 e 5 pela regra) e `src/test/orcamento.calculo-unico.test.ts` (o `final_total` gravado e o
+Resumo da página do orçamento dão R$ 117.552,00 e R$ 115.200,00 pela mesma regra, `calcularOrcamento`).

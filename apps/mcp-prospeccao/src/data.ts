@@ -28,6 +28,7 @@ import {
 import type { ProspectCompanyPartnerDB, ReceitaSnapshot } from '@/types/receita';
 import { currentEmployee, getSupabase } from './supabase.js';
 import type { EvidenciaBantDB, NovaEvidenciaBant } from '@/types/bant';
+import { orcamentoVigente } from '@/lib/budget/estadoDoOrcamento';
 import type {
   ActivityInput,
   ClientLite,
@@ -304,7 +305,7 @@ export async function negocioDoContato(prospectId: string): Promise<ContactDeal>
       .from('budgets')
       .select('id, budget_number, title, final_total, status')
       .eq('prospect_id', prospectId)
-      .maybeSingle(),
+      .order('updated_at', { ascending: false }),
     supabase
       .from('projects')
       .select('id, name, status')
@@ -314,7 +315,8 @@ export async function negocioDoContato(prospectId: string): Promise<ContactDeal>
       .maybeSingle(),
   ]);
   return {
-    orcamento: orcamento.error ? null : (orcamento.data as ContactDeal['orcamento']),
+    // US-0058: a Oportunidade pode ter vários orçamentos; vale o aceito ou o mais recente não recusado.
+    orcamento: orcamento.error ? null : (orcamentoVigente(orcamento.data ?? []) as ContactDeal['orcamento']),
     projeto: projeto.error ? null : (projeto.data as ContactDeal['projeto']),
   };
 }

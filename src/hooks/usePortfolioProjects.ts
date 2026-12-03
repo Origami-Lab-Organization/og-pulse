@@ -97,7 +97,9 @@ export const usePortfolioProjects = (searchQuery?: string, filters?: PortfolioFi
         `)
         .eq('tenant_id', tenantId!)
         // Produto interno é gerido na tela Produtos, não no portfólio de projetos (ADR-0049).
-        .eq('is_internal_product', false);
+        .eq('is_internal_product', false)
+        // Projeto arquivado sai do portfólio (US-0085); o histórico fica no próprio projeto.
+        .neq('status', 'cancelled');
 
       // Filtros avançados
       if (clientId) query = query.eq('client_id', clientId);

@@ -1,11 +1,13 @@
 import type { FitFront } from '@/types/receita';
-export type BillingType = 'fixed_scope' | 'recurring' | 'success_fee' | 'no_revenue';
+export type BillingType = 'fixed_scope' | 'recurring' | 'success_fee' | 'no_revenue' | 'hourly' | 'indication';
 
 export const BILLING_TYPE_LABELS: Record<BillingType, string> = {
   fixed_scope: 'Escopo Fixo',
   recurring: 'Receita Recorrente',
   success_fee: 'Taxa de Sucesso',
   no_revenue: 'Sem Receita',
+  hourly: 'Cobrança por hora',
+  indication: 'Comissão por indicação',
 };
 
 // Backward-compat alias (used in some older components)

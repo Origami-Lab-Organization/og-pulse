@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchProjectSuppliersRaw, fetchProjectMaterialsRaw } from '@/services/projectCostsService';
 import {
@@ -574,6 +575,19 @@ export const projectService = {
     if ((krCount ?? 0) > 0) return true;
 
     return false;
+  },
+
+  /**
+   * Hora > 0, custo pago ou parcela faturada/recebida (US-0085). Projeto com lançamento não se
+   * exclui — o gatilho do banco recusa com PU001 — e a tela oferece "Marcar como cancelado". A regra mora só no
+   * banco (`projeto_tem_lancamento`), para a tela e o gatilho nunca divergirem.
+   */
+  async temLancamento(projectId: string): Promise<boolean> {
+    const { data, error } = await (supabase as unknown as SupabaseClient).rpc('projeto_tem_lancamento', {
+      _project_id: projectId,
+    });
+    if (error) throw error;
+    return data === true;
   },
 
   async deleteWithCascade(id: string): Promise<void> {
