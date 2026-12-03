@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -28,7 +28,6 @@ import PublicGuides from "./pages/PublicGuides";
 import JobApplication from "./pages/JobApplication";
 import ProjectDetail from "./pages/ProjectDetail";
 import MyProjects from "./pages/MyProjects";
-import MyProjectDetail from "./pages/MyProjectDetail";
 import AdminPerfis from "./pages/AdminPerfis";
 import AdminExcecoes from "./pages/AdminExcecoes";
 import AdminPrecos from "./pages/AdminPrecos";
@@ -106,6 +105,14 @@ const queryClient = new QueryClient({
 function RedirectAlocacaoEmployee() {
   const { employeeId } = useParams();
   return <Navigate to={`/projetos/alocacoes/${employeeId}`} replace />;
+}
+
+// Uma tela só para o projeto (US-0086): o link antigo do membro (sino, favoritos) leva ao
+// mesmo `/projects/:id`, com a aba pedida.
+function RedirectMeuProjeto() {
+  const { id } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/projects/${id}${search}`} replace />;
 }
 
 function RedirectAlocacaoPessoa() {
@@ -680,7 +687,7 @@ const App = () => (
               />
               <Route path="/my-kanban" element={<ProtectedRoute><MyKanban /></ProtectedRoute>} />
               <Route path="/my-projects" element={<ProtectedRoute><MyProjects /></ProtectedRoute>} />
-              <Route path="/my-projects/:id" element={<ProtectedRoute><MyProjectDetail /></ProtectedRoute>} />
+              <Route path="/my-projects/:id" element={<RedirectMeuProjeto />} />
               <Route path="/rh/candidatos" element={<RoleProtectedRoute requireCapability="candidatura:ler"><Candidates /></RoleProtectedRoute>} />
               <Route path="/rh/vagas" element={<RoleProtectedRoute requireCapability="vaga:editar"><JobOpenings /></RoleProtectedRoute>} />
               <Route path="/trabalhe-conosco/:tenantId" element={<JobApplication />} />

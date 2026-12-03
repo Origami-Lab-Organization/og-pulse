@@ -1,5 +1,5 @@
 import type { Page, Request, Route } from '@playwright/test';
-import { MetodoHttp, RecursoDoPostgrest, ServicoDoSupabase, type FuncaoFalsa, type Gravacao, type OpcoesDoSupabaseFalso, type TabelasFalsas as Tabelas } from './tipos';
+import { MetodoHttp, RecursoDoPostgrest, ServicoDoSupabase, type FuncaoFalsa, type Gravacao, type OpcoesDoSupabaseFalso, type RespostaDeRpc, type TabelasFalsas as Tabelas } from './tipos';
 import { FUNCOES_DO_ENCERRAMENTO, tabelasDoEncerramento } from './encerramentoFalso';
 
 /**
@@ -71,6 +71,39 @@ function feriadosDaConta(): Linha[] {
   ];
 }
 
+export const PROJETO_EM_EXECUCAO = 'p-compete';
+export const PROJETO_EM_PLANEJAMENTO = 'p-plano';
+
+function projetoFicticio(id: string, name: string, extra: Linha): Linha {
+  return {
+    id, tenant_id: TENANT, name, description: null, start_date: '2026-06-01', end_date: '2027-03-31', duration_months: 10,
+    is_continuous: false, status: 'active', portfolio_stage: 'value_delivery', service_line: null, manager_id: 'emp-auth-lucas',
+    client_id: null, is_billable: true, is_internal_product: false, created_at: '2026-06-01T00:00:00Z', updated_at: '2026-06-01T00:00:00Z',
+    ...extra,
+  };
+}
+
+/** Dois projetos em que o Bruno (Colaborador) está alocado, para a visão do membro (US-0086). */
+function projetosDaConta() {
+  const projects = [
+    projetoFicticio(PROJETO_EM_EXECUCAO, 'Compete Minas', { description: 'Aumentar a competitividade de 40 empresas mineiras.' }),
+    projetoFicticio(PROJETO_EM_PLANEJAMENTO, 'Plano 2027', { status: 'planning', portfolio_stage: 'planning' }),
+  ];
+  const vinculo = (id: string, project_id: string, employee_id: string, role: string): Linha =>
+    ({ id, project_id, employee_id, role, seniority: 'pleno', hours_per_month: 40, budget_role_id: null, created_at: '2026-06-01T00:00:00Z' });
+  return {
+    projects,
+    project_members: [
+      vinculo('pm-bruno-compete', PROJETO_EM_EXECUCAO, 'emp-auth-bruno', 'Consultor'),
+      vinculo('pm-elisa-compete', PROJETO_EM_EXECUCAO, 'emp-auth-elisa', 'Analista'),
+      vinculo('pm-bruno-plano', PROJETO_EM_PLANEJAMENTO, 'emp-auth-bruno', 'Consultor'),
+    ],
+    project_milestones: [
+      { project_id: PROJETO_EM_EXECUCAO, title: 'Diagnóstico das 10 primeiras empresas', deliverables: null, start_date: '2099-11-01', end_date: '2099-12-12', status: 'pending', completed_date: null },
+    ] as Linha[],
+  };
+}
+
 /** Os dados de uma conta fictícia, recriados a cada teste. */
 export function contaFicticia() {
   return {
@@ -119,6 +152,7 @@ export function contaFicticia() {
       atividade('at-hack', 'Hackathon', null, 'cc-adm'),
     ],
     company_holidays: feriadosDaConta(),
+    ...projetosDaConta(),
   };
 }
 
@@ -126,14 +160,14 @@ export type ContaFicticia = ReturnType<typeof contaFicticia>;
 
 const base64url = (obj: unknown) => Buffer.from(JSON.stringify(obj)).toString('base64url');
 
-function sessaoFicticia() {
+function sessaoFicticia(usuario: string = EU) {
   const agora = Math.floor(Date.now() / 1000);
   const expira = agora + 24 * 3600;
   const user = {
-    id: EU,
+    id: usuario,
     aud: 'authenticated',
     role: 'authenticated',
-    email: 'rafael@e2e.test',
+    email: `${usuario}@e2e.test`,
     email_confirmed_at: '2026-01-01T00:00:00Z',
     last_sign_in_at: '2026-12-01T12:00:00Z',
     app_metadata: { provider: 'email' },
@@ -141,7 +175,7 @@ function sessaoFicticia() {
     created_at: '2026-01-01T00:00:00Z',
   };
   const cabecalho = base64url({ alg: 'HS256', typ: 'JWT' });
-  const corpo = base64url({ sub: EU, role: 'authenticated', aud: 'authenticated', exp: expira, iat: agora });
+  const corpo = base64url({ sub: usuario, role: 'authenticated', aud: 'authenticated', exp: expira, iat: agora });
   return {
     access_token: `${cabecalho}.${corpo}.sem-assinatura`,
     refresh_token: 'fake-token',
@@ -177,6 +211,9 @@ function comEmbutidos(conta: ContaFicticia, tabela: string, select: string, linh
     const cc = conta.cost_centers.find((c) => c.id === linha.cost_center_id);
     return { ...linha, cost_centers: cc ? { name: cc.name } : null, activity_type_employees: [] };
   }
+  if (tabela === RecursoDoPostgrest.PROJECT_MEMBERS && select.includes('projects')) {
+    return { ...linha, projects: (conta as unknown as Record<string, Linha[]>).projects.find((p) => p.id === linha.project_id) };
+  }
   if (select.includes('tenant_roles!inner')) {
     const role = conta.tenant_roles.find((r) => r.id === linha.role_id);
     return { ...linha, tenant_roles: { id: role?.id, name: role?.name, tenant_id: TENANT } };
@@ -193,29 +230,35 @@ function responderLeitura(route: Route, conta: ContaFicticia, tabela: string, pa
   return json(route, linhas[0]);
 }
 
-const RPCS: Record<string, unknown> = {
+const RPCS: Record<string, RespostaDeRpc> = {
   get_employee_status: 'ativo',
   my_capabilities: ['configuracao:editar', 'pessoa:editar-papel', 'financeiro:ver-margem'],
 };
 
-function responderAuth(route: Route, caminho: string) {
-  if (caminho.endsWith('/user')) return json(route, sessaoFicticia().user);
+function responderAuth(route: Route, caminho: string, usuario: string) {
+  if (caminho.endsWith('/user')) return json(route, sessaoFicticia(usuario).user);
   if (caminho.endsWith('/logout')) return route.fulfill({ status: 204 });
-  return json(route, sessaoFicticia());
+  return json(route, sessaoFicticia(usuario));
 }
 
 interface Falso {
   conta: ContaFicticia;
   gravacoes: Gravacao[];
   recusar: Set<string>;
-  /** Funções que mudam a conta fictícia (US-0043), além das respostas fixas de `RPCS`. */
+  usuario: string;
+  /** Respostas fixas ou calculadas pelos argumentos (US-0086). */
+  rpcs: Record<string, RespostaDeRpc>;
+  /** Funções que mudam a conta fictícia (US-0043), além das respostas de `rpcs`. */
   funcoes: Record<string, FuncaoFalsa>;
 }
 
 function responderRpc(route: Route, falso: Falso, nome: string) {
   const funcao = falso.funcoes[nome];
-  if (!funcao) return json(route, RPCS[nome] ?? null);
   const corpo = (route.request().postDataJSON() ?? {}) as Linha;
+  if (!funcao) {
+    const resposta = falso.rpcs[nome] ?? null;
+    return json(route, typeof resposta === 'function' ? (resposta as (a: Record<string, unknown>) => unknown)(corpo) : resposta);
+  }
   falso.gravacoes.push({ metodo: MetodoHttp.POST, tabela: `rpc/${nome}`, url: route.request().url(), cabecalhos: route.request().headers(), corpo });
   return json(route, funcao(falso.conta as unknown as Tabelas, corpo));
 }
@@ -274,8 +317,8 @@ function responderRest(route: Route, falso: Falso, url: URL, recurso: string) {
  * respondidas daqui. `recusar` faz a troca de perfil daquela pessoa voltar com o erro da RLS.
  */
 export async function ligarSupabaseFalso(page: Page, opcoes: OpcoesDoSupabaseFalso = {}) {
-  const falso: Falso = { conta: contaFicticia(), gravacoes: [], recusar: new Set(opcoes.recusar ?? []), funcoes: {} };
-  if (opcoes.capacidades) falso.funcoes.my_capabilities = () => opcoes.capacidades;
+  const rpcs: Record<string, RespostaDeRpc> = { ...RPCS, ...(opcoes.capacidades ? { my_capabilities: opcoes.capacidades } : {}), ...opcoes.rpcs };
+  const falso: Falso = { conta: contaFicticia(), gravacoes: [], recusar: new Set(opcoes.recusar ?? []), usuario: opcoes.usuario ?? EU, rpcs, funcoes: {} };
   if (opcoes.encerramento) {
     Object.assign(falso.conta, tabelasDoEncerramento(TENANT, opcoes.encerramento));
     Object.assign(falso.funcoes, FUNCOES_DO_ENCERRAMENTO);
@@ -287,7 +330,7 @@ export async function ligarSupabaseFalso(page: Page, opcoes: OpcoesDoSupabaseFal
   await page.route(`${SUPABASE_FALSO_URL}/**`, async (route) => {
     const url = new URL(route.request().url());
     const [, servico, , recurso] = url.pathname.split('/');
-    if (servico === ServicoDoSupabase.AUTH) return responderAuth(route, url.pathname);
+    if (servico === ServicoDoSupabase.AUTH) return responderAuth(route, url.pathname, falso.usuario);
     if (servico === ServicoDoSupabase.REST) return responderRest(route, falso, url, recurso);
     return json(route, {});
   });
@@ -296,7 +339,7 @@ export async function ligarSupabaseFalso(page: Page, opcoes: OpcoesDoSupabaseFal
     ([chave, valor]) => {
       window.localStorage.setItem(chave, valor);
     },
-    [CHAVE_DA_SESSAO, JSON.stringify(sessaoFicticia())] as const,
+    [CHAVE_DA_SESSAO, JSON.stringify(sessaoFicticia(falso.usuario))] as const,
   );
 
   return { conta: falso.conta, gravacoes: falso.gravacoes };

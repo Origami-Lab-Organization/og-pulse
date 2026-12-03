@@ -12,6 +12,8 @@ import {
   type ProjectHealthScore,
 } from '@/lib/projectHealthCalculator';
 import type { KeyResultConfidenceLevel } from '@/types/projectOkr';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 /** Hora lançada no projeto, só com o que entra no custo. */
 type TimesheetCostRow = Pick<Tables<'project_timesheets'>, 'project_id' | 'project_member_id' | 'work_date' | 'hours' | 'cost_per_hour'>;
@@ -180,8 +182,7 @@ export function useProjectHealthData(filters: AnalyticsFilters, options?: { enab
           .lt('due_date', todayStr),
 
         todasAsPaginas<TimesheetCostRow>((de, ate) =>
-          supabase
-            .from('project_timesheets')
+          leituraComCusto(FonteComCusto.LANCAMENTOS)
             .select('project_id, project_member_id, work_date, hours, cost_per_hour')
             .in('project_id', projectIds)
             .gte('work_date', startStr)

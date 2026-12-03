@@ -63,7 +63,7 @@ decisao pendente **P2**.
 | `impostos:editar` — lança o DAS do mês, envia a guia e muda a alíquota dos orçamentos pela RPC definer `definir_aliquota_dos_orcamentos` (nova versão do Financeiro só com o imposto). Nasceu em 20261202217000 porque o DAS com `financeiro:editar` deixava o Gerente mudar o imposto da conta inteira; vai também para o perfil Administrativo (US-0082) | sim | — | — | — | RLS de escrita de `das_do_mes` e do bucket `das-guias` + `has_capability` na RPC |
 | `margem:ler` | sim | sim | — | — | derivado de `financeiro:ler` |
 | `margem:ler-detalhe-mao-de-obra` | sim | PM `!` | — | — | UI: `canSeeLaborBreakdown`; RLS permite a qualquer gerente — **D8** |
-| `horas-projeto:ler` | sim | sim | — | alocado | `can_read_project_hours` |
+| `horas-projeto:ler` — as horas por pessoa do projeto (planejado × lançado) | sim | sim | — | **próprio** | Equipe inteira: `can_read_project_hours` = `financeiro:ler` ou `can_manage_project` (GP / `projeto:gerir-qualquer`); o membro alocado lê só as próprias, pelo ramo `my_employee_ids()` de `get_member_planned_hours`, `get_member_actual_hours`, `get_project_actual_hours` e `project_hours_by_person`, e por `minhas_horas_nos_projetos` (US-0086, 20261203120000; antes o Colab. lia as horas de cada colega do projeto) |
 | `custo-hora:ler` — `role_rates`, `financial_settings` | sim | sim `!` | — | — | `is_admin_or_manager` — desvio do PUL-165, ver **P6** |
 | `custo-hora:ler` — tela `/analises/custo-hora` | sim | — | — | — | rota `requireAdmin` |
 
@@ -144,7 +144,7 @@ tinha `pipeline:ler`/`pipeline:editar`.
 
 | Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
 |---|---|---|---|---|---|
-| `projeto:ler` | sim | sim | — | alocado `!` | `/projects/:id` sem guard de perfil — **D7** |
+| `projeto:ler` | sim | sim | — | alocado `!` | `/projects/:id` sem guard de perfil — **D7**. Sem `projeto:editar` nem `pessoa:editar-papel`, a rota abre a **tela do membro** (US-0086): Visão Geral, Objetivos, Roadmap, Equipe, Stakeholders, Atividades, Arquivos, E-mails (`email-projeto:ler`) e Reuniões (`transcricao:ler`), só leitura menos o que é dele; projeto na projeção do membro (`getById` sem custo nem valor) e equipe por `equipe_do_projeto` (definer: `portfolio:ler`, `can_manage_project` ou `is_project_team_member`; nome, cargo, foto e papel, sem horas). `/my-projects/:id` redireciona para ela |
 | `projeto:editar` — desde a US-0043 (03/12/2026) também o encerramento do projeto da linha Projetos: decidir a renovação (abrir a Oportunidade de renovação ou confirmar que encerra, RPC definer `decidir_renovacao`), confirmar os resultados e registrar value book e case (`confirmar_resultados_do_projeto`, `registrar_entregavel_de_arquivo`) e concluir no projeto (`concluir_projeto`). A Oportunidade de renovação nasce pela função, sem `prospeccao:editar`, só no projeto que a pessoa gere; ler a decisão e os entregáveis (`project_renovacoes`, `project_entregaveis_encerramento`) é de quem é do tenant, como ler o projeto | sim | PM | — | — | `can_manage_project` (ADR-0002); nas RPCs da US-0043, `has_capability('projeto:editar')` + `can_manage_project` + `assert_tenant_access` (ADR-0021) |
 | *(excluir projeto)* `projeto:editar` + `projeto:gerir-qualquer` — item "Excluir" do menu do projeto. Com lançamento (hora > 0, custo pago ou mês com realizado, parcela faturada ou recebida) não exclui: o diálogo oferece Arquivar (`status = cancelled`, motivo obrigatório; sai do portfólio e das listas de lançamento) | sim | — | — | — | policy `projects` DELETE com as duas capacidades (US-0085, 20261203100000; antes `projeto:editar` + `can_manage_project`, o GP excluía o próprio projeto) + gatilho `trg_projects_guarda_exclusao` (PU001, só com usuário) + RPC definer `projeto_tem_lancamento(uuid)` (conta + `projeto:editar`, ADR-0021), que a tela usa para escolher o diálogo |
 | `projeto:registrar-aditivo` — registrar e aprovar o aditivo do orçamento no projeto que gere: valor, prazo ou horas, com o motivo (US-0064, função definer `registrar_aditivo`, 20261130160000). Nasce com quem tem `projeto:editar`; vale junto com `can_manage_project`. A lista de aditivos (`project_aditivos`) é lida com `financeiro:ler` | sim | PM | — | — | `has_capability` + `can_manage_project` na função; RLS de leitura por `financeiro:ler` |
@@ -401,6 +401,8 @@ e nao deveria esperar a onda.
 Rota usa `ProtectedRoute` puro. A protecao do financeiro e a RLS (ADR-0022) mais
 condicional de componente. Consistente com a decisao, mas a matriz precisa registrar
 que `projeto:ler` para colaborador e "sim, com financeiro vazio" — nao "nao".
+Desde a US-0086 (02/12/2026) o colaborador alocado cai numa tela propria, que nem pede o
+financeiro: a mesma por "Meus Projetos" e por `/projects/:id`.
 
 ### P4 — DECIDIDA em 04/09: gerente edita apenas o projeto que gerencia
 
