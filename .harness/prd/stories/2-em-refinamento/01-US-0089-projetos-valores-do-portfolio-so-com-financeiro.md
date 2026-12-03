@@ -6,7 +6,7 @@
 - **Épico:** Portfólio de projetos
 - **Prioridade:** 1
 - **Aprovada por / em:** —
-- **Relacionadas:** US-0087, US-0086, ADR-0027, ADR-0059
+- **Relacionadas:** US-0087, US-0086, ADR-0027, ADR-0024, ADR-0046 (e a ADR-0059, que chega com a US-0086)
 
 ## Descrição
 
