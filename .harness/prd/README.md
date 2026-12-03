@@ -476,7 +476,7 @@ Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o é
 |---|---|---|---|---|
 | [US-0091](stories/4-em-desenvolvimento/US-0091-comercial-servico-na-oportunidade-ao-qualificar.md) | O serviço é escolhido na Oportunidade, ao qualificar | Pessoa do comercial | Em desenvolvimento | Pronta |
 | [US-0092](stories/4-em-desenvolvimento/US-0092-comercial-proposta-e-ganho-pelo-orcamento.md) | Etapa Proposta e Ganho só com o orçamento aceito | Pessoa do comercial | Em desenvolvimento | Pronta |
-| [US-0093](stories/2-em-refinamento/01-US-0093-comercial-ganho-cria-o-projeto-com-tudo-herdado.md) | O Ganho cria o projeto, com o CNPJ de faturamento e tudo herdado do orçamento | Pessoa do comercial | Em refinamento | Pronta com ressalvas |
+| [US-0093](stories/2-em-refinamento/01-US-0093-comercial-ganho-cria-o-projeto-com-tudo-herdado.md) | O Ganho cria o projeto, com o CNPJ de faturamento e tudo herdado do orçamento | Pessoa do comercial | Em refinamento | Pronta |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 

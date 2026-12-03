@@ -2,7 +2,7 @@
 
 - **Status:** Em refinamento
 - **Tipo:** história
-- **Prontidão:** PRONTA COM RESSALVAS
+- **Prontidão:** PRONTA
 - **Módulo:** Comercial
 - **Pipe:** Projetos (e Fomento para clientes)
 - **Épico:** Do Pipeline ao projeto (épico 4 de 25/11, item 4.2, parte b)
@@ -77,7 +77,8 @@ projeto, no mesmo passo.
 - **Quando** a pessoa revisa o que veio do orçamento;
 - **Então** ela vê o valor do contrato e as parcelas do orçamento, cada parcela com a data de
   vencimento e a data de emissão da NF, e confirma esses dados;
-- **E** informa o CNPJ de faturamento, que o sistema confere (dígitos verificadores);
+- **E** o CNPJ de faturamento já vem com o da matriz do cliente; a pessoa confirma ou informa
+  outro, que o sistema confere (dígitos verificadores);
 - **E** o valor de cada parcela e o valor do contrato são os do orçamento e não se digitam.
 
 **Cenário 3: o projeto herda tudo o que foi vendido**
@@ -108,11 +109,35 @@ projeto, no mesmo passo.
 
 - **Dado** um projeto em Planejamento, criado pelo Ganho;
 - **Quando** o GP monta a equipe olhando a disponibilidade das pessoas;
-- **Então** ele pode editar os papéis que vieram do orçamento: trocar o cargo, dividir ou juntar
+- **Então** ele pode editar os papéis que vieram do orçamento, em qualquer fase do projeto: trocar o cargo, dividir ou juntar
   papéis, mudar as horas por mês e escolher a pessoa;
 - **E** o planejamento mostra o orçado × o planejado, como já mostra hoje.
 
-**Cenário 6: a conciliação usa o CNPJ de faturamento**
+**Cenário 6: Ganho sem o CNPJ confirmado**
+
+- **Dado** que o cliente ainda não informou o CNPJ de faturamento;
+- **Quando** a pessoa registra o Ganho sem confirmar o CNPJ;
+- **Então** o Ganho e o projeto nascem normalmente;
+- **E** o projeto mostra a pendência "CNPJ de faturamento" no sino até alguém informar;
+- **E** a primeira NF não é emitida sem o CNPJ.
+
+**Cenário 7: as datas das parcelas mudam; os valores não**
+
+- **Dado** um projeto criado pelo Ganho;
+- **Quando** o cliente adia uma NF e o GP ou o financeiro mudam a data de vencimento ou a data de
+  emissão da NF de uma parcela;
+- **Então** a data muda e fica registrado quem mudou e quando;
+- **E** o valor e a quantidade das parcelas continuam só por aditivo.
+
+**Cenário 8: Ganho pelo chat**
+
+- **Dado** uma Oportunidade em Proposta;
+- **Quando** a pessoa registra o Ganho pelo chat (`mark_contact_won`);
+- **Então** o chat pede o GP, o CNPJ (ou deixa pendente) e a confirmação das parcelas antes de
+  registrar;
+- **E** o banco aplica a mesma regra da tela, na mesma função.
+
+**Cenário 9: a conciliação usa o CNPJ de faturamento**
 
 - **Dado** um projeto com CNPJ de faturamento;
 - **Quando** a conciliação com o Conta Azul procura os recebimentos do projeto;
@@ -127,28 +152,25 @@ projeto, no mesmo passo.
 3. Os dados financeiros herdados ficam travados. Os papéis podem ser editados pelo GP durante o
    planejamento, porque ele precisa saber a disponibilidade das pessoas para formar a equipe.
 4. Uma história só, com os cenários acima ("siga as respostas anteriores").
+5. O Ganho entra sem o CNPJ confirmado: o CNPJ vem com o da matriz, e sem confirmação fica a
+   pendência no sino até alguém informar; a primeira NF não sai sem ele.
+6. Depois do Ganho, as datas de vencimento e de emissão da NF mudam no projeto (GP ou financeiro,
+   com registro de quem mudou); valor e quantidade de parcelas só por aditivo.
+7. O Ganho pelo chat também cria o projeto, com as mesmas perguntas e a mesma função do banco.
+8. O GP edita os papéis herdados em qualquer fase; o orçado × planejado mostra a diferença.
 
 ## Pontos em aberto
 
 ### Decisões pendentes
 
-1. **Ganho sem o CNPJ.** O cliente pode demorar a informar o CNPJ. O Ganho espera o CNPJ, ou
-   entra sem ele e o projeto fica com a pendência no sino até alguém informar?
-2. **Datas depois do Ganho.** O cliente adia uma NF. A data de vencimento e a data de emissão da NF
-   podem ser mudadas no projeto (pelo GP ou pelo financeiro), ou só por aditivo, como o valor?
-3. **Ganho pelo chat (MCP).** O `mark_contact_won` também cria o projeto, pedindo o CNPJ, o GP e a
-   confirmação das parcelas na conversa? Ou o Ganho passa a ser só pela tela?
-4. **Cargos depois do Planejamento.** Os papéis ficam editáveis só em Planejamento ou também
-   durante a Entrega de Valor? Hoje a alocação é livre em qualquer fase.
+- Nenhuma: as quatro foram decididas pelo Victor em 03/12/2026 (decisões 5 a 8).
 
 ### Hipóteses para validar
 
-- O CNPJ de faturamento já vem preenchido com o CNPJ da matriz do cliente, e a pessoa troca por uma
-  filial ou outro CNPJ quando o cliente pede (hipótese do PM).
 - Quem registra o Ganho (`prospeccao:editar`) cria o projeto inteiro, inclusive o financeiro,
   mesmo sem `financeiro:editar` nem `projeto:editar`. Para isso o banco cria tudo numa função só,
   com as conferências de tenant e de capacidade do Ganho (ADR-0021). É uma mudança de quem escreve
-  o financeiro do projeto: sugiro registrar em ADR.
+  o financeiro do projeto: registrar em ADR antes do código.
 
 ### Provocações para produto
 
