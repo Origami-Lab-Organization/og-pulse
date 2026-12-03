@@ -17,6 +17,15 @@
 
 ## Produto
 
+Mapa de modulos e pipes (Victor Couto, 03/12/2026; detalhe em `prd/README.md`, Visao). O Pulse
+serve a Origami e e vendido a outras empresas; toda historia segue este mapa:
+
+- Modulos: Comercial (vender), Projetos (executar o vendido), Fomento (fomento para clientes e
+  editais da propria empresa), Governo (editais de governo e execucao), Pessoas, Financeiro,
+  Contabil e Configuracao do admin.
+- Pipes: Projetos = Comercial -> Projetos; Fomento para clientes = Comercial -> Fomento; Fomento da
+  propria empresa = pipe proprio dentro do Fomento; Governo = so Governo (nao passa pelo Comercial).
+
 O sistema concentra operacoes internas de uma consultoria/empresa de servicos:
 
 - CRM e pipeline comercial.

@@ -3,6 +3,8 @@
 - **Status:** A fazer | Em refinamento | Pronta para desenvolver | Em desenvolvimento | Pronto | Arquivada (igual à pasta)
 - **Tipo:** história | técnica | débito | bug
 - **Prontidão:** PRONTA | PRONTA COM RESSALVAS | NÃO PRONTA
+- **Módulo:** Comercial | Projetos | Fomento | Governo | Pessoas | Financeiro | Contábil | Configuração do admin
+- **Pipe:** Projetos | Fomento para clientes | Fomento da própria empresa | Governo | — (só quando a história faz parte de um)
 - **Épico:** [nome do épico no PRD]
 - **Prioridade:** [posição na ordem de implementação do épico]
 - **Aprovada por / em:** [nome, data — só quando aprovada]

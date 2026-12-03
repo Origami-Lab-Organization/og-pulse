@@ -11,8 +11,39 @@ registrado em ADR no Pulse: vale propor um, como o ADR-0007 do Buds.
 
 ## Visão
 
-O Pulse é a plataforma operacional da Origami: comercial, projetos, pessoas,
-horas, financeiro, estratégia e análises num lugar só (`../context.md`).
+O Pulse é a plataforma operacional da Origami e um produto para vender a outras empresas de
+serviço: comercial, projetos, fomento, governo, pessoas, financeiro, contábil e configuração num
+lugar só (`../context.md`).
+
+### Módulos e pipes (Victor Couto, 03/12/2026)
+
+A lógica do sistema. Toda história, módulo melhorado ou módulo novo segue este mapa.
+
+| Módulo | Para quê |
+|---|---|
+| **Comercial** | Vender: Prospecção, Pipeline, Oportunidade, orçamento, Ganho. Vende projetos e também fomento para clientes |
+| **Projetos** | Executar os projetos vendidos: portfólio, planejamento, equipe, horas, custos, encerramento |
+| **Fomento** | Buscar fomento para clientes (vendido no Comercial) e editais para a própria empresa, num pipe próprio |
+| **Governo** | Buscar editais de governo, participar e executar os projetos ganhos |
+| **Pessoas** | Gestão de pessoas |
+| **Financeiro** | Gestão financeira |
+| **Contábil** | Gestão contábil |
+| **Configuração do admin** | A conta: regras, perfis, catálogo, configurações |
+
+| Pipe | Módulos | Caminho |
+|---|---|---|
+| **Projetos** | Comercial → Projetos | A Oportunidade é vendida no Comercial e executada em Projetos |
+| **Fomento para clientes** | Comercial → Fomento | A Oportunidade de fomento é vendida no Comercial e gerida no Fomento |
+| **Fomento da própria empresa** | Fomento | Pipe específico dentro do Fomento, para os editais da própria empresa |
+| **Governo** | Governo | Do edital à execução, tudo dentro do Governo; não passa pelo Comercial |
+
+Consequências para o backlog:
+
+- toda história declara o **módulo** e, quando faz parte de um, o **pipe** (template);
+- passagem entre módulos (Comercial → Projetos, Comercial → Fomento) é história própria, com o que
+  vai de um módulo ao outro;
+- o edital de governo não é Oportunidade do Pipeline comercial: tem pipeline próprio no Governo;
+- o que vale só para a Origami entra como configuração da conta, porque o produto também é vendido.
 
 ## Regras do fluxo
 
@@ -28,6 +59,9 @@ horas, financeiro, estratégia e análises num lugar só (`../context.md`).
 5. Mudar o comportamento de uma história pronta exige história nova, que cita
    e substitui a anterior (a antiga vai para **Arquivada**). Nunca se reescreve
    uma história pronta.
+6. Toda história declara o **módulo** e, quando houver, o **pipe** do mapa da
+   Visão (Victor Couto, 03/12/2026). História que não cabe no mapa volta para
+   refino antes de virar código.
 
 ### Status (= pasta)
 
@@ -445,6 +479,10 @@ contradizem; ver "Para refinar"), aberto com aprovação do GP, benefício poten
 Acesso a Capital com pleito, liberação em parcelas e taxa de sucesso; indicação a parceiro; fomento
 da Origami ligado ao projeto de Dev. de Software (opção A: dois cards ligados).
 
+Mapa de módulos (Victor Couto, 03/12/2026): o fomento para clientes é vendido no Comercial e gerido
+no Fomento (pipe Comercial → Fomento); os editais para a própria empresa têm um pipe específico
+dentro do Fomento.
+
 **Para refinar**
 - Lei do Bem: um card por ano-base (item 6.2 de 25/11) ou o mesmo card renovado a cada ano, com os
   valores e o percentual do novo ano (decisão da terceira rodada de 25/11)?
@@ -465,7 +503,8 @@ próprio. Os projetos do Sebrae migram do Portfólio de projetos para lá, e os 
 migram para o Fomento.
 
 **Para refinar**
-- O edital é uma Oportunidade do Pipeline atual ou um pipeline próprio? Quais etapas?
+- ~~O edital é uma Oportunidade do Pipeline atual ou um pipeline próprio?~~ Pipeline próprio, dentro
+  do Governo; não passa pelo Comercial (Victor Couto, 03/12/2026, mapa de módulos). Quais etapas?
 - O que o edital guarda (órgão, número, prazos de submissão, documentos, resultado)?
 - Ganho em edital abre projeto no portfólio de Governo: quais fases tem esse portfólio, e o que
   muda em relação ao de projetos (entregáveis, renovação, P&L)?
