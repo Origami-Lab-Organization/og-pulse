@@ -12,8 +12,8 @@ registrado em ADR no Pulse: vale propor um, como o ADR-0007 do Buds.
 ## Visão
 
 O Pulse é a plataforma operacional da Origami e um produto para vender a outras empresas de
-serviço: comercial, projetos, fomento, governo, pessoas, financeiro, contábil e configuração num
-lugar só (`../context.md`).
+serviço: comercial, projetos, fomento, governo, pessoas, financeiro, contábil, estratégia, a área de cada
+pessoa e configuração num lugar só (`../context.md`).
 
 ### Módulos e pipes (Victor Couto, 03/12/2026)
 
@@ -28,7 +28,16 @@ A lógica do sistema. Toda história, módulo melhorado ou módulo novo segue es
 | **Pessoas** | Gestão de pessoas |
 | **Financeiro** | Gestão financeira |
 | **Contábil** | Gestão contábil |
+| **Estratégia** | OKRs da empresa e OKRs das linhas de serviço |
+| **Minha área** | O que é da pessoa: lançar horas, bater ponto, pedir reembolso, agendar férias, ver o holerite |
 | **Configuração do admin** | A conta: regras, perfis, catálogo, configurações |
+
+**Análises:** cada módulo tem as suas (horas em Projetos, folha e custo/hora em Pessoas, a
+financeira no Financeiro), e uma área à parte mostra a empresa como um todo, cruzando os módulos.
+
+**Venda por módulo:** a arquitetura pensa em módulos, porque a venda será assim (a conta liga o que
+contratou). Por ora o Pulse segue só com o uso da Origami: a contratação por módulo não entra no
+roadmap agora.
 
 | Pipe | Módulos | Caminho |
 |---|---|---|

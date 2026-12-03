@@ -22,7 +22,10 @@ serve a Origami e e vendido a outras empresas; toda historia segue este mapa:
 
 - Modulos: Comercial (vender), Projetos (executar o vendido), Fomento (fomento para clientes e
   editais da propria empresa), Governo (editais de governo e execucao), Pessoas, Financeiro,
-  Contabil e Configuracao do admin.
+  Contabil, Estrategia (OKRs da empresa e das linhas de servico), Minha area (horas, ponto,
+  reembolso, ferias, holerite da propria pessoa) e Configuracao do admin.
+- Analises: cada modulo tem as suas; uma area a parte mostra a empresa como um todo.
+- Venda por modulo no futuro (arquitetura modular); por ora, so o uso da Origami.
 - Pipes: Projetos = Comercial -> Projetos; Fomento para clientes = Comercial -> Fomento; Fomento da
   propria empresa = pipe proprio dentro do Fomento; Governo = so Governo (nao passa pelo Comercial).
 
