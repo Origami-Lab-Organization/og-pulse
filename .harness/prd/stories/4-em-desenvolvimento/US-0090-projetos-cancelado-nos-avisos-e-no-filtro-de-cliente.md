@@ -96,8 +96,8 @@ anon/authenticated mantidos (ensaio 25). Nenhuma tabela, coluna ou policy: compa
 antigo e o novo. Não depende da migration da US-0088 (usa só `projects.status`).
 
 **Ensaio em produção** (`supabase/tests/us-0090-avisos-do-cancelado.sql`, BEGIN…ROLLBACK, migration e
-rollback colados, avisos rodados por `rodar_alerta` como o cron): **22 de 22** (03/12/2026). Sem o
-bloco da migration: **18 de 22** — falham os 4 casos novos (NF hoje e em 3 dias e pagamento da
+rollback colados, avisos rodados por `rodar_alerta` como o cron): **23 de 23** (03/12/2026). Sem o
+bloco da migration: **19 de 23** — falham os 4 casos novos (NF hoje e em 3 dias e pagamento da
 pendente e da atrasada do cancelado). Ida e volta conferida: o rollback devolve a mesma definição
 (md5).
 
