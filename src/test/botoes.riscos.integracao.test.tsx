@@ -74,6 +74,7 @@ vi.mock('@/components/prospeccao/ProspectProjectDialog', () => ({ ProspectProjec
 vi.mock('@/components/prospeccao/ProspectTaskComposer', () => ({ ProspectTaskComposer: nada }));
 vi.mock('@/components/prospeccao/ProspectTaskTimeline', () => ({ ProspectTaskTimeline: nada }));
 vi.mock('@/components/prospeccao/RegisterMeetingDialog', () => ({ RegisterMeetingDialog: nada }));
+vi.mock('@/components/prospeccao/servico/QualificarOportunidadeDialog', () => ({ QualificarOportunidadeDialog: nada }));
 
 // ---------- Pessoas e rotina: a timesheet da semana ----------
 vi.mock('@/hooks/use-pwa-environment', () => ({ usePwaEnvironment: () => ({ isOnline: true }) }));

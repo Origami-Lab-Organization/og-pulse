@@ -8,15 +8,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrcamentosDaOportunidade } from '@/hooks/useEstadoDoOrcamento';
 import { useProspectBudget } from '@/hooks/useProspectDeal';
+import { useRotuloDoServico } from '@/hooks/useServicoDaOportunidade';
 import { formatCurrency } from '@/lib/formatters';
 import { getChannelLabel, INTERACTION_CHANNELS } from '@/lib/interactionChannels';
 import { formatarData } from '@/lib/prospecting/prazos';
+import { servicoTravadoPeloOrcamento } from '@/lib/prospecting/servicoDaOportunidade';
 import { prospectValueSource, resolveProspectValue, type ProspectValueSource } from '@/lib/prospecting/value';
 import { getLeverLabel, PROSPECT_LEVERS, type ProspectWithCompany } from '@/types/prospect';
 import type { ProspectBudgetLite } from '@/types/prospectDeal';
 import { OrcamentosDaOportunidade } from './OrcamentosDaOportunidade';
 import { BotaoEditar, CartaoDaFicha, LinhaDeDado } from './FichaDaOportunidade';
+import { SeletorDeServico } from './servico/SeletorDeServico';
 
 interface ProspectDealCardProps {
   prospect: ProspectWithCompany;
@@ -57,9 +61,18 @@ export function ProspectDealCard(props: ProspectDealCardProps) {
   );
 }
 
-function EdicaoDoNegocio({ rascunho, definir, diretorio }: ProspectDealCardProps) {
+function EdicaoDoNegocio({ prospect, rascunho, definir, diretorio }: ProspectDealCardProps) {
+  // O serviço não troca depois que um orçamento saiu com ele (US-0091); o banco também recusa.
+  const { data: orcamentos = [] } = useOrcamentosDaOportunidade(prospect.id);
   return (
     <div className="space-y-3">
+      <SeletorDeServico
+        id="negocio-servico"
+        rotulo="Serviço"
+        valor={rascunho.service_id ?? ''}
+        onChange={definir('service_id')}
+        desativado={servicoTravadoPeloOrcamento(orcamentos)}
+      />
       <div className="space-y-1">
         <Label htmlFor="negocio-valor" className="text-xs text-muted-foreground">Valor estimado</Label>
         <CurrencyInput
@@ -104,6 +117,7 @@ const STATUS_DO_VALOR: Record<ProspectValueSource, string> = {
 
 function LeituraDoNegocio({ prospect, responsavel }: ProspectDealCardProps) {
   const { data: orcamento } = useProspectBudget(prospect.id);
+  const servico = useRotuloDoServico(prospect.service_id);
   const comOrcamento = { ...prospect, budget: orcamento ?? null };
   const valor = resolveProspectValue(comOrcamento);
   return (
@@ -117,6 +131,7 @@ function LeituraDoNegocio({ prospect, responsavel }: ProspectDealCardProps) {
             </>
           )}
         </LinhaDeDado>
+        <LinhaDeDado termo="Serviço">{servico}</LinhaDeDado>
         <LinhaDeDado termo="Responsável">{responsavel}</LinhaDeDado>
         <LinhaDeDado termo="Alavanca">{getLeverLabel(prospect.lever)}</LinhaDeDado>
         <LinhaDeDado termo="Canal principal">{getChannelLabel(prospect.primary_channel)}</LinhaDeDado>

@@ -2,6 +2,7 @@ import type { Page, Request, Route } from '@playwright/test';
 import { MetodoHttp, RecursoDoPostgrest, ServicoDoSupabase, type FuncaoFalsa, type Gravacao, type OpcoesDoSupabaseFalso, type RespostaDeRpc, type TabelasFalsas as Tabelas } from './tipos';
 import { FUNCOES_DO_ENCERRAMENTO, tabelasDoEncerramento } from './encerramentoFalso';
 import { CURRENT_PRODUCT_NEWS } from '../../src/content/productNews';
+import { atualizarOportunidade, tabelasDaProspeccao } from './prospeccaoFalso';
 
 /**
  * Supabase falso para o e2e (US-0075): responde no navegador, via `page.route`, às chamadas de
@@ -299,6 +300,8 @@ interface Falso {
   rpcs: Record<string, RespostaDeRpc>;
   /** Funções que mudam a conta fictícia (US-0043), além das respostas de `rpcs`. */
   funcoes: Record<string, FuncaoFalsa>;
+  /** US-0091: serviços que o banco falso recusa como desativados. */
+  desativados: Set<string>;
 }
 
 function responderRpc(route: Route, falso: Falso, nome: string) {
@@ -341,11 +344,18 @@ function gravarAtividade(route: Route, falso: Falso, corpo: unknown) {
   return route.fulfill({ status: 204, body: '' });
 }
 
+/** `prospects` como os gatilhos da US-0091: grava a etapa e o serviço, ou recusa com PU001. */
+function gravarOportunidade(route: Route, falso: Falso, corpo: Linha) {
+  const recusa = atualizarOportunidade(falso.conta as unknown as Tabelas, corpo, falso.desativados);
+  return recusa ? json(route, recusa, 400) : route.fulfill({ status: 204, body: '' });
+}
+
 function responderGravacao(route: Route, falso: Falso, recurso: string) {
   const req = route.request();
   const corpo = req.postDataJSON() as Linha;
   falso.gravacoes.push({ metodo: req.method(), tabela: recurso, url: req.url(), cabecalhos: req.headers(), corpo });
   if (recurso === RecursoDoPostgrest.ACTIVITY_TYPES) return gravarAtividade(route, falso, corpo);
+  if (recurso === RecursoDoPostgrest.PROSPECTS && req.method() === MetodoHttp.PATCH) return gravarOportunidade(route, falso, corpo);
   if (req.method() === MetodoHttp.POST && pedeRetorno(req)) return gravarComRetorno(route, falso, recurso, corpo);
   if (recurso !== RecursoDoPostgrest.USER_TENANT_ROLES) return route.fulfill({ status: 201, body: '' });
   if (falso.recusar.has(corpo.user_id as string)) return json(route, ERRO_DA_RLS, 403);
@@ -367,7 +377,9 @@ function responderRest(route: Route, falso: Falso, url: URL, recurso: string) {
  */
 export async function ligarSupabaseFalso(page: Page, opcoes: OpcoesDoSupabaseFalso = {}) {
   const rpcs: Record<string, RespostaDeRpc> = { ...RPCS, ...(opcoes.capacidades ? { my_capabilities: opcoes.capacidades } : {}), ...opcoes.rpcs };
-  const falso: Falso = { conta: contaFicticia(), gravacoes: [], recusar: new Set(opcoes.recusar ?? []), usuario: opcoes.usuario ?? EU, rpcs, funcoes: {} };
+  const falso: Falso = { conta: contaFicticia(), gravacoes: [], recusar: new Set(opcoes.recusar ?? []), usuario: opcoes.usuario ?? EU, rpcs, funcoes: {},
+    desativados: new Set(opcoes.prospeccao?.desativados ?? []) };
+  if (opcoes.prospeccao) Object.assign(falso.conta, tabelasDaProspeccao(TENANT, opcoes.prospeccao));
   if (opcoes.encerramento) {
     Object.assign(falso.conta, tabelasDoEncerramento(TENANT, opcoes.encerramento));
     Object.assign(falso.funcoes, FUNCOES_DO_ENCERRAMENTO);

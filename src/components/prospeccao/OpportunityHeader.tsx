@@ -62,6 +62,8 @@ interface OpportunityHeaderProps {
   onDescartar: () => void;
   /** Reunião feita: abre o registro de como a reunião foi. */
   onRegistrarReuniao: () => void;
+  /** Oportunidade qualificada: abre a escolha do serviço (US-0091). */
+  onQualificar: () => void;
   onReabrir: () => void;
   onDesfazerGanho: () => void;
   onVoltar: (stage: ProspectStage) => void;
@@ -267,6 +269,7 @@ function AcoesDeEtapa(props: OpportunityHeaderProps) {
       <ProspectAdvanceButton
         prospect={prospect}
         onPrompt={props.onRegistrarReuniao}
+        onQualify={props.onQualificar}
         onWin={props.onGanhar}
         variant="default"
         size="sm"

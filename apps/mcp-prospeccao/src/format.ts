@@ -358,3 +358,12 @@ export function bantDaOportunidadeTexto(bant: BantDaOportunidade, evidencias: Ev
     ...(recusadas.length ? ['', '**Recusadas (não repita):**', ...recusadas] : []),
   ].join('\n');
 }
+
+/** Os serviços que se escolhem na Oportunidade (US-0091), com o id que move_contact_stage e mark_contact_won recebem. */
+export function servicosParaQualificar(servicos: ReadonlyArray<{ id: string; rotulo: string }>): string[] {
+  if (servicos.length === 0) return ['**Serviços** (servico_id): nenhum serviço ativo no catálogo — sem ele não se qualifica.'];
+  return [
+    '**Serviços** (servico_id — obrigatório para ir a Oportunidade qualificada ou Ganho):',
+    ...servicos.map((s) => `- ${s.rotulo} — \`${s.id}\``),
+  ];
+}

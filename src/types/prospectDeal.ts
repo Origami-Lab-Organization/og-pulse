@@ -10,6 +10,8 @@ export interface ProspectBudgetLite {
   /** Versão comercial (US-0058). */
   versao: number;
   valid_until: string | null;
+  /** O serviço do orçamento (US-0058); o da Oportunidade desde a US-0091. Nulo nos antigos. */
+  service_id?: string | null;
 }
 
 /** Projeto criado a partir do Ganho do contato (`projects.prospect_id`). */

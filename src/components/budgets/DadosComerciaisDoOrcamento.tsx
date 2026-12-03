@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -18,6 +18,17 @@ function useLinhaDoServicoSalvo({ dados, mudar }: PropsDosDadosComerciais, servi
   }, [dados.linhaId, linhaSalva, mudar]);
 }
 
+/**
+ * Orçamento novo de Oportunidade (US-0091): já vem com o serviço dela (e o modelo, quando é um só).
+ * Espera os modelos carregarem, senão o modelo único não seria escolhido.
+ */
+function useServicoDaOportunidade(props: PropsDosDadosComerciais, temModelos: boolean, escolher: (id: string) => void) {
+  const { dados, servicoDaOportunidade } = props;
+  useEffect(() => {
+    if (servicoDaOportunidade && !dados.serviceId && temModelos) escolher(servicoDaOportunidade);
+  }, [servicoDaOportunidade, dados.serviceId, temModelos, escolher]);
+}
+
 function Campo(props: { id: string; rotulo: string; children: ReactNode }) {
   const { id, rotulo, children } = props;
   return (
@@ -33,7 +44,7 @@ function Campo(props: { id: string; rotulo: string; children: ReactNode }) {
  * linha filtra os serviços, para o mesmo serviço de duas linhas não aparecer duplicado. Só os ativos.
  */
 function LinhaServicoEModelo(props: PropsDosDadosComerciais) {
-  const { dados, mudar } = props;
+  const { dados, mudar, servicoTravado = false } = props;
   const { data: linhas = [] } = useServiceLines();
   const { data: servicos = [] } = useServices();
   const { data: modelos = [] } = useServiceRevenueModels();
@@ -45,20 +56,21 @@ function LinhaServicoEModelo(props: PropsDosDadosComerciais) {
   const daLinha = servicos.filter((s) => s.serviceLineId === dados.linhaId && orcavel(s));
   const doServico = modelosOrcaveis(modelos, dados.serviceId, dados.revenueModelId);
   // Com um modelo só, ele já vem escolhido (30/11/2026).
-  const escolherServico = (id: string) => {
+  const escolherServico = useCallback((id: string) => {
     const unicos = modelosOrcaveis(modelos, id);
     mudar({ serviceId: id, revenueModelId: unicos.length === 1 ? unicos[0].id : '' });
-  };
+  }, [modelos, mudar]);
+  useServicoDaOportunidade(props, modelos.length > 0, escolherServico);
   return (
     <>
       <Campo id="orcamento-linha" rotulo="Linha de serviço">
-        <Select value={dados.linhaId} onValueChange={(id) => mudar({ linhaId: id, serviceId: '', revenueModelId: '' })}>
+        <Select value={dados.linhaId} onValueChange={(id) => mudar({ linhaId: id, serviceId: '', revenueModelId: '' })} disabled={servicoTravado}>
           <SelectTrigger id="orcamento-linha"><SelectValue /></SelectTrigger>
           <SelectContent>{linhasAtivas.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
         </Select>
       </Campo>
       <Campo id="orcamento-servico" rotulo="Serviço">
-        <Select value={dados.serviceId} onValueChange={escolherServico} disabled={!dados.linhaId}>
+        <Select value={dados.serviceId} onValueChange={escolherServico} disabled={servicoTravado || !dados.linhaId}>
           <SelectTrigger id="orcamento-servico"><SelectValue /></SelectTrigger>
           <SelectContent>{daLinha.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
         </Select>
@@ -78,14 +90,14 @@ function LinhaServicoEModelo(props: PropsDosDadosComerciais) {
  * validade. Sem validade, vale a padrão do tenant ao enviar. A chance não fica no orçamento (30/11/2026).
  */
 export function DadosComerciaisDoOrcamento(props: PropsDosDadosComerciais & { oculto?: boolean }) {
-  const { dados, mudar, oculto = false } = props;
+  const { oculto = false, ...comerciais } = props;
   if (oculto) return null;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <LinhaServicoEModelo dados={dados} mudar={mudar} />
+      <LinhaServicoEModelo {...comerciais} />
       <div className="grid gap-1.5">
         <Label htmlFor="orcamento-validade">Validade</Label>
-        <Input id="orcamento-validade" type="date" min={dataDaqui(0)} value={dados.validUntil} onChange={(e) => mudar({ validUntil: e.target.value })} />
+        <Input id="orcamento-validade" type="date" min={dataDaqui(0)} value={comerciais.dados.validUntil} onChange={(e) => comerciais.mudar({ validUntil: e.target.value })} />
       </div>
     </div>
   );

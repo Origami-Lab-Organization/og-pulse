@@ -33,6 +33,7 @@ import { ProspectKanbanColumn } from './ProspectKanbanColumn';
 import { ProspectWonDialog } from './ProspectWonDialog';
 import { useBantDoQuadro } from '@/hooks/useBant';
 import { RegisterMeetingDialog } from './RegisterMeetingDialog';
+import { QualificarOportunidadeDialog } from './servico/QualificarOportunidadeDialog';
 
 /**
  * Ganho e Perda mostram só os desfechos recentes, como fazem os grandes sistemas comerciais
@@ -42,11 +43,12 @@ import { RegisterMeetingDialog } from './RegisterMeetingDialog';
  */
 const DIAS_NO_QUADRO = 30;
 
-type Dialogo = 'reuniao' | 'ganho' | 'perda';
+type Dialogo = 'reuniao' | 'qualificar' | 'ganho' | 'perda';
 
 /** O que soltar numa coluna abre antes de mover. Ausente = move direto. */
 const DIALOGO_DO_MODO: Partial<Record<ProspectAdvanceMode, Dialogo>> = {
   prompt: 'reuniao',
+  qualify: 'qualificar',
   win: 'ganho',
   loss: 'perda',
 };
@@ -106,8 +108,8 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
       return;
     }
 
-    // Reunião feita, Ganho e Perda não movem em silêncio: abrem o registro do que aconteceu
-    // (a reunião, a venda, o motivo), que é a informação que some se não for capturada na hora.
+    // Reunião feita, Oportunidade qualificada, Ganho e Perda não movem em silêncio: abrem o registro
+    // do que aconteceu (a reunião, o serviço, a venda, o motivo), que some se não for capturado na hora.
     const tipo = DIALOGO_DO_MODO[advanceModeFor(destino)];
     if (tipo) {
       setDialogo({ tipo, prospect });
@@ -150,6 +152,7 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
       </div>
 
       <RegisterMeetingDialog prospect={abertoPara('reuniao')} open={!!abertoPara('reuniao')} onOpenChange={fecharDialogo} />
+      <QualificarOportunidadeDialog prospect={abertoPara('qualificar')} open={!!abertoPara('qualificar')} onOpenChange={fecharDialogo} />
       <ProspectWonDialog prospect={abertoPara('ganho')} open={!!abertoPara('ganho')} onOpenChange={fecharDialogo} />
       <DiscardProspectDialog prospect={abertoPara('perda')} open={!!abertoPara('perda')} onOpenChange={fecharDialogo} />
 
