@@ -62,7 +62,7 @@ Então tudo continua gravando como hoje (autosave, sugestões, totais do dia)
 - O `sampleRate: 1` do Session Replay (`analytics.ts:56`) é decisão da ADR-0030 (item 2), com revisão
   prevista quando entrar o primeiro cliente externo: fica fora do escopo desta US. Se a medição
   apontar o replay como custo relevante, abrir revisão da ADR-0030, que também atualiza
-  `docs/architecture/integrations.md` e `overview.md`.
+  `.harness/docs/architecture/integrations.md` e `.harness/docs/architecture/overview.md`.
 
 ## Como confirmar no navegador
 
