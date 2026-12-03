@@ -181,6 +181,41 @@ vem de id token validado na Edge Function), e parar de acompanhar e de quem vinc
 naquele projeto. O modelo nao distingue reuniao sensivel de reuniao de time — o controle hoje e nao
 transcrever aquela reuniao ali. Se virar problema, vira capacidade propria, nao remendo de policy.
 
+### Projeto: quem pode o quê (US-0087)
+
+A tabela do protótipo `prd/prototipos/portfolio-de-projetos.html` (tela "Quem pode o quê", decisão
+de 23/11/2026), com a capacidade e o predicado de cada linha e onde está a prova. É a referência para
+"quem faz o quê num projeto": se a tela, o banco e esta tabela divergirem, um dos três está errado.
+
+Colunas: **GP** = gerente do projeto (`projects.manager_id`, com `projeto:editar`); **Gerente de
+outro** = perfil Gerente que não gere este projeto; **Admin** = admin de projetos
+(`projeto:gerir-qualquer`); **Membro** = alocado no projeto, sem capacidade de gestão.
+
+Provas: ensaio US-0087 = `supabase/tests/us-0087-condicoes-comerciais.sql`; US-0085 =
+`supabase/tests/us-0085-escrita-do-projeto.sql`; US-0086 = `supabase/tests/us-0086-membro.sql`;
+US-0043 = `supabase/tests/us-0043-encerramento.sql` (branch `feat/us-0043-encerramento-com-renovacao`).
+
+| Ação | GP | Gerente de outro | Admin | Membro | Capacidade e predicado | Prova |
+|---|---|---|---|---|---|---|
+| Ver o portfólio | sim | sim | sim | não | `portfolio:ler` — rota `/projetos/portfolio` (`RoleProtectedRoute requireCapability`); metas lidas por `has_capability(portfolio:ler)` em `portfolio_goals` | `src/test/nav-config.test.ts`, `src/test/portfolio.permissions.test.tsx`; ensaio US-0087 n10; e2e `visao-do-membro.spec.ts` (trilha do membro leva a Meus Projetos) |
+| Ver dados financeiros do projeto | sim | sim | sim | não | `financeiro:ler` — RLS de `project_financials`, parcelas, custos e comissões (`has_capability(auth.uid(), p.tenant_id, 'financeiro:ler')`); condições comerciais pela view `projects_condicoes_comerciais` (as 3 colunas sem SELECT para `authenticated`, 20261203131000); custo/hora pelas views `*_com_custo` (ADR-0059). Tela: abas Custos e Financeiro, olho e cartões de valor por `podeVerValoresDoProjeto` | ensaio US-0087 n1–n5, n8, g1–g3, o1, a1; ensaio US-0086 m1–m9; `us-0087.telas-seguem-as-capacidades.tela`, `us-0087.cartoes-de-valor.tela`, `us-0087.condicoes-comerciais` e `.servico` |
+| Editar o planejamento (objetivos, roadmap, equipe, custos, stakeholders) | sim | não | sim | não | objetivos, resultados-chave, roadmap e stakeholders: `projeto:editar` + `can_manage_project` (20260904220000); equipe: `alocacao:editar` + `can_manage_project`; custos: `financeiro:editar` + `can_manage_project` (US-0085) | ensaio US-0087 n11, g7, o3, a4 (objetivo); ensaio US-0085 (custo: Gerente de outro 42501, GP e admin aceitos); `project-detail.pm-permissions.test.tsx` (Gerente não-GP só leitura) |
+| Concluir o planejamento | se dentro do orçado | não | sim | não | `projeto:editar` + `can_manage_project` (UPDATE de `projects`). "Dentro do orçado" é regra **só da tela** (`planningCta`): a guarda no banco é a **TD-0032**, a corrigir antes de lançar | `src/test/us-0087.quem-pode-o-que.logica.test.ts`; ensaio US-0087 n9, o2, a2 (quem grava em `projects`) |
+| Aprovar planejamento abaixo do orçado | não | não | sim | não | `planejamento:aprovar-abaixo-do-orcado` — gatilho `guard_project_planning_approval` (PU001) | ensaio US-0087 g8 (GP: PU001), a3 (admin: aceito) |
+| Editar dados do projeto em execução | sim | não | sim | não | `projeto:editar` + `can_manage_project` — policy de UPDATE de `projects` (ADR-0002). A escrita das condições comerciais continua nesta policy (só a leitura saiu, US-0087) | ensaio US-0087 n9, o2 (0 linhas), a2, g5 (aceito); `project-detail.pm-permissions.test.tsx` |
+| Decidir renovação (abrir Oportunidade ou confirmar encerramento) | sim | não | sim | não | `projeto:editar` + `can_manage_project` na função definer `decidir_renovacao` (US-0043); desfazer a decisão: `projeto:reabrir` | ensaio US-0043 r01, r03, r06, r11 |
+| Concluir o projeto | com os 3 entregáveis | não | com os 3 entregáveis | não | `projeto:editar` + `can_manage_project` em `concluir_projeto` (definer) e o gatilho `validate_project_completion`, que exige os três entregáveis também no UPDATE direto (US-0043) | ensaio US-0043 r13, r14, r20 |
+| Editar ou reabrir projeto concluído | não | não | sim | não | reabrir: `projeto:reabrir` em `reabrir_projeto` (US-0043); horas e custos em concluído: `projeto:gerir-qualquer` nos gatilhos `guard_project_timesheet_entry`/`guard_project_cost_entry` (US-0030). Editar os **dados** do concluído: **só a tela** (`isReadOnly` com `pessoa:editar-papel`); a policy de UPDATE de `projects` não olha a fase — ver "Divergências" abaixo | ensaio US-0043 r21, r22 |
+| Excluir projeto | não | não | só sem lançamentos; senão arquiva | não | `projeto:editar` + `projeto:gerir-qualquer` (policy DELETE de `projects`) + gatilho `trg_projects_guarda_exclusao` (PU001 com lançamento) | ensaio US-0085 (GP: 0 linhas; admin: PU001 com lançamento, aceito sem); `project-detail.pm-permissions.test.tsx`, `project-remove-dialog.test.tsx` |
+| Ver objetivos, roadmap, equipe, atividades, arquivos, reuniões | sim | sim | sim | sim | `projeto:ler` (a linha de `projects` é do tenant; o membro abre a tela do membro, US-0086); equipe sem horas por `equipe_do_projeto`; arquivos `arquivo-projeto:ler` (`can_view_project_document`); reuniões `transcricao:ler` (`transcription_readable_project_ids`) | ensaio US-0087 n6–n7; ensaio US-0086 m19; `us-0086.visao-do-membro.tela.test.tsx`; e2e `visao-do-membro.spec.ts` |
+| Lançar as próprias horas | sim | não | sim | sim | `timesheet-proprio:apontar` + alocação no projeto ("Employees can insert own timesheets"); GP e admin também pela policy de quem gere (`financeiro:editar` + `can_manage_project`, US-0085) | ensaio US-0085 (Gerente de outro, não alocado: 42501; GP e admin aceitos); ensaio US-0086 m15–m18 |
+| Definir metas do portfólio (receita do ano, margem bruta) | não | não | sim | não | `configuracao:editar` — policies de INSERT/UPDATE de `portfolio_goals` (20261124120000) | ensaio US-0087 o4 (42501), a5 (aceito); `configuracoes.financeiro.test.tsx` |
+
+**Divergências achadas ao montar a tabela (02/12/2026), para decisão:**
+- *Editar os dados de projeto concluído*: a tela esconde a edição do GP, mas a policy de UPDATE de
+  `projects` deixa o GP gravar pela API (não olha a fase). Tela mais restritiva que o banco.
+- *Concluir o planejamento abaixo do orçado*: só a tela segura (TD-0032).
+
 ## 6. Timesheet, ponto e ferias
 
 | Capacidade | Admin | Gerente | DP | Colab. | Predicado vigente |
