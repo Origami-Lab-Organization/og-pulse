@@ -25,3 +25,14 @@ export interface VisaoGeralSemValoresProps {
   project: ProjectWithRelations;
   onNavigateToTab?: (tab: string) => void;
 }
+
+/**
+ * O que a pessoa faz nas parcelas do projeto (aba Financeiro). `gerir`: criar, gerar, editar valor e
+ * vencimento e apagar — quem gere o projeto, com `financeiro:editar`. `registrar`: marcar NF emitida
+ * ou recebimento (o UPDATE da parcela) — quem gere, ou o financeiro com `financeiro:editar` e
+ * `conciliacao:receber`, em qualquer projeto (Victor Couto, 02/12/2026; policy de 20261203100000).
+ */
+export interface AcessoAsParcelas {
+  gerir: boolean;
+  registrar: boolean;
+}

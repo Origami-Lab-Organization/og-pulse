@@ -121,8 +121,8 @@ vi.mock('@/components/projects/detail/ProjectCostsTab', () => ({
 }));
 
 vi.mock('@/components/projects/detail/ProjectFinancialTab', () => ({
-  ProjectFinancialTab: ({ isReadOnly, canManageInstallments }: { isReadOnly: boolean; canManageInstallments: boolean }) => (
-    <div data-testid="financial-permission">{String(isReadOnly)}-{String(canManageInstallments)}</div>
+  ProjectFinancialTab: ({ isReadOnly, canManageInstallments, canRegisterInstallments }: { isReadOnly: boolean; canManageInstallments: boolean; canRegisterInstallments?: boolean }) => (
+    <div data-testid="financial-permission">{String(isReadOnly)}-{String(canManageInstallments)}-{String(canRegisterInstallments)}</div>
   ),
 }));
 
@@ -274,6 +274,27 @@ describe('US-0087 — a tela do projeto segue financeiro:ler', () => {
     expect(screen.getByText('Financeiro')).toBeInTheDocument();
     expect(screen.getByTestId('okrs-readonly')).toHaveTextContent('true');
     expect(screen.queryByText('Editar')).not.toBeInTheDocument();
+  });
+
+  it('o financeiro (financeiro:editar + conciliacao:receber), sem gerir o projeto: só leitura, mas registra a parcela', () => {
+    authState.capabilities = ['financeiro:ler', 'financeiro:editar', 'conciliacao:receber'];
+    projectState.project = makeProject('manager-2');
+    render(<ProjectDetail />);
+
+    // só leitura no projeto; nas parcelas, não gere (cria/apaga) mas registra NF e recebimento
+    expect(screen.getByTestId('financial-permission')).toHaveTextContent('true-false-true');
+    expect(screen.queryByText('Editar')).not.toBeInTheDocument();
+  });
+
+  it('o GP com financeiro:editar gere e registra as parcelas; sem financeiro:editar, nenhum dos dois', () => {
+    authState.capabilities = ['projeto:editar', 'financeiro:ler', 'financeiro:editar'];
+    const { unmount } = render(<ProjectDetail />);
+    expect(screen.getByTestId('financial-permission')).toHaveTextContent('false-true-true');
+    unmount();
+
+    authState.capabilities = ['projeto:editar', 'financeiro:ler'];
+    render(<ProjectDetail />);
+    expect(screen.getByTestId('financial-permission')).toHaveTextContent('false-false-false');
   });
 
   it('o link ?tab=financial de quem não lê o financeiro abre a Visão Geral', () => {

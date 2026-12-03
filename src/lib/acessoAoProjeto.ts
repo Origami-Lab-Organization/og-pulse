@@ -7,6 +7,7 @@ import { PLANNING_TABS } from '@/lib/projectPlanning.constants';
 import {
   AbaFinanceiraDoProjeto,
   TelaDoProjeto,
+  type AcessoAsParcelas,
   type PerguntaDeCapacidade,
 } from '@/types/acessoAoProjeto';
 import type { CreateProjectInput } from '@/types/project';
@@ -27,6 +28,18 @@ export function podeVerValoresDoProjeto(can: PerguntaDeCapacidade): boolean {
 export function telaDoProjeto(can: PerguntaDeCapacidade): TelaDoProjeto {
   const completa = can('pessoa:editar-papel') || can('projeto:editar') || can('financeiro:ler');
   return completa ? TelaDoProjeto.COMPLETA : TelaDoProjeto.DO_MEMBRO;
+}
+
+/**
+ * Parcelas do projeto, com a pergunta das policies de `project_installments` (20261203100000):
+ * criar e apagar é `financeiro:editar` + gerir o projeto; o UPDATE (NF emitida, recebimento) aceita
+ * também `financeiro:editar` + `conciliacao:receber`, sem gerir — o financeiro registra o que o
+ * cliente pagou em qualquer projeto. `gereOProjeto` já traz o projeto concluído (só leitura).
+ */
+export function acessoAsParcelas(can: PerguntaDeCapacidade, gereOProjeto: boolean): AcessoAsParcelas {
+  const editaFinanceiro = can('financeiro:editar');
+  const gerir = gereOProjeto && editaFinanceiro;
+  return { gerir, registrar: gerir || (editaFinanceiro && can('conciliacao:receber')) };
 }
 
 /** O link `?tab=costs` ou `?tab=financial` de quem não lê o financeiro abre a Visão Geral. */

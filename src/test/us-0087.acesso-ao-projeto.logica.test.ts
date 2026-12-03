@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   abaPermitida,
+  acessoAsParcelas,
   abasDoPlanejamento,
   checklistVisivel,
   podeVerValoresDoProjeto,
@@ -97,5 +98,24 @@ describe('editar o projeto sem financeiro:ler', () => {
     for (const campo of ['totalValue', 'paymentMethod', 'installmentsCount', 'firstInvoiceDate', 'dueDay', 'successFeePercent', 'customInstallments']) {
       expect(enviado).not.toHaveProperty(campo);
     }
+  });
+});
+
+describe('parcelas (Victor Couto, 02/12/2026)', () => {
+  it('quem gere o projeto, com financeiro:editar, gere e registra', () => {
+    expect(acessoAsParcelas(com('financeiro:editar'), true)).toEqual({ gerir: true, registrar: true });
+  });
+
+  it('o financeiro (financeiro:editar + conciliacao:receber) só registra NF e recebimento, em qualquer projeto', () => {
+    expect(acessoAsParcelas(com('financeiro:ler', 'financeiro:editar', 'conciliacao:receber'), false)).toEqual({ gerir: false, registrar: true });
+  });
+
+  it('sem financeiro:editar ninguém mexe: nem o GP, nem quem confere o contas a receber', () => {
+    expect(acessoAsParcelas(com('projeto:editar'), true)).toEqual({ gerir: false, registrar: false });
+    expect(acessoAsParcelas(com('conciliacao:receber'), false)).toEqual({ gerir: false, registrar: false });
+  });
+
+  it('o Gerente de outro projeto (financeiro:editar, sem conciliacao:receber) não registra', () => {
+    expect(acessoAsParcelas(com('financeiro:ler', 'financeiro:editar'), false)).toEqual({ gerir: false, registrar: false });
   });
 });

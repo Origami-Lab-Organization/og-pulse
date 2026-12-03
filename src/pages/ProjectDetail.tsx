@@ -33,6 +33,7 @@ import { ProjetoVistoPeloMembro } from "@/components/projects/membro/ProjetoVist
 import { trilhaDoProjeto } from "@/lib/visaoDoMembro";
 import {
   abaPermitida,
+  acessoAsParcelas,
   podeVerValoresDoProjeto,
   semCamposFinanceiros,
   telaDoProjeto,
@@ -248,7 +249,9 @@ function ProjetoCompleto() {
   // mas escrita no detalhe depende do projeto especifico.
   const canEdit = canManageProject && (isAdmin || !isCompleted);
   const isReadOnly = !canManageProject || (isCompleted && !isAdmin);
-  const canManageInstallments = canManageProject && !isReadOnly;
+  // Gerir parcelas é de quem gere o projeto; registrar NF e recebimento também é do financeiro
+  // (`conciliacao:receber`), em qualquer projeto (US-0087).
+  const parcelas = acessoAsParcelas(can, canManageProject && !isReadOnly);
   // Equipe vem de project_role_allocations (ADR-0006); project.members está
   // vazio em todo projeto montado pela aba Equipe.
   const isMember = allocations.some((a) => a.employeeId === employee?.id);
@@ -479,7 +482,8 @@ function ProjetoCompleto() {
                     <ProjectFinancialTab
                       project={project}
                       isReadOnly={isReadOnly}
-                      canManageInstallments={canManageInstallments}
+                      canManageInstallments={parcelas.gerir}
+                      canRegisterInstallments={parcelas.registrar}
                       onNavigateToTab={setActiveTab}
                     />
                   </TabsContent>
