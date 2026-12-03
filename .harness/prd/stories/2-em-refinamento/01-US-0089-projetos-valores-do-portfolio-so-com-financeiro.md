@@ -36,5 +36,6 @@ dinheiro. Decisão do Victor Couto (02/12/2026): fica fora da US-0087, numa hist
 - Inventário: hooks do Portfólio (`usePortfolioProjects`, indicadores e metas) e das Análises
   (`useRevenueAnalytics`, `useAnalyticsData`, `useFinancialEvolution`, `useProjectHealthData`), e as
   RPCs de relatório que somam valor.
-- A regra de tela fica com a da US-0087 (`src/lib/acessoAoProjeto.ts`); a RLS já protege os valores.
+- A regra de tela fica com a da US-0087 (o helper único de acesso ao projeto que ela cria; ainda não
+  existe no main); a RLS já protege os valores.
 - **Provas:** testes de tela por capacidade; e2e sem `financeiro:ler` sem nenhum R$ 0 enganoso.

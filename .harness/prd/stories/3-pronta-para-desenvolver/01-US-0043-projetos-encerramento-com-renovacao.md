@@ -155,6 +155,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **Então** o bloco volta com as duas opções;
 - **E** a pendência de renovação volta ao sino, se o projeto estiver na janela dos 45 dias;
 - **E** a Oportunidade já aberta, se houver, continua no Pipeline: desfazer não a apaga;
+- **E** com uma Oportunidade de renovação já ligada ao projeto, "Abrir Oportunidade de renovação"
+  não cria outra: o bloco mostra o link da que existe;
 - **E** quem não é admin não vê "Desfazer decisão".
 
 **Cenário 7: entregáveis de encerramento**
@@ -324,7 +326,7 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - PROVADO: o BANT só é exigido no `BEFORE UPDATE OF stage` de `prospects`
     (`20261124100000_bant_para_qualificar.sql`).
   - PROVADO: o GP não tem `prospeccao:editar` (`.harness/capability-matrix.md`).
-- **Comportamento esperado:** cenários 1 a 14, com 4a e 6a.
+- **Comportamento esperado:** cenários 1 a 14, com 4a, 6a e 12a.
 - **Superfícies conhecidas:**
   - cabeçalho do projeto (stepper);
   - Visão Geral do projeto (blocos de renovação e de entregáveis);
@@ -360,6 +362,10 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - GP sem Prospecção consegue abrir a renovação e não consegue mais nada no Pipeline;
   - entregável de OKRs pela confirmação do GP, e projeto novo sem resultado-chave bloqueado;
   - data de conclusão escolhida, separada da data de fim;
+  - data de conclusão recusada no futuro e antes do início do projeto;
+  - "Desfazer decisão" só do admin, com o bloco e a pendência de volta, e sem segunda
+    Oportunidade ao abrir a renovação de novo;
+  - projeto de outra linha sem os blocos de renovação e de entregáveis, concluído pelo calendário;
   - "Reabrir projeto" só do admin, de volta ao Encerramento;
   - aviso no sino de quem edita a Prospecção;
   - entregáveis de arquivo registrados;
