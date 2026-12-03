@@ -89,11 +89,12 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 2: hora de decidir a renovação**
 
-- **Dado** um projeto da linha Projetos (o serviço do projeto é da linha Projetos no catálogo),
-  não contínuo, em Entrega de Valor ou Encerramento, com 45 dias ou menos até a data de fim;
-- (projeto sem serviço, ou com serviço que não resolve para uma linha do catálogo, não é da linha
-  Projetos: segue o cenário 12a. Em 02/12/2026 nenhum projeto em andamento em produção está nesse
-  caso: todos resolvem para Projetos, Fomento, Governo ou Serviços Gerais.)
+- **Dado** um projeto da linha Projetos, não contínuo, em Entrega de Valor ou Encerramento, com
+  45 dias ou menos até a data de fim;
+- (é da linha Projetos todo projeto de cliente cujo serviço não é das linhas Governo ou Fomento:
+  o da linha Projetos, o de linha antiga como Serviços Gerais, o de chave antiga sem linha no
+  catálogo e o sem serviço. Em 02/12/2026, o Clube de Benefícios, em Serviços Gerais, é o caso
+  real em produção.)
 - **Quando** o GP do projeto ou o admin abre a Visão Geral;
 - **Então** vê o bloco "Este projeto vai ter continuidade?" com "Abrir Oportunidade de
   renovação" e "Confirmar que encerra";
@@ -209,8 +210,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 11: concluir o projeto**
 
-- **Dado** um projeto da linha Projetos com os três entregáveis prontos, ou um projeto de outra
-  linha (cenário 12a);
+- **Dado** um projeto da linha Projetos com os três entregáveis prontos, ou um projeto de Governo
+  ou Fomento (cenário 12a);
 - **Quando** o GP do projeto ou o admin clica em "Concluir projeto";
 - **Então** abre a confirmação com um calendário para escolher a data de conclusão, já
   preenchida com hoje, porque o GP pode ter esquecido de concluir no dia;
@@ -226,10 +227,10 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **Dado** um projeto da linha Projetos com algum entregável faltando;
 - **Então** "Concluir projeto" fica desabilitado, com o aviso do que falta.
 
-**Cenário 12a: projeto de outra linha ainda no Portfólio de projetos**
+**Cenário 12a: projeto de Governo ou Fomento ainda no Portfólio de projetos**
 
-- **Dado** um projeto cuja linha não é Projetos (Governo e Fomento até migrarem para os portfólios
-  deles, ou sem linha resolvida);
+- **Dado** um projeto cujo serviço é das linhas Governo ou Fomento, até migrar para o portfólio
+  dele;
 - **Então** o bloco de renovação e o de entregáveis não aparecem;
 - **E** "Concluir projeto" fica habilitado, com o calendário do cenário 11.
 
@@ -279,6 +280,9 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - A decisão de renovação e os entregáveis valem só para a linha **Projetos**. Governo e Fomento
   ficam com os épicos próprios; os projetos dessas linhas que ainda estão no Portfólio de projetos
   concluem por "Concluir projeto", sem os entregáveis.
+- Projeto de cliente em linha antiga (Serviços Gerais, Ventures), com chave antiga sem linha no
+  catálogo ou sem serviço segue a linha Projetos: só Governo e Fomento ficam de fora, porque têm
+  épico próprio.
 - Governo terá portfólio próprio, num menu separado, com fluxo próprio: os projetos do Sebrae migram
   para lá, e os de Lei do Bem migram para o Fomento.
 - Empresa com outra Oportunidade em andamento: a renovação abre mesmo assim, e o aviso ao comercial
@@ -365,7 +369,8 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - data de conclusão recusada no futuro e antes do início do projeto;
   - "Desfazer decisão" só do admin, com o bloco e a pendência de volta, e sem segunda
     Oportunidade ao abrir a renovação de novo;
-  - projeto de outra linha sem os blocos de renovação e de entregáveis, concluído pelo calendário;
+  - projeto de Governo ou Fomento sem os blocos de renovação e de entregáveis, concluído pelo
+    calendário; projeto de linha antiga ou sem serviço com os dois blocos;
   - "Reabrir projeto" só do admin, de volta ao Encerramento;
   - aviso no sino de quem edita a Prospecção;
   - entregáveis de arquivo registrados;
