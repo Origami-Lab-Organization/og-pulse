@@ -45,6 +45,7 @@ import {
   type ProspectWithCompany,
 } from '@/types/prospect';
 import { ProspectAdvanceButton } from './ProspectAdvanceButton';
+import { AvisoDaPropostaNaFicha } from './AvisoDaProposta';
 import { OpportunityOutcomeStrip } from './OpportunityOutcomeStrip';
 import { useBant } from '@/hooks/useBant';
 import { LetrasDoBant } from './bant/LetrasDoBant';
@@ -118,7 +119,10 @@ export function OpportunityHeader(props: OpportunityHeaderProps) {
           onCriarProjeto={props.onCriarProjeto}
         />
       ) : (
-        <ProspectStageStepper stage={prospect.stage} />
+        <>
+          <ProspectStageStepper stage={prospect.stage} />
+          <AvisoDaPropostaNaFicha prospect={prospect} somenteLeitura={props.somenteLeitura} onDescartar={props.onDescartar} />
+        </>
       )}
     </DialogHeader>
   );

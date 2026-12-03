@@ -1,5 +1,6 @@
 import { estadoDoOrcamento } from '@/lib/budget/estadoDoOrcamento';
 import { ESTADO_DO_ORCAMENTO } from '@/lib/budget/estadoDoOrcamento.constants';
+import type { AvisoDaProposta, EntradaEmProposta, OrcamentoDaProposta as OrcamentoComEstado } from '@/types/proposta';
 
 /**
  * Proposta e Ganho pelo orçamento (US-0092, 03/12/2026) — regra única da tela e do MCP; o banco
@@ -7,27 +8,20 @@ import { ESTADO_DO_ORCAMENTO } from '@/lib/budget/estadoDoOrcamento.constants';
  *
  * - Proposta é a Oportunidade com orçamento enviado ao cliente. Movida à mão com só o Rascunho, a
  *   pessoa confirma que ele já foi enviado, e o Rascunho vira Enviado (o banco leva a Oportunidade).
- * - Ganho é o aceite do orçamento enviado: o já Aceito, se houver; senão, o Enviado mais recente.
+ * - De Proposta só se sai para Ganho ou Perda: o orçamento recusado ou vencido não devolve a
+ *   Oportunidade; ela fica em Proposta, com o aviso, até a nova versão ser enviada ou a Perda.
+ * - Ganho é o aceite do orçamento enviado: o já Aceito, se houver; senão, o Enviado que a pessoa
+ *   escolhe (com um só, é ele).
  *
  * As listas vêm do orçamento mais novo para o mais antigo (`updated_at`), como as da tela e do MCP.
  */
-
-interface OrcamentoComEstado {
-  status: string;
-  enviado_em?: string | null;
-}
 
 /** Como a Oportunidade entra em Proposta: move, confirma o envio do Rascunho, ou o banco recusa. */
 export const ENTRADA_EM_PROPOSTA = {
   MOVER: 'mover',
   CONFIRMAR_ENVIO: 'confirmar_envio',
   SEM_ORCAMENTO: 'sem_orcamento',
-} as const;
-
-export type EntradaEmProposta<T> =
-  | { tipo: typeof ENTRADA_EM_PROPOSTA.MOVER }
-  | { tipo: typeof ENTRADA_EM_PROPOSTA.CONFIRMAR_ENVIO; rascunho: T }
-  | { tipo: typeof ENTRADA_EM_PROPOSTA.SEM_ORCAMENTO };
+} as const satisfies Record<string, EntradaEmProposta<unknown>['tipo']>;
 
 /** A frase do banco (PU001) para quem tenta Proposta sem orçamento enviado. */
 export const FRASE_PROPOSTA_SEM_ENVIADO = 'Para ir para Proposta, envie o orçamento ao cliente.';
@@ -35,7 +29,18 @@ export const FRASE_PROPOSTA_SEM_ENVIADO = 'Para ir para Proposta, envie o orçam
 /** A frase do banco (PU001) para quem tenta Ganho sem orçamento enviado. */
 export const FRASE_GANHO_SEM_ENVIADO = 'Sem orçamento enviado ao cliente, não há Ganho.';
 
+/** A frase do banco (PU001) para quem tenta tirar a Oportunidade de Proposta para trás. */
+export const FRASE_PROPOSTA_SO_SAI_PARA_DESFECHO = 'Da Proposta, a Oportunidade só sai para Ganho ou Perda.';
+
+/** A frase do banco (PU001) para o Ganho com mais de um Enviado, sem dizer qual foi aceito. */
+export const FRASE_ESCOLHA_O_ORCAMENTO = 'Com mais de um orçamento enviado, escolha qual o cliente aceitou.';
+
+const ETAPA_PROPOSTA = 'proposta';
+const ETAPA_GANHO = 'ganho';
+const SAIDAS_DA_PROPOSTA: ReadonlySet<string> = new Set([ETAPA_PROPOSTA, ETAPA_GANHO, 'descartado']);
+
 const ehDoEstado = (estado: string) => (o: OrcamentoComEstado) => estadoDoOrcamento(o.status) === estado;
+const enviadosDa = <T extends OrcamentoComEstado>(lista: readonly T[]) => lista.filter(ehDoEstado(ESTADO_DO_ORCAMENTO.ENVIADO));
 
 /** Como a Oportunidade entra em Proposta, pelos orçamentos dela. */
 export function entradaEmProposta<T extends OrcamentoComEstado>(lista: readonly T[]): EntradaEmProposta<T> {
@@ -46,13 +51,81 @@ export function entradaEmProposta<T extends OrcamentoComEstado>(lista: readonly 
     : { tipo: ENTRADA_EM_PROPOSTA.SEM_ORCAMENTO };
 }
 
-const maisRecenteEnvio = (a: OrcamentoComEstado, b: OrcamentoComEstado) =>
-  (b.enviado_em ?? '').localeCompare(a.enviado_em ?? '');
+/** Sair de Proposta só para Ganho ou Perda: a frase para a pessoa, ou `null` quando pode. */
+export function travaDaProposta(origem: string, destino: string): string | null {
+  if (origem !== ETAPA_PROPOSTA || SAIDAS_DA_PROPOSTA.has(destino)) return null;
+  return FRASE_PROPOSTA_SO_SAI_PARA_DESFECHO;
+}
 
-/** O orçamento que o Ganho aceita: o já Aceito; senão, o Enviado mais recente; senão, nenhum. */
-export function orcamentoDoGanho<T extends OrcamentoComEstado>(lista: readonly T[]): T | null {
+/** Entre quais orçamentos o Ganho escolhe: o já Aceito (só ele), ou os Enviados. */
+export function opcoesDoGanho<T extends OrcamentoComEstado>(lista: readonly T[]): T[] {
   const aceito = lista.find(ehDoEstado(ESTADO_DO_ORCAMENTO.ACEITO));
-  if (aceito) return aceito;
-  const enviados = lista.filter(ehDoEstado(ESTADO_DO_ORCAMENTO.ENVIADO));
-  return [...enviados].sort(maisRecenteEnvio)[0] ?? null;
+  return aceito ? [aceito] : enviadosDa(lista);
+}
+
+/**
+ * O orçamento que o Ganho aceita: o já Aceito; senão, o Enviado escolhido; sem escolha, o único
+ * Enviado. Com mais de um Enviado e sem escolha (ou sem Enviado), nenhum.
+ */
+export function orcamentoDoGanho<T extends OrcamentoComEstado>(lista: readonly T[], escolhido?: string | null): T | null {
+  const opcoes = opcoesDoGanho(lista);
+  if (escolhido) return opcoes.find((o) => o.id === escolhido) ?? null;
+  return opcoes.length === 1 ? opcoes[0] : null;
+}
+
+/**
+ * "Aceito" na página do orçamento abre o Ganho da Oportunidade com ele (decidido em 03/12/2026):
+ * vale para o orçamento de uma Oportunidade que ainda não está em Ganho. Sem Oportunidade (os
+ * orçamentos de antes) ou já em Ganho, registra só a resposta, como antes.
+ */
+export const aceitoAbreOGanho = (etapaDaOportunidade: string | null | undefined): boolean =>
+  !!etapaDaOportunidade && etapaDaOportunidade !== ETAPA_GANHO;
+
+/** Com mais de um Enviado (e nenhum Aceito), a pessoa diz qual o cliente aceitou. */
+export const ganhoPedeEscolha = (lista: readonly OrcamentoComEstado[]): boolean => opcoesDoGanho(lista).length > 1;
+
+/** O aviso da Oportunidade em Proposta sem orçamento Enviado nem Aceito (decisão 4, 03/12/2026). */
+export const AVISO_DA_PROPOSTA = {
+  VENCIDO: 'vencido',
+  RECUSADO: 'recusado',
+  EM_RASCUNHO: 'rascunho',
+} as const satisfies Record<string, AvisoDaProposta>;
+
+export const ROTULO_DO_AVISO: Readonly<Record<AvisoDaProposta, string>> = {
+  [AVISO_DA_PROPOSTA.VENCIDO]: 'Orçamento vencido',
+  [AVISO_DA_PROPOSTA.RECUSADO]: 'Orçamento recusado',
+  [AVISO_DA_PROPOSTA.EM_RASCUNHO]: 'Orçamento em rascunho',
+};
+
+/** Como o orçamento terminou: o estado dele, ou, na versão nova em Rascunho, o da anterior. */
+const AVISO_DO_ESTADO: Readonly<Record<string, AvisoDaProposta>> = {
+  [ESTADO_DO_ORCAMENTO.VENCIDO]: AVISO_DA_PROPOSTA.VENCIDO,
+  [ESTADO_DO_ORCAMENTO.RECUSADO]: AVISO_DA_PROPOSTA.RECUSADO,
+  [ESTADO_DO_ORCAMENTO.ENVIADO]: AVISO_DA_PROPOSTA.EM_RASCUNHO,
+};
+
+function avisoDoOrcamento(o: OrcamentoComEstado): AvisoDaProposta | null {
+  const estado = estadoDoOrcamento(o.status);
+  if (estado === ESTADO_DO_ORCAMENTO.RASCUNHO) return AVISO_DO_ESTADO[o.estado_da_versao_anterior ?? ''] ?? null;
+  return estado === ESTADO_DO_ORCAMENTO.ENVIADO ? null : AVISO_DO_ESTADO[estado] ?? null;
+}
+
+/**
+ * Em Proposta, sem orçamento Enviado nem Aceito: o aviso do último que terminou (vencido ou
+ * recusado). Continua com a versão nova em Rascunho e sai quando ela é enviada. Fora de Proposta,
+ * ou com um Enviado (ou Aceito), nenhum.
+ */
+export function avisoDaProposta(etapa: string, lista: readonly OrcamentoComEstado[]): AvisoDaProposta | null {
+  if (etapa !== ETAPA_PROPOSTA || opcoesDoGanho(lista).length > 0) return null;
+  for (const orcamento of lista) {
+    const aviso = avisoDoOrcamento(orcamento);
+    if (aviso) return aviso;
+  }
+  return null;
+}
+
+/** O orçamento do aviso: o último que terminou (ou a versão nova dele em Rascunho). */
+export function orcamentoDoAviso<T extends OrcamentoComEstado>(etapa: string, lista: readonly T[]): T | null {
+  if (!avisoDaProposta(etapa, lista)) return null;
+  return lista.find((o) => avisoDoOrcamento(o) !== null) ?? null;
 }

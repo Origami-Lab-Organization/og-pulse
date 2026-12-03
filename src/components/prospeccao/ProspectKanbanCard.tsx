@@ -10,6 +10,8 @@ import { useFitDoCatalogo } from '@/hooks/useFitDoCatalogo';
 import { cn } from '@/lib/utils';
 import type { BantDaOportunidade } from '@/types/bant';
 import { LetrasDoBant } from './bant/LetrasDoBant';
+import { AvisoNoCard } from './AvisoDaProposta';
+import type { AvisoDaProposta } from '@/types/proposta';
 import {
   describeOpportunityContacts,
   getDiscardReasonLabel,
@@ -32,6 +34,8 @@ interface ProspectKanbanCardProps {
   proximaTarefa?: PendingTaskLite;
   /** O BANT da oportunidade (US-0022); ausente enquanto carrega. */
   bant?: BantDaOportunidade;
+  /** Em Proposta sem orçamento Enviado: "Orçamento vencido" ou "recusado" (US-0092). */
+  aviso?: AvisoDaProposta | null;
   onOpen: (prospect: ProspectWithCompany) => void;
   isOverlay?: boolean;
 }
@@ -51,6 +55,7 @@ export function ProspectKanbanCard({
   emAndamentoPorEmpresa,
   proximaTarefa,
   bant,
+  aviso,
   onOpen,
   isOverlay,
 }: ProspectKanbanCardProps) {
@@ -119,6 +124,7 @@ export function ProspectKanbanCard({
           )}
 
           <DesfechoDoCard prospect={prospect} />
+          <AvisoNoCard aviso={aviso} />
 
           {vencida && (
             <span className="flex items-center gap-1 text-xs text-destructive" title={proximaTarefa.description}>

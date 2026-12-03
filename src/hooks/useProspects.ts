@@ -13,6 +13,7 @@ import {
   markProspectWon,
   removeOpportunityContact,
   reopenProspect,
+  desfazerGanho,
   updateOpportunityContactRole,
   updateProspect,
   updateProspectStage,
@@ -106,6 +107,22 @@ export function useUpdateProspectStage() {
   });
 }
 
+/** Desfazer o Ganho (US-0092): volta a Proposta e o orçamento Aceito volta a Enviado. */
+export function useDesfazerGanho() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: string }) => desfazerGanho(id),
+    onSuccess: (etapa) => {
+      invalidarProspeccao(qc);
+      invalidarOrcamentos(qc);
+      toast({ title: 'Ganho desfeito', description: `Agora em ${getProspectStageLabel(etapa)}.` });
+    },
+    onError: (err: unknown) => {
+      toast({ title: 'Erro ao desfazer o ganho', description: mensagemParaUsuario(err), variant: 'destructive' });
+    },
+  });
+}
+
 export function useDiscardProspect() {
   const qc = useQueryClient();
   return useMutation({
@@ -153,8 +170,8 @@ export function useDeleteProspect() {
 export function useMarkProspectWon() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, wonOn, value }: { id: string; wonOn: string; value: number | null }) =>
-      markProspectWon(id, wonOn, value),
+    mutationFn: ({ id, wonOn, value, budgetId = null }: { id: string; wonOn: string; value: number | null; budgetId?: string | null }) =>
+      markProspectWon(id, wonOn, value, budgetId),
     onSuccess: (_data, variables) => {
       invalidarProspeccao(qc);
       // O Ganho aceita o orçamento enviado (US-0092): a lista e a página do orçamento mudam.

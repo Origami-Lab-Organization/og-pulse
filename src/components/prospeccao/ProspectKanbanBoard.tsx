@@ -13,6 +13,8 @@ import { toast } from '@/hooks/use-toast';
 import { usePendingProspectTasks } from '@/hooks/useProspectTasks';
 import { useUpdateProspectStage } from '@/hooks/useProspects';
 import { useLevarParaProposta } from '@/hooks/useLevarParaProposta';
+import { useAvisosDaProposta } from '@/hooks/useAvisosDaProposta';
+import { travaDaProposta } from '@/lib/prospecting/proposta';
 import {
   advanceModeFor,
   canWin,
@@ -66,6 +68,7 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
   const proposta = useLevarParaProposta();
   const { porContato: proximaTarefa } = usePendingProspectTasks();
   const bantPorOportunidade = useBantDoQuadro(prospects);
+  const avisoPorOportunidade = useAvisosDaProposta(prospects);
   const [arrastando, setArrastando] = useState<ProspectWithCompany | null>(null);
   const [dialogo, setDialogo] = useState<{ tipo: Dialogo; prospect: ProspectWithCompany } | null>(null);
   const [expandidas, setExpandidas] = useState<Set<ProspectStage>>(new Set());
@@ -159,6 +162,7 @@ export function ProspectKanbanBoard({ prospects, emAndamentoPorEmpresa, onOpen }
               emAndamentoPorEmpresa={emAndamentoPorEmpresa}
               proximaTarefaPorOportunidade={proximaTarefa}
               bantPorOportunidade={bantPorOportunidade}
+              avisoPorOportunidade={avisoPorOportunidade}
               onOpen={onOpen}
             />
           );
@@ -215,6 +219,9 @@ function resolverDestino(overId: string | number, overData?: Record<string, unkn
  * taxa de resposta — a métrica que paga a conta — passaria a medir otimismo.
  */
 function motivoDeRecusa(destino: ProspectStage, prospect: ProspectWithCompany): string | null {
+  // De Proposta só se sai para Ganho ou Perda (US-0092): a mesma frase do banco.
+  const trava = travaDaProposta(prospect.stage, destino);
+  if (trava) return trava;
   if (PROSPECT_MANUAL_STAGES.includes(destino)) return null;
   const regra = REGRAS_DE_DESTINO[destino];
   if (regra) return regra(prospect);

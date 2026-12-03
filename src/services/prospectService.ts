@@ -181,7 +181,8 @@ const ETAPA_QUALIFICADA: ProspectStage = 'qualificado';
 
 /**
  * Regra do BANT na entrada em "Oportunidade qualificada": nota 75 e nenhum "Não atende". Voltar
- * de Proposta, Ganho ou Perda para ela é correção e não passa pela regra (como o "Voltar para…").
+ * de Ganho ou Perda para ela é correção e não passa pela regra (como o "Voltar para…"); de Proposta
+ * não há volta (US-0092), e o banco recusa com a frase da trava.
  */
 async function exigirBantParaQualificar(id: string): Promise<void> {
   const oportunidade = await fetchProspectById(id);
@@ -196,6 +197,19 @@ export async function updateProspectStage(id: string, stage: ProspectStage, occu
     ? await rpc('set_prospect_stage', { p_prospect_id: id, p_stage: stage, p_occurred_on: occurredOn })
     : await tabela('prospects').update({ stage }).eq('id', id);
   if (error) throw error;
+}
+
+const ETAPA_PROPOSTA: ProspectStage = 'proposta';
+
+/**
+ * Desfazer o Ganho (US-0092, decidido em 03/12/2026): volta a Proposta, e o banco devolve o
+ * orçamento Aceito a Enviado. O Ganho antigo sem orçamento Aceito nem Enviado o banco leva à
+ * Oportunidade qualificada, como antes. Devolve a etapa em que a Oportunidade ficou.
+ */
+export async function desfazerGanho(id: string): Promise<ProspectStage> {
+  const { data, error } = await tabela('prospects').update({ stage: ETAPA_PROPOSTA }).eq('id', id).select('stage').single();
+  if (error) throw error;
+  return (data as { stage: ProspectStage }).stage;
 }
 
 export async function discardProspect(id: string, reason: string): Promise<void> {
@@ -455,11 +469,12 @@ export async function deleteTask(id: string): Promise<void> {
 
 /**
  * Fechamos negócio (28/09/2026). A RPC move para Ganho e data o histórico pelo dia do
- * fechamento; as regras (só de Reunião feita em diante, data obrigatória) moram no banco.
- * `value` nulo é o ganho registrado sem valor — o card sinaliza até alguém preencher.
- * Chamar de novo em quem já está em Ganho corrige data e valor.
+ * fechamento; as regras (só de Proposta, com o orçamento enviado, US-0092) moram no banco.
+ * `budgetId` é o orçamento que o cliente aceitou: com mais de um Enviado o banco exige a escolha;
+ * nulo, vale o já Aceito ou o único Enviado. Chamar de novo em quem já está em Ganho corrige data
+ * e valor (`value` nulo é o ganho sem valor, só na correção dos Ganhos antigos).
  */
-export async function markProspectWon(id: string, wonOn: string, value: number | null): Promise<void> {
-  const { error } = await rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: wonOn, p_value: value });
+export async function markProspectWon(id: string, wonOn: string, value: number | null, budgetId: string | null = null): Promise<void> {
+  const { error } = await rpc('mark_prospect_won', { p_prospect_id: id, p_won_on: wonOn, p_value: value, p_budget_id: budgetId });
   if (error) throw error;
 }

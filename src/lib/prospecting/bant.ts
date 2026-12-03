@@ -146,12 +146,12 @@ export function oQueFaltaParaQualificar(bant: BantDaOportunidade): string | null
 }
 
 /**
- * De onde a volta para "Oportunidade qualificada" é correção e não passa pelo BANT: de Proposta
- * (a qualificada com orçamento enviado, US-0092), de Ganho, de Perda e das etapas antigas. Mesma lista
- * do gatilho `prospects_exige_bant_para_qualificar` (migration 20261203180000).
+ * De onde a volta para "Oportunidade qualificada" é correção e não passa pelo BANT: de Ganho, de
+ * Perda e das etapas antigas. Mesma lista do gatilho `prospects_exige_bant_para_qualificar`. De
+ * Proposta não há volta (US-0092, 03/12/2026): a trava do banco recusa antes do BANT.
  */
 const ORIGENS_SEM_BANT_AO_QUALIFICAR: ReadonlySet<ProspectStage> = new Set<ProspectStage>([
-  'proposta', 'ganho', 'descartado', 'sem_resposta', 'convertido',
+  'ganho', 'descartado', 'sem_resposta', 'convertido',
 ]);
 
 export const qualificarDispensaBant = (origem: ProspectStage): boolean => ORIGENS_SEM_BANT_AO_QUALIFICAR.has(origem);

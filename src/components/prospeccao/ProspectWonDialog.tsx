@@ -14,39 +14,61 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMarkProspectWon } from '@/hooks/useProspects';
 import { useOrcamentosDaOportunidade } from '@/hooks/useEstadoDoOrcamento';
-import { FRASE_GANHO_SEM_ENVIADO, orcamentoDoGanho } from '@/lib/prospecting/proposta';
+import { FRASE_GANHO_SEM_ENVIADO, opcoesDoGanho, orcamentoDoGanho } from '@/lib/prospecting/proposta';
+import { EscolhaDoGanho } from './EscolhaDoGanho';
 import { ProspectProjectDialog } from './ProspectProjectDialog';
 import { opportunityName, toISODate, type ProspectStage, type ProspectWithCompany } from '@/types/prospect';
+import type { ProspectBudgetLite } from '@/types/prospectDeal';
+import type { ProspectWonDialogProps } from '@/types/proposta';
 
 const ETAPA_GANHO: ProspectStage = 'ganho';
 
-interface ProspectWonDialogProps {
-  prospect: ProspectWithCompany | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
 /**
- * O Ganho novo, desde a US-0092 (03/12/2026): o aceite do orçamento enviado, num passo só. O valor
- * é o do orçamento (o banco aceita o Enviado e grava o valor dele); sem orçamento enviado não há
- * Ganho, e a tela diz isso com a frase do banco.
+ * O Ganho novo, desde a US-0092 (03/12/2026): o aceite do orçamento enviado, num passo só. Com mais
+ * de um Enviado, a pessoa escolhe qual o cliente aceitou; com um só, confere as condições e os
+ * valores dele. O valor é o do orçamento (o banco aceita o escolhido e grava o valor dele); sem
+ * orçamento enviado não há Ganho, e a tela diz isso com a frase do banco.
  */
-function useOrcamentoDoGanho(prospectId: string | null, ganhoNovo: boolean) {
+function useOrcamentoDoGanho(prospectId: string | null, ganhoNovo: boolean, escolhido: string | null) {
   const { can } = useAuth();
   const consulta = useOrcamentosDaOportunidade(ganhoNovo ? prospectId : null);
-  const orcamento = orcamentoDoGanho(consulta.data ?? []);
   // Sem `orcamento:ler` a tela não sabe: quem decide é o banco.
-  const semEnviado = ganhoNovo && can('orcamento:ler') && consulta.isSuccess && !orcamento;
-  return { valor: Number(orcamento?.final_total ?? 0), semEnviado };
+  const lido = ganhoNovo && can('orcamento:ler') && consulta.isSuccess;
+  return leituraDoGanho(consulta.data ?? [], escolhido, lido);
+}
+
+function leituraDoGanho(lista: ProspectBudgetLite[], escolhido: string | null, lido: boolean) {
+  const opcoes = opcoesDoGanho(lista);
+  const orcamento = orcamentoDoGanho(lista, escolhido);
+  return { opcoes, orcamento, semEnviado: lido && opcoes.length === 0, semEscolha: lido && !orcamento };
+}
+
+/** Corrigindo um Ganho: o valor é o digitado, e o botão exige valor. */
+function correcaoDoGanho(digitado: number) {
+  return { editando: true, valor: digitado, opcoes: [], orcamentoId: null, semEnviado: false, travado: digitado <= 0 };
+}
+
+/** Ganho novo: o valor é o do orçamento aceito; sem orçamento definido, o botão trava. */
+function ganhoNovo(doOrcamento: ReturnType<typeof leituraDoGanho>) {
+  const { opcoes, orcamento, semEnviado, semEscolha } = doOrcamento;
+  return {
+    editando: false,
+    valor: Number(orcamento?.final_total ?? 0),
+    opcoes,
+    orcamentoId: orcamento?.id ?? null,
+    semEnviado,
+    travado: semEscolha,
+  };
 }
 
 /** O valor e a trava do botão: corrigindo, o digitado (e exige valor); Ganho novo, o do orçamento. */
-function useValorDoGanho(prospect: ProspectWithCompany | null, open: boolean, digitado: number) {
+function useValorDoGanho(prospect: ProspectWithCompany | null, open: boolean, digitado: number, escolhido: string | null) {
   const editando = !!prospect?.won_on;
-  const doOrcamento = useOrcamentoDoGanho(prospect?.id ?? null, open && !editando);
-  if (editando) return { editando, valor: digitado, semEnviado: false, travado: digitado <= 0 };
-  return { editando, valor: doOrcamento.valor, semEnviado: doOrcamento.semEnviado, travado: doOrcamento.semEnviado };
+  const doOrcamento = useOrcamentoDoGanho(prospect?.id ?? null, open && !editando, escolhido);
+  return editando ? correcaoDoGanho(digitado) : ganhoNovo(doOrcamento);
 }
+
+const tituloDoGanho = (editando: boolean) => (editando ? 'Editar ganho' : 'Registrar ganho');
 
 function AvisoSemEnviado({ visivel }: { visivel: boolean }) {
   if (!visivel) return null;
@@ -65,21 +87,24 @@ function AvisoSemEnviado({ visivel }: { visivel: boolean }) {
  * cria depois pela ficha do contato.
  */
 export function ProspectWonDialog(props: ProspectWonDialogProps) {
-  const { prospect, open, onOpenChange } = props;
+  const { prospect, open, onOpenChange, orcamentoId = null } = props;
   const registrar = useMarkProspectWon();
   const [data, setData] = useState(toISODate(new Date()));
   const [valor, setValor] = useState(0);
+  const [escolhido, setEscolhido] = useState<string | null>(orcamentoId);
   // Cópia do contato ganho: o pai zera `prospect` ao fechar, e a oferta vem depois.
   const [ganho, setGanho] = useState<ProspectWithCompany | null>(null);
   const [projetoAberto, setProjetoAberto] = useState(false);
   const { can } = useAuth();
-  const { editando, valor: valorDoGanho, semEnviado, travado } = useValorDoGanho(prospect, open, valor);
+  const doGanho = useValorDoGanho(prospect, open, valor, escolhido);
+  const { editando, valor: valorDoGanho, semEnviado, travado } = doGanho;
 
   useEffect(() => {
     if (!open || !prospect) return;
     setData(prospect.won_on ?? toISODate(new Date()));
     setValor(prospect.won_value ?? 0);
-  }, [open, prospect]);
+    setEscolhido(orcamentoId);
+  }, [open, prospect, orcamentoId]);
 
   const posGanho = (
     <>
@@ -103,7 +128,7 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
 
   const salvar = (comValor: boolean) =>
     registrar.mutate(
-      { id: prospect.id, wonOn: data, value: comValor ? valorDoGanho : null },
+      { id: prospect.id, wonOn: data, value: comValor ? valorDoGanho : null, budgetId: doGanho.orcamentoId },
       {
         onSuccess: () => {
           onOpenChange(false);
@@ -119,7 +144,7 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{editando ? 'Editar ganho' : 'Registrar ganho'}</DialogTitle>
+          <DialogTitle>{tituloDoGanho(editando)}</DialogTitle>
           <DialogDescription>{descricaoDe(prospect)}</DialogDescription>
         </DialogHeader>
 
@@ -140,6 +165,8 @@ export function ProspectWonDialog(props: ProspectWonDialogProps) {
             <CurrencyInput id="ganho-valor" value={valorDoGanho} onValueChange={setValor} disabled={!editando} showPrefix />
           </div>
         </div>
+
+        <EscolhaDoGanho opcoes={doGanho.opcoes} escolhido={doGanho.orcamentoId} onEscolher={setEscolhido} />
 
         <AvisoSemEnviado visivel={semEnviado} />
 
@@ -191,8 +218,8 @@ function Rodape(props: RodapeProps) {
         <Button variant="outline" onClick={onCancelar} disabled={pendente}>
           Cancelar
         </Button>
-        <Button onClick={onSalvar} disabled={pendente || semData || semValor}>
-          {pendente ? 'Salvando...' : rotulo}
+        <Button onClick={onSalvar} carregando={pendente} disabled={semData || semValor}>
+          {rotulo}
         </Button>
       </div>
     </DialogFooter>
