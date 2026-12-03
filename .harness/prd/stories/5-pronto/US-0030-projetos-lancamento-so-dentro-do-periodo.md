@@ -1,6 +1,6 @@
 # US-0030 — Lançar horas e custos só dentro do período do projeto
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Custos do projeto
