@@ -188,9 +188,9 @@ export const useArchiveProject = () => {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, reason, notes }: { id: string; reason: string; notes: string }) => {
+    mutationFn: async ({ id, reason, notes, cancelledAt }: { id: string; reason: string; notes: string; cancelledAt: string }) => {
       if (!user?.id) throw new Error('Usuário não autenticado');
-      await projectService.archive(id, { reason, notes, cancelledBy: user.id });
+      await projectService.archive(id, { reason, notes, cancelledAt, cancelledBy: user.id });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
