@@ -67,8 +67,10 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
     de Fomento, valem para eles o stepper (cenário 1), "Concluir projeto" sem exigir os
     entregáveis (cenário 11), o fim do arrasto para Concluído (cenário 13) e "Reabrir projeto"
     (cenário 14);
-  - projeto contínuo, sem data de fim, que renova o contrato pela data de renovação;
-  - projeto interno e produto interno (ADR-0049), que não têm cliente para renovar;
+  - a decisão de renovação e os entregáveis do projeto contínuo, sem data de fim, que renova o
+    contrato pela data de renovação, e do projeto interno e do produto interno (ADR-0049), que não
+    têm cliente para renovar. Eles concluem por "Concluir projeto", sem os entregáveis
+    (cenário 12a);
   - visão do membro e matriz de permissões do protótipo, que serão histórias próprias;
   - gerar o value book ou o case (há skills para isso fora do Pulse);
   - ferramenta nova no MCP. O arquivo fica identificável no Pulse para o MCP achar, mas
@@ -159,8 +161,9 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **Então** o bloco volta com as duas opções;
 - **E** a pendência de renovação volta ao sino, se o projeto estiver na janela dos 45 dias;
 - **E** a Oportunidade já aberta, se houver, continua no Pipeline: desfazer não a apaga;
-- **E** com uma Oportunidade de renovação já ligada ao projeto, "Abrir Oportunidade de renovação"
-  não cria outra: o bloco mostra o link da que existe;
+- **E** com uma Oportunidade de renovação em andamento ligada ao projeto, "Abrir Oportunidade de
+  renovação" não cria outra: o bloco mostra o link da que existe; se a ligada já se encerrou
+  (Ganho ou Perda), abrir cria uma nova;
 - **E** quem não é admin não vê "Desfazer decisão".
 
 **Cenário 7: entregáveis de encerramento**
@@ -372,8 +375,9 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - data de conclusão recusada no futuro e antes do início do projeto;
   - "Desfazer decisão" só do admin, com o bloco e a pendência de volta, e sem segunda
     Oportunidade ao abrir a renovação de novo;
-  - projeto de Governo ou Fomento sem os blocos de renovação e de entregáveis, concluído pelo
-    calendário; projeto de linha antiga ou sem serviço com os dois blocos;
+  - projeto de Governo ou Fomento, contínuo ou interno sem os blocos de renovação e de
+    entregáveis, concluído pelo calendário; projeto de linha antiga ou sem serviço com os dois
+    blocos;
   - "Reabrir projeto" só do admin, de volta ao Encerramento;
   - aviso no sino de quem edita a Prospecção;
   - entregáveis de arquivo registrados;
@@ -382,7 +386,8 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - projeto concluído editável só pelo admin.
   - renovação em Oportunidade qualificada sem o BANT, e o BANT continua exigido em qualquer
     outra entrada nessa etapa, por mudança de etapa ou por Oportunidade criada já qualificada.
-- **Fora do escopo:** renovação e entregáveis das linhas Governo e Fomento; projeto contínuo, projeto interno e produto interno; visão do membro;
+- **Fora do escopo:** renovação e entregáveis das linhas Governo e Fomento, de projeto contínuo, de
+  projeto interno e de produto interno (todos concluem pelo cenário 12a); visão do membro;
   matriz de permissões; gerar value book ou case; ferramenta nova no MCP.
 
 ## Implementação
