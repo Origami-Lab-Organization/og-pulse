@@ -46,7 +46,7 @@ mesmo com horas e parcelas recebidas, levando o histórico junto no CASCADE.
 
 **Cenário 2: horas só de quem está no projeto ou o gere**
 
-- **Dado** alguém que não está alocado no projeto X, mesmo com `financeiro:editar`;
+- **Dado** alguém que não está alocado no projeto X e não o gere, mesmo com `financeiro:editar`;
 - **Quando** tenta lançar hora em X pela API;
 - **Então** o banco recusa;
 - **E** quem gere o projeto continua lançando e corrigindo as horas da equipe dele pela tela, como hoje.
@@ -75,6 +75,13 @@ mesmo com horas e parcelas recebidas, levando o histórico junto no CASCADE.
 - **A regra mora no banco** (`projeto_tem_lancamento`), e a tela pergunta a ele: o gatilho e o
   diálogo não divergem. Sem conseguir confirmar, o diálogo fica no caminho que não apaga (Arquivar).
 - **"Arquivar" não é vermelho**: o histórico fica (padrão de botões: vermelho só para destrutivo).
+- **Arquivar é cancelar** (Victor Couto, 02/12/2026): projeto só existe Cancelado. "Arquivar" grava
+  `status = 'cancelled'` com o motivo confirmado (obrigatório), pelo `projectService.archive` que já
+  existia. O Cancelado tem efeito de arquivado: sai do portfólio ativo, mas o que ficou registrado
+  até o cancelamento continua contando em custos, horas, alocações e receitas recebidas. É o caso do
+  cliente que cancela um projeto em andamento. Hoje as Análises tiram o projeto cancelado de todos
+  os números (`useRevenueAnalytics.ts:97`, `useAnalyticsData.ts:91`), para qualquer cancelado e não
+  só para os desta história: a correção é a US-0088.
 - **Horas:** a policy "Admins and managers" de UPDATE aceita também a própria linha de quem está
   alocado. O envio da semana trava as próprias horas (`is_locked = true`) e a policy da própria
   pessoa recusa linha nova travada; o Gerente alocado no projeto de outro GP trava a própria semana
