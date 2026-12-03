@@ -121,19 +121,23 @@ Proposta (`src/types/prospect.ts`); o Ganho não exige orçamento (`mark_prospec
 Branch `feat/us-0092-proposta-e-ganho-pelo-orcamento`. Migration
 `20261203180000_proposta_e_ganho_pelo_orcamento` (ainda não aplicada; rollback em `supabase/rollback/`,
 sem BEGIN/COMMIT), refeita em 03/12/2026 com as decisões do Victor. Ensaio em produção em
-`supabase/tests/us-0092-proposta-e-ganho.sql` (r00 a r29), rodado em 03/12/2026 dentro de
-BEGIN…ROLLBACK com a migration colada: **35 de 35 casos passaram**. Depois do ensaio, em produção:
-0 empresas e 0 orçamentos de ensaio, 0 Oportunidades em Proposta, as funções e colunas novas não
-existem, `mark_prospect_won` segue com 3 argumentos, os Ganhos antigos e as 4 Perdas com Enviado
-intactos.
+`supabase/tests/us-0092-proposta-e-ganho.sql` (r00 a r31c), com as migrations 170000 (US-0091) e
+180000 coladas em sequência, rodado em 03/12/2026 dentro de BEGIN…ROLLBACK: **41 de 41 casos
+passaram**. Ensaio único da junção com a US-0091 em `supabase/tests/us-0091-0092-juncao.sql` (as duas
+migrations, os dois ensaios e os casos da junção j01 a j08 e k02): **80 de 80 casos com valor esperado
+passaram**, mais 7 linhas informativas (de-para). Depois dos ensaios, em produção: 0 empresas e 0
+orçamentos de ensaio, 0 Oportunidades em Proposta, as funções e colunas novas (das duas histórias)
+não existem, `mark_prospect_won` segue com 3 argumentos, nenhuma renovação criada, as 4 Perdas com
+Enviado intactas.
 
 Funções do banco recriadas a partir da versão de **produção** (`pg_get_functiondef`):
 `mark_prospect_won` (ganha `p_budget_id`), `prospects_outcome_rules` (Ganho também de `proposta`) e
 `budgets_nasce_na_oportunidade` (nasce também em `proposta`). As demais são novas.
 
-Testes (vitest, um arquivo por vez): `src/test/proposta.regras.test.ts` (25),
-`src/test/proposta.tela.test.tsx` (18), `src/test/proposta.servicos.test.ts` (10) e
-`src/test/proposta.mcp.test.ts` (14), todos passam. `e2e/proposta-e-ganho.spec.ts` e o Supabase
+Testes (vitest, um arquivo por vez, depois da junção): `src/test/proposta.regras.test.ts` (33),
+`src/test/proposta.tela.test.tsx` (22), `src/test/proposta.servicos.test.ts` (10),
+`src/test/proposta.mcp.test.ts` (20), e os da US-0091 `servico-da-oportunidade.regras` (14),
+`servico-da-oportunidade.telas` (13) e `mcp-prospeccao.servico` (7), todos passam. `e2e/proposta-e-ganho.spec.ts` e o Supabase
 falso atualizados (condições no diálogo e `p_budget_id`), **não rodados** (a suíte pesada fica para o
 ok do Victor). tsc do app 0 erros; typecheck do MCP com 1 erro, o mesmo do `main` (`tipo_conta`);
 complexidade ≤ 7 nas funções novas e alteradas (as que passam de 7 nos arquivos tocados já passavam
@@ -161,6 +165,10 @@ front antigo não mostra Proposta nas colunas (a ficha mostra a etapa crua).
 | Reabrir a Perda que estava em Proposta | `reopen_contact` leva a A abordar (regra de antes); o orçamento segue Recusado, com o motivo. Voltar a Proposta pede qualificar (BANT), nova versão e envio | ensaio r19c |
 | 6. As que já existem (de-para) | Qualificadas com Enviado vão a `proposta` (com a data do envio no histórico); os 4 Enviados de Perdas viram Recusado com o motivo da Perda; os 4 em Respondeu/Reunião feita ficam | ensaio r20, r28, r29; Ganhos antigos intactos (r17) |
 | Decisão 6. Motivo da recusa no orçamento | `MotivoDaRecusa` em `AcoesDoOrcamento` | tela "Decisão 6" |
+| Decidido 8. Os outros Enviados viram Recusado no Ganho | `prospects_ganho_aceita_o_orcamento` aceita o escolhido e recusa os outros Enviados da Oportunidade com `motivo_da_recusa = 'outra_versao_aceita'` (no CHECK, fora da lista de Perda). Tela: "Motivo: Outra versão aceita" (`rotuloDoMotivoDaRecusa`). MCP: `mark_contact_won` diz quantos viraram Recusado | ensaio r22; regras (2); tela "Decisão 6" (1); MCP (2) |
+| Decidido 9. Ganho só sai por Desfazer ou Perda | Gatilho `prospects_de_ganho_so_por_desfazer_ou_perda` (BEFORE UPDATE OF stage, só com usuário): de `ganho` só para `proposta` (o Desfazer) ou `descartado`, "Do Ganho, a Oportunidade só sai por Desfazer ganho ou Perda." (PU001). Tela: o "Voltar para…" some no Ganho (`previousStagesOf`) e o arrasto recusa com a frase (`travaDoGanho`). MCP: `move_contact_stage` recusa antes do banco (`exigirSaidaDoGanho`) e aponta `undo_contact_win` ou `discard_contact` | ensaio r30, r30b, r30c; junção c13a, c13; regras (3); MCP (2) |
+| Decidido 10. Aceito pede a qualificação antes | Gatilho `budgets_aceito_pede_proposta` (BEFORE UPDATE OF status, pessoa pelo `auth.uid()`, porque o aceite passa por função SECURITY DEFINER): Aceito de orçamento de Oportunidade fora de Proposta ou Ganho é recusado, "Qualifique a Oportunidade e envie o orçamento antes de registrar o aceite." (PU001). Tela: o "Aceito" fica travado, com o motivo no tooltip (`travaDoAceito`); o "Recusado" segue livre | ensaio r31, r31b, r31c; regras (4); tela "Decisão 4" (3) |
+| Junção US-0091: serviço em Proposta | 180000 recria `prospects_exige_servico` e os três gatilhos a partir da 170000, com `proposta`: entrar em Proposta sem serviço, nascer em Proposta sem serviço e tirar o serviço em Proposta são recusados, com a frase própria ("…para levá-la a Proposta.", "…em Proposta não fica sem serviço."). O envio por pessoa de orçamento de qualificada sem serviço é recusado (`budgets_enviado_leva_a_proposta`). MCP: `move_contact_stage` para Proposta leva `servico_id`; tela e MCP do Ganho gravam o serviço antes, se faltar | junção j01 a j08, k02; tela 0091 "Cenário 4" (2); MCP (2) |
 
 ### Decisões tomadas na implementação (sem regra nova)
 
@@ -193,34 +201,56 @@ front antigo não mostra Proposta nas colunas (a ficha mostra a etapa crua).
 6. O `motivo_da_recusa` aparece na página do orçamento.
 7. O modo sem orçamento do `CloseBusinessDialog` sai quando os 2 Ganhos antigos tiverem projeto
    (fora desta história).
+8. **Os outros Enviados quando um é aceito** viram Recusado no mesmo passo do Ganho, com o motivo
+   "outra versão aceita". É um motivo próprio, fora da lista de Perda. Vale para tela, MCP e banco.
+9. **O Ganho só sai por Desfazer (→ Proposta) ou Perda.** O "Voltar para…" some no Ganho como em
+   Proposta. O banco recusa com PU001 qualquer outra saída do Ganho pela pessoa, e o MCP também.
+10. **"Aceito" de Oportunidade fora de Proposta** (Respondeu, Reunião feita, qualificada sem envio)
+    pede a qualificação antes: o botão fica travado com o motivo no tooltip, e o banco recusa com
+    PU001.
+11. Itens 3, 4 e 7 do "Para decidir" anterior seguem a recomendação: o aviso "Orçamento em rascunho"
+    fica; o Desfazer de Ganho antigo sem orçamento leva à qualificada; quem não tem `orcamento:ler`
+    não vê o aviso.
+12. O aceite pela API sem passar pelo Ganho (`registrar_resposta_do_orcamento`) fica para a
+    TD-0032. Fora de Proposta, ele já é recusado pelo banco (decidido 10).
 
 ### Para decidir
 
-1. **Os outros Enviados quando um é aceito** ficam Enviados (ensaio r22). Recomendação: recusá-los
-   no mesmo passo, com um motivo próprio ("outra versão aceita"), para não sobrar Enviado vencendo
-   numa Oportunidade ganha.
-2. **Ganho → "Voltar para…"** ainda leva a etapas antes de Proposta (correção), e pode deixar um
-   orçamento Aceito numa qualificada. Recomendação: o Ganho sai só por Desfazer (→ Proposta) ou Perda.
-3. **Texto do aviso da nova versão de um Enviado:** "Orçamento em rascunho" (escolha minha).
-   Recomendação: manter, ou não avisar nesse caso.
-4. **Desfazer um Ganho antigo sem orçamento** leva à qualificada (ensaio r26). Recomendação: manter.
-5. **`registrar_resposta_do_orcamento(aceito)`** continua aceitando pela API sem passar pelo Ganho.
-   Recomendação: tratar junto da TD-0032 (aprovações burláveis pela API).
-6. **Oportunidade em Respondeu/Reunião feita com Enviado:** "Aceito" abre o Ganho e o banco recusa
-   com a frase. Recomendação: nesse caso, registrar só a resposta, ou pedir a qualificação antes.
-7. **Quem não tem `orcamento:ler`** não vê o aviso no card nem na ficha. Recomendação: aceitar.
+1. **3 Oportunidades vão para Proposta sem serviço pelo de-para** ("Empresa teste", "BancoMax
+   S.A.", "Indústrias Omega S.A.", ensaio j00a). São qualificadas com Enviado, e nenhum orçamento
+   ou projeto delas tem serviço. Em Proposta, o serviço pode ser escolhido na ficha (o Enviado
+   delas não tem serviço, então não trava), e o Ganho pede o serviço antes (tela, MCP e banco).
+   Recomendação: aceitar e escolher o serviço das 3 na ficha depois do deploy.
+2. **5 qualificadas antigas sem serviço** (de-para da US-0091): levar a Proposta, mover ou enviar o
+   orçamento é recusado com "Escolha o serviço da Oportunidade para levá-la a Proposta.". Na tela,
+   o mover para Proposta não abre o seletor de serviço, como o qualificar abre. Hoje nenhuma delas
+   tem Rascunho (j00b). Recomendação: aceitar, porque a escolha é um clique na seção Negócio.
+3. **Desfazer Ganho não revive os "outra versão aceita".** O aceito volta a Enviado e os outros
+   seguem Recusado. Recomendação: manter. Se o cliente voltar a outra versão, a pessoa faz uma nova
+   versão.
+4. **Janela do deploy:** o "Desfazer ganho" do front antigo manda `qualificado`. Com a trava do
+   Ganho, o banco recusa com a frase até a página recarregar (a migration roda no build).
+   Recomendação: aceitar, porque recarregar resolve.
 
 ### Integração com a US-0091
 
-- A migration da 0091 (`20261203170000`) roda antes desta (`180000`): o de-para dela dá serviço às
-  qualificadas antes de elas irem para Proposta. Este branch não junta o da 0091.
-- Sem volta de Proposta (decisão 1), a dispensa da origem `proposta` em
-  `prospects_exige_servico_para_qualificar` (0091) não é necessária; aqui a origem `proposta` também
-  saiu da dispensa do BANT (`ORIGENS_SEM_BANT_AO_QUALIFICAR`). Na junção, conferir que
-  `prospects_nao_fica_sem_servico` vale também na etapa `proposta`.
-- Feito nesta história pela decisão 1: saiu o gatilho `budgets_sem_enviado_devolve_a_oportunidade`;
-  entrou a trava `prospects_de_proposta_so_para_ganho_ou_perda` (só com usuário); o card e a ficha
-  mostram o aviso; `move_contact_stage` recusa a volta (`exigirSaidaDaProposta`).
-- `move_contact_stage` no MCP: as duas histórias mexem no mesmo handler; na junção, somar o
-  parâmetro de serviço da 0091 ao `orcamento_enviado` e à trava desta.
-- `budgets_nasce_na_oportunidade` só é redefinida aqui; os gatilhos de `budgets` têm nomes próprios.
+- O branch `feat/us-0091-servico-na-oportunidade` (09bf6bb3) foi juntado neste em 03/12/2026
+  (merge 5e0119f7). A 170000 (US-0091) roda antes da 180000, e o de-para dela dá serviço às
+  qualificadas antes de elas irem para Proposta. **A 170000 não muda.**
+- A 180000 recria só `prospects_exige_servico` e os três gatilhos dela
+  (`prospects_exige_servico_para_qualificar`, `prospects_exige_servico_ao_nascer_qualificada`,
+  `prospects_nao_fica_sem_servico`), partindo da versão da 170000. A mudança é `proposta` no WHEN
+  e a frase própria de Proposta. Nenhuma outra função ou gatilho da 0091 é recriado. Sem
+  dispensa da origem `proposta`, nem no serviço, nem no BANT. O rollback da 180000 devolve as
+  quatro à versão da 170000.
+- Conflitos resolvidos somando as duas regras:
+  - `move_contact_stage` leva `servico_id`, `orcamento_enviado` e a trava de Proposta;
+  - `mark_contact_won` leva `orcamento_id` e `servico_id`;
+  - `marcarGanho` e `markProspectWon` gravam o serviço antes do Ganho e mandam `p_budget_id`;
+  - o diálogo do Ganho tem a escolha do orçamento e o seletor de serviço;
+  - `ETAPAS_COM_SERVICO` inclui `proposta`;
+  - o Supabase falso do e2e junta os dois cenários.
+- Ensaio da junção da 0091, caso c13 (Desfazer de Ganho antigo sem serviço): pelo decidido 9, a
+  volta direta a qualificada é recusada (c13a), e o Desfazer, que passa por Proposta, segue aceito.
+- Renovação da US-0043: nasce qualificada com o serviço do projeto, e o envio do orçamento leva a
+  Proposta e ao Ganho, com o serviço do projeto (j07, j08).
