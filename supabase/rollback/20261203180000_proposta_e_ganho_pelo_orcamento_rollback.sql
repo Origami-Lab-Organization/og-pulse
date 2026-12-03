@@ -1,28 +1,69 @@
 -- Rollback de 20261203180000: sai a etapa Proposta e as regras do Ganho pelo orçamento.
 -- As Oportunidades em Proposta voltam a "Oportunidade qualificada" (onde estavam antes da US-0092);
--- o histórico de etapa grava essa volta. Os orçamentos aceitos pelo Ganho e recusados pela Perda
--- continuam como ficaram (estado e respondido_em); só o motivo da recusa se perde (coluna removida).
--- As funções voltam ao corpo de 20260928200000 (prospects_outcome_rules) e 20261202230000
--- (budgets_nasce_na_oportunidade), e o gatilho do BANT ao de 20261124100000.
+-- o histórico de etapa grava essa volta. Os orçamentos aceitos pelo Ganho, recusados pela Perda e
+-- pelo de-para das Perdas continuam como ficaram (estado e respondido_em); só o motivo da recusa e
+-- o estado da versão anterior se perdem (colunas removidas).
+-- As funções voltam ao corpo de 20260928200000 (prospects_outcome_rules e mark_prospect_won, este
+-- conferido com o de produção em 03/12/2026) e 20261202230000 (budgets_nasce_na_oportunidade).
 -- Sem BEGIN/COMMIT próprio (ver ai-review-checklist): rodar com psql --single-transaction.
 
-DROP TRIGGER IF EXISTS budgets_sem_enviado_devolve_a_oportunidade ON public.budgets;
 DROP TRIGGER IF EXISTS budgets_enviado_leva_a_proposta ON public.budgets;
+DROP TRIGGER IF EXISTS budgets_lembra_a_versao_anterior ON public.budgets;
+DROP TRIGGER IF EXISTS prospects_desfazer_ganho_devolve_o_orcamento ON public.prospects;
+DROP TRIGGER IF EXISTS prospects_desfazer_ganho_sem_orcamento ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_perda_recusa_o_orcamento ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_ganho_aceita_o_orcamento ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_ganho_pelo_orcamento_ao_nascer ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_ganho_pelo_orcamento ON public.prospects;
+DROP TRIGGER IF EXISTS prospects_de_proposta_so_para_ganho_ou_perda ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_proposta_exige_orcamento_ao_nascer ON public.prospects;
 DROP TRIGGER IF EXISTS prospects_proposta_exige_orcamento_enviado ON public.prospects;
 
-DROP FUNCTION IF EXISTS public.budgets_sem_enviado_devolve_a_oportunidade();
 DROP FUNCTION IF EXISTS public.budgets_enviado_leva_a_proposta();
+DROP FUNCTION IF EXISTS public.budgets_lembra_a_versao_anterior();
+DROP FUNCTION IF EXISTS public.prospects_desfazer_ganho_devolve_o_orcamento();
+DROP FUNCTION IF EXISTS public.prospects_desfazer_ganho_sem_orcamento();
 DROP FUNCTION IF EXISTS public.prospects_perda_recusa_o_orcamento();
 DROP FUNCTION IF EXISTS public.prospects_ganho_aceita_o_orcamento();
 DROP FUNCTION IF EXISTS public.prospects_ganho_pelo_orcamento();
+DROP FUNCTION IF EXISTS public.prospects_de_proposta_so_para_ganho_ou_perda();
 DROP FUNCTION IF EXISTS public.prospects_proposta_exige_orcamento_enviado();
 DROP FUNCTION IF EXISTS public.oportunidade_tem_orcamento_enviado(uuid);
 DROP FUNCTION IF EXISTS public.orcamento_do_ganho(uuid);
+
+-- mark_prospect_won volta aos três argumentos (o front de antes da US-0092 chama assim).
+DROP FUNCTION IF EXISTS public.mark_prospect_won(uuid, date, numeric, uuid);
+CREATE OR REPLACE FUNCTION public.mark_prospect_won(p_prospect_id uuid, p_won_on date, p_value numeric DEFAULT NULL::numeric)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF p_won_on IS NULL THEN
+    RAISE EXCEPTION 'Informe a data do ganho.' USING ERRCODE = 'PU001';
+  END IF;
+  IF p_won_on > (now() AT TIME ZONE 'America/Sao_Paulo')::date THEN
+    RAISE EXCEPTION 'A data do ganho não pode ser futura.' USING ERRCODE = 'PU001';
+  END IF;
+  IF p_value < 0 THEN
+    RAISE EXCEPTION 'O valor do ganho não pode ser negativo.' USING ERRCODE = 'PU001';
+  END IF;
+
+  -- O histórico de etapa data a mudança pelo dia do fechamento (ver prospect_stage_changes_record).
+  PERFORM set_config('prospeccao.data_da_etapa', p_won_on::text, true);
+
+  UPDATE public.prospects
+     SET stage = 'ganho', won_on = p_won_on, won_value = p_value
+   WHERE id = p_prospect_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Contato de prospecção não encontrado.' USING ERRCODE = 'PU001';
+  END IF;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.mark_prospect_won(uuid, date, numeric) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mark_prospect_won(uuid, date, numeric) TO authenticated, service_role;
 
 -- Proposta volta a "Oportunidade qualificada" antes do CHECK sem a etapa.
 UPDATE public.prospects SET stage = 'qualificado' WHERE stage = 'proposta';
@@ -36,17 +77,10 @@ DROP INDEX IF EXISTS public.prospects_today_idx;
 CREATE INDEX prospects_today_idx ON public.prospects (tenant_id, owner_id, next_activity_on)
   WHERE stage IN ('a_abordar', 'em_cadencia', 'respondeu', 'reuniao_agendada', 'reuniao_feita', 'qualificado');
 
+ALTER TABLE public.budgets DROP CONSTRAINT IF EXISTS budgets_estado_da_versao_anterior_valido;
+ALTER TABLE public.budgets DROP COLUMN IF EXISTS estado_da_versao_anterior;
 ALTER TABLE public.budgets DROP CONSTRAINT IF EXISTS budgets_motivo_da_recusa_valido;
 ALTER TABLE public.budgets DROP COLUMN IF EXISTS motivo_da_recusa;
-
-DROP TRIGGER IF EXISTS prospects_exige_bant_para_qualificar ON public.prospects;
-CREATE TRIGGER prospects_exige_bant_para_qualificar
-  BEFORE UPDATE OF stage ON public.prospects
-  FOR EACH ROW
-  WHEN (NEW.stage = 'qualificado'
-    AND OLD.stage IS DISTINCT FROM 'qualificado'
-    AND OLD.stage NOT IN ('ganho', 'descartado', 'sem_resposta', 'convertido'))
-  EXECUTE FUNCTION public.prospects_exige_bant_para_qualificar();
 
 CREATE OR REPLACE FUNCTION public.budgets_nasce_na_oportunidade()
 RETURNS trigger
