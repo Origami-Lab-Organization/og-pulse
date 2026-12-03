@@ -120,3 +120,48 @@ projeto. Por isso a tela se separa da capacidade: o Portfólio abre para quem l�
 - **Provas:** testes de tela por capacidade (Colaborador, Gerente, `portfolio:ler` sem
   `financeiro:ler`); e2e do Colaborador sem nenhum R$ e só com os projetos dele; ensaio em produção
   da policy das metas (BEGIN…ROLLBACK) e do Cenário 5.
+
+## Implementação
+
+Branch `feat/us-0089-portfolio-para-todos` (da `feat/us-0087-telas-seguem-as-capacidades-expansao`, com
+a US-0086 e a US-0087). Regra da tela em `src/lib/acessoAoPortfolio.ts` (`acessoAoPortfolio(can)`:
+`todosOsProjetos` = `portfolio:ler`, `valores` = `financeiro:ler`, `metas` = as duas).
+
+| Cenário | Como foi feito | Prova |
+|---|---|---|
+| 1 — o Colaborador vê os projetos dele | Sem `portfolio:ler`, `usePortfolioProjects` recorta a consulta por `or=(manager_id.eq.<pessoa>,id.in.(<equipe>))`: a equipe vem de `project_role_allocations` e `project_members` (`projetosDaEquipe`, a regra do `is_project_team_member`), concluídos inclusive; o GP do card vem do diretório (`get_employee_directory`), porque o Colaborador não lê `employees` de terceiros. O quadro por fase e os filtros de ano, cliente, linha/serviço e a busca ficam; o filtro "Meus projetos \| Todos" some (a lista já é só dos dele). O card abre `/projects/:id`, que escolhe a tela do membro ou a completa (US-0086/0087). A tela não tem tabela desde a US-0035: o `PortfolioTable` não está montado, mas também perdeu a coluna de valor sem `financeiro:ler` | `us-0089.portfolio-para-todos.tela` (Colaborador: Compete Minas e Plano 2027, sem a Rota Sul), `us-0089.consulta-do-portfolio` (filtro `or` e GP do diretório), `us-0089.acesso-ao-portfolio.logica`; ensaio c12–c14 (equipe, lista e clientes pelo papel da API); e2e `portfolio-para-todos.spec.ts`, `visao-do-membro.spec.ts` (abre o projeto pelo Portfólio) |
+| 2 — sem `financeiro:ler`, nenhum valor | Sem a capacidade: sem `PortfolioKPIBar` (indicadores, metas e o olho, que mora nele), card sem o bloco de recebimento e sem o `AlertBell`, tabela sem "Valor do Contrato" e "Recebimento". A consulta não pede `project_financials` nem `project_installments` (`colunasDoPortfolio(false)`; `total_value` e `installments` ficam ausentes, não zero), as metas e os forecasts não são pedidos (`usePortfolioGoals` e `usePortfolioForecasts` com `ativo: false`, este sem ler a configuração financeira) | `us-0089.portfolio-para-todos.tela` (nenhum "R$", sem região de indicadores, olho, sino e recebimento), `us-0089.consulta-do-portfolio` (select sem financeiro; tabela sem as duas colunas); e2e: nenhum "R$" e nenhuma chamada a `project_financials`, `project_installments`, `portfolio_goals` ou `financial_settings`; ensaio c15 (o banco também não entrega o valor) |
+| 3 — com `financeiro:ler`, nada muda | Gerente e Admin: mesma consulta de antes (com valor e parcelas), indicadores, metas, olho, sino e "Meus projetos \| Todos" (GP abre nos dele, admin em todos) | `us-0089.portfolio-para-todos.tela` (Gerente), `portfolio.permissions.test.tsx`, `portfolio.kanban.test.tsx`; ensaio g1 |
+| 4 — um caminho só para os projetos | Rota `/projetos/portfolio` e itens de menu (lateral e superior) por `projeto:ler`; "Meus Projetos" saiu do menu e a página `MyProjects` (com o `MyProjectCard`) saiu do código; `/my-projects` → `<Navigate to="/projetos/portfolio">`, `/my-projects/:id` continua indo a `/projects/:id`. Trilha e "Voltar" do projeto (tela completa e do membro), link do e-mail salvo, ajuda (tópico do Portfólio por `projeto:ler`, sem o de Meus Projetos), tour (o passo "Onde você está alocado" aponta para Projetos › Portfólio), boas-vindas e os widgets do início apontam para o Portfólio. O que decide "alcança todos os projetos" continua em `portfolio:ler` | `us-0089.um-caminho-so` (menu, rota, redirecionamentos, ajuda e tour), `nav-config.test.ts`, `us-0086.visao-do-membro.logica` e `.tela` (trilha ao Portfólio); `check:tour`; e2e `portfolio-para-todos.spec.ts` (sem "Meus Projetos" no menu; `/my-projects` abre o Portfólio) |
+| 5 — o alcance a todos não muda; metas com `financeiro:ler` | Nenhuma capacidade nova e `portfolio:ler` não foi dada ao Colaborador. Migration `20261203150000_metas_do_portfolio_so_com_financeiro`: a policy SELECT de `portfolio_goals` pede `portfolio:ler` **e** `financeiro:ler` no tenant da linha (rollback em `supabase/rollback/`) | ensaio c1–c11 (Colaborador: 0 de metas, e-mails, reuniões, ritos, ocorrências, relatórios, ações e revisões do GPO e log de projeto alheio), g1–g4 (Gerente lê), p1 (`portfolio:ler` sem `financeiro:ler`: 0 metas), p2–p3 (e continua lendo ritos e GPO de todos), k1 (catálogo) |
+
+**Migration e o front em produção.** `20261203150000_metas_do_portfolio_so_com_financeiro` é compatível
+com o front de hoje: em produção todo `portfolio:ler` tem `financeiro:ler` (Admin e Gerente nos três
+tenants; nenhuma exceção individual), então ninguém que lê as metas deixa de ler; e o front trata "sem
+linha" como "meta não definida". Versão maior que a `20261203140000` da US-0088, que mescla antes.
+
+**Ensaio em produção** (`supabase/tests/us-0089-portfolio-para-todos.sql`, a migration colada dentro de
+BEGIN…ROLLBACK, elenco por consulta, uma meta de 2099, um e-mail e um log de edição em Y gravados só na
+transação), 03/12/2026: **23 de 23** casos passaram. Sem a migration, k1 e p1 falham (o `portfolio:ler`
+sem `financeiro:ler` lia a meta).
+
+**`capability-matrix.md`**: `projeto:ler` ganha a tela do Portfólio; `portfolio:ler` passa a ser descrita
+como o alcance a todos os projetos (e as metas só com `financeiro:ler`); a linha "Ver o portfólio" da
+tabela "Quem pode o quê" vira "todos / só os dele", com as provas desta história.
+
+## Para decidir
+
+1. **Produto interno de quem não tem `produto:ler`.** O Portfólio não lista produto interno (ADR-0049);
+   "Meus Projetos" listava. Em produção (03/12/2026), 1 pessoa está na equipe de 1 produto interno sem
+   `produto:ler`: ela continua abrindo o produto por `/projects/:id`, no timesheet e nas atividades, mas
+   perdeu a entrada na lista. **Recomendação:** no Portfólio de quem não tem `portfolio:ler`, incluir os
+   produtos internos de que a pessoa faz parte (o recorte já é só dos dela); não dar `produto:ler` ao
+   Colaborador, que abriria a tela Produtos com todos os produtos da empresa.
+2. **`financeiro:ler` sem `portfolio:ler`** (ninguém em produção hoje). A pessoa vê os valores e os
+   indicadores dos projetos dela, mas não lê as metas (a policy pede as duas), e os indicadores dizem "Meta
+   não definida". **Recomendação:** nesse caso, esconder as linhas de meta dos indicadores em vez de dizer
+   que não há meta.
+3. **DP e RH sem `projeto:ler`** (0 pessoas nos dois papéis hoje). "Meus Projetos" não pedia capacidade; o
+   Portfólio pede `projeto:ler`, então quem tiver esses papéis não tem mais o caminho para projetos.
+   **Recomendação:** manter; se alguém do DP ou do RH for alocado em projeto, ligar `projeto:ler` no papel
+   (um clique, ADR-0027).
