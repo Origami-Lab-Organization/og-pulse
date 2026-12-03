@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
 import { Toaster } from '@/components/ui/toaster';
-import { banco, EU, MENSAGEM_RLS, reiniciarBanco, TENANT } from './fakes/bancoDosPerfis';
+import { banco, EU, MENSAGEM_RLS, reiniciarBanco, SUPER_ADMIN, TENANT } from './fakes/bancoDosPerfis';
 
 /**
  * US-0075 — integração da página /configuracoes/perfis.
@@ -261,6 +261,19 @@ describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
     expect(await coluna('Ler uso da plataforma')).toBeChecked();
     expect(await coluna('Gerar insights de IA')).not.toBeChecked();
     expect(await coluna('Gerir perfis')).toBeChecked();
+  });
+
+  it('coluna do super-admin: a exceção vigente dele marca a capacidade da plataforma', async () => {
+    banco.estado.capabilities.push(
+      { key: 'prospeccao:gerar-insights', domain: 'prospeccao', label: 'Gerar insights de IA', description: null, is_sensitive: false },
+    );
+    banco.estado.user_capability_overrides.push({
+      user_id: SUPER_ADMIN, tenant_id: TENANT, capability: 'prospeccao:gerar-insights', enabled: true, reason: 'Roda o runner', valid_until: null, updated_at: '', updated_by: EU,
+    });
+    abrir();
+    await carregado();
+    abrirAba('Capacidades');
+    expect(await screen.findByRole('checkbox', { name: 'Gerar insights de IA · Super-admin' })).toBeChecked();
   });
 
   it('coluna do super-admin acompanha a alteração ainda não salva do perfil dele', async () => {
