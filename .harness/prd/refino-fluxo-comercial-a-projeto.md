@@ -2,8 +2,9 @@
 
 > Rascunho de refinamento, aberto em 24/11/2026 com Victor Couto. Não é história: é o registro
 > das decisões que vão virar histórias (catálogo, formas de receita, orçamento composto, empresa
-> e cliente, Ganho, regularização dos ativos, encerramento com renovação). A US-0043 e a US-0045
-> ficam paradas até este refino fechar.
+> e cliente, Ganho, regularização dos ativos, encerramento com renovação). A US-0045 está pronta
+> desde 25/11/2026; a US-0043, revisada em 02/12/2026, saiu deste roadmap para o épico Portfólio de
+> Projetos.
 
 ## Retrato de produção (Origami Lab, 24/11/2026, leitura)
 
@@ -210,7 +211,7 @@ revisadas.
 | 5 | **Portfólio de Projetos** (até 02/12/2026: "de Projetos e Governo") | 5.1 Situação única, com Pausado e Cancelado como marcas · 5.2 De-para dos ativos e marca "sem orçamento"; planejado vira linha de base · 5.3 Alerta do teto de horas · 5.4 Encerramento com renovação (US-0043 revisada; desde 02/12/2026 no épico Portfólio, antes deste roadmap) |
 | 6 | **Portfólio de Fomento** | 6.1 Portfólio de Fomento com dois quadros (Lei do Bem, Acesso a Capital) · 6.2 Lei do Bem: um card por ano-base, aberto com aprovação do GP; benefício potencial e utilizado pela NF; FORMP&D · 6.3 Acesso a Capital: pleito, liberação em parcelas, taxa de sucesso · 6.4 Indicação a parceiro · 6.5 Fomento da Origami ligado ao projeto de Dev. de Software |
 | 7 | **Projetos e produtos internos** | 7.1 Criação só pelo admin, planejamento de Dev. de Software, gerente obrigatório, horas liberadas |
-| — | Governo | Desde 02/12/2026 (Victor Couto): menu próprio, com pipeline de editais e portfólio de Governo com fluxo próprio; os projetos do Sebrae migram para lá e os de Lei do Bem para o Fomento. Épico Governo em `README.md` |
+| — | Governo | Desde 02/12/2026 (Victor Couto): menu próprio, com pipeline de editais e portfólio de Governo com fluxo próprio; os projetos do Sebrae migram para lá e os de Lei do Bem para o Fomento. Épico Governo a abrir no `README.md` (vem com o roadmap de 02/12/2026, PR #161) |
 
 ## Brechas levantadas em 24/11/2026 (respondidas nas rodadas acima)
 

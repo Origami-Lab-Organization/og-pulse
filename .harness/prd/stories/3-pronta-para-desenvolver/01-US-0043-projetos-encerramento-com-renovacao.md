@@ -118,7 +118,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
   - ligada ao projeto de origem;
   - sem pessoa de contato (a Oportunidade exige só a empresa): o comercial completa;
 - **E** a Oportunidade entra em Oportunidade qualificada sem a exigência do BANT comprovado
-  (US-0038), por ser de cliente ativo;
+  (US-0038), por ser de cliente ativo — e essa é a única entrada dispensada: a guarda do BANT
+  passa a valer também no INSERT, hoje só no `UPDATE OF stage`, com a exceção da renovação;
 - **E** quem tem acesso para editar a Prospecção recebe no sino o aviso da renovação aberta,
   com o link da Oportunidade;
 - **E** o bloco vira o aviso "Oportunidade de renovação aberta", com a data e quem abriu;
@@ -210,8 +211,8 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 
 **Cenário 11: concluir o projeto**
 
-- **Dado** um projeto da linha Projetos com os três entregáveis prontos, ou um projeto de Governo
-  ou Fomento (cenário 12a);
+- **Dado** um projeto da linha Projetos com os três entregáveis prontos, ou um projeto de Governo,
+  Fomento, contínuo ou interno (cenário 12a);
 - **Quando** o GP do projeto ou o admin clica em "Concluir projeto";
 - **Então** abre a confirmação com um calendário para escolher a data de conclusão, já
   preenchida com hoje, porque o GP pode ter esquecido de concluir no dia;
@@ -227,10 +228,10 @@ vale a história: no protótipo os três entregáveis são caixas de marcar, e a
 - **Dado** um projeto da linha Projetos com algum entregável faltando;
 - **Então** "Concluir projeto" fica desabilitado, com o aviso do que falta.
 
-**Cenário 12a: projeto de Governo ou Fomento ainda no Portfólio de projetos**
+**Cenário 12a: projeto fora da renovação e dos entregáveis**
 
-- **Dado** um projeto cujo serviço é das linhas Governo ou Fomento, até migrar para o portfólio
-  dele;
+- **Dado** um projeto cujo serviço é das linhas Governo ou Fomento (até migrar para o portfólio
+  dele), um projeto contínuo ou um projeto interno;
 - **Então** o bloco de renovação e o de entregáveis não aparecem;
 - **E** "Concluir projeto" fica habilitado, com o calendário do cenário 11.
 
@@ -378,7 +379,7 @@ Nenhum. As hipóteses e as provocações de 24/11 foram decididas em 02/12/2026 
   - arrasto para Concluído recusado;
   - projeto concluído editável só pelo admin.
   - renovação em Oportunidade qualificada sem o BANT, e o BANT continua exigido em qualquer
-    outra entrada nessa etapa.
+    outra entrada nessa etapa, por mudança de etapa ou por Oportunidade criada já qualificada.
 - **Fora do escopo:** renovação e entregáveis das linhas Governo e Fomento; projeto contínuo, projeto interno e produto interno; visão do membro;
   matriz de permissões; gerar value book ou case; ferramenta nova no MCP.
 
