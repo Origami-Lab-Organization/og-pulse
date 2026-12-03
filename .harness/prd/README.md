@@ -398,7 +398,7 @@ membro e permissões por capacidade. Protótipo: `prototipos/portfolio-de-projet
 | [US-0087](stories/3-pronta-para-desenvolver/03-US-0087-projetos-telas-seguem-as-capacidades.md) | As telas do projeto seguem as capacidades do banco | Todos | Pronta para desenvolver | Pronta |
 | [US-0088](stories/3-pronta-para-desenvolver/04-US-0088-projetos-cancelado-conta-ate-o-cancelamento.md) | Projeto cancelado conta nos números até o cancelamento | Dono da conta | Pronta para desenvolver | Pronta |
 | [US-0089](stories/3-pronta-para-desenvolver/05-US-0089-projetos-valores-do-portfolio-so-com-financeiro.md) | Portfólio para todos, com valores só para quem lê o financeiro | Pessoa da equipe | Pronta para desenvolver | Pronta |
-| [US-0090](stories/2-em-refinamento/01-US-0090-projetos-cancelado-nos-avisos-e-no-filtro-de-cliente.md) | Projeto cancelado nos avisos de parcela e no filtro de cliente das Análises | Pessoa do financeiro | Em refinamento | Pronta (aguarda o ok) |
+| [US-0090](stories/3-pronta-para-desenvolver/06-US-0090-projetos-cancelado-nos-avisos-e-no-filtro-de-cliente.md) | Projeto cancelado nos avisos de parcela e no filtro de cliente das Análises | Pessoa do financeiro | Pronta para desenvolver | Pronta |
 | [US-0045](stories/5-pronto/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | A empresa é o cadastro do cliente (pré-requisito da US-0043; épico 2 abaixo) | Pessoa do comercial ou GP | Pronto | Pronta |
 
 O modo planejamento foi aprovado pelo Victor em 23/11/2026 (protótipo versão 8) e virou a

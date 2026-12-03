@@ -1,13 +1,13 @@
 # US-0090 — Projeto cancelado nos avisos de parcela e no filtro de cliente das Análises
 
-- **Status:** Em refinamento
+- **Status:** Pronta para desenvolver
 - **Tipo:** correção
-- **Prontidão:** PRONTA (aguarda o ok do Victor)
+- **Prontidão:** PRONTA
 - **Módulo:** Financeiro
 - **Pipe:** —
 - **Épico:** Portfólio de projetos
-- **Prioridade:** 1
-- **Aprovada por / em:** —
+- **Prioridade:** 6
+- **Aprovada por / em:** Victor Couto, 03/12/2026
 - **Relacionadas:** US-0088, US-0073, US-0048, ADR-0038
 
 ## Descrição
