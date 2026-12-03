@@ -66,6 +66,10 @@ revisão de 02/12/2026 (condições comerciais por coluna).
 | 2 — dados comerciais só para quem lê o financeiro | View `projects_condicoes_comerciais` com `financeiro:ler` no tenant (`20261203130000`, expandir) e SELECT de `authenticated` em `projects` por coluna, sem `success_fee_percent`, `installments_count` e `payment_method` (`20261203131000`, contrair, commit próprio e último). Front: toda leitura de `projects` com `COLUNAS_DO_PROJETO`; `getById` junta as condições da view (nulas para quem não lê); refazer parcelas lê o número gravado pela view. A escrita não muda | `us-0087.condicoes-comerciais` (varredura: `*`, `.select()`, `projects(*)`, as três colunas e coluna nova sem GRANT), `us-0087.condicoes-comerciais.servico`; ensaio `supabase/tests/us-0087-condicoes-comerciais.sql` n1–n8, g1–g6, o1, a1 e catálogo c1–c4 |
 | 3 — "Quem pode o quê" vira a referência | Tabela de 13 linhas em `capability-matrix.md` (seção 5), com capacidade, predicado e prova de cada linha; duas divergências registradas (editar dados de projeto concluído só a tela segura; concluir abaixo do orçado é a TD-0032) | `us-0087.quem-pode-o-que.logica` (concluir o planejamento); ensaio US-0087 n9–n11, g7–g8, o2–o4, a2–a5; ensaios US-0085, US-0086 e US-0043 citados linha a linha |
 
+**Ensaio em produção** (`supabase/tests/us-0087-condicoes-comerciais.sql`, as duas migrations dentro de
+BEGIN…ROLLBACK, rodado em 02/12/2026): 32 de 32 casos passaram, inclusive o catálogo de produção (nenhuma
+função invoker, view ou policy lê as três colunas).
+
 **Decisão sobre as colunas comerciais.** Mesmo padrão da US-0086 (privilégio por coluna + view), e não
 mover para `project_financials`: mover mudaria a escrita (de `projeto:editar` para `financeiro:editar`,
 no formulário, no fechamento da Oportunidade, em `aplicar_aditivo` e no `seed-demo-tenant`) e a
