@@ -417,6 +417,19 @@ export function useAnalyticsData(filters: AnalyticsFilters) {
   });
 }
 
+interface GerenteDoProjeto {
+  manager: { id: string; nome: string } | null;
+}
+
+/** Gerentes dos projetos, um por ID, em ordem de nome. */
+function gerentesDosProjetos(linhas: GerenteDoProjeto[]): Array<{ id: string; nome: string }> {
+  const porId = new Map<string, string>();
+  for (const { manager } of linhas) {
+    if (manager?.id && !porId.has(manager.id)) porId.set(manager.id, manager.nome);
+  }
+  return [...porId].map(([id, nome]) => ({ id, nome })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
 export function useAnalyticsFilterOptions() {
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
@@ -433,7 +446,7 @@ export function useAnalyticsFilterOptions() {
         // US-0088: o cancelado entra, aqui e na lista de projetos, porque o realizado dele conta.
         supabase
           .from('projects')
-          .select('manager_id, manager:employees(id, nome)')
+          .select('manager_id, manager:employees!projects_manager_id_fkey(id, nome)')
           .eq('tenant_id', tenantId)
           .not('manager_id', 'is', null),
         supabase
@@ -443,22 +456,14 @@ export function useAnalyticsFilterOptions() {
           .order('name'),
       ]);
 
-      // Deduplica gerentes por ID e ordena por nome
-      const seenIds = new Set<string>();
-      const managers = ((managersRawRes.data || []) as any[])
-        .filter((p) => {
-          const id = p.manager?.id;
-          if (!id || seenIds.has(id)) return false;
-          seenIds.add(id);
-          return true;
-        })
-        .map((p) => ({ id: p.manager.id, nome: p.manager.nome as string }))
-        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+      // US-0088: consulta que falha lança, para a tela mostrar o erro em vez de filtro vazio.
+      if (managersRawRes.error) throw managersRawRes.error;
+      if (projectsRes.error) throw projectsRes.error;
 
       return {
         clients,
-        managers,
-        projects: projectsRes.data || [],
+        managers: gerentesDosProjetos(managersRawRes.data ?? []),
+        projects: projectsRes.data ?? [],
       };
     },
     enabled: !!tenantId,

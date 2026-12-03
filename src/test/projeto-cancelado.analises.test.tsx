@@ -52,9 +52,22 @@ function parcelasDaConsulta(consulta: Parameters<typeof chamadasDe>[0]) {
   return PARCELAS;
 }
 
+/**
+ * `projects` como o PostgREST de produção responde: `archived` fora do enum `project_status` é 22P02;
+ * `employees` sem dica de FK é ambíguo (há `manager_id` e `onedrive_linked_by`), PGRST201.
+ */
+function projetosDaConsulta(consulta: Parameters<typeof chamadasDe>[0]) {
+  const select = String(chamadasDe(consulta, 'select')[0]?.[0] ?? '');
+  if (/employees\(/.test(select)) return { data: null, error: { code: 'PGRST201', message: 'more than one relationship' } };
+  if (chamadasDe(consulta, 'not').some(([c, , v]) => c === 'status' && String(v).includes('archived'))) {
+    return { data: null, error: { code: '22P02', message: 'invalid input value for enum project_status: "archived"' } };
+  }
+  return { data: PROJETOS };
+}
+
 beforeEach(() => {
   supabaseFalso.limpar();
-  supabaseFalso.responder('projects', { data: PROJETOS });
+  supabaseFalso.responder('projects', projetosDaConsulta);
   supabaseFalso.responder('project_installments', (c) => ({ data: parcelasDaConsulta(c) }));
 });
 
@@ -68,6 +81,13 @@ describe('cenário 4: filtros das Análises', () => {
     for (const consulta of supabaseFalso.daTabela('projects')) {
       expect(chamadasDe(consulta, 'not').filter(([c]) => c === 'status')).toEqual([]);
     }
+  });
+
+  it('consulta de projetos que falha vira erro na tela, não filtro vazio', async () => {
+    supabaseFalso.responder('projects', { data: null, error: { code: '22P02', message: 'enum' } });
+    const { result } = renderHook(() => useAnalyticsFilterOptions(), { wrapper: envolver() });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
   });
 });
 
