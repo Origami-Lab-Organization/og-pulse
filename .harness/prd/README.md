@@ -475,6 +475,7 @@ Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o é
 | ID | História | Persona | Status | Prontidão |
 |---|---|---|---|---|
 | [US-0091](stories/3-pronta-para-desenvolver/07-US-0091-comercial-servico-na-oportunidade-ao-qualificar.md) | O serviço é escolhido na Oportunidade, ao qualificar | Pessoa do comercial | Pronta para desenvolver | Pronta |
+| [US-0092](stories/2-em-refinamento/01-US-0092-comercial-proposta-e-ganho-pelo-orcamento.md) | Etapa Proposta e Ganho só com o orçamento aceito | Pessoa do comercial | Em refinamento | Pronta (aguarda o ok) |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 
