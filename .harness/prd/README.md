@@ -11,8 +11,67 @@ registrado em ADR no Pulse: vale propor um, como o ADR-0007 do Buds.
 
 ## Visão
 
-O Pulse é a plataforma operacional da Origami: comercial, projetos, pessoas,
-horas, financeiro, estratégia e análises num lugar só (`../context.md`).
+O Pulse é a plataforma operacional da Origami e um produto para vender a outras empresas de
+serviço: comercial, projetos, fomento, governo, pessoas, financeiro, contábil, estratégia, a área de cada
+pessoa e configuração num lugar só (`../context.md`).
+
+### Módulos e pipes (Victor Couto, 03/12/2026)
+
+A lógica do sistema. Toda história, módulo melhorado ou módulo novo segue este mapa.
+
+**Módulos de negócio** (o que a empresa vende e executa):
+
+| Módulo | Para quê |
+|---|---|
+| **Comercial** | Vender: Prospecção, Pipeline, Oportunidade, orçamento, Ganho. Vende projetos e também fomento para clientes |
+| **Projetos** | Executar os projetos vendidos: portfólio, planejamento, equipe, horas, custos, encerramento |
+| **Fomento** | Buscar fomento para clientes (vendido no Comercial) e editais para a própria empresa, num pipe próprio |
+| **Governo** | Buscar editais de governo, participar e executar os projetos ganhos |
+**Áreas de suporte** (da empresa como um todo, não de cada módulo de negócio; Victor Couto,
+03/12/2026):
+
+| Área | Para quê |
+|---|---|
+| **Pessoas** | Gestão de pessoas da empresa |
+| **Financeiro** | Gestão financeira da empresa |
+| **Contábil** | Gestão contábil da empresa |
+| **Estratégia** | OKRs da empresa e OKRs das linhas de serviço |
+
+**E ainda:**
+
+| Módulo | Para quê |
+|---|---|
+| **Minha área** | O que é da pessoa: lançar horas, bater ponto, pedir reembolso, agendar férias, ver o holerite |
+| **Configuração do admin** | A conta: regras, perfis, catálogo, configurações |
+
+**Análises:** cada módulo de negócio tem as suas (horas e resultado em Projetos, por exemplo); as
+áreas de suporte olham a empresa inteira (folha e custo/hora em Pessoas, a análise financeira no
+Financeiro), e uma área à parte mostra a empresa como um todo, cruzando os módulos.
+
+**Para encaixar — produtos e projetos internos.** O que a empresa desenvolve para ela mesma
+(produto interno, projeto interno) não é vendido no Comercial. Falta decidir em que módulo vive,
+como as pessoas lançam horas nele e como o custo cai no centro de custo correto (ADR-0031, ADR-0035,
+ADR-0049). Vai ser refinado no épico "Projetos e produtos internos" (épico 7 de 25/11, ordem 3 do
+roadmap).
+
+**Venda por módulo:** a arquitetura pensa em módulos, porque a venda será assim (a conta liga o que
+contratou). Por ora o Pulse segue só com o uso da Origami: a contratação por módulo não entra no
+roadmap agora.
+
+| Pipe | Módulos | Caminho |
+|---|---|---|
+| **Projetos** | Comercial → Projetos | A Oportunidade é vendida no Comercial e executada em Projetos |
+| **Fomento para clientes** | Comercial → Fomento | A Oportunidade de fomento é vendida no Comercial e gerida no Fomento |
+| **Fomento da própria empresa** | Fomento | Pipe específico dentro do Fomento, para os editais da própria empresa |
+| **Governo** | Governo | Do edital à execução, tudo dentro do Governo; não passa pelo Comercial |
+
+Consequências para o backlog:
+
+- toda história declara o **módulo** e, quando faz parte de um, o **pipe** (template);
+- passagem entre módulos (Comercial → Projetos, Comercial → Fomento) é história própria, com o que
+  vai de um módulo ao outro;
+- o edital de governo não é Oportunidade do Pipeline comercial: tem pipeline próprio no Governo;
+- o que vale só para a Origami entra como configuração da conta, porque o produto também é vendido.
 
 ## Regras do fluxo
 
@@ -28,6 +87,9 @@ horas, financeiro, estratégia e análises num lugar só (`../context.md`).
 5. Mudar o comportamento de uma história pronta exige história nova, que cita
    e substitui a anterior (a antiga vai para **Arquivada**). Nunca se reescreve
    uma história pronta.
+6. Toda história declara o **módulo** e, quando houver, o **pipe** do mapa da
+   Visão (Victor Couto, 03/12/2026). História que não cabe no mapa volta para
+   refino antes de virar código.
 
 ### Status (= pasta)
 
@@ -59,8 +121,8 @@ A ordem de desenvolvimento. Substitui a ordem do roadmap de 25/11
 
 | Ordem | Épico | O que entra | Situação |
 |---|---|---|---|
-| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha | Pronto: correção no ar (Lucas, #162) e Cenário 3 provado (#163) |
-| 2 | Portfólio de projetos | US-0043 (encerramento com renovação); visão do membro e permissões por capacidade (no protótipo) | A refinar |
+| 1 | Correções | US-0083: a grade do timesheet para de se redesenhar sozinha; US-0085: custos, parcelas, horas e exclusão do projeto só por quem pode | Pronto: US-0083 no ar (Lucas, #162) e Cenário 3 provado (#163); US-0085 no ar (#165) |
+| 2 | Portfólio de projetos | US-0043 (encerramento com renovação), US-0086 (visão do membro), US-0087 (telas seguem as capacidades), US-0088 (cancelado conta até o cancelamento) e US-0089 (Portfólio para todos, valores só com o financeiro) | Em desenvolvimento: as cinco refinadas e aprovadas (02 e 03/12/2026) |
 | 3 | Do Pipeline ao fim do projeto | Épico 4 (Do Pipeline ao projeto), épico 5 (Portfólio de Projetos, menos o 5.4, que é a US-0043 da ordem 2, e menos o Portfólio de Governo, que vai para a ordem 5) e épico 7 (projetos e produtos internos), do roadmap de 25/11 | Histórias a escrever |
 | 4 | Fomento | Pipeline de Fomento, que nasce no Pipeline comercial com gestão própria, e o portfólio de Fomento (épico 6 de 25/11), para onde migram os projetos de Lei do Bem | A refinar |
 | 5 | Governo | Menu próprio, com pipeline de editais e portfólio de Governo com fluxo próprio, para onde migram os projetos do Sebrae | A refinar |
@@ -331,15 +393,21 @@ membro e permissões por capacidade. Protótipo: `prototipos/portfolio-de-projet
 | [US-0036](stories/5-pronto/US-0036-projetos-metas-e-margem-do-portfolio.md) | Metas de receita e margem bruta do portfólio | Admin | Pronto | Pronta |
 | [US-0037](stories/5-pronto/US-0037-projetos-sino-de-pendencias-no-card.md) | Sino de pendências no card e pendências na Visão Geral | GP | Pronto | Pronta |
 | [US-0039](stories/5-pronto/US-0039-projetos-planejamento-guiado-por-checklist.md) | Planejar o projeto guiado por um checklist que acompanha o preenchimento | GP ou admin | Pronto | Pronta |
-| [US-0043](stories/5-pronto/US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Em refinamento | Pronta com ressalvas |
+| [US-0043](stories/5-pronto/US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Pronto | Pronta |
+| [US-0086](stories/4-em-desenvolvimento/US-0086-projetos-visao-do-membro.md) | Visão do membro: o projeto sem dado financeiro | Membro da equipe | Em desenvolvimento | Pronta |
+| [US-0087](stories/4-em-desenvolvimento/US-0087-projetos-telas-seguem-as-capacidades.md) | As telas do projeto seguem as capacidades do banco | Todos | Em desenvolvimento | Pronta |
+| [US-0088](stories/5-pronto/US-0088-projetos-cancelado-conta-ate-o-cancelamento.md) | Projeto cancelado conta nos números até o cancelamento | Dono da conta | Pronto | Pronta |
+| [US-0089](stories/4-em-desenvolvimento/US-0089-projetos-valores-do-portfolio-so-com-financeiro.md) | Portfólio para todos, com valores só para quem lê o financeiro | Pessoa da equipe | Em desenvolvimento | Pronta |
+| [US-0090](stories/4-em-desenvolvimento/US-0090-projetos-cancelado-nos-avisos-e-no-filtro-de-cliente.md) | Projeto cancelado nos avisos de parcela e no filtro de cliente das Análises | Pessoa do financeiro | Em desenvolvimento | Pronta |
 | [US-0045](stories/5-pronto/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | A empresa é o cadastro do cliente (pré-requisito da US-0043; épico 2 abaixo) | Pessoa do comercial ou GP | Pronto | Pronta |
 
 O modo planejamento foi aprovado pelo Victor em 23/11/2026 (protótipo versão 8) e virou a
 US-0039. O encerramento com renovação virou a US-0043 em 24/11/2026; pelo roadmap de 02/12 ela é
 refinada com o Portfólio (ordem 2), antes do restante do refino "Do Pipeline ao fim do projeto"
-(abaixo), de que era a história 5.4. A US-0045, pré-requisito dela, saiu da espera em
+(abaixo), de que era a história 5.4, e está pronta para desenvolver. A US-0045, pré-requisito dela, saiu da espera em
 25/11/2026: foi reescrita e está pronta para desenvolver, com o épico 2. As telas de visão do
-membro e permissões estão no protótipo e aguardam a validação do Victor para virar histórias.
+membro e permissões viraram a US-0086 e a US-0087 em 02/12/2026; as brechas de escrita achadas no
+comparativo viraram a US-0085, em Correções.
 
 ### Do Pipeline ao fim do projeto (aberto em 2026-11-25)
 
@@ -347,8 +415,9 @@ Refino do fluxo inteiro, da qualificação da empresa ao encerramento e à renov
 2027 e formas de receita, empresa e cliente, orçamento composto, Ganho amarrado ao orçamento,
 portfólio de Projetos e Governo, portfólio de Fomento e projetos internos. Decisões e roadmap em
 [`refino-fluxo-comercial-a-projeto.md`](refino-fluxo-comercial-a-projeto.md). A ordem dos épicos
-segue o roadmap de 02/12 (acima): a US-0043 (5.4) sobe para o Portfólio e o Portfólio de Governo
-passa para o épico Governo.
+segue o roadmap de 02/12 (acima). Pela decisão do Victor Couto de 02/12/2026, a US-0043 (5.4) sobe
+para o Portfólio, o Portfólio de Governo passa para o épico Governo (portfólio e menu próprios) e os
+projetos de Lei do Bem migram para o Fomento.
 
 **Épico 1 — Catálogo e formas de receita**
 
@@ -392,6 +461,21 @@ sozinho na validade).
 | [US-0063](stories/5-pronto/US-0063-comercial-custos-do-orcamento-revistos.md) | Custos do orçamento revistos | Pessoa do comercial | Pronto | Pronta |
 | [US-0064](stories/5-pronto/US-0064-projetos-aditivo-do-orcamento.md) | Aditivo do orçamento, registrado pelo GP | GP | Pronto | Pronta |
 | [US-0076](stories/5-pronto/US-0076-comercial-orcamento-por-hora-pelo-custo-da-hora.md) | Orçamento por hora calculado pelo Custo da Hora | Pessoa do comercial | Pronto | Pronta |
+
+**Épico 4 — Do Pipeline ao projeto** (pipe Projetos: Comercial → Projetos; refino aberto em
+03/12/2026)
+
+Levantamento do que já existe (03/12/2026): 4.1 não existe (só o orçamento guarda o serviço); 4.2
+parcial (o projeto herda título, cliente, valor, prazo e custos, mas o Ganho ainda aceita sem
+orçamento ou com Rascunho, não há etapa Proposta nem CNPJ de faturamento, e o projeto não herda
+serviço, modelo, tarifa, teto e piso). Ordem proposta: 4.1, 4.2 em duas histórias (Ganho só com
+Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o épico 5 (5.2, 5.1,
+5.3).
+
+| ID | História | Persona | Status | Prontidão |
+|---|---|---|---|---|
+| [US-0091](stories/4-em-desenvolvimento/US-0091-comercial-servico-na-oportunidade-ao-qualificar.md) | O serviço é escolhido na Oportunidade, ao qualificar | Pessoa do comercial | Em desenvolvimento | Pronta |
+| [US-0092](stories/4-em-desenvolvimento/US-0092-comercial-proposta-e-ganho-pelo-orcamento.md) | Etapa Proposta e Ganho só com o orçamento aceito | Pessoa do comercial | Em desenvolvimento | Pronta |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 
@@ -439,6 +523,10 @@ contradizem; ver "Para refinar"), aberto com aprovação do GP, benefício poten
 Acesso a Capital com pleito, liberação em parcelas e taxa de sucesso; indicação a parceiro; fomento
 da Origami ligado ao projeto de Dev. de Software (opção A: dois cards ligados).
 
+Mapa de módulos (Victor Couto, 03/12/2026): o fomento para clientes é vendido no Comercial e gerido
+no Fomento (pipe Comercial → Fomento); os editais para a própria empresa têm um pipe específico
+dentro do Fomento.
+
 **Para refinar**
 - Lei do Bem: um card por ano-base (item 6.2 de 25/11) ou o mesmo card renovado a cada ano, com os
   valores e o percentual do novo ano (decisão da terceira rodada de 25/11)?
@@ -459,7 +547,8 @@ próprio. Os projetos do Sebrae migram do Portfólio de projetos para lá, e os 
 migram para o Fomento.
 
 **Para refinar**
-- O edital é uma Oportunidade do Pipeline atual ou um pipeline próprio? Quais etapas?
+- ~~O edital é uma Oportunidade do Pipeline atual ou um pipeline próprio?~~ Pipeline próprio, dentro
+  do Governo; não passa pelo Comercial (Victor Couto, 03/12/2026, mapa de módulos). Quais etapas?
 - O que o edital guarda (órgão, número, prazos de submissão, documentos, resultado)?
 - Ganho em edital abre projeto no portfólio de Governo: quais fases tem esse portfólio, e o que
   muda em relação ao de projetos (entregáveis, renovação, P&L)?
@@ -568,3 +657,4 @@ Bugs de produção, um por história, fora dos épicos de produto.
 | [US-0074](stories/5-pronto/US-0074-pessoas-versoes-do-funcionario-nao-gravam.md) | Toda mudança na ficha do funcionário volta a gravar o marco financeiro | Admin ou DP | Pronto | Pronta |
 | [US-0077](stories/5-pronto/US-0077-db-migrations-do-baseline-sem-efeito.md) | O banco de produção passa a ter tudo o que as migrations do baseline registraram | Admin, DP ou pessoa que lança horas | Pronto | Pronta |
 | [US-0083](stories/5-pronto/US-0083-timesheet-grade-redesenha-sem-parar.md) | A grade do timesheet para de se redesenhar sozinha e a aba não passa de 400 MB | Quem lança horas e o gestor | Pronto (#162 e #163) | Pronta |
+| US-0085 | Custos, parcelas, horas e exclusão do projeto só por quem pode | Dono da conta | Pronto (PR #165; o link entra com o arquivo) | Pronta |
