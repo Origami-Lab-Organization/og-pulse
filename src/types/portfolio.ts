@@ -24,11 +24,15 @@ export const PORTFOLIO_COLUMNS = [
   { id: 'completed' as PortfolioStage, label: 'Concluído', color: COLUMN_COLOR },
 ] as const;
 
+/**
+ * Nome da fase gravada. Desde a US-0043 o projeto tem quatro fases: as duas antigas de
+ * encerramento (ainda gravadas, inclusive na reabertura) aparecem como Encerramento.
+ */
 export const PORTFOLIO_STAGE_LABELS: Record<PortfolioStage, string> = {
   planning: 'Planejamento',
   value_delivery: 'Entrega de Valor',
-  results_presentation: 'Apresentação de Resultados',
-learning_case: 'Aprendizado e Case',
+  results_presentation: 'Encerramento',
+  learning_case: 'Encerramento',
   completed: 'Concluído',
 };
 

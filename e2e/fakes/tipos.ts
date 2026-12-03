@@ -44,4 +44,23 @@ export interface OpcoesDoSupabaseFalso {
   capacidades?: string[];
   /** RPCs a mais (ou no lugar das padrão). */
   rpcs?: Record<string, RespostaDeRpc>;
+  /** US-0043: um projeto da linha Projetos em Encerramento, com as funções do encerramento. */
+  encerramento?: CenarioDoEncerramento;
+}
+
+/** O projeto do e2e do encerramento: o que muda em relação ao padrão (fase, datas, status). */
+export interface CenarioDoEncerramento {
+  projeto?: Record<string, unknown>;
+}
+
+/** Linhas da conta fictícia por tabela, para as funções falsas mudarem. */
+export type TabelasFalsas = Record<string, Record<string, unknown>[] | undefined>;
+
+/** Uma função do banco no Supabase falso: recebe as tabelas e o corpo da chamada. */
+export type FuncaoFalsa = (tabelas: TabelasFalsas, corpo: Record<string, unknown>) => unknown;
+
+/** A decisão de renovação, como o banco grava (`project_renovacoes.decisao`, US-0043). */
+export enum DecisaoFalsa {
+  RENOVACAO = 'renovacao',
+  ENCERRA = 'encerra',
 }

@@ -72,7 +72,7 @@ export const projectFileService = {
     tenantId,
     folderId,
     uploadedBy,
-  }: UploadProjectFileInput): Promise<void> {
+  }: UploadProjectFileInput): Promise<string> {
     const storagePath = createStoragePath(tenantId, projectId, file.name);
     const contentType = file.type || 'application/octet-stream';
 
@@ -82,7 +82,8 @@ export const projectFileService = {
 
     if (uploadError) throw uploadError;
 
-    const { error: persistError } = await filesTable().insert({
+    // Devolve o id: o value book e o case do encerramento guardam qual arquivo é qual (US-0043).
+    const { data: inserted, error: persistError } = await filesTable().insert({
       tenant_id: tenantId,
       project_id: projectId,
       category: PROJECT_FILE_CATEGORY_DOCUMENT,
@@ -92,12 +93,13 @@ export const projectFileService = {
       storage_path: storagePath,
       folder_id: folderId ?? null,
       uploaded_by: uploadedBy ?? null,
-    });
+    }).select('id').single();
 
     if (persistError) {
       await supabase.storage.from(FILES_BUCKET).remove([storagePath]);
       throw persistError;
     }
+    return (inserted as { id: string }).id;
   },
 
   /**
