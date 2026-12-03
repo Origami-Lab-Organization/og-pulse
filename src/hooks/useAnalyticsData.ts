@@ -9,6 +9,16 @@ import { getFallbackHourlyCost } from '@/lib/employeeCost';
 import type { Tables } from '@/integrations/supabase/types';
 import { todasAsPaginas } from '@/lib/paginacao';
 import { fetchSuppliersWithActuals, fetchMaterials } from '@/services/projectCostsService';
+import {
+  comissoesAteOCorte,
+  cortesDosProjetos,
+  fornecedoresAteOCorte,
+  materiaisAteOCorte,
+  soLancadoAteOCorte,
+  soParcelasQueContam,
+} from '@/lib/projetoCancelado';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 /** Hora lançada no projeto, só com o que entra no custo. */
 type TimesheetCostRow = Pick<Tables<'project_timesheets'>, 'project_id' | 'project_member_id' | 'hours' | 'work_date' | 'cost_per_hour'>;
@@ -86,9 +96,8 @@ export function useAnalyticsData(filters: AnalyticsFilters) {
 
       let projectsQuery = supabase
         .from('projects')
-        .select('id, name, start_date, client_id, manager_id')
-        .eq('tenant_id', tenantId)
-        .neq('status', 'cancelled');
+        .select('id, name, start_date, client_id, manager_id, status, cancelled_at')
+        .eq('tenant_id', tenantId);
 
       if (!isAdmin && currentEmployeeId) {
         projectsQuery = projectsQuery.eq('manager_id', currentEmployeeId);
@@ -127,21 +136,20 @@ export function useAnalyticsData(filters: AnalyticsFilters) {
           .lte('payment_date', endStr),
         supabase
           .from('project_installments')
-          .select('project_id, value, due_date')
+          .select('project_id, value, due_date, status, invoice_date')
           .in('project_id', projectIds)
           .gte('due_date', startStr)
           .lte('due_date', endStr),
         supabase
           .from('project_installments')
-          .select('project_id, value, invoice_date')
+          .select('project_id, value, invoice_date, status')
           .in('project_id', projectIds)
           .in('status', ['invoiced', 'received'])
           .not('invoice_date', 'is', null)
           .gte('invoice_date', startStr)
           .lte('invoice_date', endStr),
         todasAsPaginas<TimesheetCostRow>((de, ate) =>
-          supabase
-            .from('project_timesheets')
+          leituraComCusto(FonteComCusto.LANCAMENTOS)
             .select('project_id, project_member_id, hours, work_date, cost_per_hour')
             .in('project_id', projectIds)
             .gte('work_date', startStr)
@@ -177,17 +185,20 @@ export function useAnalyticsData(filters: AnalyticsFilters) {
           .lte('paid_date', endStr),
       ]);
 
+      // US-0088: do cancelado, só o realizado até o cancelamento e as parcelas emitidas.
+      const corteDe = cortesDosProjetos(projects);
+      const inicioDe = (id: string) => projects.find((p) => p.id === id)?.start_date;
       const installments = installmentsRes.data || [];
-      const projectedInstallments = projectedInstallmentsRes.data || [];
-      const faturadoInstallments = (faturadoRes.data || []) as any[];
-      const faturado = faturadoInstallments.reduce((sum: number, i: any) => sum + Number(i.value), 0);
-      const timesheets = timesheetsRes;
+      const projectedInstallments = soParcelasQueContam(projectedInstallmentsRes.data || [], corteDe);
+      const faturadoInstallments = soParcelasQueContam(faturadoRes.data || [], corteDe);
+      const faturado = faturadoInstallments.reduce((sum: number, i) => sum + Number(i.value), 0);
+      const timesheets = soLancadoAteOCorte(timesheetsRes, corteDe, (t) => t.work_date);
       const members = (membersRes.data || []) as any[];
-      const projectSuppliersWithActuals = suppliersRes as any[];
-      const materials = materialsRes;
+      const projectSuppliersWithActuals = fornecedoresAteOCorte(suppliersRes, corteDe, inicioDe);
+      const materials = materiaisAteOCorte(materialsRes, corteDe, inicioDe);
       const grossMarginTarget = settingsRes.data?.[0]?.gross_margin_target_percent ?? null;
       const holidays = holidaysRes.data || [];
-      const commissions = commissionsRes.data || [];
+      const commissions = comissoesAteOCorte(commissionsRes.data || [], corteDe);
       const workingDays = countWorkingDays(filters.startDate, filters.endDate, holidays);
 
       const projectMap = new Map(projects.map(p => [p.id, p]));
@@ -407,6 +418,19 @@ export function useAnalyticsData(filters: AnalyticsFilters) {
   });
 }
 
+interface GerenteDoProjeto {
+  manager: { id: string; nome: string } | null;
+}
+
+/** Gerentes dos projetos, um por ID, em ordem de nome. */
+function gerentesDosProjetos(linhas: GerenteDoProjeto[]): Array<{ id: string; nome: string }> {
+  const porId = new Map<string, string>();
+  for (const { manager } of linhas) {
+    if (manager?.id && !porId.has(manager.id)) porId.set(manager.id, manager.nome);
+  }
+  return [...porId].map(([id, nome]) => ({ id, nome })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
 export function useAnalyticsFilterOptions() {
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
@@ -417,42 +441,31 @@ export function useAnalyticsFilterOptions() {
       if (!tenantId) return { clients: [], managers: [], projects: [] };
 
       const [clients, managersRawRes, projectsRes] = await Promise.all([
-        // US-0048: só clientes com projeto em andamento ou concluído há pouco.
-        clientService.comProjetoRecente(tenantId),
-        // Deriva gerentes diretamente dos projetos — fonte única de verdade, independe do flag is_gerente
+        // US-0048: só clientes com projeto em andamento ou concluído há pouco; US-0090: e o do
+        // cancelado no mesmo período, porque o realizado dele conta nas Análises (US-0088).
+        clientService.comProjetoRecente(tenantId, { incluirCanceladoRecente: true }),
+        // Deriva gerentes diretamente dos projetos — fonte única de verdade, independe do flag is_gerente.
+        // US-0088: o cancelado entra, aqui e na lista de projetos, porque o realizado dele conta.
         supabase
           .from('projects')
           .select('manager_id, manager:employees!projects_manager_id_fkey(id, nome)')
           .eq('tenant_id', tenantId)
-          .not('manager_id', 'is', null)
-          .neq('status', 'cancelled'),
+          .not('manager_id', 'is', null),
         supabase
           .from('projects')
           .select('id, name')
           .eq('tenant_id', tenantId)
-          .neq('status', 'cancelled')
           .order('name'),
       ]);
 
+      // US-0088: consulta que falha lança, para a tela mostrar o erro em vez de filtro vazio.
       if (managersRawRes.error) throw managersRawRes.error;
       if (projectsRes.error) throw projectsRes.error;
 
-      // Deduplica gerentes por ID e ordena por nome
-      const seenIds = new Set<string>();
-      const managers = ((managersRawRes.data || []) as any[])
-        .filter((p) => {
-          const id = p.manager?.id;
-          if (!id || seenIds.has(id)) return false;
-          seenIds.add(id);
-          return true;
-        })
-        .map((p) => ({ id: p.manager.id, nome: p.manager.nome as string }))
-        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-
       return {
         clients,
-        managers,
-        projects: projectsRes.data || [],
+        managers: gerentesDosProjetos(managersRawRes.data ?? []),
+        projects: projectsRes.data ?? [],
       };
     },
     enabled: !!tenantId,

@@ -58,7 +58,7 @@ export function MyProjectsWidget() {
         </span>
         <button
           type="button"
-          onClick={() => navigate("/my-projects")}
+          onClick={() => navigate("/projetos/portfolio")}
           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
         >
           Ver todos
@@ -88,7 +88,7 @@ export function MyProjectsWidget() {
                 role="article"
                 aria-label={project.name}
                 className="cursor-pointer hover:border-primary/50 hover:shadow-sm transition-all duration-200"
-                onClick={() => navigate(`/my-projects/${project.id}`)}
+                onClick={() => navigate(`/projects/${project.id}`)}
               >
                 <CardContent className="py-3 space-y-1.5 text-left">
                   <div className="flex items-center justify-between gap-2">

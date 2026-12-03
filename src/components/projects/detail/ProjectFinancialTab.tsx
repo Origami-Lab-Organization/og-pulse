@@ -17,6 +17,8 @@ interface ProjectFinancialTabProps {
   project: ProjectWithRelations;
   isReadOnly?: boolean;
   canManageInstallments?: boolean;
+  /** Marcar NF emitida e recebimento: quem gere, ou o financeiro com `conciliacao:receber` (US-0087). */
+  canRegisterInstallments?: boolean;
   onNavigateToTab?: (tab: string) => void;
 }
 
@@ -24,6 +26,7 @@ export function ProjectFinancialTab({
   project,
   isReadOnly = false,
   canManageInstallments = false,
+  canRegisterInstallments = canManageInstallments,
   onNavigateToTab,
 }: ProjectFinancialTabProps) {
   const formatCurrency = useMaskedCurrency();
@@ -183,7 +186,7 @@ export function ProjectFinancialTab({
         />
       </div>
 
-      <FinanceInstallmentsTable project={project} canManage={canManageInstallments} />
+      <FinanceInstallmentsTable project={project} canManage={canManageInstallments} canRegister={canRegisterInstallments} />
 
       <FinancialAlertBanner alerts={alerts} />
     </div>

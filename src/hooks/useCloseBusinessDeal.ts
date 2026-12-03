@@ -222,7 +222,8 @@ export function useCloseBusinessDeal() {
             hours_per_month: 0,
             budget_role_id: role.id,
           })
-          .select()
+          // Só o id: `hourly_rate` não volta a quem grava (US-0086, ADR-0059).
+          .select('id')
           .single();
 
         if (memberError) {

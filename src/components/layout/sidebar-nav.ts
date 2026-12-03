@@ -5,7 +5,6 @@ import {
   CircleHelp,
   Landmark,
   FolderKanban,
-  FolderOpen,
   Kanban,
   CalendarDays,
   LayoutDashboard,
@@ -41,8 +40,8 @@ export type LinkItem = {
   icon: LucideIcon;
   requiresCapability?: CapabilityRequirement;
   /**
-   * Esconde de quem TEM a capacidade. Serve ao par de entradas que se excluem: "Meus
-   * Projetos" para quem já vê o Portfólio. É identidade de tela, não permissão.
+   * Esconde de quem TEM a capacidade. Serve ao par de entradas que se excluem (foi o caso de
+   * "Meus Projetos" e do Portfólio até a US-0089). É identidade de tela, não permissão.
    */
   hiddenWhenCan?: CapabilityRequirement;
   /** Só aparece rodando local (`npm run dev`) — escondido em produção sem remover o código. */
@@ -89,7 +88,6 @@ export const NAV_ITEMS: SidebarNavItem[] = [
       { title: 'E-mails', url: '/meus-emails' },
     ],
   },
-  { kind: 'link', title: 'Meus Projetos', url: '/my-projects', icon: FolderOpen, hiddenWhenCan: 'portfolio:ler' },
   {
     kind: 'group',
     title: 'Comercial',
@@ -110,7 +108,8 @@ export const NAV_ITEMS: SidebarNavItem[] = [
     url: '/projetos',
     icon: FolderKanban,
     children: [
-      { title: 'Portfólio', url: '/projetos/portfolio', requiresCapability: 'portfolio:ler' },
+      // US-0089: o Portfólio substituiu "Meus Projetos" para todos; `portfolio:ler` decide o alcance.
+      { title: 'Portfólio', url: '/projetos/portfolio', requiresCapability: 'projeto:ler' },
       { title: 'Produtos', url: '/projetos/produtos', requiresCapability: 'produto:ler' },
       { title: 'Alocações', url: '/projetos/alocacoes', requiresCapability: 'alocacao:ler' },
     ],

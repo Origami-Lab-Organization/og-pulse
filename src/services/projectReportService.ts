@@ -2,6 +2,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { addMonths, startOfMonth, parseISO, getYear } from 'date-fns';
 import { fetchSuppliersForReport, fetchMaterials } from '@/services/projectCostsService';
 import { todasAsPaginas } from '@/lib/paginacao';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 interface MemberMonthRow {
   project_member_id: string;
@@ -80,8 +82,8 @@ export async function fetchProjectCosts2026(
   }
 
   // Phase 1: fetch members to get their IDs for the member_months sub-query
-  const { data: members } = await supabase
-    .from('project_members')
+  // `hourly_rate` é custo/hora do papel: pela view (US-0086, ADR-0059).
+  const { data: members } = await leituraComCusto(FonteComCusto.VINCULOS)
     .select('id, project_id, hours_per_month, hourly_rate')
     .in('project_id', projectIds);
 

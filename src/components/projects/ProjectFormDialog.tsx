@@ -117,6 +117,11 @@ interface ProjectFormDialogProps {
   canChangeManager?: boolean;
   /** Tipo inicial de um projeto novo — "Novo produto" abre já como produto interno. */
   defaultKind?: ProjectKind;
+  /**
+   * `financeiro:ler` (US-0087). Sem ela a aba Financeiro some: valor, condições e parcelas não
+   * chegam a quem não lê o financeiro, e quem chama não os grava (`semCamposFinanceiros`).
+   */
+  podeVerFinanceiro?: boolean;
 }
 
 export function ProjectFormDialog({
@@ -128,6 +133,7 @@ export function ProjectFormDialog({
   requireJustification = false,
   canChangeManager = true,
   defaultKind = PROJECT_KIND.CLIENT,
+  podeVerFinanceiro = true,
 }: ProjectFormDialogProps) {
   const [activeTab, setActiveTab] = useState('basic');
   const [justification, setJustification] = useState('');
@@ -288,7 +294,7 @@ export function ProjectFormDialog({
           >
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               {/* Produto não fatura (ADR-0049): sem valor nem parcela, a aba financeira some. */}
-              {watchedKind !== PROJECT_KIND.PRODUCT && (
+              {watchedKind !== PROJECT_KIND.PRODUCT && podeVerFinanceiro && (
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="basic">Dados Básicos</TabsTrigger>
                   <TabsTrigger value="financial">Financeiro</TabsTrigger>

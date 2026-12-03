@@ -114,23 +114,6 @@ export const HELP_GROUPS: HelpGroup[] = [
         },
       },
       {
-        id: 'meus-projetos',
-        title: 'Meus Projetos — a visão de execução',
-        route: '/my-projects',
-        what:
-          'A lista dos projetos em que você atua, com as suas horas e o andamento. É a visão de quem executa, sem financeiro do projeto.',
-        how: [
-          'Clique no projeto para abrir a visão de execução.',
-          'Projeto em fase de planejamento não abre: o gerente avisa quando iniciar.',
-          'Quem enxerga o portfólio completo abre a tela cheia do projeto no lugar desta.',
-        ],
-        mcp: {
-          server: 'drive',
-          tools: ['list_projects', 'find_project'],
-          example: 'Quais projetos eu tenho em andamento e quem é o gerente de cada um?',
-        },
-      },
-      {
         id: 'ponto',
         title: 'Meu Ponto — marcação de jornada',
         route: '/jornada',
@@ -258,11 +241,11 @@ export const HELP_GROUPS: HelpGroup[] = [
     topics: [
       {
         id: 'portfolio',
-        title: 'Portfólio — todos os projetos',
+        title: 'Portfólio — os projetos por fase',
         route: '/projetos/portfolio',
-        requiresCapability: 'portfolio:ler',
+        requiresCapability: 'projeto:ler',
         what:
-          'A lista completa dos projetos com cliente, gerente, período e etapa. É a porta de entrada para a tela do projeto.',
+          'Os projetos com cliente, gerente, período e etapa. É a porta de entrada para a tela do projeto. Quem vê o portfólio inteiro vê todos os projetos da empresa; os demais, os projetos de que fazem parte. Valores, metas e pendências aparecem para quem lê o financeiro.',
         how: [
           'Filtre por etapa, cliente ou gerente para achar o projeto.',
           'Abra o projeto para chegar em equipe, atividades, financeiro, arquivos e OKRs.',

@@ -12,7 +12,13 @@ import { clientLabel, projectKindOf } from '@/lib/projectKind';
 import { daysToEnd, isNoRevenueProject, receivedOf } from '@/lib/portfolioBoard';
 import { readinessText } from '@/lib/projectPlanning';
 import type { PortfolioProject } from '@/hooks/usePortfolioProjects';
-import { PORTFOLIO_BOARD_COLUMN, type PortfolioAlert, type PortfolioBoardColumnId } from '@/types/portfolio';
+import {
+  PORTFOLIO_BOARD_COLUMN,
+  type CabecalhoDoCardProps,
+  type PortfolioAlert,
+  type PortfolioBoardColumnId,
+  type RodapeDoCardProps,
+} from '@/types/portfolio';
 import type { PlanningReadiness } from '@/types/projectPlanning';
 
 interface PortfolioCardProps {
@@ -27,6 +33,8 @@ interface PortfolioCardProps {
   alerts?: PortfolioAlert[];
   /** Coluna Planejamento: "N de M obrigatórios" do checklist (US-0039). */
   planning?: PlanningReadiness;
+  /** Valor do contrato, recebimento e sino (`financeiro:ler`, US-0089). Padrão: sim. */
+  mostraValores?: boolean;
 }
 
 const shortDate = (date: string) => format(parseISO(date), 'dd/MM/yy');
@@ -129,18 +137,64 @@ const dragClassName = (canDrag: boolean, isDragging: boolean) => {
   return isDragging ? 'cursor-grabbing opacity-50 shadow-lg' : 'cursor-grab hover:shadow-md';
 };
 
+/** O nome do projeto e, para quem lê o financeiro, o sino de pendências (NF e margem). */
+function CabecalhoDoCard(props: CabecalhoDoCardProps) {
+  const { nome, alertas, mostraValores } = props;
+  return (
+    <div className="mb-2 flex items-start justify-between gap-2">
+      <h4 className="line-clamp-2 text-[0.95rem] font-medium text-foreground">{nome}</h4>
+      {mostraValores && alertas.length > 0 && <AlertBell alerts={alertas} />}
+    </div>
+  );
+}
+
+/** Cliente (ou o tipo do projeto, sem cliente), GP e a etiqueta do serviço. */
+function PessoasDoCard(props: { project: PortfolioProject }) {
+  const { project } = props;
+  const clientName = clientLabel(project.client?.trading_name || project.client?.company_name, projectKindOf(project));
+  const managerName = project.manager?.nome || 'Gerente não definido';
+  return (
+    <div className="space-y-1 text-sm text-muted-foreground">
+      <div className="flex min-w-0 items-center gap-2">
+        <Building2 className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{clientName}</span>
+      </div>
+      <div className="flex min-w-0 items-center gap-2">
+        <User className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{managerName}</span>
+      </div>
+      {/* US-0048: ícone da linha e etiqueta do serviço, na mesma fila. */}
+      <ServicoDoProjeto serviceLine={project.service_line ?? null} className="max-w-full pt-1" />
+    </div>
+  );
+}
+
+/** Recebimento só para quem lê o financeiro (US-0089); as datas e a prontidão, para todos. */
+function RodapeDoCard(props: RodapeDoCardProps) {
+  const { project, column, today, hideValues, planning, mostraValores } = props;
+  return (
+    <div className="mt-3 border-t border-border pt-2">
+      {mostraValores && <RevenueBlock project={project} hideValues={hideValues} />}
+      <div className={cn('flex items-center gap-1.5 text-xs text-muted-foreground', mostraValores && 'mt-2')}>
+        <Calendar className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">
+          {periodText(project, column, today)}
+          {planning && ` · ${readinessText(planning)}`}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /** Card do quadro do portfólio (US-0035): sem lixeira nem selos; abre o projeto ao clicar. */
 export function PortfolioCard(props: PortfolioCardProps) {
-  const { project, column, today, canDrag = false, hideValues, alerts = [], planning } = props;
+  const { project, column, today, canDrag = false, hideValues, alerts = [], planning, mostraValores = true } = props;
   const navigate = useNavigate();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: project.id,
     disabled: !canDrag,
     data: { type: 'project', project },
   });
-
-  const clientName = clientLabel(project.client?.trading_name || project.client?.company_name, projectKindOf(project));
-  const managerName = project.manager?.nome || 'Gerente não definido';
 
   const dragProps = canDrag ? { ...attributes, ...listeners } : {};
 
@@ -157,34 +211,16 @@ export function PortfolioCard(props: PortfolioCardProps) {
         if (!isDragging) navigate(`/projects/${project.id}`);
       }}
     >
-      <div className="mb-2 flex items-start justify-between gap-2">
-        <h4 className="line-clamp-2 text-[0.95rem] font-medium text-foreground">{project.name}</h4>
-        {alerts.length > 0 && <AlertBell alerts={alerts} />}
-      </div>
-
-      <div className="space-y-1 text-sm text-muted-foreground">
-        <div className="flex min-w-0 items-center gap-2">
-          <Building2 className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{clientName}</span>
-        </div>
-        <div className="flex min-w-0 items-center gap-2">
-          <User className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{managerName}</span>
-        </div>
-        {/* US-0048: ícone da linha e etiqueta do serviço, na mesma fila. */}
-        <ServicoDoProjeto serviceLine={project.service_line ?? null} className="max-w-full pt-1" />
-      </div>
-
-      <div className="mt-3 border-t border-border pt-2">
-        <RevenueBlock project={project} hideValues={hideValues} />
-        <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Calendar className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">
-            {periodText(project, column, today)}
-            {planning && ` · ${readinessText(planning)}`}
-          </span>
-        </div>
-      </div>
+      <CabecalhoDoCard nome={project.name} alertas={alerts} mostraValores={mostraValores} />
+      <PessoasDoCard project={project} />
+      <RodapeDoCard
+        project={project}
+        column={column}
+        today={today}
+        hideValues={hideValues}
+        planning={planning}
+        mostraValores={mostraValores}
+      />
     </Card>
   );
 }

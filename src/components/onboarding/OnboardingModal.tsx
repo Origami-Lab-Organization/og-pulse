@@ -62,9 +62,9 @@ const SLIDES: Slide[] = [
     target: 'projetos',
     icon: FolderKanban,
     subtitle: 'Onde você atua',
-    title: 'Meus Projetos',
+    title: 'Portfólio',
     description:
-      'Veja os projetos em que você está alocado, suas fases e os próximos marcos — sem precisar navegar pela área do gestor.',
+      'Veja os projetos de que você faz parte, por fase, e abra cada um no que é seu.',
   },
   {
     kind: 'feature',
@@ -79,7 +79,7 @@ const SLIDES: Slide[] = [
 ];
 
 const SHORTCUTS = [
-  { icon: FolderKanban, label: 'Ver meus projetos', route: '/my-projects' },
+  { icon: FolderKanban, label: 'Ver meus projetos', route: '/projetos/portfolio' },
   { icon: Clock, label: 'Lançar minhas horas', route: '/my-timesheet' },
   { icon: InboxIcon, label: 'Ir para o início', route: HOME_ROUTE },
 ];

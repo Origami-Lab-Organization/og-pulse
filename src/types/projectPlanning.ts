@@ -1,5 +1,5 @@
 import type { ProjectAllocation } from '@/types/equipe.types';
-import type { ProjectCostDB } from '@/types/project';
+import type { ProjectCostDB, ProjectWithRelations } from '@/types/project';
 import type { ProjectMilestone } from '@/types/projectMilestone';
 
 /**
@@ -197,4 +197,10 @@ export interface PlanningRemoveButtonProps {
   disabled?: boolean;
   /** Remoção que grava: pede a confirmação com esta pergunta ("Remover “X”?"). */
   confirmTitle?: string;
+}
+
+/** O que veio da venda no cabeçalho do planejamento: contrato e parcelas só com `financeiro:ler` (US-0087). */
+export interface PlanningHeaderMetaProps {
+  project: ProjectWithRelations;
+  mostrarValores?: boolean;
 }

@@ -21,6 +21,7 @@ export enum RecursoDoPostgrest {
   TENANT_ROLES = 'tenant_roles',
   USER_TENANT_ROLES = 'user_tenant_roles',
   ACTIVITY_TYPES = 'activity_types',
+  PROJECT_MEMBERS = 'project_members',
 }
 
 export enum MetodoHttp {
@@ -31,11 +32,18 @@ export enum MetodoHttp {
   DELETE = 'DELETE',
 }
 
+/** Resposta de uma RPC do falso: um valor fixo, ou calculado a partir dos argumentos. */
+export type RespostaDeRpc = unknown | ((args: Record<string, unknown>) => unknown);
+
 export interface OpcoesDoSupabaseFalso {
   /** `user_id` cuja troca de perfil o banco falso recusa com o erro da RLS. */
   recusar?: string[];
-  /** Capacidades de quem está logado; sem elas, as do admin das Configurações. */
+  /** Quem está logado (`auth_id`); sem isto, o admin de sempre (US-0086). */
+  usuario?: string;
+  /** As capacidades de quem está logado (`my_capabilities`); sem isto, as do admin. */
   capacidades?: string[];
+  /** RPCs a mais (ou no lugar das padrão). */
+  rpcs?: Record<string, RespostaDeRpc>;
   /** US-0043: um projeto da linha Projetos em Encerramento, com as funções do encerramento. */
   encerramento?: CenarioDoEncerramento;
   /** US-0092: a Oportunidade qualificada com o orçamento em Rascunho, e as funções do caminho. */

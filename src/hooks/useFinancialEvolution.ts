@@ -11,7 +11,21 @@ import { todasAsPaginas } from '@/lib/paginacao';
 import type { Holiday } from '@/lib/workingDays';
 import type { AnalyticsFilters } from './useAnalyticsData';
 import { fetchSuppliersWithActualsAndPlanned, fetchMaterials, fetchProjectCostsRealizedByCategory } from '@/services/projectCostsService';
-import type { CategoryCostActual, MaterialCostRecord } from '@/services/projectCostsService';
+import type { CategoryCostActual, CategoryCostsByMonth, MaterialCostRecord } from '@/services/projectCostsService';
+import {
+  alocacaoAteOCorte,
+  comissoesAteOCorte,
+  cortesDosProjetos,
+  custosLancadosAteOCorte,
+  custosPrevistosAteOCorte,
+  fornecedoresAteOCorte,
+  materiaisAteOCorte,
+  soLancadoAteOCorte,
+  soParcelasQueContam,
+} from '@/lib/projetoCancelado';
+import type { CorteDe } from '@/types/projetoCancelado';
+import { leituraComCusto } from '@/services/custoDaHoraService';
+import { FonteComCusto } from '@/types/custoDaHora';
 
 export interface FinancialMonthlyPoint {
   monthIndex: number;
@@ -77,6 +91,7 @@ export interface FinancialEvolutionData {
 }
 
 interface TimesheetCostRow {
+  project_id: string;
   project_member_id: string;
   work_date: string;
   hours: number | null;
@@ -101,6 +116,8 @@ interface ActivityCostRow {
 }
 
 interface PlannedRoleAllocationRow {
+  project_id: string;
+  year: number;
   month: number;
   planned_hours: number | null;
   cost_per_hour: number | null;
@@ -115,6 +132,7 @@ interface SupplierEvolutionRow {
 }
 
 interface CommissionPlanRow {
+  project_id: string;
   planned_value: number | null;
   installment: { due_date: string | null } | { due_date: string | null }[] | null;
 }
@@ -159,6 +177,15 @@ function custoPlanoCheioPorMes(input: PlanoCheioInput): number[] {
   return meses;
 }
 
+/** Custo por categoria do projeto cancelado: realizado até o corte, previsto na fração do mês (US-0088). */
+function custosPorCategoriaAteOCorte(custos: CategoryCostsByMonth, corteDe: CorteDe, ano: number): CategoryCostsByMonth {
+  return {
+    actuals: custosLancadosAteOCorte(custos.actuals, corteDe, ano),
+    planned: custosPrevistosAteOCorte(custos.planned, corteDe, ano),
+    plannedFull: custosPrevistosAteOCorte(custos.plannedFull, corteDe, ano),
+  };
+}
+
 export function useFinancialEvolution(
   filters: AnalyticsFilters,
   options?: { enabled?: boolean },
@@ -189,7 +216,7 @@ export function useFinancialEvolution(
 
       let projectsQuery = supabase
         .from('projects')
-        .select('id, start_date, is_billable')
+        .select('id, start_date, is_billable, status, cancelled_at')
         .eq('tenant_id', tenantId);
 
       if (!isAdmin && currentEmployeeId) {
@@ -267,7 +294,7 @@ export function useFinancialEvolution(
           )
         : Promise.resolve([] as ActivityCostRow[]);
 
-      const [receivedRes, dueRes, faturadoRes, timesheetsRes, membersRes, plannedAllocationsRes, suppliersRes, materialsRes, commissionsRes, otherCosts, activityRes, holidaysRes] = await Promise.all([
+      const [receivedRes, dueRes, faturadoRes, timesheetsRes, membersRes, plannedAllocationsRes, suppliersRes, materialsRes, commissionsRes, otherCostsRes, activityRes, holidaysRes] = await Promise.all([
         supabase
           .from('project_installments')
           .select('payment_date, value')
@@ -278,21 +305,20 @@ export function useFinancialEvolution(
         // Tudo que vence no ano, recebido ou não: dá o plano cheio e o saldo em aberto.
         supabase
           .from('project_installments')
-          .select('due_date, value, status')
+          .select('project_id, due_date, value, status, invoice_date')
           .in('project_id', projectIds)
           .gte('due_date', yearStart)
           .lte('due_date', yearEnd),
         supabase
           .from('project_installments')
-          .select('invoice_date, value')
+          .select('project_id, invoice_date, value, status')
           .in('project_id', projectIds)
           .in('status', ['invoiced', 'received'])
           .not('invoice_date', 'is', null)
           .gte('invoice_date', yearStart)
           .lte('invoice_date', yearEnd),
         todasAsPaginas<TimesheetCostRow>((de, ate) =>
-          supabase
-            .from('project_timesheets')
+          leituraComCusto(FonteComCusto.LANCAMENTOS)
             .select('project_id, project_member_id, work_date, hours, cost_per_hour')
             .in('project_id', projectIds)
             .gte('work_date', yearStart)
@@ -305,8 +331,7 @@ export function useFinancialEvolution(
           .select('id, project_id, employee:employees(total_monthly_cost_estimated, jornada_diaria)')
           .in('project_id', projectIds),
         todasAsPaginas<PlannedRoleAllocationRow>((de, ate) =>
-          supabase
-            .from('project_role_allocations')
+          leituraComCusto(FonteComCusto.ALOCACOES)
             .select('project_id, employee_id, year, month, planned_hours, cost_per_hour, employee:employees(total_monthly_cost_estimated, jornada_diaria)')
             .in('project_id', projectIds)
             .eq('year', year)
@@ -317,7 +342,7 @@ export function useFinancialEvolution(
         fetchMaterials(projectIds),
         supabase
           .from('project_commissions')
-          .select('planned_value, paid_date, is_paid, installment:project_installments(due_date)')
+          .select('project_id, planned_value, paid_date, is_paid, installment:project_installments(due_date)')
           .in('project_id', projectIds),
         fetchProjectCostsRealizedByCategory(projectIds, year, ['subscription', 'equipment_rental', 'travel', 'reimbursement', 'other']),
         activityPromise,
@@ -329,15 +354,20 @@ export function useFinancialEvolution(
       ]);
 
       const holidays = (holidaysRes.data || []) as Holiday[];
+      // US-0088: do cancelado, o realizado até o cancelamento e as parcelas emitidas; o planejado
+      // do mês do cancelamento na proporção dos dias, e o dos meses seguintes, nada.
+      const corteDe = cortesDosProjetos(projects);
+      const inicioDe = (id: string) => projectMap.get(id)?.start_date;
       const received = receivedRes.data || [];
-      const dueInstallments = dueRes.data || [];
-      const faturado = faturadoRes.data || [];
-      const timesheets = timesheetsRes;
+      const dueInstallments = soParcelasQueContam(dueRes.data || [], corteDe);
+      const faturado = soParcelasQueContam(faturadoRes.data || [], corteDe);
+      const timesheets = soLancadoAteOCorte(timesheetsRes, corteDe, (t) => t.work_date);
       const members = (membersRes.data || []) as ProjectMemberCostRow[];
-      const plannedAllocations = plannedAllocationsRes;
-      const projectSuppliersWithActuals = suppliersRes as SupplierEvolutionRow[];
-      const materials = materialsRes;
-      const commissions = commissionsRes.data || [];
+      const plannedAllocations = alocacaoAteOCorte(plannedAllocationsRes, corteDe);
+      const projectSuppliersWithActuals = fornecedoresAteOCorte(suppliersRes as SupplierEvolutionRow[], corteDe, inicioDe);
+      const materials = materiaisAteOCorte(materialsRes, corteDe, inicioDe);
+      const commissions = comissoesAteOCorte(commissionsRes.data || [], corteDe);
+      const otherCosts = custosPorCategoriaAteOCorte(otherCostsRes, corteDe, year);
       const activityRows = activityRes;
 
       const memberCostMap = new Map<string, { jornadaDiaria: number; monthlyCostEstimated: number }>();
@@ -383,7 +413,7 @@ export function useFinancialEvolution(
             ? getFallbackHourlyCost(info.monthlyCostEstimated, info.jornadaDiaria, year, monthIdx, holidays)
             : 0;
         const laborCost = Number(ts.hours) * hourlyCost;
-        if (nonBillableProjects.has((ts as { project_id?: string }).project_id ?? '')) {
+        if (nonBillableProjects.has(ts.project_id)) {
           monthData[monthIdx].internalLaborCost += laborCost;
         } else {
           monthData[monthIdx].laborCost += laborCost;

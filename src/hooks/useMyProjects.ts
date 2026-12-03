@@ -3,6 +3,7 @@ import { clientLabel, projectKindOf } from '@/lib/projectKind';
 import { getEmployeeDirectoryMap } from '@/services/employeeDirectoryService';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { buscarMinhasHoras } from '@/services/visaoDoMembroService';
 import {
   garantirVinculoPorAlocacao,
   projetosComAlocacao,
@@ -28,7 +29,9 @@ export interface MyProjectSummary {
   myHoursPerMonth: number;
   membersCount: number;
   members: { nome: string; cargo: string; fotoUrl: string | null }[];
+  /** Planejado da própria pessoa no projeto (todas as alocações dela), nunca o da equipe. */
   totalHoursPlanned: number;
+  /** Lançado pela própria pessoa no projeto. */
   totalHoursActual: number;
   nextMilestone: { title: string; date: string } | null;
   assignedActivitiesCount: number;
@@ -95,25 +98,20 @@ export const useMyProjects = () => {
 
       const projectIds = [...new Set((myMemberships as any[]).map((m) => m.project_id))];
 
-      // 2. Buscar todos os membros desses projetos (contagem, IDs de horas planejadas e equipe)
+      // 2. Buscar todos os membros desses projetos (contagem e avatares da equipe)
       const { data: allMembers } = await supabase
         .from('project_members')
         .select('id, project_id, employee_id')
         .in('project_id', projectIds);
 
-      const allMemberIds = (allMembers || []).map((m: any) => m.id);
-
-      // 3. Buscar horas planejadas, executadas, marcos e atividades em paralelo
+      // 3. Horas da própria pessoa, marcos e atividades em paralelo. As horas vêm de
+      //    `minhas_horas_nos_projetos` (US-0086): só as dela, nunca as da equipe nem custo.
       const [
-        { data: memberMonths },
-        { data: timesheets },
+        minhasHoras,
         { data: milestones },
         { data: myCards },
       ] = await Promise.all([
-        // Horas vêm por RPC com projeção fixa (PUL-164): as tabelas carregam
-        // cost_per_hour e não são mais legíveis para linha de terceiro.
-        supabase.rpc('get_member_planned_hours', { p_member_ids: allMemberIds }),
-        supabase.rpc('get_project_actual_hours', { p_project_ids: projectIds }),
+        buscarMinhasHoras(projectIds, new Date()),
         supabase
           .from('project_milestones')
           .select('project_id, title, end_date, status, completed_date')
@@ -134,25 +132,6 @@ export const useMyProjects = () => {
       (allMembers || []).forEach((m: any) => {
         if (!membersByProject.has(m.project_id)) membersByProject.set(m.project_id, []);
         membersByProject.get(m.project_id)!.push(m);
-      });
-
-      const plannedHoursByProject = new Map<string, number>();
-      (allMembers || []).forEach((m: any) => {
-        const hours = (memberMonths || [])
-          .filter((mm: any) => mm.project_member_id === m.id)
-          .reduce((sum: number, mm: any) => sum + Number(mm.hours), 0);
-        plannedHoursByProject.set(
-          m.project_id,
-          (plannedHoursByProject.get(m.project_id) || 0) + hours
-        );
-      });
-
-      const actualHoursByProject = new Map<string, number>();
-      (timesheets || []).forEach((ts: any) => {
-        actualHoursByProject.set(
-          ts.project_id,
-          (actualHoursByProject.get(ts.project_id) || 0) + Number(ts.hours)
-        );
       });
 
       const myActivitiesByProject = new Map<string, number>();
@@ -221,8 +200,8 @@ export const useMyProjects = () => {
           myHoursPerMonth: membership.hours_per_month ?? 0,
           membersCount,
           members,
-          totalHoursPlanned: plannedHoursByProject.get(project.id) || 0,
-          totalHoursActual: actualHoursByProject.get(project.id) || 0,
+          totalHoursPlanned: minhasHoras.get(project.id)?.planejadoTotal ?? 0,
+          totalHoursActual: minhasHoras.get(project.id)?.lancadoTotal ?? 0,
           nextMilestone: nextMilestoneByProject.get(project.id) ?? null,
           assignedActivitiesCount: myActivitiesByProject.get(project.id) || 0,
         });
