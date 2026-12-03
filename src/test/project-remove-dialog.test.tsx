@@ -58,6 +58,9 @@ describe('ProjectRemoveDialog', () => {
     const arquivar = dialogo.getByRole('button', { name: 'Marcar como cancelado' });
     expect(arquivar).toBeDisabled();
     expect(arquivar).not.toHaveClass('bg-destructive');
+    // Ao lado de "Marcar como cancelado", sair é "Voltar", não "Cancelar" (Victor Couto, 03/12/2026).
+    expect(dialogo.getByRole('button', { name: 'Voltar' })).toBeInTheDocument();
+    expect(dialogo.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
 
     fireEvent.keyDown(dialogo.getByRole('combobox'), { key: 'Enter' });
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Mudança de escopo' }));

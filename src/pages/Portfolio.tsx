@@ -31,6 +31,9 @@ import {
   rotuloDoAlcance,
 } from '@/lib/acessoAoPortfolio'
 
+import { useEncerramentosDoPortfolio } from '@/hooks/useEncerramento'
+import { pendenciasDeEncerramento } from '@/lib/encerramento'
+
 const SEM_PENDENCIAS = () => []
 
 /**
@@ -79,13 +82,24 @@ function usePendenciasDoPortfolio(
     [projects],
   )
   const { data: readiness } = usePlanningReadiness(planningProjects)
+  const { linhaEServico, carregando: carregandoCatalogo } = useCatalogoDosProjetos()
+  const { data: encerramentos } = useEncerramentosDoPortfolio()
   const planningOf = useCallback((project: PortfolioProject) => readiness?.get(project.id), [readiness])
   const projectAlerts = useCallback(
     (project: PortfolioProject) => [
       ...alertsOf(project, today, byProject.get(project.id), hideValues),
       ...planningAlerts(readiness?.get(project.id)),
+      // US-0043: decidir a renovação e os entregáveis de encerramento (depois do catálogo, que diz a linha).
+      ...(carregandoCatalogo
+        ? []
+        : pendenciasDeEncerramento(
+            project,
+            linhaEServico(project.service_line ?? null)?.linha?.portfolio,
+            encerramentos?.get(project.id) ?? { decisao: null, entregaveis: [] },
+            today,
+          )),
     ],
-    [today, byProject, hideValues, readiness],
+    [today, byProject, hideValues, readiness, linhaEServico, encerramentos, carregandoCatalogo],
   )
   return { planningOf, projectAlerts }
 }

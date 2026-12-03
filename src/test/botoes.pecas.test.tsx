@@ -3,6 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '@/components/ui/button';
 import { ConfirmarAcao } from '@/components/ui/confirmar-acao';
+import { rotuloParaSair } from '@/lib/botoes';
 import { MenuDaLinha } from '@/components/ui/menu-da-linha';
 
 /**
@@ -95,6 +96,24 @@ describe('ConfirmarAcao', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(onConfirmar).not.toHaveBeenCalled();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('ao lado de uma ação que cancela, sair é Voltar, com o foco, e não chama a ação', () => {
+    const onConfirmar = vi.fn();
+    comGatilho(onConfirmar, { titulo: 'Cancelar a solicitação?', rotuloConfirmar: 'Cancelar solicitação' });
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir' }));
+    const voltar = screen.getByRole('button', { name: 'Voltar' });
+    expect(voltar).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
+    fireEvent.click(voltar);
+    expect(onConfirmar).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('rotuloParaSair: Voltar só quando a ação cancela', () => {
+    expect(rotuloParaSair('Excluir')).toBe('Cancelar');
+    expect(rotuloParaSair('Cancelar custo')).toBe('Voltar');
+    expect(rotuloParaSair('Marcar como cancelado')).toBe('Voltar');
   });
 
   it('confirmar chama a ação, carrega enquanto ela roda e fecha ao terminar', async () => {

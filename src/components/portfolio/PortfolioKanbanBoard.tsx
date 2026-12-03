@@ -9,19 +9,6 @@ import {
   useSensors,
   pointerWithin,
 } from '@dnd-kit/core';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import type { PlanningReadiness } from '@/types/projectPlanning';
 import { PortfolioColumn } from './PortfolioColumn';
 import { PortfolioCard } from './PortfolioCard';
@@ -34,16 +21,8 @@ import {
   type PortfolioStage,
 } from '@/types/portfolio';
 import { boardColumnOf, isCompletedInYear, sortForColumn } from '@/lib/portfolioBoard';
-import { useProjectPlanningReadiness } from '@/hooks/useProjectPlanningReadiness';
-import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
-
-interface CompletionDialogState {
-  projectId: string;
-  projectName: string;
-  warnings: string[];
-}
 
 interface PortfolioKanbanBoardProps {
   projects: PortfolioProject[];
@@ -67,12 +46,21 @@ const alertRank = (alerts: PortfolioAlert[]) => {
   return alerts.length ? 1 : 2;
 };
 
-/** Etapa gravada ao soltar o card na coluna. Encerramento segue a data de fim e não recebe card. */
+/**
+ * Etapa gravada ao soltar o card na coluna. Encerramento segue a data de fim e não recebe card;
+ * Concluído também não: conclui-se no projeto, com os entregáveis (US-0043).
+ */
 const STAGE_OF_COLUMN: Record<PortfolioBoardColumnId, PortfolioStage | null> = {
   planning: PORTFOLIO_STAGE.PLANNING,
   value_delivery: PORTFOLIO_STAGE.VALUE_DELIVERY,
   closing: null,
-  completed: PORTFOLIO_STAGE.COMPLETED,
+  completed: null,
+};
+
+/** Por que o card não muda de coluna quando a coluna não recebe card. */
+const NOTICE_OF_COLUMN: Partial<Record<PortfolioBoardColumnId, { title: string; description: string }>> = {
+  closing: { title: 'Encerramento segue a data de fim', description: 'O projeto entra em Encerramento sozinho nos últimos 20 dias antes da data de fim.' },
+  completed: { title: 'Concluir é no projeto', description: 'Abra o projeto e conclua por "Concluir projeto", com os entregáveis de encerramento.' },
 };
 
 const BOARD_COLUMNS = (year: number) => [
@@ -94,14 +82,8 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
     mostraValores,
   } = props;
   const [activeProject, setActiveProject] = useState<PortfolioProject | null>(null);
-  const [completionDialog, setCompletionDialog] = useState<CompletionDialogState | null>(null);
-  const [completionDate, setCompletionDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
-
-  const { employee } = useAuth();
-  const isAdmin = employee?.isAdmin ?? false;
 
   const updateStage = useUpdatePortfolioStage();
-  const { checkCompletionReadiness } = useProjectPlanningReadiness();
   const { toast } = useToast();
 
   const sensors = useSensors(
@@ -146,15 +128,20 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
 
   // Seguindo .harness/patterns/security.md e OWASP A01: mover card altera o recurso projeto,
   // então a tela também confere a permissão sobre o projeto específico.
-  /** Card em Planejamento não se arrasta: a fase muda ao concluir o planejamento (US-0039). */
+  /**
+   * Card em Planejamento não se arrasta: a fase muda ao concluir o planejamento (US-0039). Concluído
+   * também não: o admin reabre no projeto, e ele volta ao Encerramento (US-0043).
+   */
   const canDragProject = (project: PortfolioProject) =>
-    canEditProject(project) && project.portfolio_stage !== PORTFOLIO_STAGE.PLANNING;
+    canEditProject(project) &&
+    project.portfolio_stage !== PORTFOLIO_STAGE.PLANNING &&
+    project.portfolio_stage !== PORTFOLIO_STAGE.COMPLETED;
 
   const permissionNotice = (project: PortfolioProject) => {
     if (!canEditProject(project)) return 'Você só pode alterar projetos em que é PM.';
     // O planejamento só termina pela conclusão, dentro do projeto (US-0039, TD-0032).
     if (project.portfolio_stage === PORTFOLIO_STAGE.PLANNING) return 'O planejamento é concluído dentro do projeto, pelo checklist do planejamento.';
-    if (project.portfolio_stage === PORTFOLIO_STAGE.COMPLETED && !isAdmin) return 'Apenas administradores podem mover projetos concluídos.';
+    if (project.portfolio_stage === PORTFOLIO_STAGE.COMPLETED) return 'Projeto concluído não sai do Concluído pelo quadro: o admin usa "Reabrir projeto", no projeto.';
     return null;
   };
 
@@ -167,19 +154,9 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
     }
     if (targetColumn === boardColumnOf(project, today)) return null;
     const stage = STAGE_OF_COLUMN[targetColumn];
-    if (!stage) {
-      return { notice: { title: 'Encerramento segue a data de fim', description: 'O projeto entra em Encerramento sozinho nos últimos 20 dias antes da data de fim.' } };
-    }
+    const notice = NOTICE_OF_COLUMN[targetColumn];
+    if (!stage) return notice ? { notice } : null;
     return stage === project.portfolio_stage ? null : { stage };
-  };
-
-  const openCompletion = (project: PortfolioProject) => {
-    setCompletionDate(format(new Date(), 'yyyy-MM-dd'));
-    setCompletionDialog({ projectId: project.id, projectName: project.name, warnings: [] });
-    // Avisos (ex.: pagamento pendente) aparecem antes de confirmar, sem impedir a conclusão.
-    void checkCompletionReadiness(project.id).then(({ warnings }) => {
-      setCompletionDialog((current) => (current?.projectId === project.id ? { ...current, warnings } : current));
-    });
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -197,42 +174,7 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
       toast({ title: decision.notice.title, description: decision.notice.description, variant: decision.notice.destructive ? 'destructive' : 'default' });
       return;
     }
-    if (decision.stage === PORTFOLIO_STAGE.COMPLETED) {
-      openCompletion(project);
-      return;
-    }
     updateStage.mutate({ projectId: project.id, newStage: decision.stage });
-  };
-
-  const confirmCompletion = async () => {
-    if (!completionDialog) return;
-
-    const today = format(new Date(), 'yyyy-MM-dd');
-    if (!completionDate || completionDate > today) {
-      toast({
-        title: 'Data inválida',
-        description: 'Informe uma data real de conclusão até hoje.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    const { ready, missing } = await checkCompletionReadiness(completionDialog.projectId);
-    if (!ready) {
-      toast({
-        title: 'Projeto não pode ser concluído',
-        description: `Itens pendentes: ${missing.join(', ')}`,
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    updateStage.mutate({
-      projectId: completionDialog.projectId,
-      newStage: 'completed',
-      completedDate: completionDate,
-    });
-    setCompletionDialog(null);
   };
 
   return (
@@ -279,42 +221,6 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
         </DragOverlay>
       </DndContext>
 
-      {/* Conclusão */}
-      <AlertDialog open={completionDialog !== null} onOpenChange={(open) => { if (!open) setCompletionDialog(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Concluir projeto?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Informe a data real de conclusão de <strong>{completionDialog?.projectName}</strong>.
-              O projeto só será concluído se todas as etapas do cronograma estiverem concluídas.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {completionDialog?.warnings.length ? (
-            <Alert variant="warning">
-              <AlertDescription>
-                {completionDialog.warnings.join(' · ')}. Você pode concluir agora e registrar o
-                recebimento depois, no projeto já concluído.
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          <div className="space-y-2 py-2">
-            <Label htmlFor="completion-date">Data real de conclusão</Label>
-            <Input
-              id="completion-date"
-              type="date"
-              max={format(new Date(), 'yyyy-MM-dd')}
-              value={completionDate}
-              onChange={(event) => setCompletionDate(event.target.value)}
-            />
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setCompletionDialog(null)}>Cancelar</AlertDialogCancel>
-            <Button onClick={confirmCompletion} disabled={updateStage.isPending}>
-              {updateStage.isPending ? 'Concluindo...' : 'Concluir projeto'}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

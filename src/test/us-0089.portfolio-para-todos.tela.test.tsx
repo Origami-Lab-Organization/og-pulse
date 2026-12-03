@@ -49,7 +49,11 @@ vi.mock('@dnd-kit/utilities', () => ({ CSS: { Transform: { toString: () => undef
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/hooks/useProjectPlanningReadiness', () => ({ useProjectPlanningReadiness: () => ({ checkCompletionReadiness: vi.fn() }) }));
 vi.mock('@/hooks/useProjectPlanning', () => ({ usePlanningReadiness: () => ({ data: undefined }) }));
-vi.mock('@/hooks/useCatalogoDosProjetos', () => ({ useCatalogoDosProjetos: () => ({ services: [], lines: [] }) }));
+vi.mock('@/hooks/useCatalogoDosProjetos', () => ({
+  useCatalogoDosProjetos: () => ({ services: [], lines: [], linhaEServico: () => undefined, carregando: false }),
+}));
+// Pendências de encerramento (US-0043) no sino: sem decisão nem entregáveis aqui.
+vi.mock('@/hooks/useEncerramento', () => ({ useEncerramentosDoPortfolio: () => ({ data: new Map() }) }));
 vi.mock('@/components/catalogo/ServicoDoProjeto', () => ({ ServicoDoProjeto: () => null }));
 vi.mock('@/components/catalogo/FiltroDeLinhaEServico', () => ({ FiltroDeLinhaEServico: () => null }));
 vi.mock('@/components/layout/SeletorDeAno', () => ({ SeletorDeAno: () => null }));

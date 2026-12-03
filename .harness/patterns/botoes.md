@@ -54,7 +54,9 @@ Toda ação destrutiva confirma com o `ConfirmarAcao`:
 - **Título em pergunta:** `Excluir “Licença de software”?`
 - **Corpo curto, opcional:** o que acontece depois ("O custo sai do projeto e da margem.").
 - **Rodapé:** `Cancelar` (secundário, com o foco inicial) → botão perigo à direita, **com o verbo
-  explícito** ("Excluir", "Remover", "Cancelar solicitação").
+  explícito** ("Excluir", "Remover", "Cancelar solicitação"). Quando a própria ação cancela algo
+  ("Cancelar solicitação", "Cancelar custo", "Marcar como cancelado"), o botão de sair é **`Voltar`**,
+  para os dois não dizerem a mesma coisa — o `ConfirmarAcao` troca sozinho (Victor Couto, 03/12/2026).
 - **Nunca verde. Nunca `confirm()` do navegador** (o teste `src/test/botoes.sem-confirm-nativo.test.ts`
   falha se aparecer um).
 - Confirmação **não destrutiva** (reabrir mês, iniciar processo) usa `perigo={false}`: primário, com o
@@ -72,7 +74,7 @@ Toda ação destrutiva confirma com o `ConfirmarAcao`:
 | Criar na página | Novo papel · Nova oportunidade | Criar X, Cadastrar, + X, Adicionar Funcionário |
 | Criar dentro de um registro | Adicionar custo · Adicionar pessoa | Incluir, + Card, Novo Item |
 | Gravar | Salvar · Salvar nova versão (só com vigência) | Salvar Alterações, Atualizar, Confirmar e celebrar! |
-| Sair sem efeito | Cancelar (edita) · Fechar (só lê) · Voltar (assistente) | Cancelar para desfazer algo real (cancelar férias → "Cancelar solicitação") |
+| Sair sem efeito | Cancelar (edita) · Fechar (só lê) · Voltar (assistente, ou ao lado de uma ação que cancela) | Cancelar para desfazer algo real (cancelar férias → "Cancelar solicitação") |
 | Apagar | Excluir (some) · Remover (tira o vínculo) · Arquivar · Desativar | Apagar, Excluir / Arquivar no mesmo item |
 | Aprovação | Aprovar · Recusar | Rejeitar |
 | Erro | Tentar de novo | Tentar novamente |
