@@ -294,7 +294,7 @@ describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
     abrir();
     await carregado();
     abrirAba('Capacidades');
-    await screen.findByRole('heading', { name: 'Capacidades por perfil' });
+    expect(await screen.findByRole('checkbox', { name: 'Gerir perfis · Admin' })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Gerir perfis · Super-admin' })).not.toBeInTheDocument();
   });
 
@@ -304,7 +304,7 @@ describe('/configuracoes/perfis — Capacidades e a aba na URL', () => {
     abrir();
     await carregado();
     abrirAba('Capacidades');
-    await screen.findByRole('heading', { name: 'Capacidades por perfil' });
+    expect(await screen.findByRole('checkbox', { name: 'Gerir perfis · Admin' })).toBeInTheDocument();
     expect(screen.queryByText('Não foi possível carregar os perfis.')).not.toBeInTheDocument();
   });
 
