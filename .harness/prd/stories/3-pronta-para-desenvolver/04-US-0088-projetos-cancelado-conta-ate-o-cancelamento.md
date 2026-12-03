@@ -1,12 +1,11 @@
 # US-0088 — Projeto cancelado conta nos números até o cancelamento
 
-- **Status:** Em refinamento
+- **Status:** Pronta para desenvolver
 - **Tipo:** correção
-- **Prontidão:** PRONTA COM RESSALVAS (falta o Victor confirmar a leitura das alocações e da receita
-  prevista, abaixo)
+- **Prontidão:** PRONTA
 - **Épico:** Portfólio de projetos
-- **Prioridade:** 1
-- **Aprovada por / em:** —
+- **Prioridade:** 4
+- **Aprovada por / em:** Victor Couto, 02/12/2026
 - **Relacionadas:** US-0085, US-0035, ADR-0038
 
 ## Descrição
@@ -61,10 +60,11 @@ efeito aparece mais: um projeto com parcelas recebidas cancelado some da receita
 - **Então** o projeto cancelado não aparece no portfólio ativo nem nas listas de lançamento de
   horas, como hoje.
 
-## Ressalvas para o Victor confirmar
+## Decisões (Victor Couto, 02/12/2026)
 
-- Leitura dos Cenários 2 e 3 a partir da regra ("o que ficou registrado até o cancelamento
-  permanece"): parcela não recebida e alocação depois do cancelamento não contam. Está certo?
+- Parcela não recebida e alocação depois do cancelamento não contam (Cenários 2 e 3), leitura da
+  regra "o que ficou registrado até o cancelamento permanece", confirmada.
+- O botão que cancela o projeto com lançamento se chama "Marcar como cancelado" (US-0085).
 
 ## Contexto técnico
 

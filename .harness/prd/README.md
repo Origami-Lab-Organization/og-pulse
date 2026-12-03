@@ -310,7 +310,7 @@ membro e permissões por capacidade. Protótipo: `prototipos/portfolio-de-projet
 | [US-0043](stories/3-pronta-para-desenvolver/01-US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Pronta para desenvolver | Pronta |
 | [US-0086](stories/3-pronta-para-desenvolver/02-US-0086-projetos-visao-do-membro.md) | Visão do membro: o projeto sem dado financeiro | Membro da equipe | Pronta para desenvolver | Pronta |
 | [US-0087](stories/3-pronta-para-desenvolver/03-US-0087-projetos-telas-seguem-as-capacidades.md) | As telas do projeto seguem as capacidades do banco | Todos | Pronta para desenvolver | Pronta |
-| [US-0088](stories/2-em-refinamento/01-US-0088-projetos-cancelado-conta-ate-o-cancelamento.md) | Projeto cancelado conta nos números até o cancelamento | Dono da conta | Em refinamento | Pronta com ressalvas |
+| [US-0088](stories/3-pronta-para-desenvolver/04-US-0088-projetos-cancelado-conta-ate-o-cancelamento.md) | Projeto cancelado conta nos números até o cancelamento | Dono da conta | Pronta para desenvolver | Pronta |
 | [US-0045](stories/5-pronto/US-0045-comercial-empresa-e-cliente-num-cadastro-so.md) | A empresa é o cadastro do cliente (pré-requisito da US-0043; épico 2 abaixo) | Pessoa do comercial ou GP | Pronto | Pronta |
 
 O modo planejamento foi aprovado pelo Victor em 23/11/2026 (protótipo versão 8) e virou a
