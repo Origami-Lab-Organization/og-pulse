@@ -78,8 +78,7 @@ cancelamento,
 
 ### Hipóteses para validar
 
-- A data do cancelamento é gravada ao meio-dia UTC do dia escolhido (US-0095). O dia que vale é o
-  dia em São Paulo, o mesmo que o lançamento usa.
+- Nenhuma.
 
 ### Provocações para produto
 
@@ -93,7 +92,8 @@ cancelamento,
 - **Superfície:** só esse serviço e o teste dele. Sem migration.
 - **Restrições:**
   - a mesma regra de dia da função do banco que aceita o lançamento no cancelado
-    (`lancamento_conta_no_cancelado`, US-0088);
+    (`lancamento_conta_no_cancelado`, US-0088): conta até o dia de `cancelled_at` em
+    America/Sao_Paulo, inclusive (PROVADO em 04/12/2026 na migration 20261203140000);
   - complexidade ≤ 7.
 - **Provas esperadas:** teste da análise com projeto cancelado no meio do mês, concluído e
   cancelamento desfeito.
