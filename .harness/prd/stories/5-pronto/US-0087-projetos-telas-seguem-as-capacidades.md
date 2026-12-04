@@ -1,6 +1,6 @@
 # US-0087 — As telas do projeto seguem as capacidades do banco
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Portfólio de projetos

@@ -1,6 +1,6 @@
 # US-0086 — Visão do membro: o projeto sem dado financeiro
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Épico:** Portfólio de projetos
