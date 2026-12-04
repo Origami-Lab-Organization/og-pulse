@@ -201,8 +201,15 @@ Levantamento de 03/12/2026 (código e produção):
 Migration `20261204100000_situacao_unica_do_projeto.sql` (expand: `status` fica, derivado da fase e
 da marca pelo gatilho `a_status_segue_a_situacao` e travado pelo CHECK `projects_status_segue_a_situacao`;
 a remoção da coluna e do enum é a contração) e rollback em `supabase/rollback/`. Ensaio em produção
-sem gravar nada: `supabase/tests/us-0095-situacao-unica.sql`, **46/46 ok**, conferido depois que
-`projeto_em_andamento` não ficou no banco.
+sem gravar nada: `supabase/tests/us-0095-situacao-unica.sql`, **53/53 ok** (04/12/2026, com a US-0094
+já em produção), conferido depois que `projeto_em_andamento` não ficou no banco.
+
+A linha de base da US-0094 passa a olhar a marca: o gatilho `trg_projects_linha_de_base_ao_concluir_planejamento`
+dispara com `NEW.cancelled_at IS NULL`, `fixar_linha_de_base` fixa só com o projeto em andamento pela
+regra única (fora do Planejamento), e a pendência do sino (`linhaDeBasePendente`) lê a marca. Ensaio
+l1 (concluir o Planejamento sem orçamento fixa), l2 (o cancelado não fixa), l3 (fixar recusa o
+cancelado), l4 (o desfeito passa da regra), l5 e z2 (rollback devolve a versão da 0094);
+`us-0094.linha-de-base.logica.test.ts`.
 
 | Cenário | Prova (teste ou evidência) |
 |---|---|
