@@ -14,6 +14,8 @@ export interface PortfolioProject {
   /** Marcas de tipo (ADR-0035, ADR-0049): decidem o que mostrar no lugar do cliente. */
   is_billable?: boolean;
   is_internal_product?: boolean;
+  /** Orçamento vendido; sem ele, o projeto leva a marca "Sem orçamento" e tem linha de base (US-0094). */
+  budget_id?: string | null;
   manager_id: string | null;
   /** Valor do contrato. Ausente para quem não lê o financeiro: a consulta nem o pede (US-0089). */
   total_value?: number;

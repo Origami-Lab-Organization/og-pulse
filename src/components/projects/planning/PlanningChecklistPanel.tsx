@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { rotuloDaReferencia } from '@/lib/linhaDeBase';
 import { Button } from '@/components/ui/button';
 import { useHideValues, useMaskedCurrency } from '@/contexts/HideValuesContext';
 import { cn } from '@/lib/utils';
@@ -108,7 +109,7 @@ function ResultTable(props: { comparison: PlanningComparison }) {
       <thead>
         <tr className="text-xs text-muted-foreground">
           <th scope="col" className="pb-1 text-left font-normal"><span className="sr-only">Linha</span></th>
-          {hasBudget && <th scope="col" className="pb-1 text-right font-normal">Orçado</th>}
+          {hasBudget && <th scope="col" className="pb-1 text-right font-normal">{rotuloDaReferencia(props.comparison)}</th>}
           <th scope="col" className="pb-1 text-right font-normal">Planejado</th>
         </tr>
       </thead>

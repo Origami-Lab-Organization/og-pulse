@@ -42,7 +42,7 @@ export function PlanningTeamPanel(props: PlanningTeamPanelProps) {
         <Stat label="Pessoas" value={String(people)} />
         <Stat label="Horas no período" value={`${hours} h`} />
         <Stat label="Custo da equipe" value={money(comparison.planned.labor)} />
-        <Stat label="Custo orçado" value={budgeted ? money(budgeted.labor) : '—'} hint={budgeted ? undefined : 'Sem orçamento vinculado'} />
+        <Stat label={comparison.referencia === 'linha_de_base' ? 'Custo da linha de base' : 'Custo orçado'} value={budgeted ? money(budgeted.labor) : '—'} hint={budgeted ? undefined : 'Sem orçamento vinculado'} />
       </section>
       <EquipeTab project={project} isReadOnly={!canEdit} />
     </div>

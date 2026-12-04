@@ -102,6 +102,9 @@ vi.mock('@/components/portfolio/PortfolioFilters', () => ({
 
 // A página passou a ler catálogo, metas, previsões e prontidão do planejamento (US-0034,
 // US-0039, US-0048). São leituras do banco, fora do que este teste cobre: ficam inertes.
+// A linha de base (US-0094) tem testes próprios; aqui nenhum projeto a tem.
+vi.mock('@/hooks/useLinhaDeBase', () => ({ useProjetosComLinhaDeBase: () => ({ data: new Set<string>() }) }));
+
 vi.mock('@/hooks/useCatalogoDosProjetos', () => ({
   useCatalogoDosProjetos: () => ({ services: [], lines: [], linhaEServico: () => null }),
 }));

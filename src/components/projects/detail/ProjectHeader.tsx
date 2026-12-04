@@ -1,4 +1,5 @@
 import { ServicoDoProjeto } from '@/components/catalogo/ServicoDoProjeto';
+import { MarcaSemOrcamento } from '@/components/projects/MarcaSemOrcamento';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Calendar, User, ChevronRight, Check } from 'lucide-react';
@@ -21,6 +22,8 @@ interface ProjectHeaderProps {
   subtitle?: React.ReactNode;
   /** Itens a mais na linha de metadados — no planejamento, contrato, parcelas e origem (US-0039). */
   extraMeta?: React.ReactNode;
+  /** Projeto ativo sem orçamento: a marca ao lado do nome (US-0094). */
+  semOrcamento?: boolean;
 }
 
 
@@ -119,7 +122,7 @@ function ProjectMeta({ project, extra }: { project: CabecalhoDoProjetoDados; ext
   );
 }
 
-export function ProjectHeader({ project, actions, subtitle, extraMeta, trilha }: ProjectHeaderProps) {
+export function ProjectHeader({ project, actions, subtitle, extraMeta, trilha, semOrcamento }: ProjectHeaderProps) {
   const stage = faseDoProjeto(project, format(new Date(), 'yyyy-MM-dd'));
   const status = (project.status || 'planning') as ProjectStatus;
   const tone = STATUS_TONE[status];
@@ -155,6 +158,7 @@ export function ProjectHeader({ project, actions, subtitle, extraMeta, trilha }:
           <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-foreground">
             {project.name}
           </h1>
+          {semOrcamento && <MarcaSemOrcamento />}
           {/* Status do projeto (ex.: "Em Planejamento") ocultado a pedido — comentado, não removido. */}
           {/* <span
             className={cn(

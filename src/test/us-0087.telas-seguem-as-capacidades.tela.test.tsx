@@ -34,6 +34,11 @@ vi.mock('react-router-dom', () => ({
   useSearchParams: () => [new URLSearchParams(searchState.tab ? { tab: searchState.tab } : {})],
 }));
 
+// A linha de base (US-0094) tem testes próprios; aqui o projeto aberto não a tem.
+vi.mock('@/hooks/useLinhaDeBase', () => ({
+  useSituacaoDaLinhaDeBase: () => ({ semOrcamento: false, linhaDeBase: null, pendente: false, carregando: false }),
+}));
+
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));

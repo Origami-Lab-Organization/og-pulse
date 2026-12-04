@@ -21,11 +21,13 @@ interface PortfolioColumnProps {
   planningOf?: (project: PortfolioProject) => PlanningReadiness | undefined;
   /** Valor e sino nos cards (`financeiro:ler`, US-0089). */
   mostraValores?: boolean;
+  /** Projeto sem orçamento: a marca no card (US-0094). */
+  semOrcamentoDe?: (project: PortfolioProject) => boolean;
 }
 
 /** Coluna do quadro do portfólio, com rolagem própria para a página não crescer (US-0035). */
 export function PortfolioColumn(props: PortfolioColumnProps) {
-  const { id, label, rule, projects, today, canDragProject = () => false, hideValues, alertsOf = () => [], planningOf = () => undefined, mostraValores } = props;
+  const { id, label, rule, projects, today, canDragProject = () => false, hideValues, alertsOf = () => [], planningOf = () => undefined, mostraValores, semOrcamentoDe = () => false } = props;
   const { setNodeRef, isOver } = useDroppable({ id, data: { type: 'column', column: id } });
 
   return (
@@ -61,6 +63,7 @@ export function PortfolioColumn(props: PortfolioColumnProps) {
                   alerts={alertsOf(project)}
                   planning={planningOf(project)}
                   mostraValores={mostraValores}
+                  semOrcamento={semOrcamentoDe(project)}
                 />
               ))
             )}

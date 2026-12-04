@@ -20,6 +20,9 @@ import { buildProjectForecast } from '@/lib/projectForecast';
 import { useHideValues } from '@/contexts/HideValuesContext';
 import { format } from 'date-fns';
 import { VisaoGeralSemValores } from './VisaoGeralSemValores';
+import { LinhaDeBaseDoProjeto } from './LinhaDeBaseDoProjeto';
+import { alertaDaLinhaDeBase } from '@/lib/linhaDeBase';
+import type { SituacaoDaLinhaDeBase } from '@/types/linhaDeBase';
 
 interface ProjectOverviewTabProps {
   project: ProjectWithRelations;
@@ -29,6 +32,8 @@ interface ProjectOverviewTabProps {
   podeGerir: boolean;
   /** `financeiro:ler`: sem ela, nenhum cartão de valor nem leitura do financeiro (US-0087). */
   mostrarValores?: boolean;
+  /** Sem orçamento: a linha de base e a pendência de fixá-la (US-0094). */
+  linhaDeBase?: SituacaoDaLinhaDeBase;
 }
 
 const executedPercent = (actual: number, planned: number) => (planned > 0 ? (actual / planned) * 100 : 0);
@@ -62,12 +67,12 @@ function computeOverviewKpis(input: {
  * Visão Geral da tela completa. Quem não lê o financeiro vê o projeto e a equipe do mês, sem os
  * indicadores, o contrato, as condições de pagamento e as pendências (que são de NF e margem).
  */
-export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir, mostrarValores = true }: ProjectOverviewTabProps) {
+export function ProjectOverviewTab({ project, onNavigateToTab, podeGerir, mostrarValores = true, linhaDeBase }: ProjectOverviewTabProps) {
   if (!mostrarValores) return <VisaoGeralSemValores project={project} onNavigateToTab={onNavigateToTab} podeGerir={podeGerir} />;
-  return <VisaoGeralComValores project={project} onNavigateToTab={onNavigateToTab} podeGerir={podeGerir} />;
+  return <VisaoGeralComValores project={project} onNavigateToTab={onNavigateToTab} podeGerir={podeGerir} linhaDeBase={linhaDeBase} />;
 }
 
-function VisaoGeralComValores({ project, onNavigateToTab, podeGerir }: ProjectOverviewTabProps) {
+function VisaoGeralComValores({ project, onNavigateToTab, podeGerir, linhaDeBase }: ProjectOverviewTabProps) {
   const formatCurrency = useMaskedCurrency();
   const formatPercent = useMaskedPercent();
   // Custo, comissão e margem PLANEJADOS e custo REALIZADO: regra única do custo do
@@ -133,8 +138,9 @@ function VisaoGeralComValores({ project, onNavigateToTab, podeGerir }: ProjectOv
       forecastMargin: forecast.forecastMargin,
       hasCostPlanned: plannedMargin.costSummary.totalPlanned > 0,
       target: financialSettings?.gross_margin_target_percent ?? 0,
-    }, hideValues), ...nfDue, ...pendenciasDeEncerramento(project, portfolioDaLinha, encerramento, format(new Date(), 'yyyy-MM-dd'))];
-  }, [project, metrics.contractValue, plannedMargin.costSummary, plannedMargin.commissionPlanned, financialSettings, hideValues, portfolioDaLinha, encerramento]);
+    }, hideValues), ...nfDue, ...pendenciasDeEncerramento(project, portfolioDaLinha, encerramento, format(new Date(), 'yyyy-MM-dd')),
+      ...alertaDaLinhaDeBase(project.id, Boolean(linhaDeBase?.pendente))];
+  }, [project, metrics.contractValue, plannedMargin.costSummary, plannedMargin.commissionPlanned, financialSettings, hideValues, portfolioDaLinha, encerramento, linhaDeBase?.pendente]);
 
   const getPaymentMethodLabel = (method: string | null) => {
     const found = PAYMENT_METHOD_OPTIONS.find((m) => m.value === method);
@@ -221,6 +227,17 @@ function VisaoGeralComValores({ project, onNavigateToTab, podeGerir }: ProjectOv
         </Card>
         <ProjectPendingPanel alerts={alerts} />
       </div>
+
+      {linhaDeBase?.linhaDeBase && (
+        <LinhaDeBaseDoProjeto
+          linhaDeBase={linhaDeBase.linhaDeBase}
+          planejado={{
+            receita: metrics.contractValue,
+            equipe: plannedMargin.costSummary.laborPlanned,
+            custos: plannedMargin.costSummary.otherPlanned,
+          }}
+        />
+      )}
 
       <ProjectTeamThisMonth project={project} onOpenTeam={onNavigateToTab ? () => onNavigateToTab('team') : undefined} />
 

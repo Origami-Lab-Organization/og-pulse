@@ -33,6 +33,8 @@ import {
 
 import { useEncerramentosDoPortfolio } from '@/hooks/useEncerramento'
 import { pendenciasDeEncerramento } from '@/lib/encerramento'
+import { pendenciaDaLinhaDeBase, semOrcamento } from '@/lib/linhaDeBase'
+import { useProjetosComLinhaDeBase } from '@/hooks/useLinhaDeBase'
 
 const SEM_PENDENCIAS = () => []
 
@@ -68,11 +70,36 @@ function useNumerosDoPortfolio(projects: PortfolioProject[], year: number, acess
 }
 
 /** Prontidão do planejamento ("N de M obrigatórios") e as pendências do sino de cada card. */
+/**
+ * A marca "Sem orçamento" (para todos) e a pendência de quem está em andamento sem linha de base (só com
+ * `financeiro:ler`, que lê a linha de base), pela regra única de `linhaDeBase` (US-0094).
+ */
+function useLinhaDeBaseDoPortfolio(projects: PortfolioProject[], comValores: boolean) {
+  const { linhaEServico, carregando } = useCatalogoDosProjetos()
+  const portfolioDe = useCallback(
+    (project: PortfolioProject) => linhaEServico(project.service_line ?? null)?.linha?.portfolio,
+    [linhaEServico],
+  )
+  const semOrcamentoDe = useCallback(
+    (project: PortfolioProject) => !carregando && semOrcamento(project, portfolioDe(project)),
+    [carregando, portfolioDe],
+  )
+  const ids = useMemo(() => projects.filter(semOrcamentoDe).map((project) => project.id), [projects, semOrcamentoDe])
+  const { data: comLinhaDeBase } = useProjetosComLinhaDeBase(ids, comValores)
+  const pendenciaDe = useCallback(
+    (project: PortfolioProject) =>
+      comLinhaDeBase ? pendenciaDaLinhaDeBase(project, portfolioDe(project), comLinhaDeBase.has(project.id)) : [],
+    [comLinhaDeBase, portfolioDe],
+  )
+  return { semOrcamentoDe, pendenciaDe }
+}
+
 function usePendenciasDoPortfolio(
   projects: PortfolioProject[],
   byProject: Map<string, PortfolioProjectForecast>,
   hideValues: boolean,
   today: string,
+  comValores: boolean,
 ) {
   const planningProjects = useMemo(
     () =>
@@ -84,11 +111,14 @@ function usePendenciasDoPortfolio(
   const { data: readiness } = usePlanningReadiness(planningProjects)
   const { linhaEServico, carregando: carregandoCatalogo } = useCatalogoDosProjetos()
   const { data: encerramentos } = useEncerramentosDoPortfolio()
+  const { semOrcamentoDe, pendenciaDe } = useLinhaDeBaseDoPortfolio(projects, comValores)
   const planningOf = useCallback((project: PortfolioProject) => readiness?.get(project.id), [readiness])
   const projectAlerts = useCallback(
     (project: PortfolioProject) => [
       ...alertsOf(project, today, byProject.get(project.id), hideValues),
       ...planningAlerts(readiness?.get(project.id)),
+      // US-0094: sem orçamento e sem linha de base, a pendência que leva ao planejamento.
+      ...pendenciaDe(project),
       // US-0043: decidir a renovação e os entregáveis de encerramento (depois do catálogo, que diz a linha).
       ...(carregandoCatalogo
         ? []
@@ -99,9 +129,9 @@ function usePendenciasDoPortfolio(
             today,
           )),
     ],
-    [today, byProject, hideValues, readiness, linhaEServico, encerramentos, carregandoCatalogo],
+    [today, byProject, hideValues, readiness, linhaEServico, encerramentos, carregandoCatalogo, pendenciaDe],
   )
-  return { planningOf, projectAlerts }
+  return { planningOf, projectAlerts, semOrcamentoDe }
 }
 
 /** O quadro carregando: quatro colunas em esqueleto. */
@@ -149,7 +179,7 @@ export default function Portfolio() {
   const yearNumber = Number(year)
   const today = format(new Date(), 'yyyy-MM-dd')
   const { kpis, goals, margin, forecasts } = useNumerosDoPortfolio(projects, yearNumber, acesso)
-  const { planningOf, projectAlerts } = usePendenciasDoPortfolio(projects, forecasts.byProject, hideValues, today)
+  const { planningOf, projectAlerts, semOrcamentoDe } = usePendenciasDoPortfolio(projects, forecasts.byProject, hideValues, today, acesso.valores)
 
   return (
     <AppLayout title='Portfólio de Projetos' description='Projetos em execução, receita do ano e o que vem a seguir.'>
@@ -202,6 +232,7 @@ export default function Portfolio() {
             alertsOf={acesso.valores ? projectAlerts : SEM_PENDENCIAS}
             planningOf={planningOf}
             mostraValores={acesso.valores}
+            semOrcamentoDe={semOrcamentoDe}
           />
         )}
       </div>

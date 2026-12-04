@@ -17,6 +17,9 @@ import {
   notifyPlanning,
   requestPlanningApproval,
 } from '@/services/projectPlanningService';
+import { fixarLinhaDeBase } from '@/services/linhaDeBaseService';
+import { CHAVE_DAS_LINHAS_DE_BASE, chaveDaLinhaDeBase } from '@/hooks/useLinhaDeBase';
+import type { LinhaDeBase } from '@/types/linhaDeBase';
 import type { ProjectWithRelations } from '@/types/project';
 import type { PlanningItemKey } from '@/types/projectPlanning';
 import { PlanningChecklistPanel } from './PlanningChecklistPanel';
@@ -34,13 +37,24 @@ interface ProjectPlanningViewProps {
   canEdit: boolean;
   /** `financeiro:ler`: sem ela, sem a aba Custos e sem o resultado planejado em R$ (US-0087). */
   podeVerValores?: boolean;
+  /**
+   * Projeto já em andamento sem linha de base (US-0094): "Concluir planejamento" fixa a linha de base
+   * e a fase não muda.
+   */
+  fixaLinhaDeBase?: boolean;
+  /** A linha de base, para o projeto sem orçamento comparar com ela (US-0094). */
+  linhaDeBase?: LinhaDeBase | null;
+  /** Depois de fixar a linha de base: a tela do projeto volta à Visão Geral (US-0094). */
+  aoFixarLinhaDeBase?: () => void;
 }
 
 const tabClass =
   'relative gap-1.5 rounded-none border-b-2 border-transparent bg-transparent px-1 py-3 text-base font-normal text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none';
 
+const semAcao = () => undefined;
+
 /** Ações do planejamento: pedir, aprovar, devolver e concluir, com os avisos no sino. */
-function usePlanningActions(project: ProjectWithRelations) {
+function usePlanningActions(project: ProjectWithRelations, aoFixar: () => void) {
   const { employee } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -85,7 +99,15 @@ function usePlanningActions(project: ProjectWithRelations) {
     toast({ title: `${project.name} está em Entrega de Valor`, description: 'A equipe foi avisada.' });
   };
 
-  return { isBusy, refresh, run, conclude, notifyGp, tenantId };
+  const fixar = async () => {
+    await fixarLinhaDeBase(project.id);
+    queryClient.invalidateQueries({ queryKey: chaveDaLinhaDeBase(project.id) });
+    queryClient.invalidateQueries({ queryKey: CHAVE_DAS_LINHAS_DE_BASE });
+    toast({ title: `Linha de base de ${project.name} fixada` });
+    aoFixar();
+  };
+
+  return { isBusy, refresh, run, conclude, fixar, notifyGp, tenantId };
 }
 
 /**
@@ -94,10 +116,10 @@ function usePlanningActions(project: ProjectWithRelations) {
  * Os dados que vieram da venda ficam no cabeçalho (`PlanningHeaderMeta`).
  */
 export function ProjectPlanningView(props: ProjectPlanningViewProps) {
-  const { project, canEdit, podeVerValores = true } = props;
+  const { project, canEdit, podeVerValores = true, fixaLinhaDeBase = false, linhaDeBase = null, aoFixarLinhaDeBase = semAcao } = props;
   const { employee, can } = useAuth();
-  const planning = useProjectPlanning(project);
-  const actions = usePlanningActions(project);
+  const planning = useProjectPlanning(project, linhaDeBase);
+  const actions = usePlanningActions(project, aoFixarLinhaDeBase);
   const [tab, setTab] = useState<PlanningItemKey>(PLANNING_TABS[0].key);
   const [finish, setFinish] = useState<{ open: boolean; asApproval: boolean }>({ open: false, asApproval: false });
   const [returnOpen, setReturnOpen] = useState(false);
@@ -150,7 +172,7 @@ export function ProjectPlanningView(props: ProjectPlanningViewProps) {
           await actions.notifyGp('project_planning_approved', `Planejamento de ${project.name} aprovado`, 'O admin aprovou o planejamento abaixo do orçado e o projeto foi para Entrega de Valor.');
         }
       }
-      await actions.conclude();
+      await (fixaLinhaDeBase ? actions.fixar() : actions.conclude());
       setFinish({ open: false, asApproval: false });
     }, 'Não deu para concluir o planejamento');
 
@@ -231,6 +253,7 @@ export function ProjectPlanningView(props: ProjectPlanningViewProps) {
         checklist={checklist}
         comparison={comparison}
         asApproval={finish.asApproval}
+        fixaLinhaDeBase={fixaLinhaDeBase}
         isPending={actions.isBusy}
         onGoToTab={goToTab}
         onConfirm={confirmFinish}

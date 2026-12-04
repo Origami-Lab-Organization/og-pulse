@@ -17,6 +17,8 @@ interface FinishDialogProps {
   isPending: boolean;
   onGoToTab: (tab: PlanningItemKey) => void;
   onConfirm: () => void;
+  /** Projeto já em andamento (US-0094): concluir fixa a linha de base e a fase não muda. */
+  fixaLinhaDeBase?: boolean;
 }
 
 const COSTS: PlanningItemKey = 'costs';
@@ -98,8 +100,14 @@ export function PlanningFinishDialog(props: FinishDialogProps) {
         <DialogHeader>
           <DialogTitle>Concluir o planejamento?</DialogTitle>
           <DialogDescription>
-            O projeto vai para <b>Entrega de Valor</b> com resultado planejado de <b>{money(comparison.planned.result)}</b> (margem{' '}
-            {margin}){props.asApproval && ', abaixo do orçado, com a sua aprovação'}.
+            {props.fixaLinhaDeBase ? (
+              <>O planejado vira a <b>linha de base</b>: resultado planejado de <b>{money(comparison.planned.result)}</b> (margem {margin}).</>
+            ) : (
+              <>
+                O projeto vai para <b>Entrega de Valor</b> com resultado planejado de <b>{money(comparison.planned.result)}</b> (margem{' '}
+                {margin}){props.asApproval && ', abaixo do orçado, com a sua aprovação'}.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         <ul className="grid gap-1.5">
@@ -108,10 +116,10 @@ export function PlanningFinishDialog(props: FinishDialogProps) {
           ))}
         </ul>
         <EmptyOptionalNote items={emptyOptional} />
-        <p className="text-xs text-muted-foreground">
+        {!props.fixaLinhaDeBase && <p className="text-xs text-muted-foreground">
           A equipe passa a lançar horas e é avisada no sistema. Mudanças no planejamento daqui em diante ficam registradas como
           replanejamento.
-        </p>
+        </p>}
         <FinishFooter {...props} firstEmpty={emptyOptional[0]} />
       </DialogContent>
     </Dialog>

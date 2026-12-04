@@ -49,6 +49,9 @@ vi.mock('@dnd-kit/utilities', () => ({ CSS: { Transform: { toString: () => undef
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/hooks/useProjectPlanningReadiness', () => ({ useProjectPlanningReadiness: () => ({ checkCompletionReadiness: vi.fn() }) }));
 vi.mock('@/hooks/useProjectPlanning', () => ({ usePlanningReadiness: () => ({ data: undefined }) }));
+// A linha de base (US-0094) tem testes próprios; aqui nenhum projeto a tem.
+vi.mock('@/hooks/useLinhaDeBase', () => ({ useProjetosComLinhaDeBase: () => ({ data: new Set<string>() }) }));
+
 vi.mock('@/hooks/useCatalogoDosProjetos', () => ({
   useCatalogoDosProjetos: () => ({ services: [], lines: [], linhaEServico: () => undefined, carregando: false }),
 }));

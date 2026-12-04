@@ -112,6 +112,13 @@ o planejado vira a linha de base, e vale o planejado × realizado.
 5. (03/12/2026) A Injepol fixa a linha de base quando o GP planeja e conclui o planejamento, sem a
    fase voltar.
 6. (03/12/2026) A linha de base nunca muda; mudança de escopo aparece como desvio.
+7. (04/12/2026) A Injepol não ganha linha de base na entrada no ar: os obrigatórios do planejamento
+   estão incompletos, então fica a pendência no sino até o GP completar e concluir.
+8. (04/12/2026) O Clube de Benefícios fica sem modelo de receita (o orçamento é sem receita).
+9. (04/12/2026) Abaixo da linha de base não se pede aprovação do admin; a diferença aparece como
+   desvio. A margem da aba Equipe compara o custo da equipe da linha de base.
+10. (04/12/2026) A pendência e o quadro da linha de base aparecem só com `financeiro:ler`; a marca
+    "Sem orçamento" aparece para todos, menos na tela do membro.
 
 ## Pontos em aberto
 
@@ -157,6 +164,20 @@ o planejado vira a linha de base, e vale o planejado × realizado.
 
 > Preenchido ao implantar. Todo cenário aponta para a prova.
 
+Migration `supabase/migrations/20261203200000_ativos_e_linha_de_base.sql` (rollback em
+`supabase/rollback/20261203200000_ativos_e_linha_de_base_rollback.sql`). Ensaio em produção, em
+BEGIN…ROLLBACK, com a migration, as provas e o rollback: `supabase/tests/us-0094-ativos-e-linha-de-base.sql`, **28/28 ok**; depois dele, produção
+seguiu em 20261203190000, sem a tabela e com o Clube em Ventures. Testes de front: `us-0094.linha-de-base.logica.test.ts` (15) e
+`us-0094.marca-e-desvio.tela.test.tsx` (7), 22/22; os de tela que tocam no Portfólio e no projeto seguem verdes (133/133 na rodada
+focada). `tsc` limpo.
+
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| 1 | — |
+| 1 — o Clube vai para Projetos › Dev. de Software | ensaio t01 (linha e serviço novos por id, orçamento idêntico, registro em `project_service_link_log`); t27 (o rollback o devolve a Ventures) |
+| 2 — a marca "Sem orçamento" e a comparação com a linha de base | `us-0094.linha-de-base.logica.test.ts` "quem é sem orçamento" e "onde o orçado compara, o sem orçamento compara com a linha de base"; `us-0094.marca-e-desvio.tela.test.tsx` "a marca Sem orçamento" (card e cabeçalho); ensaio t13 (a margem da aba Equipe compara com o custo da equipe da linha de base) e t15 (sem linha de base, sem baseline) |
+| 3 — concluir o Planejamento fixa a linha de base | ensaio t07 (o GP conclui P1: linha de base com horas por papel e mês, custos, receita, data e quem fixou) e t08 (o planejado muda depois e a linha de base fica) |
+| 4 — quem já está em Entrega de Valor | ensaio t04 e t05 (P2 ganha a linha de base do dia, com as horas por papel e mês); t06 (sem planejamento completo — P3 e a Injepol — e Fomento, não ganham) |
+| 5 — sem planejamento, a pendência | `us-0094.linha-de-base.logica.test.ts` "a pendência de quem não tem linha de base"; `us-0094.marca-e-desvio.tela.test.tsx` "a pendência leva ao planejamento" (sino do card, clique no card, link na Visão Geral); ensaio t16 e t17 (planejamento incompleto e a Injepol: PU001, fase igual), t18 (completo: fixa e a fase continua), t19 (de novo: PU001), t22 (sem `financeiro:ler`: PU001), t24 (outro tenant: 42501) |
+| 7 — a linha de base nunca muda | ensaio t08, t09–t11 (mudar, apagar e gravar pela API: 42501), t12 (o próprio banco: PU001); `us-0094.linha-de-base.logica.test.ts` e `us-0094.marca-e-desvio.tela.test.tsx` "Linha de base × Planejado, com o desvio" |
+| 6 — o projeto com orçamento não muda | ensaio t02 (nenhum com orçamento ganha linha de base), t03 (a margem do projeto com orçamento é a mesma de antes), t14 (concluir com orçamento não fixa), t20 (fixar com orçamento: PU001); `us-0094.linha-de-base.logica.test.ts` "com orçamento compara com o orçado, como antes"; `us-0094.marca-e-desvio.tela.test.tsx` "o card do projeto com orçamento não leva" |
+| Acesso | ensaio t21 (sem `financeiro:ler`: 0 linhas), t23 (outro tenant: 0), t25 (anon: 42501), t26 (auxiliar pela API: 42501); linhas em `.harness/capability-matrix.md` |

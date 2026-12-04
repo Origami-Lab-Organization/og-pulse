@@ -38,6 +38,8 @@ interface PortfolioKanbanBoardProps {
   planningOf?: (project: PortfolioProject) => PlanningReadiness | undefined;
   /** Valor e sino nos cards (`financeiro:ler`, US-0089). Padrão: sim. */
   mostraValores?: boolean;
+  /** Projeto sem orçamento: a marca no card (US-0094). */
+  semOrcamentoDe?: (project: PortfolioProject) => boolean;
 }
 
 /** Quem tem algo fora do planejado vem primeiro; depois quem pede atenção; depois o resto. */
@@ -80,6 +82,7 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
     alertsOf = () => [],
     planningOf,
     mostraValores,
+    semOrcamentoDe,
   } = props;
   const [activeProject, setActiveProject] = useState<PortfolioProject | null>(null);
 
@@ -200,6 +203,7 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
                 alertsOf={alertsOf}
                 planningOf={planningOf}
                 mostraValores={mostraValores}
+                semOrcamentoDe={semOrcamentoDe}
               />
             ))}
           </div>
@@ -215,6 +219,7 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
                 canDrag
                 hideValues={hideValues}
                 mostraValores={mostraValores}
+                semOrcamento={semOrcamentoDe?.(activeProject)}
               />
             </div>
           ) : null}
