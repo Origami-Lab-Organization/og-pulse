@@ -93,6 +93,8 @@ export interface PortfolioAlert {
   /** `late`: algo fora do planejado; `attention`: pede a atenção do GP. */
   level: 'late' | 'attention';
   text: string;
+  /** Para onde a pendência leva (US-0094: o planejamento do projeto sem linha de base). */
+  href?: string;
 }
 
 /** Margem bruta do portfólio (US-0034): média das margens projetadas ponderada pelo contrato. */
