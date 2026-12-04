@@ -394,8 +394,8 @@ membro e permissões por capacidade. Protótipo: `prototipos/portfolio-de-projet
 | [US-0037](stories/5-pronto/US-0037-projetos-sino-de-pendencias-no-card.md) | Sino de pendências no card e pendências na Visão Geral | GP | Pronto | Pronta |
 | [US-0039](stories/5-pronto/US-0039-projetos-planejamento-guiado-por-checklist.md) | Planejar o projeto guiado por um checklist que acompanha o preenchimento | GP ou admin | Pronto | Pronta |
 | [US-0043](stories/5-pronto/US-0043-projetos-encerramento-com-renovacao.md) | Encerrar o projeto decidindo a renovação e entregando os resultados | GP ou admin | Pronto | Pronta |
-| [US-0086](stories/4-em-desenvolvimento/US-0086-projetos-visao-do-membro.md) | Visão do membro: o projeto sem dado financeiro | Membro da equipe | Em desenvolvimento | Pronta |
-| [US-0087](stories/4-em-desenvolvimento/US-0087-projetos-telas-seguem-as-capacidades.md) | As telas do projeto seguem as capacidades do banco | Todos | Em desenvolvimento | Pronta |
+| [US-0086](stories/5-pronto/US-0086-projetos-visao-do-membro.md) | Visão do membro: o projeto sem dado financeiro | Membro da equipe | Pronto | Pronta |
+| [US-0087](stories/5-pronto/US-0087-projetos-telas-seguem-as-capacidades.md) | As telas do projeto seguem as capacidades do banco | Todos | Pronto | Pronta |
 | [US-0088](stories/5-pronto/US-0088-projetos-cancelado-conta-ate-o-cancelamento.md) | Projeto cancelado conta nos números até o cancelamento | Dono da conta | Pronto | Pronta |
 | [US-0089](stories/5-pronto/US-0089-projetos-valores-do-portfolio-so-com-financeiro.md) | Portfólio para todos, com valores só para quem lê o financeiro | Pessoa da equipe | Pronto | Pronta |
 | [US-0090](stories/5-pronto/US-0090-projetos-cancelado-nos-avisos-e-no-filtro-de-cliente.md) | Projeto cancelado nos avisos de parcela e no filtro de cliente das Análises | Pessoa do financeiro | Pronto | Pronta |
