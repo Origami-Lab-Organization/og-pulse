@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { fimDoProjetoEncerrado } from '@/lib/unloggedHours';
 import type { PeriodoDeAusencia, PessoaParaCobranca } from '@/lib/unloggedHours';
 
 /**
@@ -164,20 +165,13 @@ function frentesDeUmaPessoa(
   );
 }
 
-/** Data-sentinela para projeto encerrado sem data: já tinha acabado. */
-const SEMPRE_ENCERRADO = '1900-01-01';
-
 /**
- * Quando cada projeto encerrado parou de pedir hora.
- *
- * Concluído ou cancelado SEM data conta como encerrado desde sempre: se o sistema não sabe
- * quando acabou, o mais próximo da verdade é que já tinha acabado — mantê-lo vivo para
- * sempre encheria a lista de projeto morto.
+ * Quando cada projeto encerrado parou de pedir hora (regra em `fimDoProjetoEncerrado`).
  */
 async function buscarFimDosProjetos(tenantId: string): Promise<Map<string, string>> {
   const { data, error } = await supabase
     .from('projects')
-    .select('id, completed_date')
+    .select('id, completed_date, cancelled_at')
     .eq('tenant_id', tenantId)
     // US-0095: encerrado = concluído (fase) ou cancelado (marca).
     .or('cancelled_at.not.is.null,portfolio_stage.eq.completed');
@@ -187,7 +181,7 @@ async function buscarFimDosProjetos(tenantId: string): Promise<Map<string, strin
     throw error;
   }
 
-  return new Map((data ?? []).map((p) => [p.id, p.completed_date ?? SEMPRE_ENCERRADO]));
+  return new Map((data ?? []).map((p) => [p.id, fimDoProjetoEncerrado(p)]));
 }
 
 /**

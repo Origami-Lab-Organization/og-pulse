@@ -136,17 +136,17 @@ export function useUnloggedHours(periodo: PeriodoDeCobranca) {
  * diferentes: a jornada é da pessoa e o planejamento é do projeto. Alguém pode estar em dia
  * com a jornada e ainda assim ter deixado um projeto sem as horas que ele esperava.
  */
-function pivotarPorFrente(
+export function pivotarPorFrente(
   linhas: LinhaDeHorasNaoLancadas[],
   periodo: PeriodoDeCobranca,
   feriados: Holiday[],
   fimDoProjeto: Map<string, string>,
 ): LinhaDeFrente[] {
   const porFrente = new Map<string, LinhaDeFrente>();
-  const fimDoPeriodo = format(periodo.endDate, 'yyyy-MM-dd');
+  const inicioDoPeriodo = format(periodo.startDate, 'yyyy-MM-dd');
   const jaEncerrado = (projectId: string) => {
     const fim = fimDoProjeto.get(projectId);
-    return !!fim && fim <= fimDoPeriodo;
+    return !!fim && fim < inicioDoPeriodo;
   };
 
   // A fração é POR FRENTE, e não uma só para a tela: projeto que ainda vai acabar depois do
@@ -156,16 +156,12 @@ function pivotarPorFrente(
 
   for (const linha of linhas) {
     for (const frente of linha.frentes) {
-      // PROJETO JÁ CONCLUÍDO NÃO APARECE. Esta visão lista as frentes que ainda esperam
-      // hora, e projeto encerrado não espera mais nada.
+      // PROJETO ENCERRADO ANTES DO PERÍODO NÃO APARECE: ele não esperava mais hora.
       //
-      // O corte é "concluído até o fim do período OLHADO", não "concluído hoje": olhando
-      // junho, um projeto encerrado em dezembro ainda estava vivo e continua na lista. Sem
-      // isso o passado mudaria de resposta a cada encerramento.
-      //
-      // O preço: hora lançada num projeto já concluído some DESTA visão. Ela continua na
-      // visão por pessoa e nos totais do topo — e, se existir, é problema de dado (alguém
-      // apontando em projeto encerrado), não de leitura.
+      // No período em que acabou, concluído ou cancelado, ele aparece e cobra só até a data
+      // do fim (`decorridoDaFrente`): a equipe trabalhou até ali (US-0097, Victor Couto,
+      // 04/12/2026). Olhando junho, um projeto encerrado em dezembro ainda estava vivo e
+      // aparece inteiro; o passado não muda de resposta a cada encerramento.
       if (frente.tipo === 'projeto' && jaEncerrado(frente.id)) continue;
       const atual = porFrente.get(frente.id) ?? {
         id: frente.id,

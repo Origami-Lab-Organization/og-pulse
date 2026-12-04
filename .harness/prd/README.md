@@ -480,7 +480,7 @@ Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o é
 | [US-0094](stories/5-pronto/US-0094-projetos-ativos-regularizados-e-linha-de-base.md) | Ativos do Portfólio de Projetos regularizados, com a linha de base de quem não tem orçamento (5.2) | GP ou admin | Pronto | Pronta |
 | [US-0095](stories/5-pronto/US-0095-projetos-situacao-unica-e-cancelados.md) | Situação única do projeto: a fase manda, e Cancelado é marca com aba própria (5.1) | GP ou admin | Pronto | Pronta |
 | [US-0096](stories/3-pronta-para-desenvolver/01-US-0096-projetos-teto-de-horas-no-projeto.md) | Teto de horas no projeto: aviso a 90%, o combinado ao bater o teto e o consumo do mês (5.3) | GP e quem lança horas | Pronta para desenvolver | Pronta |
-| [US-0097](stories/4-em-desenvolvimento/01-US-0097-projetos-horas-nao-lancadas-do-cancelado.md) | Horas não lançadas do projeto cancelado contam até a data do cancelamento | GP ou admin | Em desenvolvimento | Pronta |
+| [US-0097](stories/5-pronto/US-0097-projetos-horas-nao-lancadas-do-cancelado.md) | Horas não lançadas do projeto cancelado contam até a data do cancelamento | GP ou admin | Pronto | Pronta |
 | [US-0098](stories/1-a-fazer/US-0098-configuracoes-alertas-de-renovacao.md) | Alertas de renovação configurados pelo admin | Admin | A fazer | Não refinada |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
