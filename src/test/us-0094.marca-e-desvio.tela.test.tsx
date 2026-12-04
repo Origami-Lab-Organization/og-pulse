@@ -61,7 +61,7 @@ describe('US-0094 cenário 2 — a marca "Sem orçamento"', () => {
   });
 
   it('o cabeçalho do projeto sem orçamento leva a marca ao lado do nome', () => {
-    const projeto = { id: 'p1', name: 'Injepol', start_date: '2026-11-04', end_date: '2027-03-30', portfolio_stage: 'value_delivery', status: 'active' } as unknown as ProjectWithRelations;
+    const projeto = { id: 'p1', name: 'Injepol', start_date: '2026-11-04', end_date: '2027-03-30', portfolio_stage: 'value_delivery', cancelled_at: null } as unknown as ProjectWithRelations;
     const { rerender } = render(<ProjectHeader project={projeto} semOrcamento />);
     expect(screen.getByText('Sem orçamento')).toBeInTheDocument();
     rerender(<ProjectHeader project={projeto} />);
@@ -70,7 +70,7 @@ describe('US-0094 cenário 2 — a marca "Sem orçamento"', () => {
 });
 
 describe('US-0094 cenário 5 — a pendência leva ao planejamento', () => {
-  const pendencia = pendenciaDaLinhaDeBase({ id: 'p1', portfolio_stage: 'value_delivery', status: 'active' }, 'projetos', false);
+  const pendencia = pendenciaDaLinhaDeBase({ id: 'p1', portfolio_stage: 'value_delivery', cancelled_at: null }, 'projetos', false);
 
   it('o sino do card mostra a pendência e o clique no card leva ao planejamento', () => {
     render(<PortfolioCard project={cardDoProjeto()} column="value_delivery" today="2026-12-03" alerts={pendencia} semOrcamento />);
