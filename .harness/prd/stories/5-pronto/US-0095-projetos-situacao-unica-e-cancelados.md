@@ -230,3 +230,57 @@ cancelado), l4 (o desfeito passa da regra), l5 e z2 (rollback devolve a versão 
 | 6 | "Desfazer cancelamento" só com `projeto:reabrir` (`desfazer_cancelamento_do_projeto`, quem e quando em `cancelamento_desfeito_*` e no log). `us-0095.cancelar-e-desfazer.tela.test.tsx`, `project-detail.pm-permissions.test.tsx`; e2e `cancelar-e-desfazer.spec.ts`; ensaio u1–u6 |
 | 7 | Pausado sai dos tipos, rótulos, constantes e do MCP; o CHECK recusa status fora da situação. `us-0095.situacao-unica.test.ts` ("nenhuma situação é Pausado"); ensaio d5 |
 | 8 | De-para na migration: Nuno.io fica cancelado em Entrega de Valor, `cancelled_by` vira a pessoa, Bry Discovery Concluída, os 10 em execução com status `active`. Ensaio d1–d6, f1–f4 (front antigo na janela do deploy), z1 (rollback) |
+
+### Contração (ADR-0026), em dois passos
+
+A migration roda no build da Vercel antes de o front novo subir, e o front de hoje ainda pede
+`status` em `COLUNAS_DO_PROJETO` e `COLUNAS_DO_PROJETO_PARA_O_MEMBRO` (o DROP daria 42703). Além disso,
+`empresas-receita` lê e `seed-demo-tenant` grava a coluna, e as duas são publicadas à parte. Por isso
+a contração tem dois passos.
+
+**Passo 1, migration `20261204120000_situacao_unica_sem_ler_o_status.sql`.** Nenhuma leitura do status:
+
+- Front: sem `status` nas listas de colunas, nos tipos e na carteira; `MyProjectsWidget.tsx` removido.
+- `ProjetoDaRelacao` passa a ter `fase` e `cancelado`, sem o fallback pelo status.
+- `list_projects` do MCP filtra por `situacao` (Planejamento, Entrega de Valor, Encerramento,
+  Concluído, Cancelado) no lugar de `stage`, que aceitava fases antigas e não separava o cancelado.
+- O seed do demo grava a fase.
+- No banco, a guarda da marca sai da ponte para o gatilho `cancelado_guarda_a_marca`: só
+  `projeto:reabrir` tira a marca, e `cancelled_by` recebe a pessoa.
+- O corte do cancelado passa a ler `cancelled_at`, pelas novas `fracao_do_mes_ate_o_cancelamento` e
+  `lancamento_conta_no_cancelado`, nas quatro funções de alocação e horas.
+- `validate_project_completion`, `exigir_financeiro_para_concluir_planejamento`,
+  `avisar_parcelas_da_conta` e `_ganho_insere_projeto` deixam de olhar o status.
+- `internal_products_overview` e `carteira_de_clientes` saem sem a coluna; a carteira ganha
+  `assert_tenant_access`.
+
+O rollback fica em `supabase/rollback/`. O ensaio em produção sem gravar nada,
+`supabase/tests/contracao-us-0095.sql`, deu **67/67 ok** (04/12/2026). Ele cobre:
+
+- as RPCs do front iguais antes e depois;
+- o corte novo igual ao antigo em todas as alocações e lançamentos;
+- cancelar, desfazer (com a recusa do gatilho novo), concluir e reabrir;
+- concluir o Planejamento com linha de base;
+- horas do cancelado até a data;
+- parcelas e avisos, carteira, produtos internos e Ganho;
+- o front de hoje;
+- o passo 2 e os dois rollbacks.
+
+Testes: `us-0095.situacao-unica.test.ts` (colunas sem status, Edge Functions, filtro do MCP),
+`projects-embed-do-gerente.test.ts` (nenhuma consulta filtra pela coluna `status`).
+
+**Passo 2, ainda não aplicado.** O texto está em `.harness/docs/contracao-us-0095-passo-2/`
+(`migration.sql` e `rollback.sql`), fora de `supabase/migrations/`. Ele faz o DROP de:
+
+- coluna `status`, enum `project_status` e CHECK `projects_status_segue_a_situacao`;
+- ponte `a_status_segue_a_situacao` e auxiliares antigas.
+
+`validar_data_do_cancelamento` passa a disparar por `cancelled_at`. Uma guarda aborta se alguma função
+ainda ler o status. Antes do passo 2 é preciso:
+
+- o passo 1 em produção;
+- `empresas-receita` e `seed-demo-tenant` republicadas;
+- um timestamp posterior à última migration de produção.
+
+O rollback do passo 2 recria a coluna e a preenche pela fase e pela marca, com os mesmos valores
+que o CHECK garantia.

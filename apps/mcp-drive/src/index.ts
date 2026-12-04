@@ -320,14 +320,14 @@ server.tool(
   'Lista projetos do Pulse com cliente, gerente, período e situação (Planejamento, Entrega de Valor, Encerramento, Concluído ou Cancelado). Não traz valor de contrato, custo nem margem.',
   {
     query: z.string().optional().describe('Filtra pelo nome do projeto'),
-    stage: z
-      .enum(['planning', 'value_delivery', 'results_presentation', 'learning_case', 'completed'])
+    situacao: z
+      .enum(['planejamento', 'entrega_de_valor', 'encerramento', 'concluido', 'cancelado'])
       .optional()
-      .describe('Filtra pela etapa do portfólio'),
+      .describe('Filtra pela situação: planejamento, entrega_de_valor, encerramento, concluido ou cancelado'),
   },
-  async ({ query, stage }) => {
+  async ({ query, situacao }) => {
     try {
-      return ok(await listProjects(query, stage));
+      return ok(await listProjects(query, situacao));
     } catch (error) {
       return fail(describe(error));
     }

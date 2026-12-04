@@ -131,7 +131,7 @@ export interface TrilhaDoProjeto {
 /** Os campos do projeto que o cabeçalho mostra. */
 export type CabecalhoDoProjetoDados = Pick<
   ProjectWithRelations,
-  'name' | 'portfolio_stage' | 'status' | 'is_internal_product' | 'client' | 'service_line' | 'manager' | 'start_date' | 'end_date' | 'is_continuous'
+  'name' | 'portfolio_stage' | 'is_internal_product' | 'client' | 'service_line' | 'manager' | 'start_date' | 'end_date' | 'is_continuous'
 >;
 
 export interface VisaoDoMembroProps {

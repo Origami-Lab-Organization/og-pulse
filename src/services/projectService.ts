@@ -28,7 +28,7 @@ import {
  */
 const COLUNAS_DO_PROJETO_PARA_O_MEMBRO = `
   id, tenant_id, name, description, start_date, end_date, duration_months, is_continuous,
-  status, portfolio_stage, service_line, manager_id, client_id, is_billable, is_internal_product,
+  portfolio_stage, service_line, manager_id, client_id, is_billable, is_internal_product,
   cancelled_at,
   created_at, updated_at,
   client:clients(id, company_name, trading_name),

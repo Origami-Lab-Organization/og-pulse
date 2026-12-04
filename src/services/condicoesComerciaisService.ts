@@ -16,7 +16,7 @@ import {
 export const COLUNAS_DO_PROJETO = `
   id, tenant_id, name, description, client_id, manager_id, budget_id, prospect_id, service_line,
   service_revenue_model_id, start_date, end_date, completed_date, duration_months, is_continuous,
-  renewal_date, first_invoice_date, due_day, status, portfolio_stage, is_billable, is_internal_product,
+  renewal_date, first_invoice_date, due_day, portfolio_stage, is_billable, is_internal_product,
   cost_center_id, value_book_url, nf_emission_lead_days, onedrive_drive_id, onedrive_root_item_id,
   onedrive_root_path, onedrive_linked_at, onedrive_linked_by, cancellation_reason, cancellation_notes,
   cancelled_at, cancelled_by, created_at, updated_at, nasceu_do_ganho, forma_de_receita, cnpj_de_faturamento,

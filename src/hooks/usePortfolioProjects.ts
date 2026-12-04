@@ -223,7 +223,7 @@ export const useUpdatePortfolioStage = () => {
       completedDate?: string;
     }) => {
       // Seguindo .harness/patterns/security.md: manter payload tipado evita enviar campos fora do schema.
-      // Só a fase: o status antigo segue a fase no banco (US-0095).
+      // Só a fase: ela é a situação do projeto (US-0095).
       const updateData: {
         portfolio_stage: PortfolioStage;
         completed_date?: string | null;

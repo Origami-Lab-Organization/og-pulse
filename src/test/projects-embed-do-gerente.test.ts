@@ -60,21 +60,17 @@ function statusFiltrados(cadeia: string): string[] {
   return valores;
 }
 
-describe('projects filtra status só com valores do enum project_status', () => {
-  it('nenhum filtro de status de projects usa valor fora do enum (o archived dava 22P02)', async () => {
-    const { Constants } = await import('@/integrations/supabase/types');
-    const validos = new Set<string>(Constants.public.Enums.project_status);
-    const foraDoEnum: string[] = [];
+describe('projects não filtra mais por status (contração da US-0095)', () => {
+  it('nenhuma consulta de projects filtra pela coluna status, que sai do banco (o archived dava 22P02)', () => {
+    const filtros: string[] = [];
     for (const raiz of RAIZES) {
       for (const arquivo of arquivos(raiz)) {
         for (const cadeia of cadeiasDeProjects(readFileSync(arquivo, 'utf8'))) {
-          for (const v of statusFiltrados(cadeia)) {
-            if (!validos.has(v)) foraDoEnum.push(`${relative('.', arquivo)}: status '${v}'`);
-          }
+          for (const v of statusFiltrados(cadeia)) filtros.push(`${relative('.', arquivo)}: status '${v}'`);
         }
       }
     }
-    expect(foraDoEnum).toEqual([]);
+    expect(filtros).toEqual([]);
   });
 
   it('a varredura pega o filtro antigo dos filtros das Análises', () => {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   EM_ANDAMENTO_NO_OR,
@@ -119,7 +121,7 @@ describe('a situação: a fase manda e Cancelado é marca (cenários 1 e 7)', ()
 });
 
 describe('a relação da empresa pela regra única', () => {
-  const projeto = (fase: string, cancelado: boolean) => ({ id: 'p1', name: 'Portal', status: 'x', fase, cancelado, data: '2026-11-20' });
+  const projeto = (fase: string, cancelado: boolean) => ({ id: 'p1', name: 'Portal', fase, cancelado, data: '2026-11-20' });
 
   it('cliente ativo só com projeto em andamento; o cancelado vira "já foi cliente"', () => {
     const hoje = new Date('2026-12-04T12:00:00Z');
@@ -128,10 +130,68 @@ describe('a relação da empresa pela regra única', () => {
     expect(relacaoDaEmpresa({ projetos: [projeto('completed', false)], oportunidades: [] }, hoje)?.relacao).toBe('ja_foi_cliente');
   });
 
-  it('o texto diz a situação; a resposta antiga, sem a fase, cai no status', () => {
+  it('o texto diz a situação pela fase e pela marca (o status saiu na contração)', () => {
     expect(situacaoDoProjetoDaRelacao(projeto('value_delivery', true))).toBe('Cancelado');
     expect(situacaoDoProjetoDaRelacao(projeto('planning', false))).toBe('Planejamento');
-    expect(situacaoDoProjetoDaRelacao({ id: 'p1', name: 'Portal', status: 'active', data: null })).toBe('Entrega de Valor');
-    expect(situacaoDoProjetoDaRelacao({ id: 'p1', name: 'Portal', status: 'cancelled', data: null })).toBe('Cancelado');
+    expect(situacaoDoProjetoDaRelacao(projeto('results_presentation', false))).toBe('Encerramento');
+    expect(situacaoDoProjetoDaRelacao(projeto('completed', false))).toBe('Concluído');
+  });
+});
+
+describe('contração: ninguém lê nem grava o status antigo', () => {
+  const fonte = (arquivo: string) => readFileSync(join(process.cwd(), arquivo), 'utf8');
+
+  it('as listas de colunas do projeto não pedem status (o passo 2 apaga a coluna)', async () => {
+    const { COLUNAS_DO_PROJETO } = await import('@/services/condicoesComerciaisService');
+    expect(COLUNAS_DO_PROJETO.split(',').map((c) => c.trim())).not.toContain('status');
+    const membro = fonte('src/services/projectService.ts').match(/COLUNAS_DO_PROJETO_PARA_O_MEMBRO = `([\s\S]*?)`/)?.[1] ?? '';
+    expect(membro).toContain('portfolio_stage');
+    expect(membro).not.toMatch(/\bstatus\b/);
+  });
+
+  it('a Edge Function da relação e o seed do demo não leem nem gravam o status do projeto', () => {
+    expect(fonte('supabase/functions/empresas-receita/index.ts')).not.toMatch(/from\("projects"\)\.select\("[^"]*\bstatus\b/);
+    const seed = fonte('supabase/functions/seed-demo-tenant/index.ts');
+    const projetos = [...seed.matchAll(/from\('projects'\)\.insert\(\{([\s\S]*?)\}\)/g)].map((m) => m[1]);
+    expect(projetos).toHaveLength(4);
+    projetos.forEach((campos) => {
+      expect(campos).not.toMatch(/\bstatus:/);
+      expect(campos).toMatch(/portfolio_stage:/);
+    });
+  });
+});
+
+describe('o filtro do chat é a situação (contração)', () => {
+  const projeto = (portfolio_stage: string, cancelled_at: string | null = null, end_date: string | null = null) => ({
+    portfolio_stage, cancelled_at, end_date, is_continuous: false,
+  });
+
+  it('aceita só as cinco situações da tela, não as fases gravadas', () => {
+    expect(Object.keys(noChat.SITUACOES_DO_FILTRO)).toEqual(['planejamento', 'entrega_de_valor', 'encerramento', 'concluido', 'cancelado']);
+    expect(Object.values(noChat.SITUACOES_DO_FILTRO)).toEqual(['Planejamento', 'Entrega de Valor', 'Encerramento', 'Concluído', 'Cancelado']);
+  });
+
+  it('Cancelado é a marca em qualquer fase, e a marca tira o projeto das outras situações', () => {
+    const cancelado = projeto('value_delivery', MARCA);
+    expect(noChat.naSituacao(cancelado, 'cancelado', HOJE)).toBe(true);
+    expect(noChat.naSituacao(cancelado, 'entrega_de_valor', HOJE)).toBe(false);
+    expect(noChat.naSituacao(projeto('planning', MARCA), 'planejamento', HOJE)).toBe(false);
+    expect(noChat.naSituacao(projeto('completed'), 'concluido', HOJE)).toBe(true);
+  });
+
+  it('Encerramento pela data de fim e pelas fases antigas, como no quadro', () => {
+    expect(noChat.naSituacao(projeto('value_delivery', null, '2026-12-10'), 'encerramento', HOJE)).toBe(true);
+    expect(noChat.naSituacao(projeto('value_delivery', null, '2026-12-10'), 'entrega_de_valor', HOJE)).toBe(false);
+    expect(noChat.naSituacao(projeto('value_delivery', null, '2027-06-30'), 'entrega_de_valor', HOJE)).toBe(true);
+    expect(noChat.naSituacao(projeto('learning_case'), 'encerramento', HOJE)).toBe(true);
+  });
+
+  it('a consulta pré-filtra só por fases que podem dar a situação', () => {
+    FASES.forEach((fase) => {
+      (['planejamento', 'entrega_de_valor', 'encerramento', 'concluido'] as const).forEach((situacao) => {
+        const p = projeto(fase, null, '2026-12-10');
+        if (noChat.naSituacao(p, situacao, HOJE)) expect(noChat.FASES_DA_SITUACAO[situacao]).toContain(fase);
+      });
+    });
   });
 });

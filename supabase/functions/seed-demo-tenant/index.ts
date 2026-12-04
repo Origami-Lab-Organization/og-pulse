@@ -413,7 +413,8 @@ Deno.serve(async (req) => {
       start_date: '2025-10-01',
       end_date: '2026-03-31',
       duration_months: 6,
-      status: 'active',
+      // A situação é a fase (US-0095): o status saiu do banco.
+      portfolio_stage: 'value_delivery',
       payment_method: 'mensal',
       installments_count: 6,
       first_invoice_date: '2025-10-31',
@@ -433,7 +434,7 @@ Deno.serve(async (req) => {
       start_date: '2026-04-01',
       end_date: '2026-07-31',
       duration_months: 4,
-      status: 'planning',
+      portfolio_stage: 'planning',
       payment_method: 'por_entrega',
       installments_count: 3,
       first_invoice_date: '2026-04-30',
@@ -453,7 +454,9 @@ Deno.serve(async (req) => {
       start_date: '2025-05-01',
       end_date: '2025-09-30',
       duration_months: 5,
-      status: 'completed',
+      // Concluir exige a data, o cronograma e os entregáveis de encerramento (US-0043), que o demo
+      // não cria: fica em Entrega de Valor.
+      portfolio_stage: 'value_delivery',
       payment_method: 'por_entrega',
       installments_count: 3,
       first_invoice_date: '2025-06-30',
@@ -473,7 +476,7 @@ Deno.serve(async (req) => {
       start_date: '2025-09-01',
       end_date: null,
       duration_months: 12,
-      status: 'active',
+      portfolio_stage: 'value_delivery',
       payment_method: 'mensal',
       installments_count: 0,
       due_day: 15,

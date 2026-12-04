@@ -5873,7 +5873,6 @@ export type Database = {
           service_line: string | null
           service_revenue_model_id: string | null
           start_date: string
-          status: Database["public"]["Enums"]["project_status"]
           success_fee_percent: number | null
           tenant_id: string
           updated_at: string
@@ -5922,7 +5921,6 @@ export type Database = {
           service_line?: string | null
           service_revenue_model_id?: string | null
           start_date: string
-          status?: Database["public"]["Enums"]["project_status"]
           success_fee_percent?: number | null
           tenant_id: string
           updated_at?: string
@@ -5971,7 +5969,6 @@ export type Database = {
           service_line?: string | null
           service_revenue_model_id?: string | null
           start_date?: string
-          status?: Database["public"]["Enums"]["project_status"]
           success_fee_percent?: number | null
           tenant_id?: string
           updated_at?: string
@@ -8250,7 +8247,6 @@ export type Database = {
           projetos: number
           projeto_id: string | null
           projeto_nome: string | null
-          projeto_status: string | null
           projeto_data: string | null
           ganho_id: string | null
           ganho_titulo: string | null
@@ -8765,7 +8761,6 @@ export type Database = {
           next_milestone_title: string | null
           portfolio_stage: string | null
           project_id: string
-          status: string | null
           team_size: number
         }[]
       }
@@ -8994,12 +8989,6 @@ export type Database = {
       project_gpo_action_outcome: "completed" | "not_completed"
       project_gpo_report_status: "draft" | "delivered"
       project_rito_type: "daily" | "planning" | "review" | "retro" | "outro"
-      project_status:
-        | "planning"
-        | "active"
-        | "paused"
-        | "completed"
-        | "cancelled"
       termination_document_type:
         | "resignation_letter"
         | "termination_letter"
@@ -9212,13 +9201,6 @@ export const Constants = {
       project_gpo_action_outcome: ["completed", "not_completed"],
       project_gpo_report_status: ["draft", "delivered"],
       project_rito_type: ["daily", "planning", "review", "retro", "outro"],
-      project_status: [
-        "planning",
-        "active",
-        "paused",
-        "completed",
-        "cancelled",
-      ],
       termination_document_type: [
         "resignation_letter",
         "termination_letter",

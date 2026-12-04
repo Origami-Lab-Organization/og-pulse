@@ -131,7 +131,6 @@ function projeto(extra: Partial<ProjectWithRelations> = {}): ProjectWithRelation
     is_billable: true,
     is_internal_product: false,
     portfolio_stage: 'value_delivery',
-    status: 'active',
     service_line: 'svc-1',
     created_at: '2026-01-02T12:00:00Z',
     ...extra,
@@ -389,7 +388,7 @@ describe('"Concluir" e "Reabrir" por capacidade (cenários 11 e 14)', () => {
   });
 
   it('projeto concluído: o admin vê "Reabrir projeto"; o GP não', async () => {
-    const concluido = projeto({ portfolio_stage: 'completed', status: 'completed', completed_date: '2026-11-30' });
+    const concluido = projeto({ portfolio_stage: 'completed', completed_date: '2026-11-30' });
     const { rerender } = render(<AcoesDeEncerramentoDoProjeto project={concluido} podeGerir />);
     expect(screen.queryByRole('button', { name: 'Reabrir projeto' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Concluir projeto' })).not.toBeInTheDocument();
