@@ -21,7 +21,7 @@ const authState = vi.hoisted(() => ({
 }));
 
 const projectState = vi.hoisted(() => ({
-  project: undefined as ReturnType<typeof makeProject> | undefined,
+  project: undefined as (ReturnType<typeof makeProject> & { cancelled_at?: string; cancellation_reason?: string }) | undefined,
 }));
 
 const allocationState = vi.hoisted(() => ({
@@ -140,6 +140,12 @@ vi.mock('@/components/projects/ProjectFormDialog', () => ({
 
 vi.mock('@/components/projects/ProjectRemoveDialog', () => ({
   ProjectRemoveDialog: () => null,
+  MarcarComoCancelado: () => null,
+}));
+
+// Desfazer o cancelamento (US-0095) tem teste próprio (us-0095.cancelar-e-desfazer.tela.test.tsx).
+vi.mock('@/components/projects/detail/cancelamento/DesfazerCancelamento', () => ({
+  DesfazerCancelamento: () => <button>Desfazer cancelamento</button>,
 }));
 
 // A tela lê a equipe alocada para saber se quem abriu é membro (ADR-0006): o detalhe
@@ -180,7 +186,7 @@ vi.mock('@/hooks/useProjects', () => ({
   useProject: () => ({ data: projectState.project, isLoading: false }),
   useUpdateProject: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteProject: () => ({ mutate: vi.fn(), isPending: false }),
-  useArchiveProject: () => ({ mutate: vi.fn(), isPending: false }),
+  useCancelarProjeto: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 function makeProject(managerId: string) {
@@ -262,7 +268,8 @@ describe('ProjectDetail PM permissions', () => {
     render(<ProjectDetail />);
 
     expect(screen.getByText('Excluir')).toBeInTheDocument();
-    expect(screen.queryByText(/Marcar como cancelado/)).not.toBeInTheDocument();
+    // US-0095: o admin também cancela direto, sem passar pela exclusão.
+    expect(screen.getByText('Marcar como cancelado')).toBeInTheDocument();
   });
 
   it('quem so tem pessoa:editar-papel nao ve Excluir: a capacidade e a do banco', () => {
@@ -273,6 +280,62 @@ describe('ProjectDetail PM permissions', () => {
 
     expect(screen.getByText('Editar')).toBeInTheDocument();
     expect(screen.queryByText('Excluir')).not.toBeInTheDocument();
+  });
+
+  // US-0095, cenário 3: o GP do projeto ou o admin cancela o projeto em andamento.
+  it('o GP do projeto ve Marcar como cancelado; o gerente que nao gere o projeto, nao', () => {
+    projectState.project = makeProject('manager-1');
+    const { unmount } = render(<ProjectDetail />);
+    expect(screen.getByText('Marcar como cancelado')).toBeInTheDocument();
+    unmount();
+
+    projectState.project = makeProject('manager-2');
+    render(<ProjectDetail />);
+    expect(screen.queryByText('Marcar como cancelado')).not.toBeInTheDocument();
+  });
+
+  it('projeto concluido ou ja cancelado nao oferece Marcar como cancelado', () => {
+    projectState.project = { ...makeProject('manager-1'), portfolio_stage: 'completed' };
+    const { unmount } = render(<ProjectDetail />);
+    expect(screen.queryByText('Marcar como cancelado')).not.toBeInTheDocument();
+    unmount();
+
+    projectState.project = { ...makeProject('manager-1'), cancelled_at: '2026-03-10T12:00:00Z' };
+    render(<ProjectDetail />);
+    expect(screen.queryByText('Marcar como cancelado')).not.toBeInTheDocument();
+  });
+
+  // US-0095, cenário 3: cancelado é marca, mas trava a edição como o concluído (só o admin edita).
+  it('o cancelado fica em leitura para o GP, com a faixa Cancelado e o motivo', () => {
+    projectState.project = {
+      ...makeProject('manager-1'),
+      cancelled_at: '2026-03-10T12:00:00Z',
+      cancellation_reason: 'client_cancellation',
+    };
+    render(<ProjectDetail />);
+
+    expect(screen.queryByText('Editar')).not.toBeInTheDocument();
+    expect(screen.getByTestId('okrs-readonly')).toHaveTextContent('true');
+    expect(screen.getByText('Cancelado')).toBeInTheDocument();
+    expect(screen.getByText(/Cancelamento pelo cliente/)).toBeInTheDocument();
+  });
+
+  // US-0095, cenário 6: só o admin (projeto:reabrir) desfaz; o GP não vê a ação.
+  it('Desfazer cancelamento so para quem tem projeto:reabrir', () => {
+    projectState.project = { ...makeProject('manager-1'), cancelled_at: '2026-03-10T12:00:00Z' };
+    const { unmount } = render(<ProjectDetail />);
+    expect(screen.queryByText('Desfazer cancelamento')).not.toBeInTheDocument();
+    unmount();
+
+    authState.capabilities = ['projeto:editar', 'projeto:gerir-qualquer', 'projeto:reabrir'];
+    render(<ProjectDetail />);
+    expect(screen.getByText('Desfazer cancelamento')).toBeInTheDocument();
+  });
+
+  it('projeto sem a marca nao oferece Desfazer cancelamento, nem ao admin', () => {
+    authState.capabilities = ['projeto:editar', 'projeto:gerir-qualquer', 'projeto:reabrir'];
+    render(<ProjectDetail />);
+    expect(screen.queryByText('Desfazer cancelamento')).not.toBeInTheDocument();
   });
 
   it('permite edicao para o PM do projeto ainda nao concluido', () => {

@@ -19,6 +19,8 @@ const estado = vi.hoisted(() => ({
   forecastsAtivos: undefined as undefined | boolean,
 }));
 
+// Quem cancelou, na aba Cancelados (US-0095), vem do diretório.
+vi.mock('@/hooks/useEmployeeDirectory', () => ({ useEmployeeDirectoryMap: () => ({ byId: new Map(), isLoading: false }) }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ employee: estado.employee, can: (c: string) => estado.capacidades.includes(c) }),
 }));
@@ -90,11 +92,17 @@ function projeto(id: string, name: string, managerId: string, extra: Partial<Por
   };
 }
 
-// O Bruno está na equipe do Compete Minas e é o GP do Plano 2027; a Rota Sul não é dele.
+// O Bruno está na equipe do Compete Minas e é o GP do Plano 2027; a Rota Sul não é dele. A Pedra
+// Azul foi cancelada neste ano (US-0095): sai do quadro e aparece na aba Cancelados.
 const TODOS = [
   projeto('p-compete', 'Compete Minas', 'emp-lucas'),
   projeto('p-plano', 'Plano 2027', 'emp-bruno'),
   projeto('p-rota', 'Rota Sul', 'emp-lucas'),
+  projeto('p-pedra', 'Pedra Azul', 'emp-lucas', {
+    cancelled_at: `${ANO}-03-15T12:00:00Z`,
+    cancellation_reason: 'budget_constraint',
+    installments: [{ value: 30000, status: 'pending', due_date: '2099-01-10' }],
+  }),
 ];
 const DA_EQUIPE_DO_BRUNO = new Set(['p-compete']);
 
@@ -208,5 +216,33 @@ describe('US-0089 — o Portfólio por capacidade', () => {
     expect(tela()).toHaveTextContent('R$');
     expect(tela()).toHaveTextContent(/da meta/);
     expect(estado.metasAtivas).toBe(true);
+  });
+
+  it('US-0095 — o cancelado sai do quadro e aparece na aba Cancelados, com o valor só para o financeiro', async () => {
+    estado.capacidades = GERENTE;
+    estado.employee = { id: 'emp-lucas', tenant_id: 't1', isAdmin: false };
+    await abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
+    expect(nomesDosCards()).not.toContain('Pedra Azul');
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Cancelados' }));
+    const tabela = await screen.findByRole('table', { name: 'Projetos cancelados' });
+    expect(within(tabela).getByText('Pedra Azul')).toBeInTheDocument();
+    expect(within(tabela).getByText('Restrição orçamentária')).toBeInTheDocument();
+    expect(within(tabela).getByText('Deixou de ser recebido')).toBeInTheDocument();
+    expect(within(tabela).getAllByText(/30\.000,00/).length).toBe(2);
+  });
+
+  it('US-0095 — sem financeiro:ler, a aba Cancelados mostra tudo menos os valores', async () => {
+    estado.capacidades = PORTFOLIO_SEM_FINANCEIRO;
+    estado.employee = { id: 'emp-lucas', tenant_id: 't1', isAdmin: false };
+    await abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Cancelados' }));
+    const tabela = await screen.findByRole('table', { name: 'Projetos cancelados' });
+    expect(within(tabela).getByText('Pedra Azul')).toBeInTheDocument();
+    expect(within(tabela).queryByText('Deixou de ser recebido')).not.toBeInTheDocument();
+    expect(tabela).not.toHaveTextContent('R$');
   });
 });

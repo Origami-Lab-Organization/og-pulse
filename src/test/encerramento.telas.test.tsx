@@ -403,10 +403,17 @@ describe('"Concluir" e "Reabrir" por capacidade (cenários 11 e 14)', () => {
     await waitFor(() => expect(mutacoes.reabrir).toHaveBeenCalled());
   });
 
-  it('projeto arquivado não se reabre', () => {
+  // US-0095: cancelado é marca; quem volta o cancelado é "Desfazer cancelamento", não o reabrir.
+  it('projeto cancelado não se reabre nem se conclui', () => {
     estado.capacidades = ['projeto:reabrir'];
-    render(<AcoesDeEncerramentoDoProjeto project={projeto({ portfolio_stage: 'completed', status: 'cancelled' })} podeGerir />);
+    const { unmount } = render(
+      <AcoesDeEncerramentoDoProjeto project={projeto({ portfolio_stage: 'completed', cancelled_at: '2026-11-20T12:00:00Z' })} podeGerir />,
+    );
     expect(screen.queryByRole('button', { name: 'Reabrir projeto' })).not.toBeInTheDocument();
+    unmount();
+
+    render(<AcoesDeEncerramentoDoProjeto project={projeto({ cancelled_at: '2026-11-20T12:00:00Z' })} podeGerir />);
+    expect(screen.queryByRole('button', { name: /Concluir projeto/ })).not.toBeInTheDocument();
   });
 });
 
