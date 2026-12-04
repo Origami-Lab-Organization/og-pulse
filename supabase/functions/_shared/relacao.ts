@@ -8,7 +8,7 @@
  * → Descartada → Abordada sem sucesso.
  */
 
-import type { DadosDaRelacao, DecisaoDaRelacao, OportunidadeDaRelacao, Relacao, RelacaoDaEmpresa } from "./relacaoTipos.ts";
+import type { DadosDaRelacao, DecisaoDaRelacao, OportunidadeDaRelacao, ProjetoDaRelacao, Relacao, RelacaoDaEmpresa } from "./relacaoTipos.ts";
 
 export const RELACOES: ReadonlyArray<{ valor: Relacao; rotulo: string }> = [
   { valor: "cliente_ativo", rotulo: "Cliente ativo" },
@@ -30,7 +30,6 @@ export const FILTRO_DE_PARCEIRO = { valor: PARCEIRO, rotulo: "Parceiro" } as con
 /** Marcas que saem da lista por padrão e voltam pelo filtro de relação (US-0010). */
 export const ESCONDIDAS_POR_PADRAO: ReadonlySet<Relacao> = new Set(["nao_agora", "descartada"]);
 
-const PROJETO_ABERTO = new Set(["planning", "active", "paused"]);
 const GANHO = new Set(["ganho", "convertido"]);
 const PERDA = new Set(["descartado", "sem_resposta"]);
 const ENCERRADA = new Set([...GANHO, ...PERDA]);
@@ -69,10 +68,13 @@ function pelaDecisao(decisao: DecisaoDaRelacao, hoje: Date): RelacaoDaEmpresa {
   return { relacao, pediuParaParar: false, projeto: null, oportunidade: null, decisao };
 }
 
+/** Projeto em andamento pela regra única (US-0095): nem Concluído nem com a marca Cancelado. */
+export const projetoEmAndamento = (p: ProjetoDaRelacao) => !p.cancelado && p.fase !== "completed";
+
 export function relacaoDaEmpresa(dados: DadosDaRelacao, hoje: Date): RelacaoDaEmpresa | null {
   const { projetos, oportunidades } = dados;
   const emAndamento = oportunidades.find((o) => !ENCERRADA.has(o.stage)) ?? null;
-  const aberto = projetos.find((p) => PROJETO_ABERTO.has(p.status));
+  const aberto = projetos.find(projetoEmAndamento);
   if (aberto) return { relacao: "cliente_ativo", pediuParaParar: false, projeto: aberto, oportunidade: emAndamento };
   if (emAndamento) return { relacao: "sendo_abordada", pediuParaParar: false, projeto: null, oportunidade: emAndamento };
   return jaFoiCliente(dados) ?? depoisDoCliente(dados, hoje);

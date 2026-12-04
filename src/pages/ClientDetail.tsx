@@ -46,7 +46,9 @@ import { ROTA_DA_CARTEIRA } from '@/lib/carteira.constants';
 import { Client, ClientContact } from '@/types/client';
 import { getProspectStageLabel, opportunityName } from '@/types/prospect';
 import type { CommercialContactSummary } from '@/types/commercialContact';
-import { PROJECT_STATUS_LABELS, type ProjectWithRelations } from '@/types/project';
+import type { ProjectWithRelations } from '@/types/project';
+import { format } from 'date-fns';
+import { rotuloDaSituacao } from '@/lib/situacaoDoProjeto';
 import { formatCNPJ, formatPhone } from '@/lib/masks';
 import { formatCurrency, formatDate } from '@/lib/formatters';
 import { commercialContactHref, commercialContactValue } from '@/services/commercialContactService';
@@ -277,7 +279,7 @@ const ProjectsTab = ({
             <TableHeader>
               <TableRow>
                 <TableHead>Projeto</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>Situação</TableHead>
                 <TableHead>GP</TableHead>
                 <TableHead>Período</TableHead>
               </TableRow>
@@ -291,7 +293,7 @@ const ProjectsTab = ({
                 >
                   <TableCell className="font-medium">{project.name}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{PROJECT_STATUS_LABELS[project.status]}</Badge>
+                    <Badge variant="secondary">{rotuloDaSituacao(project, format(new Date(), 'yyyy-MM-dd'))}</Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     <span className="flex items-center gap-2">

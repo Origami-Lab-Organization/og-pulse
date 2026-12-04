@@ -39,7 +39,7 @@ export async function fetchOrcamentosDasPropostas(prospectIds: string[]): Promis
 export async function fetchProspectProject(prospectId: string): Promise<ProspectProjectLite | null> {
   const { data, error } = await supabase
     .from('projects')
-    .select('id, name, status')
+    .select('id, name')
     .eq('prospect_id', prospectId)
     .order('created_at', { ascending: false })
     .limit(1)

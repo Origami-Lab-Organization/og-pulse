@@ -5,7 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMyProjects } from '@/hooks/useMyProjects';
-import { PORTFOLIO_COLUMNS, PORTFOLIO_STAGE_LABELS, PortfolioStage } from '@/types/portfolio';
+import { PORTFOLIO_COLUMNS } from '@/types/portfolio';
+import { rotuloDaSituacao } from '@/lib/situacaoDoProjeto';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
 function getStageBadgeClass(stage: string): string {
@@ -20,6 +22,7 @@ export function MeusProjetosWidget() {
 
   const { data: projects = [], isLoading } = useMyProjects();
   const active = projects.slice(0, 3);
+  const hoje = format(new Date(), 'yyyy-MM-dd');
 
   const handleProjectClick = (projectId: string) => navigate(`/projects/${projectId}`);
 
@@ -80,9 +83,11 @@ export function MeusProjetosWidget() {
           active.map((project) => {
             const clientName = project.clientLabel;
             const stageBadgeClass = getStageBadgeClass(project.portfolioStage);
-            const stageLabel =
-              PORTFOLIO_STAGE_LABELS[project.portfolioStage as PortfolioStage] ??
-              project.portfolioStage;
+            // A situação (US-0095): a mesma fase do quadro, com o Encerramento pela data.
+            const stageLabel = rotuloDaSituacao(
+              { portfolio_stage: project.portfolioStage, end_date: project.endDate, is_continuous: project.isContinuous },
+              hoje,
+            );
 
             return (
               <div

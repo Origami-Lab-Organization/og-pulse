@@ -3,7 +3,7 @@ import { ptBR } from 'date-fns/locale';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate } from '@/lib/formatters';
 import { papelNaEquipe, proximosMarcos } from '@/lib/visaoDoMembro';
-import { PORTFOLIO_STAGE_LABELS, type PortfolioStage } from '@/types/portfolio';
+import { rotuloDaSituacao } from '@/lib/situacaoDoProjeto';
 import type { VisaoGeralDoMembroProps } from '@/types/visaoDoMembro';
 
 function horas(valor: number): string {
@@ -17,7 +17,8 @@ function fimDoProjeto(project: VisaoGeralDoMembroProps['project']): string {
 
 function OProjeto(props: Pick<VisaoGeralDoMembroProps, 'project' | 'dados'>) {
   const { project, dados } = props;
-  const fase = PORTFOLIO_STAGE_LABELS[(project.portfolio_stage ?? 'planning') as PortfolioStage];
+  // A situação (US-0095): a fase do quadro, ou Cancelado quando há a marca.
+  const fase = rotuloDaSituacao(project, format(new Date(), 'yyyy-MM-dd'));
   const marcos = proximosMarcos(dados.marcos, new Date());
   return (
     <Card>
@@ -27,7 +28,7 @@ function OProjeto(props: Pick<VisaoGeralDoMembroProps, 'project' | 'dados'>) {
       <CardContent className="space-y-4 p-5 pt-0">
         {project.description && <p className="text-sm text-foreground">{project.description}</p>}
         <p className="text-sm text-muted-foreground">
-          Fase: <span className="font-medium text-foreground">{fase}</span> · {fimDoProjeto(project)}
+          Situação: <span className="font-medium text-foreground">{fase}</span> · {fimDoProjeto(project)}
         </p>
         <div>
           <p className="ol-label mb-1.5 text-muted-foreground">Próximos marcos</p>
