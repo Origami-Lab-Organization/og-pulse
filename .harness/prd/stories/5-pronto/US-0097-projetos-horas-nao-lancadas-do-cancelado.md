@@ -1,6 +1,6 @@
 # US-0097 — Horas não lançadas do projeto cancelado contam até a data do cancelamento
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto (conferido pelo Victor na 8080 em 04/12/2026)
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Projetos
