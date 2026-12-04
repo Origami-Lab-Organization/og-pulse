@@ -10,6 +10,7 @@
 
 import { getSupabase } from './supabase.js';
 import { fracaoDoMesAteOCancelamento, type ProjetoTalvezCancelado } from './cancelado.js';
+import { hojeEmSaoPaulo, rotuloDaSituacao } from './situacao.js';
 
 interface NamedRef {
   nome: string;
@@ -26,8 +27,8 @@ interface ProjectRow {
   start_date: string;
   end_date: string | null;
   is_continuous: boolean;
-  status: string;
   portfolio_stage: string | null;
+  cancelled_at: string | null;
   service_line: string | null;
   client: ClientRef | null;
   manager: NamedRef | null;
@@ -67,14 +68,6 @@ interface OkrRow {
   key_results: KeyResultRow[] | null;
 }
 
-const PORTFOLIO_STAGE_LABELS: Record<string, string> = {
-  planning: 'Planejamento',
-  value_delivery: 'Entrega de Valor',
-  results_presentation: 'Apresentação de Resultados',
-  learning_case: 'Aprendizado e Case',
-  completed: 'Concluído',
-};
-
 const ACTIVITY_COLUMN_LABELS: Record<string, string> = {
   product_backlog: 'Product Backlog',
   sprint_backlog: 'Sprint Backlog',
@@ -99,7 +92,7 @@ export async function listProjects(query?: string, stage?: string): Promise<stri
   let request = supabase
     .from('projects')
     .select(
-      'id, name, start_date, end_date, is_continuous, status, portfolio_stage, service_line, ' +
+      'id, name, start_date, end_date, is_continuous, portfolio_stage, cancelled_at, service_line, ' +
         'client:clients(trading_name, company_name), manager:employees!projects_manager_id_fkey(nome)',
     )
     .order('name');
@@ -111,6 +104,7 @@ export async function listProjects(query?: string, stage?: string): Promise<stri
   if (error) throw new Error(error.message);
   if (!data || data.length === 0) return 'Nenhum projeto encontrado.';
 
+  const hoje = hojeEmSaoPaulo();
   return (data as unknown as ProjectRow[])
     .map((row) => {
       const period = row.is_continuous
@@ -118,7 +112,7 @@ export async function listProjects(query?: string, stage?: string): Promise<stri
         : `${row.start_date}${row.end_date ? ` a ${row.end_date}` : ''}`;
       return (
         `• ${row.name} — ${clientOf(row)}\n` +
-        `  etapa: ${label(PORTFOLIO_STAGE_LABELS, row.portfolio_stage)} · status: ${row.status}\n` +
+        `  situação: ${rotuloDaSituacao(row, hoje)}\n` +
         `  GP: ${row.manager?.nome ?? '—'} · período: ${period}\n` +
         `  id: ${row.id}`
       );
@@ -162,7 +156,7 @@ export async function listProjectTeam(projectId: string): Promise<string> {
       .eq('project_id', projectId)
       .order('year')
       .order('month'),
-    supabase.from('projects').select('status, cancelled_at').eq('id', projectId).maybeSingle(),
+    supabase.from('projects').select('cancelled_at').eq('id', projectId).maybeSingle(),
   ]);
 
   if (alocacoes.error) throw new Error(alocacoes.error.message);

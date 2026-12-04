@@ -179,7 +179,8 @@ async function buscarFimDosProjetos(tenantId: string): Promise<Map<string, strin
     .from('projects')
     .select('id, completed_date')
     .eq('tenant_id', tenantId)
-    .or('status.eq.cancelled,status.eq.completed,portfolio_stage.eq.completed');
+    // US-0095: encerrado = concluído (fase) ou cancelado (marca).
+    .or('cancelled_at.not.is.null,portfolio_stage.eq.completed');
 
   if (error) {
     console.error('Error fetching finished projects:', error);

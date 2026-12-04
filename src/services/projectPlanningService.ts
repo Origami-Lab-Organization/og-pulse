@@ -107,7 +107,7 @@ export async function notifyPlanning(notice: PlanningNotice): Promise<void> {
 export async function concludePlanning(projectId: string): Promise<void> {
   const { error } = await supabase
     .from('projects')
-    .update({ portfolio_stage: 'value_delivery', status: 'active' })
+    .update({ portfolio_stage: 'value_delivery' })
     .eq('id', projectId);
   if (error) throw error;
 }

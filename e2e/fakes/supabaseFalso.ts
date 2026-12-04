@@ -1,6 +1,7 @@
 import type { Page, Request, Route } from '@playwright/test';
 import { MetodoHttp, RecursoDoPostgrest, ServicoDoSupabase, type FuncaoFalsa, type Gravacao, type OpcoesDoSupabaseFalso, type RespostaDeRpc, type TabelasFalsas as Tabelas } from './tipos';
 import { FUNCOES_DO_ENCERRAMENTO, tabelasDoEncerramento } from './encerramentoFalso';
+import { FUNCOES_DO_CANCELAMENTO } from './cancelamentoFalso';
 import { FUNCOES_DA_PROPOSTA, tabelasDaProposta } from './propostaFalso';
 import { CURRENT_PRODUCT_NEWS } from '../../src/content/productNews';
 import { atualizarOportunidade, tabelasDaProspeccao } from './prospeccaoFalso';
@@ -383,7 +384,7 @@ export async function ligarSupabaseFalso(page: Page, opcoes: OpcoesDoSupabaseFal
   if (opcoes.prospeccao) Object.assign(falso.conta, tabelasDaProspeccao(TENANT, opcoes.prospeccao));
   if (opcoes.encerramento) {
     Object.assign(falso.conta, tabelasDoEncerramento(TENANT, opcoes.encerramento));
-    Object.assign(falso.funcoes, FUNCOES_DO_ENCERRAMENTO);
+    Object.assign(falso.funcoes, FUNCOES_DO_ENCERRAMENTO, FUNCOES_DO_CANCELAMENTO);
   }
   if (opcoes.proposta) {
     Object.assign(falso.conta, tabelasDaProposta(TENANT));

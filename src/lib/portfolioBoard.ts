@@ -3,6 +3,8 @@ import { cnpjDeFaturamentoPendente } from '@/lib/prospecting/ganhoComProjeto';
 import type { InstallmentStatus } from '@/types/project';
 import type { BillingType } from '@/types/service';
 import { forecastTone } from '@/lib/projectForecast';
+import { corteDoProjeto, parcelaConta } from '@/lib/projetoCancelado';
+import { emAndamento } from '@/lib/projetoEmAndamento';
 import {
   PORTFOLIO_BOARD_COLUMN,
   PORTFOLIO_STAGE,
@@ -72,17 +74,22 @@ export const receivedOf = (project: PortfolioProject) =>
     .filter((installment) => installment.status === RECEIVED)
     .reduce((sum, installment) => sum + Number(installment.value), 0);
 
+/** As parcelas que contam: do cancelado, só as emitidas (a não emitida deixou de ser recebida, US-0088). */
+const parcelasQueContam = (project: PortfolioProject) =>
+  (project.installments || []).filter((installment) => parcelaConta(corteDoProjeto(project), installment));
+
 /**
  * Indicadores do portfólio no ano:
- * - carteira ativa: contrato dos projetos em andamento (hoje);
- * - receita esperada: parcelas com vencimento no ano;
- * - recebido: dessas parcelas do ano, as já recebidas — assim "% do esperado" e "ainda a receber
- *   no ano" fecham com a receita esperada.
+ * - carteira ativa: contrato dos projetos em andamento (hoje), pela regra única (US-0095): nem
+ *   concluídos nem cancelados;
+ * - receita esperada: parcelas com vencimento no ano (do cancelado, só as emitidas);
+ * - recebido: dessas parcelas do ano, as já recebidas, do cancelado também — assim "% do esperado" e
+ *   "ainda a receber no ano" fecham com a receita esperada.
  */
 export function portfolioKpis(projects: PortfolioProject[], year: number): PortfolioKpis {
   const yearText = String(year);
-  const active = projects.filter((project) => project.portfolio_stage !== PORTFOLIO_STAGE.COMPLETED);
-  const installments = projects.flatMap((project) => project.installments || []);
+  const active = projects.filter(emAndamento);
+  const installments = projects.flatMap(parcelasQueContam);
 
   return {
     activeCount: active.length,
@@ -107,6 +114,8 @@ export function sortForColumn(projects: PortfolioProject[], column: PortfolioBoa
 /** O mínimo que as pendências leem: serve ao card do portfólio e à Visão Geral do projeto. */
 interface AlertProject {
   portfolio_stage?: string | null;
+  /** Marca Cancelado (US-0095): o cancelado não tem pendência, como o concluído. */
+  cancelled_at?: string | null;
   start_date?: string | null;
   end_date?: string | null;
   installments?: { status: string; due_date: string }[] | null;
@@ -165,7 +174,7 @@ export function alertsOf(
   forecast?: PortfolioProjectForecast,
   hide = false,
 ): PortfolioAlert[] {
-  if (project.portfolio_stage === PORTFOLIO_STAGE.COMPLETED) return [];
+  if (!emAndamento(project)) return [];
   return [...overdueInstallmentAlerts(project, today), ...stageAlerts(project, today), ...marginAlert(forecast, hide)];
 }
 
@@ -174,7 +183,7 @@ export function alertsOf(
  * prazo vencido). Parcela vencida e margem ficam para quem lê o financeiro.
  */
 export function alertasSemValores(project: AlertProject, today: string): PortfolioAlert[] {
-  if (project.portfolio_stage === PORTFOLIO_STAGE.COMPLETED) return [];
+  if (!emAndamento(project)) return [];
   return stageAlerts(project, today);
 }
 

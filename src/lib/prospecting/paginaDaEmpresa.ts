@@ -1,4 +1,4 @@
-import { etapaDaOportunidade, statusDoProjeto } from '@/lib/prospecting/relacao';
+import { etapaDaOportunidade, situacaoDoProjetoDaRelacao } from '@/lib/prospecting/relacao';
 import { anosDeOperacao, emTitulo, reaisCurtos } from '@/lib/prospecting/empresasReceita';
 import { sociosParaTrazer } from '@/lib/prospecting/estudoDaConta';
 import { cargoNaEmpresa, nomeDaQualificacao } from '@/lib/prospecting/qualificacoesDeSocio';
@@ -90,7 +90,7 @@ function eventoDaOportunidade(o: OportunidadeDaRelacao, nomeDe: NomeDe): EventoD
 }
 
 function eventoDoProjeto(p: ProjetoDaRelacao): EventoDoHistorico {
-  return { id: p.id, tipo: TIPO_DE_EVENTO.PROJETO, titulo: `Projeto ${p.name}`, detalhe: statusDoProjeto(p.status), data: p.data, href: `/projects/${encodeURIComponent(p.id)}` };
+  return { id: p.id, tipo: TIPO_DE_EVENTO.PROJETO, titulo: `Projeto ${p.name}`, detalhe: situacaoDoProjetoDaRelacao(p), data: p.data, href: `/projects/${encodeURIComponent(p.id)}` };
 }
 
 /** Oportunidades e projetos, do mais antigo para o mais novo: a linha do tempo corre para a direita. */

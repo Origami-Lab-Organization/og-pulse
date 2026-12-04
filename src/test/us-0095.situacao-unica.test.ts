@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import {
+  EM_ANDAMENTO_NO_OR,
+  NOME_DA_FASE_GRAVADA,
+  canceladoDesdeNoOr,
+  concluidoDesdeNoOr,
+  emAndamento,
+  estaCancelado,
+  situacaoPelaFaseGravada,
+  soEmAndamento,
+} from '@/lib/projetoEmAndamento';
+import { rotuloDaSituacao, situacaoDoProjeto } from '@/lib/situacaoDoProjeto';
+import { situacaoDoProjetoDaRelacao } from '@/lib/prospecting/relacao';
+import { relacaoDaEmpresa } from '../../supabase/functions/_shared/relacao';
+import * as noChat from '../../apps/mcp-drive/src/situacao';
+import { PORTFOLIO_STAGE_LABELS } from '@/types/portfolio';
+import { FaseDoProjeto } from '@/types/encerramento';
+
+/**
+ * US-0095, cenários 1, 2 e 7: a fase é a situação, Cancelado é marca que guarda a fase, e "em
+ * andamento" é uma regra só (nem Concluído nem Cancelado) — no app, no chat e na relação da empresa.
+ * Hoje é 04/12/2026.
+ */
+const HOJE = '2026-12-04';
+const MARCA = '2026-11-20T12:00:00Z';
+const FASES = ['planning', 'value_delivery', 'results_presentation', 'learning_case', 'completed'];
+
+describe('regra única de projeto em andamento (cenário 2)', () => {
+  it('Planejamento e Entrega de Valor estão em andamento; Concluído e Cancelado, não', () => {
+    expect(emAndamento({ portfolio_stage: 'planning', cancelled_at: null })).toBe(true);
+    expect(emAndamento({ portfolio_stage: 'value_delivery', cancelled_at: null })).toBe(true);
+    expect(emAndamento({ portfolio_stage: 'completed', cancelled_at: null })).toBe(false);
+    expect(emAndamento({ portfolio_stage: 'value_delivery', cancelled_at: MARCA })).toBe(false);
+    expect(emAndamento({ portfolio_stage: 'planning', cancelled_at: MARCA })).toBe(false);
+  });
+
+  it('a marca é a data do cancelamento', () => {
+    expect(estaCancelado({ cancelled_at: MARCA })).toBe(true);
+    expect(estaCancelado({ cancelled_at: null })).toBe(false);
+    expect(estaCancelado({})).toBe(false);
+  });
+
+  it('na consulta: fase diferente de Concluído e sem a marca, no projeto ou no embed', () => {
+    const chamadas: unknown[][] = [];
+    const consulta = {
+      neq: (...a: unknown[]) => (chamadas.push(['neq', ...a]), consulta),
+      is: (...a: unknown[]) => (chamadas.push(['is', ...a]), consulta),
+    };
+    soEmAndamento(consulta);
+    soEmAndamento(consulta, 'projects');
+    expect(chamadas).toEqual([
+      ['neq', 'portfolio_stage', 'completed'],
+      ['is', 'cancelled_at', null],
+      ['neq', 'projects.portfolio_stage', 'completed'],
+      ['is', 'projects.cancelled_at', null],
+    ]);
+  });
+
+  it('dentro do or: em andamento, concluído sem a marca desde a data, cancelado desde a data', () => {
+    expect(EM_ANDAMENTO_NO_OR).toBe('and(portfolio_stage.neq.completed,cancelled_at.is.null)');
+    expect(concluidoDesdeNoOr('2025-12-04')).toBe('and(portfolio_stage.eq.completed,cancelled_at.is.null,completed_date.gte.2025-12-04)');
+    expect(canceladoDesdeNoOr('2025-12-04')).toBe('cancelled_at.gte.2025-12-04');
+  });
+
+  it('o chat usa a mesma regra', () => {
+    for (const fase of FASES) {
+      for (const marca of [null, MARCA]) {
+        const p = { portfolio_stage: fase, cancelled_at: marca };
+        expect(noChat.emAndamento(p)).toBe(emAndamento(p));
+      }
+    }
+  });
+});
+
+describe('a situação: a fase manda e Cancelado é marca (cenários 1 e 7)', () => {
+  it('o cancelado guarda a fase e diz "Cancelado"', () => {
+    const p = { portfolio_stage: 'value_delivery', cancelled_at: MARCA, end_date: '2027-06-30', is_continuous: false };
+    expect(situacaoDoProjeto(p, HOJE)).toEqual({ fase: FaseDoProjeto.ENTREGA_DE_VALOR, cancelado: true });
+    expect(rotuloDaSituacao(p, HOJE)).toBe('Cancelado');
+  });
+
+  it('sem a marca, a fase do quadro: Encerramento pela data de fim e pelas duas fases antigas', () => {
+    const base = { cancelled_at: null, is_continuous: false };
+    expect(rotuloDaSituacao({ ...base, portfolio_stage: 'planning', end_date: null }, HOJE)).toBe('Planejamento');
+    expect(rotuloDaSituacao({ ...base, portfolio_stage: 'value_delivery', end_date: '2027-06-30' }, HOJE)).toBe('Entrega de Valor');
+    expect(rotuloDaSituacao({ ...base, portfolio_stage: 'value_delivery', end_date: '2026-12-15' }, HOJE)).toBe('Encerramento');
+    expect(rotuloDaSituacao({ ...base, portfolio_stage: 'learning_case', end_date: null }, HOJE)).toBe('Encerramento');
+    expect(rotuloDaSituacao({ ...base, portfolio_stage: 'completed', end_date: '2026-01-31' }, HOJE)).toBe('Concluído');
+  });
+
+  it('nenhuma situação é "Pausado"', () => {
+    for (const fase of FASES) {
+      for (const marca of [null, MARCA]) {
+        expect(rotuloDaSituacao({ portfolio_stage: fase, cancelled_at: marca }, HOJE)).not.toMatch(/paus/i);
+      }
+    }
+  });
+
+  it('o chat diz a mesma situação que a tela, inclusive o Encerramento pela data', () => {
+    const fins = [null, '2026-12-10', '2026-12-24', '2026-12-25', '2027-06-30'];
+    for (const fase of FASES) {
+      for (const marca of [null, MARCA]) {
+        for (const fim of fins) {
+          for (const continuo of [false, true]) {
+            const p = { portfolio_stage: fase, cancelled_at: marca, end_date: fim, is_continuous: continuo };
+            expect(noChat.rotuloDaSituacao(p, HOJE)).toBe(rotuloDaSituacao(p, HOJE));
+          }
+        }
+      }
+    }
+  });
+
+  it('pela fase gravada (relação e MCP de Prospecção): os mesmos nomes do quadro', () => {
+    expect(NOME_DA_FASE_GRAVADA).toEqual(PORTFOLIO_STAGE_LABELS);
+    expect(situacaoPelaFaseGravada('value_delivery', true)).toBe('Cancelado');
+    expect(situacaoPelaFaseGravada('results_presentation', false)).toBe('Encerramento');
+    expect(situacaoPelaFaseGravada(null, false)).toBe('Planejamento');
+  });
+});
+
+describe('a relação da empresa pela regra única', () => {
+  const projeto = (fase: string, cancelado: boolean) => ({ id: 'p1', name: 'Portal', status: 'x', fase, cancelado, data: '2026-11-20' });
+
+  it('cliente ativo só com projeto em andamento; o cancelado vira "já foi cliente"', () => {
+    const hoje = new Date('2026-12-04T12:00:00Z');
+    expect(relacaoDaEmpresa({ projetos: [projeto('value_delivery', false)], oportunidades: [] }, hoje)?.relacao).toBe('cliente_ativo');
+    expect(relacaoDaEmpresa({ projetos: [projeto('value_delivery', true)], oportunidades: [] }, hoje)?.relacao).toBe('ja_foi_cliente');
+    expect(relacaoDaEmpresa({ projetos: [projeto('completed', false)], oportunidades: [] }, hoje)?.relacao).toBe('ja_foi_cliente');
+  });
+
+  it('o texto diz a situação; a resposta antiga, sem a fase, cai no status', () => {
+    expect(situacaoDoProjetoDaRelacao(projeto('value_delivery', true))).toBe('Cancelado');
+    expect(situacaoDoProjetoDaRelacao(projeto('planning', false))).toBe('Planejamento');
+    expect(situacaoDoProjetoDaRelacao({ id: 'p1', name: 'Portal', status: 'active', data: null })).toBe('Entrega de Valor');
+    expect(situacaoDoProjetoDaRelacao({ id: 'p1', name: 'Portal', status: 'cancelled', data: null })).toBe('Cancelado');
+  });
+});

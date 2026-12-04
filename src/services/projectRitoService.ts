@@ -2,7 +2,6 @@
 // tabelas de rito (mesmo tratamento de férias e orçamentos).
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { supabase } from '@/integrations/supabase/client';
-import { PORTFOLIO_STAGE } from '@/types/portfolio';
 import type {
   CreateProjectRitoInput,
   ProjectRitoLink,
@@ -10,6 +9,7 @@ import type {
   RitoProjectOption,
 } from '@/types/projectRito';
 import { fetchEmployeeDirectory } from '@/services/employeeDirectoryService';
+import { emAndamento } from '@/lib/projetoEmAndamento';
 
 /**
  * Vínculos de rito.
@@ -104,11 +104,11 @@ export const projectRitoService = {
     const [memberships, managed] = await Promise.all([
       supabase
         .from('project_members')
-        .select('projects!inner(id, name, portfolio_stage)')
+        .select('projects!inner(id, name, portfolio_stage, cancelled_at)')
         .eq('employee_id', employeeId),
       supabase
         .from('projects')
-        .select('id, name, portfolio_stage')
+        .select('id, name, portfolio_stage, cancelled_at')
         .eq('tenant_id', tenantId)
         .eq('manager_id', employeeId),
     ]);
@@ -117,12 +117,13 @@ export const projectRitoService = {
     if (managed.error) throw managed.error;
 
     const fromMemberships = (memberships.data ?? [])
-      .map((row) => (row as { projects: RitoProjectOption & { portfolio_stage: string } }).projects)
+      .map((row) => (row as { projects: RitoProjectOption & { portfolio_stage: string; cancelled_at: string | null } }).projects)
       .filter(Boolean);
 
     const byId = new Map<string, RitoProjectOption>();
     [...fromMemberships, ...(managed.data ?? [])]
-      .filter((project) => (project as { portfolio_stage?: string }).portfolio_stage !== PORTFOLIO_STAGE.COMPLETED)
+      // US-0095: em andamento pela regra única (nem concluído nem cancelado).
+      .filter((project) => emAndamento(project as { portfolio_stage?: string; cancelled_at?: string | null }))
       .forEach((project) => byId.set(project.id, { id: project.id, name: project.name }));
 
     return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));

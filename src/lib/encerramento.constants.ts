@@ -1,5 +1,4 @@
 import { FaseDoProjeto, TipoDeEntregavel } from '@/types/encerramento';
-import type { ProjectStatus } from '@/types/project';
 import { PORTFOLIO_DA_LINHA, type PortfolioDaLinha } from '@/lib/catalogo.constants';
 
 /**
@@ -37,5 +36,3 @@ export const FASES_DO_PROJETO: readonly { fase: FaseDoProjeto; rotulo: string }[
   { fase: FaseDoProjeto.CONCLUIDO, rotulo: 'Concluído' },
 ];
 
-/** Projeto arquivado (status `cancelled`): fica em Concluído, mas não é conclusão e não reabre. */
-export const STATUS_ARQUIVADO: ProjectStatus = 'cancelled';

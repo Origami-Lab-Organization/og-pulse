@@ -8,6 +8,7 @@ import {
   PRAZO_DOS_ENTREGAVEIS_DIAS,
 } from '@/lib/encerramento.constants';
 import type { PortfolioDaLinha } from '@/lib/catalogo.constants';
+import { emAndamento } from '@/lib/projetoEmAndamento';
 import { PORTFOLIO_STAGE, type PortfolioAlert, type PortfolioStage } from '@/types/portfolio';
 import {
   FaseDoProjeto,
@@ -62,8 +63,12 @@ const EM_ANDAMENTO: readonly string[] = [
   PORTFOLIO_STAGE.LEARNING_CASE,
 ];
 
-/** Em Entrega de Valor ou Encerramento: nem em planejamento, nem concluído. */
-export const estaEmAndamento = (projeto: ProjetoNoEncerramento) => EM_ANDAMENTO.includes(projeto.portfolio_stage ?? '');
+/**
+ * Em Entrega de Valor ou Encerramento: em andamento pela regra única (nem concluído nem cancelado,
+ * US-0095) e fora do planejamento.
+ */
+export const estaEmAndamento = (projeto: ProjetoNoEncerramento) =>
+  emAndamento(projeto) && EM_ANDAMENTO.includes(projeto.portfolio_stage ?? '');
 
 /**
  * Faltam 45 dias ou menos para a data de fim (cenário 2). Projeto com menos de 45 dias do início

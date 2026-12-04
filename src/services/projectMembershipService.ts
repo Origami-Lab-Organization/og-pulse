@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { soEmAndamento } from '@/lib/projetoEmAndamento';
 
 /**
  * Vínculo pessoa↔projeto para as telas do colaborador.
@@ -24,13 +25,13 @@ export async function garantirVinculoPorAlocacao(
   return data;
 }
 
-/** Projetos não concluídos em que a pessoa tem alocação, com ou sem linha em project_members. */
+/** Projetos em andamento (regra única, US-0095) em que a pessoa tem alocação, com ou sem linha em project_members. */
 export async function projetosComAlocacao(employeeId: string): Promise<string[]> {
-  const { data, error } = await supabase
+  const consulta = supabase
     .from('project_role_allocations')
-    .select('project_id, projects!inner(portfolio_stage)')
-    .eq('employee_id', employeeId)
-    .neq('projects.portfolio_stage', 'completed');
+    .select('project_id, projects!inner(portfolio_stage, cancelled_at)')
+    .eq('employee_id', employeeId);
+  const { data, error } = await soEmAndamento(consulta, 'projects');
 
   if (error || !data) return [];
   return [...new Set(data.map((row) => row.project_id))];

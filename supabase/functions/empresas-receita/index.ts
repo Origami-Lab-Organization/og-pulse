@@ -701,7 +701,7 @@ interface OportunidadeDoTenant {
 }
 interface ProjetoDoTenant {
   id: string; name: string; status: string; client_id: string | null; prospect_id: string | null;
-  start_date: string | null; end_date: string | null;
+  start_date: string | null; end_date: string | null; portfolio_stage: string; cancelled_at: string | null;
 }
 
 interface DecisaoDoTenant extends DecisaoDaRelacao { cnpj_raiz: string }
@@ -721,7 +721,7 @@ async function lerDoTenant(sessao: SupabaseClient) {
         .select("id, company_id, title, stage, owner_id, discard_reason, closed_at, discarded_at, won_on, created_at")
         .range(de, ate)
     ),
-    todas<ProjetoDoTenant>((de, ate) => sessao.from("projects").select("id, name, status, client_id, prospect_id, start_date, end_date").range(de, ate)),
+    todas<ProjetoDoTenant>((de, ate) => sessao.from("projects").select("id, name, status, portfolio_stage, cancelled_at, client_id, prospect_id, start_date, end_date").range(de, ate)),
     todas<DecisaoDoTenant>((de, ate) =>
       sessao.from("prospect_decisoes_da_base")
         .select("id, cnpj_raiz, decisao, motivo, texto, voltar_em, prospect_id, decidida_por, decidida_em")
@@ -788,7 +788,11 @@ class Agrupador {
     const raizes = new Set(this.raizesDoCliente.get(p.client_id ?? "") ?? []);
     const pelaOportunidade = this.raizDaOportunidade.get(p.prospect_id ?? "");
     if (pelaOportunidade) raizes.add(pelaOportunidade);
-    const projeto = { id: p.id, name: p.name, status: p.status, data: dia(p.end_date ?? p.start_date) };
+    // A situação vai pela fase e pela marca (US-0095); `status` fica para a tela antiga até a contração.
+    const projeto = {
+      id: p.id, name: p.name, status: p.status, fase: p.portfolio_stage, cancelado: p.cancelled_at !== null,
+      data: dia(p.end_date ?? p.start_date),
+    };
     raizes.forEach((raiz) => this.anotarProjeto(raiz, projeto));
   }
 

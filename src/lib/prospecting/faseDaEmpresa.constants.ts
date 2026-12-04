@@ -17,8 +17,6 @@ export const ETAPAS_ENCERRADAS: readonly ProspectStage[] = ['ganho', 'descartado
 /** Página da empresa: `/comercial/empresas/:cnpj`. */
 export const rotaDaEmpresa = (cnpj: string) => `/comercial/empresas/${cnpj.replace(/\D/g, '')}`;
 
-/** Status de projeto que contam como "ativo" no resumo do cliente. */
-export const STATUS_DE_PROJETO_ATIVO: readonly string[] = ['planning', 'active', 'paused'];
 export const NOTA_PARA_QUALIFICAR = 75;
 
 /** Etapas que encerram a Oportunidade, uma a uma (histórico da página da empresa). */

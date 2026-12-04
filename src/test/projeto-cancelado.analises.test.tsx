@@ -26,8 +26,8 @@ import { useRevenueAnalytics } from '@/hooks/useRevenueAnalytics';
 import { useFinancialEvolution } from '@/hooks/useFinancialEvolution';
 
 const PROJETOS = [
-  { id: 'cancelado', name: 'Cancelado', start_date: '2026-10-01', status: 'cancelled', cancelled_at: '2026-12-17T12:00:00+00:00', is_billable: true, service_line: null, client: { id: 'c1', company_name: 'Cliente Um' }, manager: { id: 'gp-1', nome: 'Gerente' } },
-  { id: 'ativo', name: 'Ativo', start_date: '2026-10-01', status: 'active', cancelled_at: null, is_billable: true, service_line: null, client: { id: 'c2', company_name: 'Cliente Dois' }, manager: { id: 'gp-2', nome: 'Outro' } },
+  { id: 'cancelado', name: 'Cancelado', start_date: '2026-10-01', portfolio_stage: 'value_delivery', cancelled_at: '2026-12-17T12:00:00+00:00', is_billable: true, service_line: null, client: { id: 'c1', company_name: 'Cliente Um' }, manager: { id: 'gp-1', nome: 'Gerente' } },
+  { id: 'ativo', name: 'Ativo', start_date: '2026-10-01', portfolio_stage: 'value_delivery', cancelled_at: null, is_billable: true, service_line: null, client: { id: 'c2', company_name: 'Cliente Dois' }, manager: { id: 'gp-2', nome: 'Outro' } },
 ];
 
 const PARCELAS = [

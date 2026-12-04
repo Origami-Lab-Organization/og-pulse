@@ -20,8 +20,6 @@ export const ABA_DO_PLANEJAMENTO = 'planejamento';
 
 export const TEXTO_DA_PENDENCIA = 'Planejar e fixar a linha de base';
 
-const CANCELADO = 'cancelled';
-
 /**
  * Projeto de cliente da linha Projetos sem orçamento: o que tem linha de base. Fomento e Governo
  * (épico próprio), produto interno e projeto não faturável ficam de fora.
@@ -31,13 +29,13 @@ export function semOrcamento(projeto: ProjetoDaLinhaDeBase, portfolioDaLinha: Po
   return segueALinhaProjetos(portfolioDaLinha);
 }
 
-/** Sem orçamento, em andamento (Entrega de Valor ou Encerramento) e ainda sem linha de base. */
+/** Sem orçamento, em andamento (Entrega de Valor ou Encerramento, sem a marca Cancelado) e ainda sem linha de base. */
 export function linhaDeBasePendente(
   projeto: ProjetoDaLinhaDeBase,
   portfolioDaLinha: PortfolioDaLinhaOuNada,
   temLinhaDeBase: boolean,
 ): boolean {
-  if (temLinhaDeBase || projeto.status === CANCELADO) return false;
+  if (temLinhaDeBase) return false;
   return semOrcamento(projeto, portfolioDaLinha) && estaEmAndamento(projeto);
 }
 

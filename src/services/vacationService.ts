@@ -15,6 +15,7 @@ import {
   resolveRequestStatus,
 } from '@/lib/vacationApproval';
 import { fetchEmployeeDirectory } from '@/services/employeeDirectoryService';
+import { soEmAndamento } from '@/lib/projetoEmAndamento';
 
 // As tabelas de férias ainda não estão no types.ts gerado — casts `as any` são
 // temporários até a regeneração dos tipos do Supabase.
@@ -35,14 +36,16 @@ export interface EmployeeVacationProfile {
   eligible: boolean;
 }
 
-const ACTIVE_PROJECT_FILTER = '("completed")';
 
 async function fetchActiveProjectManagerIds(employeeId: string): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('project_members')
-    .select('projects!inner(manager_id, portfolio_stage)')
-    .eq('employee_id', employeeId)
-    .not('projects.portfolio_stage', 'in', ACTIVE_PROJECT_FILTER);
+  // US-0095: em andamento pela regra única (nem concluído nem cancelado).
+  const { data, error } = await soEmAndamento(
+    supabase
+      .from('project_members')
+      .select('projects!inner(manager_id, portfolio_stage, cancelled_at)')
+      .eq('employee_id', employeeId),
+    'projects',
+  );
   if (error) throw error;
   const ids = (data || [])
     .map((row: any) => row.projects?.manager_id as string | null)
@@ -350,11 +353,13 @@ async function mapManagerToProject(
   const map = new Map<string, string>();
   if (role !== 'user') return map; // admin aprovando gerente não tem projeto associado
 
-  const { data } = await supabase
-    .from('project_members')
-    .select('projects!inner(id, manager_id, portfolio_stage)')
-    .eq('employee_id', employeeId)
-    .not('projects.portfolio_stage', 'in', ACTIVE_PROJECT_FILTER);
+  const { data } = await soEmAndamento(
+    supabase
+      .from('project_members')
+      .select('projects!inner(id, manager_id, portfolio_stage, cancelled_at)')
+      .eq('employee_id', employeeId),
+    'projects',
+  );
 
   for (const row of (data || []) as any[]) {
     const managerId = row.projects?.manager_id as string | null;

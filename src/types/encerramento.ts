@@ -60,6 +60,8 @@ export interface EncerramentoDoProjeto {
 /** O mínimo do projeto que as regras do encerramento leem. */
 export interface ProjetoNoEncerramento {
   portfolio_stage?: string | null;
+  /** A marca Cancelado (US-0095). */
+  cancelled_at?: string | null;
   start_date?: string | null;
   end_date?: string | null;
   is_continuous?: boolean | null;

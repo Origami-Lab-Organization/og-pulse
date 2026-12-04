@@ -33,5 +33,4 @@ export interface OrcamentoDoQuadro {
 export interface ProspectProjectLite {
   id: string;
   name: string;
-  status: string;
 }

@@ -1,6 +1,7 @@
 import { FILTRO_DE_PARCEIRO, RELACOES } from '../../../supabase/functions/_shared/relacao';
 import { formatarData } from '@/lib/prospecting/prazos';
-import { PROJECT_STATUS_LABELS } from '@/types/project';
+import { PORTFOLIO_STAGE_LABELS } from '@/types/portfolio';
+import { ROTULO_DO_CANCELADO, situacaoPelaFaseGravada } from '@/lib/projetoEmAndamento';
 import { getDiscardReasonLabel, getProspectStageLabel, type ProspectStage } from '@/types/prospect';
 import type { FiltroDeRelacao, Opcao } from '@/types/filtrosReceita';
 import { rotuloDoMotivoDoDescarte } from '@/lib/prospecting/decisoesDaBase';
@@ -31,9 +32,18 @@ export function rotuloDoSelo(r: RelacaoDaEmpresa): string {
   return ate ? `Não agora até ${ate}` : rotuloDaRelacao(r.relacao);
 }
 
-/** "Em andamento" — o rótulo do status do projeto. */
-export function statusDoProjeto(status: string): string {
-  return PROJECT_STATUS_LABELS[status as keyof typeof PROJECT_STATUS_LABELS] ?? status;
+/** A resposta de uma versão antiga da função, sem a fase: a situação pelo status (até a contração). */
+const SITUACAO_PELO_STATUS: Record<string, string> = {
+  planning: PORTFOLIO_STAGE_LABELS.planning,
+  active: PORTFOLIO_STAGE_LABELS.value_delivery,
+  completed: PORTFOLIO_STAGE_LABELS.completed,
+  cancelled: ROTULO_DO_CANCELADO,
+};
+
+/** A situação do projeto (US-0095): "Cancelado" quando há a marca; senão, a fase. */
+export function situacaoDoProjetoDaRelacao(p: ProjetoDaRelacao): string {
+  if (p.fase == null) return SITUACAO_PELO_STATUS[p.status] ?? p.status;
+  return situacaoPelaFaseGravada(p.fase, Boolean(p.cancelado));
 }
 
 export function etapaDaOportunidade(stage: string): string {
@@ -45,7 +55,7 @@ type NomeDe = (id: string | null) => string;
 const data = (valor: string | null) => (valor ? formatarData(valor) : null);
 
 function textoDoProjeto(p: ProjetoDaRelacao): string {
-  return `Projeto ${p.name}: ${statusDoProjeto(p.status).toLowerCase()}.`;
+  return `Projeto ${p.name}: ${situacaoDoProjetoDaRelacao(p).toLowerCase()}.`;
 }
 
 function textoEmAndamento(o: OportunidadeDaRelacao, nomeDe: NomeDe): string {

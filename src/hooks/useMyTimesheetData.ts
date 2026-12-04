@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ProjectWithMembers } from '@/hooks/useTimesheetData';
 import { format, parseISO } from 'date-fns';
+import { soEmAndamento } from '@/lib/projetoEmAndamento';
 
 /** Conjunto de meses (`ano-mês`, mês 1–12) cobertos pela semana; mês vigente se ausente. */
 function monthsInRange(weekStart?: string, weekEnd?: string): Set<string> {
@@ -28,7 +29,7 @@ export const useMyProjectMemberships = (employeeId: string | undefined, weekStar
     queryFn: async () => {
       if (!employeeId) return [];
 
-      const { data, error } = await supabase
+      const { data, error } = await soEmAndamento(supabase
         .from('project_members')
         .select(`
           id,
@@ -36,15 +37,15 @@ export const useMyProjectMemberships = (employeeId: string | undefined, weekStar
           project_id,
           employee_id,
           projects!inner (
-            id, name, status, portfolio_stage, start_date, end_date, is_continuous,
+            id, name, portfolio_stage, cancelled_at, start_date, end_date, is_continuous,
             clients (id, company_name)
           ),
           employees!inner (
             id, nome, foto_url
           )
         `)
-        .eq('employee_id', employeeId)
-        .neq('projects.portfolio_stage', 'completed');
+        // US-0095: em andamento pela regra única (nem concluído nem cancelado).
+        .eq('employee_id', employeeId), 'projects');
 
       if (error) throw error;
 
@@ -83,17 +84,16 @@ export const useMyProjectMemberships = (employeeId: string | undefined, weekStar
       const visibleMonths = monthsInRange(weekStart, weekEnd);
 
       const [{ data: allocRows }, { data: deallocRows }, { data: me }] = await Promise.all([
-        (supabase.from('project_role_allocations' as any) as any)
+        soEmAndamento((supabase.from('project_role_allocations' as any) as any)
           .select(`
             project_id, year, month, planned_hours, custom_role_name,
             budget_role:budget_roles(role_name),
             projects!inner (
-              id, name, status, portfolio_stage, start_date, end_date, is_continuous,
+              id, name, portfolio_stage, cancelled_at, start_date, end_date, is_continuous,
               clients (id, company_name)
             )
           `)
-          .eq('employee_id', employeeId)
-          .neq('projects.portfolio_stage', 'completed'),
+          .eq('employee_id', employeeId), 'projects'),
         (supabase.from('project_team_rows' as any) as any)
           .select('project_id, deallocated_at')
           .eq('employee_id', employeeId)

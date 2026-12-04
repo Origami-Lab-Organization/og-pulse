@@ -26,7 +26,8 @@ export interface ProjetoDaLinhaDeBase {
   is_billable?: boolean | null;
   is_internal_product?: boolean | null;
   portfolio_stage?: string | null;
-  status?: string | null;
+  /** A marca Cancelado (US-0095). */
+  cancelled_at?: string | null;
 }
 
 /** O que a tela do projeto sabe da linha de base. */

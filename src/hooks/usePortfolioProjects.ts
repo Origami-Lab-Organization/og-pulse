@@ -24,6 +24,11 @@ export interface PortfolioProject {
   completed_date?: string | null;
   is_continuous: boolean;
   portfolio_stage: PortfolioStage;
+  /** Marca Cancelado (US-0095): o quadro não mostra; a aba "Cancelados" mostra, pelo ano. */
+  cancelled_at?: string | null;
+  /** A pessoa (employees.id) que cancelou. */
+  cancelled_by?: string | null;
+  cancellation_reason?: string | null;
   prospect_id: string | null;
   client?: {
     id: string;
@@ -82,16 +87,17 @@ function filterPortfolioBySearch(projects: PortfolioProject[], searchQuery?: str
   );
 }
 
-/** A base da consulta: as colunas (com ou sem o financeiro) e o que nunca entra no portfólio. */
+/**
+ * A base da consulta: as colunas (com ou sem o financeiro) e o que nunca entra no portfólio. O
+ * cancelado vem (US-0095): sai do quadro, entra na aba "Cancelados" e no recebido do ano.
+ */
 function consultaBase(c: ConsultaDoPortfolio) {
   return supabase
     .from('projects')
     .select(colunasDoPortfolio(c.comValores))
     .eq('tenant_id', c.tenantId)
     // Produto interno é gerido na tela Produtos, não no portfólio de projetos (ADR-0049).
-    .eq('is_internal_product', false)
-    // Projeto arquivado sai do portfólio (US-0085); o histórico fica no próprio projeto.
-    .neq('status', 'cancelled');
+    .eq('is_internal_product', false);
 }
 
 type ConsultaDeProjetos = ReturnType<typeof consultaBase>;
@@ -217,21 +223,18 @@ export const useUpdatePortfolioStage = () => {
       completedDate?: string;
     }) => {
       // Seguindo .harness/patterns/security.md: manter payload tipado evita enviar campos fora do schema.
+      // Só a fase: o status antigo segue a fase no banco (US-0095).
       const updateData: {
         portfolio_stage: PortfolioStage;
-        status?: 'completed';
         completed_date?: string | null;
       } = { portfolio_stage: newStage };
-      if (newStage === 'completed') {
-        updateData.status = 'completed';
-        updateData.completed_date = completedDate;
-      }
+      if (newStage === 'completed') updateData.completed_date = completedDate;
       const { data, error } = await supabase
         .from('projects')
         .update(updateData)
         .eq('id', projectId)
         // Colunas explícitas: `select()` pediria as condições comerciais, que dão 42501 (US-0087).
-        .select('id, portfolio_stage, status, completed_date')
+        .select('id, portfolio_stage, completed_date')
         .single();
 
       if (error) {

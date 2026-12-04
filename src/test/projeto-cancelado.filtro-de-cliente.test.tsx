@@ -31,8 +31,9 @@ import { useAnalyticsFilterOptions } from '@/hooks/useAnalyticsData';
 import { PortfolioFilters } from '@/components/portfolio/PortfolioFilters';
 import { FILTRO_VAZIO } from '@/lib/catalogo';
 
+/** Cancelado é marca (US-0095): o cancelado guarda a fase em que estava. */
 interface ProjetoFalso {
-  status: string;
+  portfolio_stage: string;
   completed_date: string | null;
   cancelled_at: string | null;
   client: { id: string; company_name: string; trading_name: string | null };
@@ -43,20 +44,21 @@ function cliente(id: string, company_name: string) {
 }
 
 const PROJETOS: ProjetoFalso[] = [
-  { status: 'cancelled', completed_date: null, cancelled_at: '2026-11-20T12:00:00+00:00', client: cliente('c-cancelado', 'Cancelado Recente') },
-  { status: 'cancelled', completed_date: null, cancelled_at: '2025-10-01T12:00:00+00:00', client: cliente('c-antigo', 'Cancelado Antigo') },
-  { status: 'active', completed_date: null, cancelled_at: null, client: cliente('c-ativo', 'Em Andamento') },
-  { status: 'completed', completed_date: '2026-06-01', cancelled_at: null, client: cliente('c-concluido', 'Concluído Recente') },
+  { portfolio_stage: 'value_delivery', completed_date: null, cancelled_at: '2026-11-20T12:00:00+00:00', client: cliente('c-cancelado', 'Cancelado Recente') },
+  { portfolio_stage: 'planning', completed_date: null, cancelled_at: '2025-10-01T12:00:00+00:00', client: cliente('c-antigo', 'Cancelado Antigo') },
+  { portfolio_stage: 'value_delivery', completed_date: null, cancelled_at: null, client: cliente('c-ativo', 'Em Andamento') },
+  { portfolio_stage: 'completed', completed_date: '2026-06-01', cancelled_at: null, client: cliente('c-concluido', 'Concluído Recente') },
 ];
 
 /** O `or` de `comProjetoRecente` como o PostgREST o aplicaria a `PROJETOS`. */
 function aplicarOr(filtro: string): ProjetoFalso[] {
   const desde = /completed_date\.gte\.(\d{4}-\d{2}-\d{2})/.exec(filtro)?.[1] ?? '9999-12-31';
-  const comCancelado = filtro.includes(`and(status.eq.cancelled,cancelled_at.gte.${desde})`);
+  const comAndamento = filtro.includes('and(portfolio_stage.neq.completed,cancelled_at.is.null)');
+  const comCancelado = filtro.includes(`cancelled_at.gte.${desde}`);
   return PROJETOS.filter((p) =>
-    ['planning', 'active', 'paused'].includes(p.status)
-    || (p.status === 'completed' && (p.completed_date ?? '') >= desde)
-    || (comCancelado && p.status === 'cancelled' && (p.cancelled_at ?? '').slice(0, 10) >= desde));
+    (comAndamento && p.portfolio_stage !== 'completed' && !p.cancelled_at)
+    || (p.portfolio_stage === 'completed' && !p.cancelled_at && (p.completed_date ?? '') >= desde)
+    || (comCancelado && !!p.cancelled_at && p.cancelled_at.slice(0, 10) >= desde));
 }
 
 function filtroOr(consulta: Parameters<typeof chamadasDe>[0]): string {
@@ -95,15 +97,15 @@ describe('comProjetoRecente', () => {
     const clientes = await clientService.comProjetoRecente('conta-1');
 
     expect(clientes.map((c) => c.id)).toEqual(['c-concluido', 'c-ativo']);
-    expect(filtroOr(consultaDosClientes())).not.toContain('cancelled');
+    expect(filtroOr(consultaDosClientes())).not.toContain('cancelled_at.gte');
   });
 
   it('com a opção, entra o cliente do cancelado no período dos concluídos, e só ele', async () => {
     const clientes = await clientService.comProjetoRecente('conta-1', { incluirCanceladoRecente: true });
 
     expect(clientes.map((c) => c.id)).toEqual(['c-cancelado', 'c-concluido', 'c-ativo']);
-    expect(filtroOr(consultaDosClientes())).toContain('and(status.eq.completed,completed_date.gte.2025-12-03)');
-    expect(filtroOr(consultaDosClientes())).toContain('and(status.eq.cancelled,cancelled_at.gte.2025-12-03)');
+    expect(filtroOr(consultaDosClientes())).toContain('and(portfolio_stage.eq.completed,cancelled_at.is.null,completed_date.gte.2025-12-03)');
+    expect(filtroOr(consultaDosClientes())).toContain('cancelled_at.gte.2025-12-03');
   });
 });
 
@@ -132,6 +134,6 @@ describe('cenário 3: o cliente do cancelado no filtro', () => {
 
     expect(await screen.findByRole('option', { name: 'Em Andamento' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Cancelado Recente' })).toBeNull();
-    expect(filtroOr(consultaDosClientes())).not.toContain('cancelled');
+    expect(filtroOr(consultaDosClientes())).not.toContain('cancelled_at.gte');
   });
 });

@@ -25,7 +25,7 @@ const projeto = (extra: Partial<ProjetoDaLinhaDeBase> = {}): ProjetoDaLinhaDeBas
   is_billable: true,
   is_internal_product: false,
   portfolio_stage: 'value_delivery',
-  status: 'active',
+  cancelled_at: null,
   ...extra,
 });
 
@@ -70,7 +70,7 @@ describe('US-0094 cenário 5 — a pendência de quem não tem linha de base', (
     expect(linhaDeBasePendente(projeto(), 'projetos', true)).toBe(false);
     expect(linhaDeBasePendente(projeto({ portfolio_stage: 'planning' }), 'projetos', false)).toBe(false);
     expect(linhaDeBasePendente(projeto({ portfolio_stage: 'completed' }), 'projetos', false)).toBe(false);
-    expect(linhaDeBasePendente(projeto({ status: 'cancelled' }), 'projetos', false)).toBe(false);
+    expect(linhaDeBasePendente(projeto({ cancelled_at: '2026-12-01T00:00:00Z' }), 'projetos', false)).toBe(false);
   });
   it('com orçamento: sem pendência', () => {
     expect(linhaDeBasePendente(projeto({ budget_id: 'orc' }), 'projetos', false)).toBe(false);

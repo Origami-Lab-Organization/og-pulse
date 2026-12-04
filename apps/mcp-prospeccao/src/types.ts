@@ -37,7 +37,8 @@ export interface OrcamentoDoContato {
 
 export interface ContactDeal {
   orcamento: { id: string; budget_number: string; title: string; final_total: number; status: string } | null;
-  projeto: { id: string; name: string; status: string } | null;
+  /** A situação sai da fase e da marca Cancelado (US-0095), como no app. */
+  projeto: { id: string; name: string; portfolio_stage: string | null; cancelled_at: string | null } | null;
   /** Todos os orçamentos, do mais novo para o mais antigo: o aviso da Proposta sai deles (US-0092). */
   orcamentos: Array<{ status: string; estado_da_versao_anterior?: string | null }>;
 }

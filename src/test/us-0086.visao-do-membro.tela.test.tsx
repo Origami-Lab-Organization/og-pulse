@@ -120,7 +120,7 @@ describe('US-0086 — tela do membro', () => {
 
     expect(screen.getByText('O projeto')).toBeInTheDocument();
     expect(screen.getByText('Aumentar a competitividade de 40 empresas mineiras.')).toBeInTheDocument();
-    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Fase: Entrega de Valor · termina em 31/03/2027'))
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Situação: Entrega de Valor · termina em 31/03/2027'))
       .toBeInTheDocument();
     const marcos = screen.getByRole('list', { name: 'Próximos marcos' });
     expect(within(marcos).getAllByRole('listitem').map((li) => li.textContent)).toEqual([

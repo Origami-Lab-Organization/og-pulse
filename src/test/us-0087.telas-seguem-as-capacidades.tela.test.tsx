@@ -162,6 +162,12 @@ vi.mock('@/components/projects/ProjectFormDialog', () => ({
 
 vi.mock('@/components/projects/ProjectRemoveDialog', () => ({
   ProjectRemoveDialog: () => null,
+  MarcarComoCancelado: () => null,
+}));
+
+// Desfazer o cancelamento (US-0095) tem teste próprio (us-0095.cancelar-e-desfazer.tela.test.tsx).
+vi.mock('@/components/projects/detail/cancelamento/DesfazerCancelamento', () => ({
+  DesfazerCancelamento: () => <button>Desfazer cancelamento</button>,
 }));
 
 vi.mock('@/components/projects/detail/ProjectRoadmapTab', () => ({
@@ -201,7 +207,7 @@ vi.mock('@/hooks/useProjects', () => ({
   useProject: () => ({ data: projectState.project, isLoading: false }),
   useUpdateProject: () => ({ mutate, isPending: false }),
   useDeleteProject: () => ({ mutate: vi.fn(), isPending: false }),
-  useArchiveProject: () => ({ mutate: vi.fn(), isPending: false }),
+  useCancelarProjeto: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 function makeProject(managerId: string) {

@@ -28,24 +28,24 @@ import {
 const CANCELADO = 'cancelado';
 const ATIVO = 'ativo';
 const corteDe = cortesDosProjetos([
-  { id: CANCELADO, status: 'cancelled', cancelled_at: '2026-12-17T12:00:00+00:00' },
-  { id: ATIVO, status: 'active', cancelled_at: null },
+  { id: CANCELADO, cancelled_at: '2026-12-17T12:00:00+00:00' },
+  { id: ATIVO, cancelled_at: null },
 ]);
 const CORTE = { data: '2026-12-17' };
 const inicioDe = (id: string) => (id === CANCELADO || id === ATIVO ? '2026-10-01' : null);
 
 describe('corte do cancelamento', () => {
-  it('só projeto cancelado tem corte, no dia de cancelled_at', () => {
-    expect(corteDoProjeto({ status: 'cancelled', cancelled_at: '2026-12-17T12:00:00+00:00' })).toEqual(CORTE);
-    expect(corteDoProjeto({ status: 'active', cancelled_at: '2026-12-17T12:00:00+00:00' })).toBeNull();
-    expect(corteDoProjeto({ status: 'cancelled', cancelled_at: null })).toEqual({ data: null });
+  it('só projeto com a marca Cancelado tem corte, no dia de cancelled_at (US-0095: a marca é a data)', () => {
+    expect(corteDoProjeto({ cancelled_at: '2026-12-17T12:00:00+00:00' })).toEqual(CORTE);
+    expect(corteDoProjeto({ cancelled_at: null })).toBeNull();
+    expect(corteDoProjeto({})).toBeNull();
     expect(corteDeDesconhecido()).toBeNull();
   });
 
   it('o dia é o de São Paulo, como no banco e no MCP, qualquer que seja o fuso do navegador', () => {
     // 01:30 UTC do dia 18 ainda é 22:30 do dia 17 em São Paulo.
-    expect(corteDoProjeto({ status: 'cancelled', cancelled_at: '2026-12-18T01:30:00+00:00' })).toEqual({ data: '2026-12-17' });
-    expect(corteDoProjeto({ status: 'cancelled', cancelled_at: '2026-12-17T03:30:00+00:00' })).toEqual({ data: '2026-12-17' });
+    expect(corteDoProjeto({ cancelled_at: '2026-12-18T01:30:00+00:00' })).toEqual({ data: '2026-12-17' });
+    expect(corteDoProjeto({ cancelled_at: '2026-12-17T03:30:00+00:00' })).toEqual({ data: '2026-12-17' });
   });
 
   function corteDeDesconhecido() {
@@ -234,6 +234,6 @@ describe('cenário 5: a data do cancelamento', () => {
 
   it('grava meio-dia UTC, que é o mesmo dia em São Paulo e volta como o dia escolhido', () => {
     expect(momentoDoCancelamento('2026-12-17')).toBe('2026-12-17T12:00:00.000Z');
-    expect(corteDoProjeto({ status: 'cancelled', cancelled_at: momentoDoCancelamento('2026-12-17') })).toEqual(CORTE);
+    expect(corteDoProjeto({ cancelled_at: momentoDoCancelamento('2026-12-17') })).toEqual(CORTE);
   });
 });

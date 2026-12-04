@@ -96,7 +96,7 @@ export function useAnalyticsData(filters: AnalyticsFilters) {
 
       let projectsQuery = supabase
         .from('projects')
-        .select('id, name, start_date, client_id, manager_id, status, cancelled_at')
+        .select('id, name, start_date, client_id, manager_id, cancelled_at')
         .eq('tenant_id', tenantId);
 
       if (!isAdmin && currentEmployeeId) {

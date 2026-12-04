@@ -5,7 +5,8 @@ import { useHolidays } from '@/hooks/useHolidays';
 import { useFinancialSettingsVersions } from '@/hooks/useFinancialSettings';
 import { fetchPortfolioProjectForecast } from '@/services/portfolioForecastService';
 import type { PortfolioProject } from '@/hooks/usePortfolioProjects';
-import { PORTFOLIO_STAGE, type PortfolioProjectForecast } from '@/types/portfolio';
+import type { PortfolioProjectForecast } from '@/types/portfolio';
+import { emAndamento } from '@/lib/projetoEmAndamento';
 
 /**
  * Forecast dos projetos em andamento do portfólio (margem do portfólio e sino de pendências).
@@ -14,15 +15,15 @@ import { PORTFOLIO_STAGE, type PortfolioProjectForecast } from '@/types/portfoli
  * forecast nem configuração financeira.
  */
 /** Os projetos que pedem forecast: os em andamento, e nenhum quando a tela não mostra valores. */
-const emAndamento = (projects: PortfolioProject[], ativo: boolean) =>
-  ativo ? projects.filter((p) => p.portfolio_stage !== PORTFOLIO_STAGE.COMPLETED) : [];
+const projetosComForecast = (projects: PortfolioProject[], ativo: boolean) =>
+  ativo ? projects.filter(emAndamento) : [];
 
 export function usePortfolioForecasts(projects: PortfolioProject[], { ativo = true }: { ativo?: boolean } = {}) {
   const { employee } = useAuth();
   const tenantId = employee?.tenant_id;
   const { data: holidays } = useHolidays();
   const { data: settingsVersions } = useFinancialSettingsVersions({ ativo });
-  const active = useMemo(() => emAndamento(projects, ativo), [projects, ativo]);
+  const active = useMemo(() => projetosComForecast(projects, ativo), [projects, ativo]);
   const ready = [tenantId, holidays, settingsVersions].every(Boolean);
 
   const results = useQueries({

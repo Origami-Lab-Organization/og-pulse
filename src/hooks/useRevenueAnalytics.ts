@@ -93,7 +93,7 @@ export function useRevenueAnalytics(
 
       let projectsQuery = supabase
         .from('projects')
-        .select('id, name, service_line, status, cancelled_at, client:clients(id, company_name), manager:employees!projects_manager_id_fkey(id, nome)')
+        .select('id, name, service_line, cancelled_at, client:clients(id, company_name), manager:employees!projects_manager_id_fkey(id, nome)')
         .eq('tenant_id', tenantId);
 
       if (!isAdmin && currentEmployeeId) projectsQuery = projectsQuery.eq('manager_id', currentEmployeeId);

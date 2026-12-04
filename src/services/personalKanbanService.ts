@@ -13,14 +13,15 @@ import {
   ProjectOption,
 } from '@/types/personalKanban';
 import type { ActivityColumnName } from '@/types/projectActivity';
+import { soEmAndamento } from '@/lib/projetoEmAndamento';
 
 const CARD_SELECT =
   '*, card_tags:personal_kanban_card_tags(*, tag:personal_kanban_tags(*)), ' +
   'project_activity:project_activity_cards(id, title, column_name, card_number, is_blocked, is_archived, sprint_id, project_id, ' +
   'project:projects!project_activity_cards_project_id_fkey(id, name))';
 
-// Projeto que ainda recebe trabalho: o seletor de vínculo não oferece concluído nem cancelado.
-const LINKABLE_PROJECT_STATUSES = ['planning', 'active', 'paused'] as const;
+// Projeto que ainda recebe trabalho: o seletor de vínculo não oferece concluído nem cancelado
+// (a regra única, US-0095).
 
 export const personalKanbanService = {
   // ── Columns ────────────────────────────────────────────────────────────────
@@ -227,11 +228,7 @@ export const personalKanbanService = {
   // ── Atividade de projeto vinculada (ADR-0050) ─────────────────────────────
 
   async listLinkableProjects(): Promise<ProjectOption[]> {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('id, name')
-      .in('status', LINKABLE_PROJECT_STATUSES)
-      .order('name');
+    const { data, error } = await soEmAndamento(supabase.from('projects').select('id, name')).order('name');
     if (error) throw error;
     return data ?? [];
   },

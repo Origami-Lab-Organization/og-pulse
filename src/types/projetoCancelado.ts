@@ -6,8 +6,7 @@
 /** O mínimo do projeto para saber se e quando foi cancelado. */
 export interface ProjetoComCancelamento {
   id: string;
-  status?: string | null;
-  /** Timestamp gravado em `projects.cancelled_at`; vale a data (dia) dele. */
+  /** A marca Cancelado (US-0095): timestamp gravado em `projects.cancelled_at`; vale a data (dia) dele. */
   cancelled_at?: string | null;
 }
 

@@ -13,7 +13,6 @@ import {
   InstallmentStatus,
 } from '@/types/project';
 import { fetchEmployeeDirectoryMap, withDirectoryIdentity } from '@/services/employeeDirectoryService';
-import { momentoDoCancelamento } from '@/lib/projetoCancelado';
 import { ProjecaoDoProjeto } from '@/types/visaoDoMembro';
 import { FonteComCusto } from '@/types/custoDaHora';
 import { leituraComCusto } from '@/services/custoDaHoraService';
@@ -30,6 +29,7 @@ import {
 const COLUNAS_DO_PROJETO_PARA_O_MEMBRO = `
   id, tenant_id, name, description, start_date, end_date, duration_months, is_continuous,
   status, portfolio_stage, service_line, manager_id, client_id, is_billable, is_internal_product,
+  cancelled_at,
   created_at, updated_at,
   client:clients(id, company_name, trading_name),
   manager:employees!projects_manager_id_fkey(id, nome, cargo)
@@ -371,7 +371,6 @@ export const projectService = {
         installments_count: input.installmentsCount,
         first_invoice_date: input.firstInvoiceDate || null,
         due_day: input.dueDay,
-        status: input.status || 'planning',
         duration_months: input.durationMonths || 1,
         renewal_date: input.renewalDate || null,
         service_line: input.serviceLine || null,
@@ -462,7 +461,6 @@ export const projectService = {
     if (updates.installmentsCount !== undefined) updateData.installments_count = updates.installmentsCount;
     if (updates.firstInvoiceDate !== undefined) updateData.first_invoice_date = updates.firstInvoiceDate || null;
     if (updates.dueDay !== undefined) updateData.due_day = updates.dueDay;
-    if (updates.status !== undefined) updateData.status = updates.status;
     if (updates.renewalDate !== undefined) updateData.renewal_date = updates.renewalDate || null;
     if (updates.durationMonths !== undefined) updateData.duration_months = updates.durationMonths;
     if (updates.serviceLine !== undefined) updateData.service_line = updates.serviceLine;
@@ -709,24 +707,24 @@ export const projectService = {
     }
   },
 
-  /** Marca como cancelado (US-0085) no dia em que o cliente cancelou (`cancelledAt`, `yyyy-MM-dd`, US-0088). */
-  async archive(id: string, input: { reason: string; notes: string; cancelledAt: string; cancelledBy: string }): Promise<void> {
-    const { error } = await supabase
-      .from('projects')
-      .update({
-        status: 'cancelled',
-        portfolio_stage: 'completed',
-        cancellation_reason: input.reason,
-        cancellation_notes: input.notes,
-        cancelled_at: momentoDoCancelamento(input.cancelledAt),
-        cancelled_by: input.cancelledBy,
-      })
-      .eq('id', id);
+  /**
+   * Marca como cancelado (US-0085, US-0095) no dia em que o cliente cancelou (`yyyy-MM-dd`, US-0088):
+   * a função do banco guarda a marca, a pessoa que cancelou e mantém a fase.
+   */
+  async cancelar(id: string, input: { reason: string; notes: string; cancelledAt: string }): Promise<void> {
+    const { error } = await supabase.rpc('cancelar_projeto', {
+      p_project_id: id,
+      p_data: input.cancelledAt,
+      p_motivo: input.reason,
+      p_observacao: input.notes || null,
+    });
+    if (error) throw error;
+  },
 
-    if (error) {
-      console.error('Error archiving project:', error);
-      throw error;
-    }
+  /** Tira a marca Cancelado (US-0095, só o admin): o projeto volta à fase em que estava. */
+  async desfazerCancelamento(id: string): Promise<void> {
+    const { error } = await supabase.rpc('desfazer_cancelamento_do_projeto', { p_project_id: id });
+    if (error) throw error;
   },
 
   // Project Members

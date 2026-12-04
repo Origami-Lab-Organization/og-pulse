@@ -12,7 +12,15 @@ export function relacaoDoCliente(c: ClienteDaCarteira): RelacaoDaEmpresa | null 
     relacao: c.relacao as Relacao,
     pediuParaParar: false,
     projeto: c.projeto_id
-      ? { id: c.projeto_id, name: c.projeto_nome ?? '', status: c.projeto_status ?? '', data: c.projeto_data }
+      ? {
+          id: c.projeto_id,
+          name: c.projeto_nome ?? '',
+          status: c.projeto_status ?? '',
+          // A situação pela fase e pela marca (US-0095); `status` só até a contração.
+          fase: c.projeto_fase,
+          cancelado: Boolean(c.projeto_cancelado),
+          data: c.projeto_data,
+        }
       : null,
     oportunidade: c.ganho_id
       ? { id: c.ganho_id, title: c.ganho_titulo, stage: 'ganho', owner_id: c.ganho_responsavel, discard_reason: null, data: c.ganho_em }

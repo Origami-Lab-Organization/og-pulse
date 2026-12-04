@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { AllocationCell, AllocationGridData, AllocationMonth, AllocationPanelData, AllocationPanelProjectRow, AllocationPerson, AllocationProjectPill } from '@/types/allocation';
 import { emptyAllocationCell, getAllocationStatus } from '@/lib/allocationGrid';
 import { todasAsPaginas } from '@/lib/paginacao';
+import { soEmAndamento } from '@/lib/projetoEmAndamento';
 
 interface AllocationSummaryRpcRow {
   employee_id: string;
@@ -255,12 +256,12 @@ async function fetchDetailForYear(tenantId: string, year: number, employeeId: st
 
 export const allocationService = {
   async getProjectOptions(tenantId: string) {
-    const { data, error } = await supabase
+    // US-0095: em andamento pela regra única (nem concluído nem cancelado).
+    const consulta = supabase
       .from('projects')
-      .select('id, name, status, manager_id, manager:employees!projects_manager_id_fkey(nome)')
-      .eq('tenant_id', tenantId)
-      .in('status', ['planning', 'active', 'paused'])
-      .order('name', { ascending: true });
+      .select('id, name, manager_id, manager:employees!projects_manager_id_fkey(nome)')
+      .eq('tenant_id', tenantId);
+    const { data, error } = await soEmAndamento(consulta).order('name', { ascending: true });
 
     if (error) throw error;
     return (data ?? []).map((project) => {

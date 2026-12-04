@@ -5,8 +5,8 @@
  * (`fracao_do_mes_ate_o_cancelamento`); o MCP é um pacote à parte e não importa o app.
  */
 
+/** A marca Cancelado (US-0095): `cancelled_at` preenchido; a fase fica. */
 export interface ProjetoTalvezCancelado {
-  status: string | null;
   cancelled_at: string | null;
 }
 
@@ -15,10 +15,9 @@ export function diaDoCancelamento(cancelledAt: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(cancelledAt));
 }
 
-/** Quanto do planejado de um mês (1–12) conta: 1 se não cancelado; 0 cancelado sem data. */
+/** Quanto do planejado de um mês (1–12) conta: 1 se não cancelado. */
 export function fracaoDoMesAteOCancelamento(projeto: ProjetoTalvezCancelado | null, ano: number, mes: number): number {
-  if (projeto?.status !== 'cancelled') return 1;
-  if (!projeto.cancelled_at) return 0;
+  if (!projeto?.cancelled_at) return 1;
   const dia = diaDoCancelamento(projeto.cancelled_at);
   const doMes = `${ano}-${String(mes).padStart(2, '0')}`;
   if (doMes < dia.slice(0, 7)) return 1;

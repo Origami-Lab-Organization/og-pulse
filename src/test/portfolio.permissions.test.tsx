@@ -28,6 +28,8 @@ const portfolioState = vi.hoisted(() => ({
 
 // Gerente e admin leem o portfólio inteiro e o financeiro (US-0089: a tela segue as capacidades).
 const podeTudo = () => true;
+// Quem cancelou, na aba Cancelados (US-0095), vem do diretório.
+vi.mock('@/hooks/useEmployeeDirectory', () => ({ useEmployeeDirectoryMap: () => ({ byId: new Map(), isLoading: false }) }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ employee: authState.employee, can: podeTudo }),
 }));

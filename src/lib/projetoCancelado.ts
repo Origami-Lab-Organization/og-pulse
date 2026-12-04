@@ -29,7 +29,6 @@ import type {
  * `lancamento_conta_no_cancelado` (20261203140000).
  */
 
-export const STATUS_CANCELADO = 'cancelled';
 /**
  * NF emitida: emitida, enviada ou recebida. A data da NF (`invoice_date`) é a PREVISTA (é por ela
  * que sai o aviso "NF a emitir") e não prova emissão; `pending` e `overdue` são as não emitidas,
@@ -47,10 +46,23 @@ export function diaDoCancelamento(cancelledAt: string): string {
   return DIA_EM_SAO_PAULO.format(new Date(cancelledAt));
 }
 
-/** O corte do projeto; `null` quando ele não está cancelado. */
+/** O corte do projeto; `null` quando ele não tem a marca Cancelado (`cancelled_at`, US-0095). */
 export function corteDoProjeto(projeto: Omit<ProjetoComCancelamento, 'id'>): CorteDoCancelamento | null {
-  if (projeto.status !== STATUS_CANCELADO) return null;
-  return { data: projeto.cancelled_at ? diaDoCancelamento(projeto.cancelled_at) : null };
+  if (!projeto.cancelled_at) return null;
+  return { data: diaDoCancelamento(projeto.cancelled_at) };
+}
+
+/** NF não emitida (nem emitida, nem enviada, nem recebida): do cancelado, deixou de ser recebida. */
+export function parcelaNaoEmitida(parcela: ParcelaParaOCorte): boolean {
+  return !PARCELA_EMITIDA.has(parcela.status ?? '');
+}
+
+/**
+ * O valor que deixou de ser recebido do projeto cancelado (US-0095, regra da US-0088): a soma das
+ * parcelas não emitidas. A NF emitida e não recebida não entra: o cliente ainda deve.
+ */
+export function valorQueDeixouDeSerRecebido(parcelas: readonly (ParcelaParaOCorte & { value: number | string })[]): number {
+  return parcelas.filter(parcelaNaoEmitida).reduce((soma, p) => soma + Number(p.value), 0);
 }
 
 /** O corte de cada projeto da lista, pelo id. Projeto fora da lista não tem corte. */

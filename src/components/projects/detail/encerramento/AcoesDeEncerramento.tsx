@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useConcluirProjeto, useReabrirProjeto, useSituacaoDoEncerramento } from '@/hooks/useEncerramento';
 import { useProjectPlanningReadiness } from '@/hooks/useProjectPlanningReadiness';
 import { erroDaDataDeConclusao, estaEmAndamento } from '@/lib/encerramento';
-import { STATUS_ARQUIVADO } from '@/lib/encerramento.constants';
+import { estaCancelado } from '@/lib/projetoEmAndamento';
 import { PORTFOLIO_STAGE } from '@/types/portfolio';
 import type { ProjectWithRelations } from '@/types/project';
 import type { AcoesDeEncerramentoProps } from '@/types/encerramento';
@@ -130,7 +130,7 @@ export function AcoesDeEncerramentoDoProjeto(props: { project: ProjectWithRelati
   const { project, podeGerir } = props;
   const { can } = useAuth();
   const { faltam } = useSituacaoDoEncerramento(project);
-  const concluido = project.portfolio_stage === PORTFOLIO_STAGE.COMPLETED && project.status !== STATUS_ARQUIVADO;
+  const concluido = project.portfolio_stage === PORTFOLIO_STAGE.COMPLETED && !estaCancelado(project);
   return (
     <AcoesDeEncerramento
       projectId={project.id}

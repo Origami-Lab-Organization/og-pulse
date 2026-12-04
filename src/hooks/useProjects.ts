@@ -182,24 +182,17 @@ export const useDeleteProject = () => {
   });
 };
 
-export const useArchiveProject = () => {
+/** Marca como cancelado (US-0095): a fase fica; a pessoa que cancelou sai do login, no banco. */
+export const useCancelarProjeto = () => {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, reason, notes, cancelledAt }: { id: string; reason: string; notes: string; cancelledAt: string }) => {
-      if (!user?.id) throw new Error('Usuário não autenticado');
-      await projectService.archive(id, { reason, notes, cancelledAt, cancelledBy: user.id });
-    },
+    mutationFn: ({ id, reason, notes, cancelledAt }: { id: string; reason: string; notes: string; cancelledAt: string }) =>
+      projectService.cancelar(id, { reason, notes, cancelledAt }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      queryClient.invalidateQueries({ queryKey: ['portfolio-projects'] });
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-      toast({
-        title: 'Projeto marcado como cancelado',
-        description: 'Ele saiu do portfólio ativo; horas, custos e parcelas continuam registrados.',
-      });
+      invalidarOProjeto(queryClient);
+      toast({ title: 'Projeto marcado como cancelado' });
     },
     onError: (error: Error) => {
       toast({
@@ -210,6 +203,33 @@ export const useArchiveProject = () => {
     },
   });
 };
+
+/** Desfaz o cancelamento (US-0095, só o admin): o projeto volta à fase em que estava. */
+export const useDesfazerCancelamento = () => {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: (id: string) => projectService.desfazerCancelamento(id),
+    onSuccess: () => {
+      invalidarOProjeto(queryClient);
+      toast({ title: 'Cancelamento desfeito' });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Erro ao desfazer o cancelamento',
+        description: mensagemParaUsuario(error, 'Não foi possível desfazer o cancelamento. Tente de novo em instantes.'),
+        variant: 'destructive',
+      });
+    },
+  });
+};
+
+function invalidarOProjeto(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ['projects'] });
+  queryClient.invalidateQueries({ queryKey: ['portfolio-projects'] });
+  queryClient.invalidateQueries({ queryKey: ['project'] });
+}
 
 // Project Members hooks
 export const useProjectMembers = (projectId: string | undefined) => {
