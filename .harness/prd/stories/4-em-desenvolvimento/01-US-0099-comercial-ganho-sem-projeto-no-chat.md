@@ -1,13 +1,13 @@
 # US-0099 — O chat avisa do Ganho sem projeto e diz como criar
 
-- **Status:** Em refinamento
+- **Status:** Em desenvolvimento
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Comercial
 - **Pipe:** Projetos
 - **Épico:** Do Pipeline ao projeto (épico 4 de 25/11, continuação do item 4.2, parte b)
 - **Prioridade:** 1
-- **Aprovada por / em:** —
+- **Aprovada por / em:** Victor Couto, 04/12/2026
 - **Relacionadas:** US-0093 (decisão 6), US-0092, ADR-0060, TD-0022
 
 ## Descrição
