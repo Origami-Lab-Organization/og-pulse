@@ -1,12 +1,12 @@
 # US-0095 — Situação única do projeto: a fase manda, e Cancelado é marca com aba própria
 
-- **Status:** Pronta para desenvolver
+- **Status:** Em desenvolvimento
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Projetos
 - **Pipe:** Projetos
 - **Épico:** Portfólio de Projetos (épico 5 de 25/11, item 5.1)
-- **Prioridade:** 1
+- **Prioridade:** 2
 - **Aprovada por / em:** Victor Couto, 03/12/2026
 - **Relacionadas:** US-0034, US-0035, US-0043, US-0085, US-0088, US-0089, US-0090, US-0094
 

@@ -6,7 +6,7 @@
 - **Módulo:** Projetos
 - **Pipe:** Projetos
 - **Épico:** Portfólio de Projetos (épico 5 de 25/11, item 5.3)
-- **Prioridade:** 2
+- **Prioridade:** 1
 - **Aprovada por / em:** Victor Couto, 03/12/2026 (desenvolver quando o primeiro orçamento por hora for Enviado)
 - **Quando desenvolver:** quando o primeiro orçamento com cobrança por hora for Enviado (por exemplo,
   a renovação da Consultoria 99 com piso e teto)
