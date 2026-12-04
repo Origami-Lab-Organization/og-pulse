@@ -14,13 +14,23 @@ import { describe, expect, it } from 'vitest';
  *
  * E a outra ponta: coluna nova em `projects` nasce sem SELECT para `authenticated`. Toda migration
  * depois da contração que acrescenta coluna em `projects` precisa do `GRANT SELECT (coluna)`.
+ *
+ * As Edge Functions que leem com a sessão da pessoa (`SUPABASE_ANON_KEY` + o token dela) também são
+ * `authenticated`: entram na varredura. As que só usam a service role não são afetadas.
  */
 
 const RAIZES = ['src', 'apps'];
 const IGNORAR = new Set(['node_modules', 'dist', 'test', 'integrations']);
 const CONDICOES = /\b(success_fee_percent|installments_count|payment_method)\b/;
 const MIGRATIONS = 'supabase/migrations';
-const CONTRACAO = '20261203131000';
+const EDGE_FUNCTIONS = 'supabase/functions';
+// A contração: escrita como 20261203131000, aplicada com o número novo (04/12/2026).
+const CONTRACAO = '20261204110500';
+
+/** Edge Functions que montam cliente com a sessão da pessoa: leem como `authenticated`. */
+function edgeFunctionsDaSessao(): string[] {
+  return arquivos(EDGE_FUNCTIONS).filter((arquivo) => readFileSync(arquivo, 'utf8').includes('SUPABASE_ANON_KEY'));
+}
 
 function arquivos(dir: string): string[] {
   let saida: string[] = [];
@@ -53,16 +63,14 @@ function leituras(trecho: string): string[] {
 
 function problemasNasLeituras(): string[] {
   const achados: string[] = [];
-  for (const raiz of RAIZES) {
-    for (const arquivo of arquivos(raiz)) {
-      const texto = readFileSync(arquivo, 'utf8');
-      for (const trecho of consultasDeProjects(texto)) {
-        for (const sel of leituras(trecho)) {
-          const nome = relative('.', arquivo);
-          if (sel.trim() === '') achados.push(`${nome}: .select() sem colunas`);
-          if (/^\s*['"`]\s*\*/.test(sel)) achados.push(`${nome}: select('*')`);
-          if (CONDICOES.test(sel)) achados.push(`${nome}: pede condição comercial na tabela`);
-        }
+  for (const arquivo of [...RAIZES.flatMap(arquivos), ...edgeFunctionsDaSessao()]) {
+    const texto = readFileSync(arquivo, 'utf8');
+    for (const trecho of consultasDeProjects(texto)) {
+      for (const sel of leituras(trecho)) {
+        const nome = relative('.', arquivo);
+        if (sel.trim() === '') achados.push(`${nome}: .select() sem colunas`);
+        if (/^\s*['"`]\s*\*/.test(sel)) achados.push(`${nome}: select('*')`);
+        if (CONDICOES.test(sel)) achados.push(`${nome}: pede condição comercial na tabela`);
       }
     }
   }
@@ -76,12 +84,10 @@ describe('US-0087 — nenhuma leitura de projects pede * nem as condições come
 
   it('projects é embutida sem * e sem as condições', () => {
     const embutidos: string[] = [];
-    for (const raiz of RAIZES) {
-      for (const arquivo of arquivos(raiz)) {
-        const texto = readFileSync(arquivo, 'utf8');
-        for (const m of texto.matchAll(/\bprojects(?:![a-z_]+)?(?:!inner)?\s*\(([^)]*)\)/g)) {
-          if (/\*/.test(m[1]) || CONDICOES.test(m[1])) embutidos.push(`${relative('.', arquivo)}: projects(${m[1].trim()})`);
-        }
+    for (const arquivo of [...RAIZES.flatMap(arquivos), ...edgeFunctionsDaSessao()]) {
+      const texto = readFileSync(arquivo, 'utf8');
+      for (const m of texto.matchAll(/\bprojects(?:![a-z_]+)?(?:!inner)?\s*\(([^)]*)\)/g)) {
+        if (/\*/.test(m[1]) || CONDICOES.test(m[1])) embutidos.push(`${relative('.', arquivo)}: projects(${m[1].trim()})`);
       }
     }
     expect(embutidos).toEqual([]);
