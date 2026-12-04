@@ -198,6 +198,19 @@ Levantamento de 03/12/2026 (código e produção):
 
 > Preenchido ao implantar. Todo cenário aponta para a prova.
 
+Migration `20261204100000_situacao_unica_do_projeto.sql` (expand: `status` fica, derivado da fase e
+da marca pelo gatilho `a_status_segue_a_situacao` e travado pelo CHECK `projects_status_segue_a_situacao`;
+a remoção da coluna e do enum é a contração) e rollback em `supabase/rollback/`. Ensaio em produção
+sem gravar nada: `supabase/tests/us-0095-situacao-unica.sql`, **46/46 ok**, conferido depois que
+`projeto_em_andamento` não ficou no banco.
+
 | Cenário | Prova (teste ou evidência) |
 |---|---|
-| 1 | — |
+| 1 | `rotuloDaSituacao` (`src/lib/situacaoDoProjeto.ts`) em Meus Projetos, visão do membro, cliente, relação da empresa e carteira; `list_projects` do MCP diz a situação. `us-0095.situacao-unica.test.ts` (fase do quadro com Encerramento pela data, Cancelado como marca, chat = tela), `us-0086.visao-do-membro.tela.test.tsx`; ensaio d3, d4 |
+| 2 | `emAndamento`/`soEmAndamento` (`src/lib/projetoEmAndamento.ts`) e `projeto_em_andamento` no banco, usados por alocação, kanban pessoal, filtro de clientes, carteira, Minha área, timesheet, férias, ritos, forecast, saúde, recálculo do custo da hora e MCP; lembretes de horas seguem fora do Planejamento e tiram a marca. `us-0095.situacao-unica.test.ts`, `projeto-cancelado.filtro-de-cliente.test.tsx`, `allocation.overview.test.tsx`; ensaio r1, r2, r3, c13, c14 |
+| 3 | "Marcar como cancelado" no menu do projeto para o GP do projeto e o admin, pela definer `cancelar_projeto` (fase guardada, `cancelled_by` = pessoa). `project-detail.pm-permissions.test.tsx`, `projeto-cancelado.servico.test.ts`, `project-remove-dialog.test.tsx`; e2e `cancelar-e-desfazer.spec.ts` (escrito, não rodado); ensaio c1–c12, c15 |
+| 4 | Aba Cancelados (`PortfolioCancelados`, `canceladosDoPortfolio.ts`): ano pela data do cancelamento em São Paulo, quem cancelou pelo diretório, valor das parcelas não emitidas e total só com `financeiro:ler`. `us-0095.portfolio-cancelados.test.tsx`, `us-0089.portfolio-para-todos.tela.test.tsx`; ensaio a1, a2 |
+| 5 | `portfolioKpis`: carteira ativa e Em andamento pela regra; recebido do cancelado no ano; esperado do cancelado só com NF emitida; sem pendência; forecast e margem só do quadro. `us-0095.portfolio-cancelados.test.tsx` |
+| 6 | "Desfazer cancelamento" só com `projeto:reabrir` (`desfazer_cancelamento_do_projeto`, quem e quando em `cancelamento_desfeito_*` e no log). `us-0095.cancelar-e-desfazer.tela.test.tsx`, `project-detail.pm-permissions.test.tsx`; e2e `cancelar-e-desfazer.spec.ts`; ensaio u1–u6 |
+| 7 | Pausado sai dos tipos, rótulos, constantes e do MCP; o CHECK recusa status fora da situação. `us-0095.situacao-unica.test.ts` ("nenhuma situação é Pausado"); ensaio d5 |
+| 8 | De-para na migration: Nuno.io fica cancelado em Entrega de Valor, `cancelled_by` vira a pessoa, Bry Discovery Concluída, os 10 em execução com status `active`. Ensaio d1–d6, f1–f4 (front antigo na janela do deploy), z1 (rollback) |
