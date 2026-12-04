@@ -1,13 +1,13 @@
 # US-0097 — Horas não lançadas do projeto cancelado contam até a data do cancelamento
 
-- **Status:** Em refinamento
+- **Status:** Em desenvolvimento
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Projetos
 - **Pipe:** Projetos
 - **Épico:** Portfólio de Projetos (continuação da 5.1)
 - **Prioridade:** 1
-- **Aprovada por / em:** —
+- **Aprovada por / em:** Victor Couto, 04/12/2026
 - **Relacionadas:** US-0095, US-0088, US-0030
 
 ## Descrição
