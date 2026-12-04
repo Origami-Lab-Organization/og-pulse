@@ -112,6 +112,13 @@ o planejado vira a linha de base, e vale o planejado × realizado.
 5. (03/12/2026) A Injepol fixa a linha de base quando o GP planeja e conclui o planejamento, sem a
    fase voltar.
 6. (03/12/2026) A linha de base nunca muda; mudança de escopo aparece como desvio.
+7. (04/12/2026) A Injepol não ganha linha de base na entrada no ar: os obrigatórios do planejamento
+   estão incompletos, então fica a pendência no sino até o GP completar e concluir.
+8. (04/12/2026) O Clube de Benefícios fica sem modelo de receita (o orçamento é sem receita).
+9. (04/12/2026) Abaixo da linha de base não se pede aprovação do admin; a diferença aparece como
+   desvio. A margem da aba Equipe compara o custo da equipe da linha de base.
+10. (04/12/2026) A pendência e o quadro da linha de base aparecem só com `financeiro:ler`; a marca
+    "Sem orçamento" aparece para todos, menos na tela do membro.
 
 ## Pontos em aberto
 
