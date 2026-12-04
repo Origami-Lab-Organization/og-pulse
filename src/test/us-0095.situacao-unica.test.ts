@@ -195,3 +195,33 @@ describe('o filtro do chat é a situação (contração)', () => {
     });
   });
 });
+
+describe('contração, passo 2: a coluna, o enum, o CHECK e a ponte saem', () => {
+  const fonte = (arquivo: string) => readFileSync(join(process.cwd(), arquivo), 'utf8');
+  const migration = fonte('supabase/migrations/20261204130000_situacao_unica_apaga_o_status.sql');
+  const rollback = fonte('supabase/rollback/20261204130000_situacao_unica_apaga_o_status_rollback.sql');
+
+  it('a trava vem antes de qualquer DROP e para o deploy se alguma função ainda ler o status', () => {
+    const trava = migration.indexOf('Ainda leem o status do projeto');
+    expect(trava).toBeGreaterThan(0);
+    expect(trava).toBeLessThan(migration.search(/^(DROP|ALTER TABLE)\b/m));
+  });
+
+  it('apaga a ponte, o CHECK, a coluna e o enum, e a data do cancelamento passa a disparar só pela marca', () => {
+    expect(migration).toMatch(/DROP TRIGGER IF EXISTS a_status_segue_a_situacao ON public\.projects/);
+    expect(migration).toMatch(/DROP FUNCTION IF EXISTS public\.status_segue_a_situacao\(\)/);
+    expect(migration).toMatch(/DROP CONSTRAINT IF EXISTS projects_status_segue_a_situacao/);
+    expect(migration).toMatch(/DROP COLUMN IF EXISTS status;/);
+    expect(migration).toMatch(/DROP TYPE IF EXISTS public\.project_status;/);
+    expect(migration).toMatch(/BEFORE INSERT OR UPDATE OF cancelled_at ON public\.projects/);
+    // A guarda da marca é do passo 1 e fica.
+    expect(migration).not.toMatch(/DROP[^;]*cancelado_guarda_a_marca/);
+  });
+
+  it('o rollback não abre transação própria e recria a coluna pela fase e pela marca, com o privilégio de leitura', () => {
+    expect(rollback).not.toMatch(/^\s*(BEGIN|COMMIT)\s*;/m);
+    expect(rollback).toMatch(/ALTER COLUMN status TYPE public\.project_status USING \(CASE\s+WHEN cancelled_at IS NOT NULL THEN 'cancelled'/);
+    expect(rollback).toMatch(/GRANT SELECT \(status\) ON public\.projects TO authenticated/);
+    expect(rollback).toMatch(/BEFORE INSERT OR UPDATE OF status, cancelled_at ON public\.projects/);
+  });
+});
