@@ -198,3 +198,12 @@ front da US-0087 (commit próprio, o último da história).
 
 Rollback: `supabase/rollback/20261203131000_condicoes_comerciais_fora_do_alcance_rollback.sql` devolve o
 SELECT da tabela inteira; o front da US-0087 continua funcionando.
+
+## Nota de 04/12/2026: as contrações renumeradas
+
+As duas contrações nunca foram aplicadas com os números acima e entraram depois da última migration de
+produção (`20261204100000`), porque o `db push` recusa versão anterior à última aplicada:
+`20261203122000` → `20261204110000_custo_hora_fora_do_alcance_do_membro` e `20261203131000` →
+`20261204110500_condicoes_comerciais_fora_do_alcance` (rollbacks com os mesmos números). O conteúdo é o
+mesmo. O inventário foi refeito contra o código e o banco de 04/12 (depois das US-0088 a 0095) e não
+achou leitura a corrigir; ensaio `supabase/tests/contracao-us-0086-0087.sql`, 112 de 112 em produção.
