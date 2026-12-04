@@ -6,7 +6,6 @@ import { Building2, Calendar, User, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CabecalhoDoProjetoDados, TrilhaDoProjeto } from '@/types/visaoDoMembro';
 import { TRILHA_PORTFOLIO, TRILHA_PRODUTOS } from '@/lib/visaoDoMembro';
-import { PROJECT_STATUS_LABELS, ProjectStatus } from '@/types/project';
 import { FASES_DO_PROJETO } from '@/lib/encerramento.constants';
 import { faseDoProjeto } from '@/lib/encerramento';
 import type { FaseDoProjeto } from '@/types/encerramento';
@@ -26,16 +25,6 @@ interface ProjectHeaderProps {
   semOrcamento?: boolean;
 }
 
-
-// Status que renderizam como "saudável" (badge verde de ênfase). Demais
-// status caem no estilo neutro/semântico correspondente.
-const STATUS_TONE: Record<ProjectStatus, 'ok' | 'neutral' | 'danger'> = {
-  planning: 'neutral',
-  active: 'ok',
-  paused: 'neutral',
-  completed: 'ok',
-  cancelled: 'danger',
-};
 
 /**
  * Quatro fases (US-0043): Planejamento → Entrega de Valor → Encerramento → Concluído. Encerramento
@@ -124,8 +113,6 @@ function ProjectMeta({ project, extra }: { project: CabecalhoDoProjetoDados; ext
 
 export function ProjectHeader({ project, actions, subtitle, extraMeta, trilha, semOrcamento }: ProjectHeaderProps) {
   const stage = faseDoProjeto(project, format(new Date(), 'yyyy-MM-dd'));
-  const status = (project.status || 'planning') as ProjectStatus;
-  const tone = STATUS_TONE[status];
 
   // Produto interno mora em Produtos, não no portfólio (ADR-0049). Quem não abre nenhum dos
   // dois recebe a trilha de Meus Projetos de quem chama (US-0086).
@@ -153,24 +140,12 @@ export function ProjectHeader({ project, actions, subtitle, extraMeta, trilha, s
           </ol>
         </nav>
 
-        {/* Título + status */}
+        {/* Título */}
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-foreground">
             {project.name}
           </h1>
           {semOrcamento && <MarcaSemOrcamento />}
-          {/* Status do projeto (ex.: "Em Planejamento") ocultado a pedido — comentado, não removido. */}
-          {/* <span
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold',
-              tone === 'ok' && 'bg-primary-deep/10 text-primary-deep',
-              tone === 'neutral' && 'bg-muted text-muted-foreground',
-              tone === 'danger' && 'bg-destructive/10 text-destructive',
-            )}
-          >
-            {tone === 'ok' && <Check className="h-3.5 w-3.5" aria-hidden />}
-            {PROJECT_STATUS_LABELS[status]}
-          </span> */}
         </div>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
 

@@ -94,7 +94,7 @@ function CampoDaJustificativa(props: CampoDaJustificativaProps) {
  * ainda não começou não é cancelado (Victor Couto, 03/12/2026): o verbo fica travado, com o porquê
  * na dica, e sem campos.
  */
-function MarcarComoCancelado(props: MarcarComoCanceladoProps) {
+export function MarcarComoCancelado(props: MarcarComoCanceladoProps) {
   const { open, onOpenChange, projectName, startDate, onArchive, isProcessing } = props;
   const [data, setData] = useState(hoje);
   const [motivo, setMotivo] = useState<MotivoDoArquivamento | ''>('');

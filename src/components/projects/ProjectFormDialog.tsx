@@ -34,9 +34,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   CreateProjectInput,
   ProjectWithRelations,
-  PROJECT_STATUS_LABELS,
   PAYMENT_METHOD_OPTIONS,
-  ProjectStatus,
 } from '@/types/project';
 import { useClients } from '@/hooks/useClients';
 import { useEmployees } from '@/hooks/useEmployees';
@@ -74,7 +72,6 @@ const projectSchema = z.object({
   endDate: z.string().optional(),
   isContinuous: z.boolean().default(false),
   renewalDate: z.string().optional(),
-  status: z.string().default('planning'),
   totalValue: z.coerce.number().min(0, 'Valor deve ser positivo'),
   paymentMethod: z.string().default('mensal'),
   installmentsCount: z.coerce.number().min(1, 'Mínimo de 1 parcela'),
@@ -159,7 +156,6 @@ export function ProjectFormDialog({
       endDate: '',
       isContinuous: false,
       renewalDate: '',
-      status: 'planning',
       totalValue: 0,
       paymentMethod: 'mensal',
       installmentsCount: 1,
@@ -202,7 +198,6 @@ export function ProjectFormDialog({
         endDate: project?.end_date || '',
         isContinuous: project?.is_continuous || false,
         renewalDate: projectWithExtras?.renewal_date || '',
-        status: project?.status || 'planning',
         totalValue: Number(project?.total_value) || 0,
         paymentMethod: project?.payment_method || 'mensal',
         installmentsCount: project?.installments_count || 1,
@@ -262,7 +257,6 @@ export function ProjectFormDialog({
       endDate: values.isContinuous ? undefined : values.endDate,
       isContinuous: values.isContinuous,
       renewalDate: values.isContinuous && !isVentures ? values.renewalDate : undefined,
-      status: values.status as ProjectStatus,
       totalValue: values.totalValue,
       paymentMethod: values.paymentMethod,
       installmentsCount: values.installmentsCount,

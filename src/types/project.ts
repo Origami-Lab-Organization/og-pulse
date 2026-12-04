@@ -19,10 +19,13 @@ export const PROJECT_TYPE_DESCRIPTIONS: Record<ProjectType, string> = {
   non_revenue: "Projeto interno sem geração de receita",
 };
 
+/**
+ * Coluna antiga, derivada da fase e da marca Cancelado pelo banco desde a US-0095 (sai na
+ * contração). A tela não lê nem grava: a situação vem de `portfolio_stage` e `cancelled_at`.
+ */
 export type ProjectStatus =
   | "planning"
   | "active"
-  | "paused"
   | "completed"
   | "cancelled";
 export type InstallmentStatus = "pending" | "invoiced" | "received" | "overdue";
@@ -50,6 +53,15 @@ export interface ProjectDB {
   first_invoice_date: string | null;
   due_day: number;
   status: ProjectStatus;
+  /** Marca Cancelado (US-0095): o dia do cancelamento; nulo = não cancelado. A fase fica. */
+  cancelled_at?: string | null;
+  /** A pessoa (employees.id) que cancelou. */
+  cancelled_by?: string | null;
+  cancellation_reason?: string | null;
+  cancellation_notes?: string | null;
+  /** Quando e quem (employees.id) desfez o último cancelamento. */
+  cancelamento_desfeito_em?: string | null;
+  cancelamento_desfeito_por?: string | null;
   duration_months: number;
   renewal_date: string | null;
   created_at: string;
@@ -219,7 +231,6 @@ export interface CreateProjectInput {
   installmentsCount: number;
   firstInvoiceDate?: string;
   dueDay: number;
-  status?: ProjectStatus;
   durationMonths?: number;
   renewalDate?: string;
   serviceLine?: string;
@@ -330,14 +341,6 @@ export interface ProjectWithRelations extends ProjectDB, CnpjDeFaturamentoDoProj
     billing_type: string;
   } | null;
 }
-
-export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
-  planning: "Em Planejamento",
-  active: "Em Andamento",
-  paused: "Pausado",
-  completed: "Concluído",
-  cancelled: "Cancelado",
-};
 
 export const INSTALLMENT_STATUS_LABELS: Record<InstallmentStatus, string> = {
   pending: "Pendente",

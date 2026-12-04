@@ -1,5 +1,5 @@
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
-import { Edit, Lock, Trash2, MoreVertical, Archive, Eye, EyeOff } from "lucide-react";
+import { Edit, Lock, Trash2, MoreVertical, Archive, Eye, EyeOff, Ban } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -42,12 +42,16 @@ import {
 } from "@/lib/acessoAoProjeto";
 import { TelaDoProjeto } from "@/types/acessoAoProjeto";
 import { ProjectFormDialog } from "@/components/projects/ProjectFormDialog";
-import { ProjectRemoveDialog } from "@/components/projects/ProjectRemoveDialog";
+import { MarcarComoCancelado, ProjectRemoveDialog } from "@/components/projects/ProjectRemoveDialog";
+import { DesfazerCancelamento } from "@/components/projects/detail/cancelamento/DesfazerCancelamento";
+import { emAndamento, estaCancelado } from "@/lib/projetoEmAndamento";
+import { faseDoProjeto } from "@/lib/encerramento";
+import { format } from "date-fns";
 import {
   useProject,
   useUpdateProject,
   useDeleteProject,
-  useArchiveProject,
+  useCancelarProjeto,
 } from "@/hooks/useProjects";
 import { useAuth } from "@/contexts/AuthContext";
 import { HideValuesProvider, useHideValuesPreference } from "@/contexts/HideValuesContext";
@@ -61,11 +65,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSituacaoDaLinhaDeBase } from "@/hooks/useLinhaDeBase";
 import { ABA_DO_PLANEJAMENTO } from "@/lib/linhaDeBase";
 
-
-type ProjectCancellationFields = {
-  cancellation_reason?: string | null;
-  cancellation_notes?: string | null;
-};
 
 /**
  * Aba Reuniões com o mesmo alcance do banco: ler é `transcription_readable_project_ids`,
@@ -136,12 +135,13 @@ function ProjetoCompleto() {
   const { data: allocations = [] } = useProjectAllocations(id ?? '', false);
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
-  const archiveProject = useArchiveProject();
+  const cancelarProjeto = useCancelarProjeto();
 
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState(initialTab);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
+  const [cancelarAberto, setCancelarAberto] = useState(false);
   const [hideValues, setHideValues] = useHideValuesPreference();
   // Sem orçamento: a marca, a linha de base e a pendência (US-0094). Antes dos retornos: é hook.
   const linhaDeBase = useSituacaoDaLinhaDeBase(project ?? { id: id ?? "" }, podeVerValores);
@@ -162,7 +162,7 @@ function ProjetoCompleto() {
 
   const handleArchive = async (reason: MotivoDoArquivamento, notes: string, cancelledAt: string) => {
     if (!project) return;
-    await archiveProject.mutateAsync({ id: project.id, reason, notes, cancelledAt });
+    await cancelarProjeto.mutateAsync({ id: project.id, reason, notes, cancelledAt });
     navigate("/projetos/portfolio");
   };
 
@@ -237,7 +237,9 @@ function ProjetoCompleto() {
   // Determine if project is in planning phase
   const isPlanning = project.portfolio_stage === "planning";
   const isCompleted = project.portfolio_stage === "completed";
-  const isCancelled = project.status === "cancelled";
+  // Cancelado é marca (US-0095): a fase fica, e o projeto trava como o concluído.
+  const isCancelled = estaCancelado(project);
+  const isEncerrado = isCompleted || isCancelled;
   const isProjectManager = project.manager_id === employee?.id;
   // Mesma pergunta que a policy de `projects` UPDATE faz:
   //   has_capability('projeto:editar') AND can_manage_project(uid, id)
@@ -250,8 +252,8 @@ function ProjetoCompleto() {
   const canDeleteProject = isManager && canManageAnyProject;
   // Seguindo .harness/patterns/security.md e OWASP A01: gerente ve o tenant,
   // mas escrita no detalhe depende do projeto especifico.
-  const canEdit = canManageProject && (isAdmin || !isCompleted);
-  const isReadOnly = !canManageProject || (isCompleted && !isAdmin);
+  const canEdit = canManageProject && (isAdmin || !isEncerrado);
+  const isReadOnly = !canManageProject || (isEncerrado && !isAdmin);
   // Gerir parcelas é de quem gere o projeto; registrar NF e recebimento também é do financeiro
   // (`conciliacao:receber`), em qualquer projeto (US-0087).
   const parcelas = acessoAsParcelas(can, canManageProject && !isReadOnly);
@@ -265,15 +267,17 @@ function ProjetoCompleto() {
   const meetings = meetingTabAccess(can, canViewActivities, [canManageAnyProject, isProjectManager, isMember]);
   // Membro alocado sobe arquivo; pasta é só de GP/admin. Projeto encerrado
   // congela a escrita para todo mundo menos admin.
-  const filesReadOnly = isCompleted && !isAdmin;
+  const filesReadOnly = isEncerrado && !isAdmin;
   const canManageFolders = canManageProject && !filesReadOnly;
-  const cancellation = project as typeof project & ProjectCancellationFields;
   const trilha = trilhaDoProjeto({
     produtoInterno: Boolean(project.is_internal_product),
     podeVerProdutos: can('produto:ler'),
   });
 
-  const showMenu = canAccessFullProject && (canEdit || canDeleteProject);
+  // O GP do projeto ou o admin cancela o em andamento; só o admin desfaz (US-0095).
+  const podeCancelar = canManageProject && emAndamento(project);
+  const podeDesfazerCancelamento = isCancelled && can('projeto:reabrir');
+  const showMenu = canAccessFullProject && (canEdit || canDeleteProject || podeCancelar);
   // O olho de ocultar valores vem do `AppLayout` agora — antes havia DOIS na mesma tela,
   // com máscaras diferentes e preferências que não conversavam. Só para quem vê valor (US-0087).
   const showHideValuesToggle = podeVerValores;
@@ -281,10 +285,17 @@ function ProjetoCompleto() {
   const mascararValores = hideValues || !podeVerValores;
 
   const headerActions =
-    showMenu || showHideValuesToggle ? (
+    showMenu || showHideValuesToggle || podeDesfazerCancelamento ? (
       <div className="flex items-center gap-2">
         {/* Concluir e reabrir no projeto, nunca pelo arrasto no quadro (US-0043). */}
         <AcoesDeEncerramentoDoProjeto project={project} podeGerir={canManageProject} />
+        {podeDesfazerCancelamento && (
+          <DesfazerCancelamento
+            projectId={project.id}
+            projectName={project.name}
+            fase={faseDoProjeto(project, format(new Date(), "yyyy-MM-dd"))}
+          />
+        )}
         {showHideValuesToggle && <HideValuesToggle />}
         {showMenu && (
           <DropdownMenu>
@@ -300,7 +311,13 @@ function ProjetoCompleto() {
                   Editar
                 </DropdownMenuItem>
               )}
-              {canEdit && canDeleteProject && <DropdownMenuSeparator />}
+              {podeCancelar && (
+                <DropdownMenuItem onClick={() => setCancelarAberto(true)}>
+                  <Ban className="mr-2 h-4 w-4" />
+                  Marcar como cancelado
+                </DropdownMenuItem>
+              )}
+              {(canEdit || podeCancelar) && canDeleteProject && <DropdownMenuSeparator />}
               {canDeleteProject && (
                 <DropdownMenuItem
                   onClick={() => setRemoveDialogOpen(true)}
@@ -336,7 +353,15 @@ function ProjetoCompleto() {
         startDate={project.start_date}
         onDelete={handleDelete}
         onArchive={handleArchive}
-        isProcessing={deleteProject.isPending || archiveProject.isPending}
+        isProcessing={deleteProject.isPending || cancelarProjeto.isPending}
+      />
+      <MarcarComoCancelado
+        open={cancelarAberto}
+        onOpenChange={setCancelarAberto}
+        projectName={project.name}
+        startDate={project.start_date}
+        onArchive={handleArchive}
+        isProcessing={cancelarProjeto.isPending}
       />
     </>
   );
@@ -346,7 +371,7 @@ function ProjetoCompleto() {
   // Já em andamento sem linha de base: o sino leva ao planejamento, que fixa a linha de base sem
   // voltar a fase (US-0094, decisão 5).
   const planejaLinhaDeBase = !isPlanning && linhaDeBase.pendente && searchParams.get("tab") === ABA_DO_PLANEJAMENTO;
-  if ((isPlanning || planejaLinhaDeBase) && canAccessFullProject) {
+  if ((isPlanning || planejaLinhaDeBase) && canAccessFullProject && !isCancelled) {
     return (
       <AppLayout title={project.name} hideHeader>
         <HideValuesProvider value={mascararValores}>
@@ -392,17 +417,19 @@ function ProjetoCompleto() {
         <div className="space-y-4">
           <ProjectHeader project={project} trilha={trilha} semOrcamento={linhaDeBase.semOrcamento} />
 
-        {isCancelled && cancellation.cancellation_reason && (
+        {isCancelled && (
           <div className="flex items-start gap-3 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm">
             <Badge variant="destructive">Cancelado</Badge>
             <div className="space-y-1">
-              <p className="font-medium text-foreground">
-                Motivo:{" "}
-                {rotuloDoMotivo(cancellation.cancellation_reason)}
-              </p>
-              {cancellation.cancellation_notes && (
+              {project.cancellation_reason && (
+                <p className="font-medium text-foreground">
+                  Motivo:{" "}
+                  {rotuloDoMotivo(project.cancellation_reason)}
+                </p>
+              )}
+              {project.cancellation_notes && (
                 <p className="text-muted-foreground">
-                  {cancellation.cancellation_notes}
+                  {project.cancellation_notes}
                 </p>
               )}
             </div>
