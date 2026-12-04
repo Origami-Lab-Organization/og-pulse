@@ -9,7 +9,7 @@ import type { Gravacao } from './fakes/tipos';
  * fictícia como o banco mudaria.
  */
 
-const GP = ['projeto:editar', 'portfolio:ler'];
+const GP = ['projeto:ler', 'projeto:editar', 'portfolio:ler'];
 const ADMIN = [...GP, 'projeto:gerir-qualquer', 'projeto:reabrir', 'pessoa:editar-papel'];
 const CANCELADO = { cancelled_at: '2026-11-20T12:00:00Z', cancelled_by: 'emp-auth-rafael', cancellation_reason: 'client_cancellation', status: 'cancelled' };
 
