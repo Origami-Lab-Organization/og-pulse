@@ -1,6 +1,6 @@
 # US-0095 — Situação única do projeto: a fase manda, e Cancelado é marca com aba própria
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Projetos

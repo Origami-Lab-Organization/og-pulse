@@ -1,6 +1,6 @@
 # US-0094 — Ativos do Portfólio de Projetos regularizados, com a linha de base de quem não tem orçamento
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Projetos

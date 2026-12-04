@@ -477,8 +477,8 @@ Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o é
 | [US-0091](stories/5-pronto/US-0091-comercial-servico-na-oportunidade-ao-qualificar.md) | O serviço é escolhido na Oportunidade, ao qualificar | Pessoa do comercial | Pronto | Pronta |
 | [US-0092](stories/5-pronto/US-0092-comercial-proposta-e-ganho-pelo-orcamento.md) | Etapa Proposta e Ganho só com o orçamento aceito | Pessoa do comercial | Pronto | Pronta |
 | [US-0093](stories/5-pronto/US-0093-comercial-ganho-cria-o-projeto-com-tudo-herdado.md) | O Ganho cria o projeto, com o CNPJ de faturamento e tudo herdado do orçamento | Pessoa do comercial | Pronto | Pronta |
-| [US-0094](stories/4-em-desenvolvimento/01-US-0094-projetos-ativos-regularizados-e-linha-de-base.md) | Ativos do Portfólio de Projetos regularizados, com a linha de base de quem não tem orçamento (5.2) | GP ou admin | Em desenvolvimento | Pronta |
-| [US-0095](stories/4-em-desenvolvimento/02-US-0095-projetos-situacao-unica-e-cancelados.md) | Situação única do projeto: a fase manda, e Cancelado é marca com aba própria (5.1) | GP ou admin | Em desenvolvimento | Pronta |
+| [US-0094](stories/5-pronto/US-0094-projetos-ativos-regularizados-e-linha-de-base.md) | Ativos do Portfólio de Projetos regularizados, com a linha de base de quem não tem orçamento (5.2) | GP ou admin | Pronto | Pronta |
+| [US-0095](stories/5-pronto/US-0095-projetos-situacao-unica-e-cancelados.md) | Situação única do projeto: a fase manda, e Cancelado é marca com aba própria (5.1) | GP ou admin | Pronto | Pronta |
 | [US-0096](stories/3-pronta-para-desenvolver/01-US-0096-projetos-teto-de-horas-no-projeto.md) | Teto de horas no projeto: aviso a 90%, o combinado ao bater o teto e o consumo do mês (5.3) | GP e quem lança horas | Pronta para desenvolver | Pronta |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
