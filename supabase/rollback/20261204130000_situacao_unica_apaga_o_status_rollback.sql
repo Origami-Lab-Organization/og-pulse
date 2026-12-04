@@ -1,5 +1,4 @@
--- Rollback do passo 2 da contração da US-0095 (`migration.sql`, ao lado). Vai para supabase/rollback/
--- junto com a migration, no PR do passo 2.
+-- Rollback de 20261204130000_situacao_unica_apaga_o_status.sql (passo 2 da contração da US-0095).
 --
 -- Sem BEGIN/COMMIT próprio: rode com `psql --single-transaction` (ai-review-checklist).
 --

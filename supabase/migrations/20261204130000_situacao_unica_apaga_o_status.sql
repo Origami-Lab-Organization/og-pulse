@@ -1,14 +1,15 @@
--- CONTRAÇÃO da US-0095, passo 2 de 2 — apaga `projects.status`, o enum `project_status`, o CHECK e a ponte.
+-- CONTRAÇÃO da US-0095, passo 2 de 2: apaga `projects.status`, o enum `project_status`, o CHECK e a ponte.
 --
--- NÃO É MIGRATION AINDA. Este arquivo mora fora de `supabase/migrations/` de propósito: o build da Vercel
--- aplica tudo o que estiver lá. Entra num PR seguinte, como
---   supabase/migrations/<timestamp depois da última de produção>_situacao_unica_apaga_o_status.sql
--- com o rollback (`rollback.sql`, ao lado) em supabase/rollback/, e SÓ DEPOIS de:
---   1. o passo 1 (20261204120000_situacao_unica_sem_ler_o_status.sql) e o front que não pede `status`
---      estarem no ar (o front de antes do passo 1 pede `status` em todo select de `projects`: 42703);
---   2. as Edge Functions `empresas-receita` (lia `status`) e `seed-demo-tenant` (gravava) estarem
---      republicadas a partir do main do passo 1 (são publicadas à parte, não pelo build).
--- Ensaio: supabase/tests/contracao-us-0095.sql (seção "passo 2"), colado depois do passo 1.
+-- Pré-condições, todas conferidas em 04/12/2026:
+--   1. O passo 1 (20261204120000_situacao_unica_sem_ler_o_status.sql, PR #192) e o front que não pede
+--      `status` estão em produção. O front de antes do passo 1 pedia `status` em todo select de
+--      `projects` e receberia 42703.
+--   2. As Edge Functions `empresas-receita` (lia `status`) e `seed-demo-tenant` (gravava) foram
+--      republicadas do main do passo 1. Elas são publicadas à parte, não pelo build.
+--   3. Os MCPs instalados nas máquinas, inclusive as versões anteriores ao passo 1, não leem
+--      `projects.status`.
+-- Ensaio em produção sem gravar nada: supabase/tests/contracao-us-0095-passo-2.sql.
+-- Rollback: supabase/rollback/20261204130000_situacao_unica_apaga_o_status_rollback.sql.
 --
 -- O QUE SAI
 --   - o gatilho `a_status_segue_a_situacao` e `status_segue_a_situacao()` (a proteção da marca já está em
