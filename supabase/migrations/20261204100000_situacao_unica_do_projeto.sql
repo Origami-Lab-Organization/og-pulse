@@ -6,7 +6,7 @@
 --     `cancelled_at` preenchido. O projeto cancelado guarda a fase em que estava (a própria
 --     `portfolio_stage`) e volta a ela quando o admin desfaz o cancelamento.
 --   - Projeto em andamento = nem Concluído nem Cancelado. Uma função só no banco:
---     `projeto_em_andamento(fase, cancelled_at)`; no front, `src/lib/situacaoDoProjeto.ts`.
+--     `projeto_em_andamento(fase, cancelled_at)`; no front, `src/lib/projetoEmAndamento.ts`.
 --   - Não existe projeto pausado.
 --
 -- O QUE MUDA
@@ -37,15 +37,18 @@
 --      clientes (`carteira_de_clientes`, com a fase, a marca, o fim e o contínuo do último projeto
 --      para a tela mostrar a situação), concluir/reabrir e os entregáveis e a renovação (cancelado
 --      não conclui, não reabre, não decide renovação nem mexe em entregável).
+--   9. A linha de base (US-0094, 20261203200000) olha a marca: o gatilho que a fixa ao concluir o
+--      Planejamento não dispara no cancelado (`NEW.cancelled_at IS NULL` no lugar do status), e
+--      `fixar_linha_de_base` só fixa com o projeto em andamento pela regra única, fora do Planejamento.
 --
 -- COMPATIBILIDADE (expandir, ADR-0026). Nada é removido. O status continua existindo, sempre igual ao
 -- que a fase e a marca dizem (CHECK), então o front e as funções que ainda leem o status
 -- (`fracao_do_mes_ate_o_cancelamento`, `lancamento_conta_no_cancelado`, `avisar_parcelas_da_conta`,
--- `internal_products_overview`, `exigir_financeiro_para_concluir_planejamento`, a linha de base da
--- US-0094) continuam certos. O front antigo cancela gravando status + Concluído: o gatilho guarda a
--- fase. A carteira ganha colunas no fim; `projeto_status` continua. Fica para a contração: apagar
--- `projects.status`, o enum `project_status`, o CHECK `projects_status_segue_a_situacao` e o gatilho
--- deste arquivo, e trocar o status pela marca nas funções acima.
+-- `internal_products_overview`, `exigir_financeiro_para_concluir_planejamento`) continuam certos.
+-- O front antigo cancela gravando status + Concluído: o gatilho guarda a fase. A carteira ganha
+-- colunas no fim; `projeto_status` continua. Fica para a contração: apagar `projects.status`, o
+-- enum `project_status`, o CHECK `projects_status_segue_a_situacao` e o gatilho deste arquivo, e
+-- trocar o status pela marca nas funções acima.
 --
 -- Rollback: supabase/rollback/20261204100000_situacao_unica_do_projeto_rollback.sql
 -- Ensaio:   supabase/tests/us-0095-situacao-unica.sql
@@ -135,7 +138,7 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.projeto_em_andamento(text, timestamptz) IS
-  'US-0095: projeto em andamento = nem Concluído nem Cancelado. A mesma regra do front (src/lib/situacaoDoProjeto.ts) e do MCP.';
+  'US-0095: projeto em andamento = nem Concluído nem Cancelado. A mesma regra do front (src/lib/projetoEmAndamento.ts) e do MCP.';
 
 REVOKE ALL ON FUNCTION public.projeto_em_andamento(text, timestamptz) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.projeto_em_andamento(text, timestamptz) TO authenticated, service_role;
@@ -840,3 +843,64 @@ BEGIN
   RETURN v_prospect;
 END;
 $function$;
+
+-- 9. A linha de base (US-0094) olha a marca ----------------------------------------------------------
+
+-- Concluir o Planejamento do projeto sem orçamento fixa a linha de base; o cancelado não fixa.
+DROP TRIGGER IF EXISTS trg_projects_linha_de_base_ao_concluir_planejamento ON public.projects;
+CREATE TRIGGER trg_projects_linha_de_base_ao_concluir_planejamento
+  AFTER UPDATE OF portfolio_stage ON public.projects
+  FOR EACH ROW
+  WHEN (OLD.portfolio_stage = 'planning'
+        AND NEW.portfolio_stage IS DISTINCT FROM 'planning'
+        AND NEW.cancelled_at IS NULL)
+  EXECUTE FUNCTION public.linha_de_base_ao_concluir_planejamento();
+
+-- Já em andamento sem linha de base: fixa sem voltar a fase. Em andamento pela regra única.
+CREATE OR REPLACE FUNCTION public.fixar_linha_de_base(p_project_id uuid)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_projeto record;
+BEGIN
+  SELECT p.id, p.tenant_id, p.portfolio_stage, p.cancelled_at INTO v_projeto FROM public.projects p WHERE p.id = p_project_id;
+  IF v_projeto.id IS NULL THEN
+    RAISE EXCEPTION 'Projeto não encontrado.' USING ERRCODE = 'PU001';
+  END IF;
+  PERFORM public.assert_tenant_access(v_projeto.tenant_id);
+
+  -- O que concluir o planejamento pede: editar o projeto que gere e ler o financeiro (US-0087).
+  IF NOT (public.has_capability(auth.uid(), v_projeto.tenant_id, 'projeto:editar')
+          AND public.can_manage_project(auth.uid(), p_project_id)) THEN
+    RAISE EXCEPTION 'Só quem gere o projeto conclui o planejamento.' USING ERRCODE = 'PU001';
+  END IF;
+  IF NOT public.has_capability(auth.uid(), v_projeto.tenant_id, 'financeiro:ler') THEN
+    RAISE EXCEPTION 'Só quem lê o financeiro do projeto conclui o planejamento. Peça a quem tem essa permissão.'
+      USING ERRCODE = 'PU001';
+  END IF;
+
+  IF NOT public.projeto_sem_orcamento(p_project_id) THEN
+    RAISE EXCEPTION 'Este projeto compara com o orçamento: não tem linha de base.' USING ERRCODE = 'PU001';
+  END IF;
+  -- US-0095: em andamento (nem concluído nem cancelado) e fora do Planejamento.
+  IF v_projeto.portfolio_stage = 'planning'
+     OR NOT public.projeto_em_andamento(v_projeto.portfolio_stage, v_projeto.cancelled_at) THEN
+    RAISE EXCEPTION 'A linha de base se fixa assim só com o projeto em andamento.' USING ERRCODE = 'PU001';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.project_linha_de_base lb WHERE lb.project_id = p_project_id) THEN
+    RAISE EXCEPTION 'A linha de base deste projeto já foi fixada e não muda.' USING ERRCODE = 'PU001';
+  END IF;
+  IF NOT public.planejamento_completo(p_project_id) THEN
+    RAISE EXCEPTION 'Faltam obrigatórios do planejamento: objetivos, roadmap, equipe e stakeholders.' USING ERRCODE = 'PU001';
+  END IF;
+
+  PERFORM public._gravar_linha_de_base(p_project_id, 'fixar_linha_de_base');
+  RETURN (SELECT lb.fixada_em FROM public.project_linha_de_base lb WHERE lb.project_id = p_project_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.fixar_linha_de_base(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fixar_linha_de_base(uuid) TO authenticated;

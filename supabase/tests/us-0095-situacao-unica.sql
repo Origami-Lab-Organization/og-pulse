@@ -47,8 +47,15 @@
 --     f2 "Concluir planejamento" antigo (fase + status active) em F ............... active
 --     f3 edição antiga que manda status "planning" num projeto em EV .............. fica active
 --     f4 o filtro antigo do Portfólio (status <> cancelled) tira A, B e D ......... 0
+--   A linha de base da US-0094 com a marca
+--     l1 concluir o Planejamento de F (sem orçamento) fixa a linha de base ......... concluir_planejamento
+--     l2 B, cancelado em Planejamento, sai da fase: não ganha linha de base ........ 0
+--     l3 fixar_linha_de_base em A, cancelado .................................... recusa PU001 (em andamento)
+--     l4 A, desfeito: passa da regra e para nos obrigatórios ...................... recusa PU001 (obrigatórios)
+--     l5 o gatilho e a função olham a marca; GRANT só a authenticated ............. marca
 --   Rollback
 --     z1 o rollback tira as funções e o gatilho e volta o cancelado a Concluído com o login
+--     z2 o rollback devolve a linha de base da US-0094 (status no gatilho e na função)
 --   Baseline (us-0077-baseline.sql)
 --     b1 md5 do corpo novo de recalculate_employee_cost_snapshots_for_active_projects (detalhe)
 --
@@ -66,6 +73,7 @@ CREATE TEMP TABLE us0095_antes ON COMMIT DROP AS
     FROM public.projects p
    WHERE p.status = 'cancelled';
 
+
 -- ════════════ migration: início — 20261204100000_situacao_unica_do_projeto.sql ════════════
 -- US-0095 (04/12/2026) — situação única do projeto: a fase manda, e Cancelado é marca.
 --
@@ -75,7 +83,7 @@ CREATE TEMP TABLE us0095_antes ON COMMIT DROP AS
 --     `cancelled_at` preenchido. O projeto cancelado guarda a fase em que estava (a própria
 --     `portfolio_stage`) e volta a ela quando o admin desfaz o cancelamento.
 --   - Projeto em andamento = nem Concluído nem Cancelado. Uma função só no banco:
---     `projeto_em_andamento(fase, cancelled_at)`; no front, `src/lib/situacaoDoProjeto.ts`.
+--     `projeto_em_andamento(fase, cancelled_at)`; no front, `src/lib/projetoEmAndamento.ts`.
 --   - Não existe projeto pausado.
 --
 -- O QUE MUDA
@@ -106,15 +114,18 @@ CREATE TEMP TABLE us0095_antes ON COMMIT DROP AS
 --      clientes (`carteira_de_clientes`, com a fase, a marca, o fim e o contínuo do último projeto
 --      para a tela mostrar a situação), concluir/reabrir e os entregáveis e a renovação (cancelado
 --      não conclui, não reabre, não decide renovação nem mexe em entregável).
+--   9. A linha de base (US-0094, 20261203200000) olha a marca: o gatilho que a fixa ao concluir o
+--      Planejamento não dispara no cancelado (`NEW.cancelled_at IS NULL` no lugar do status), e
+--      `fixar_linha_de_base` só fixa com o projeto em andamento pela regra única, fora do Planejamento.
 --
 -- COMPATIBILIDADE (expandir, ADR-0026). Nada é removido. O status continua existindo, sempre igual ao
 -- que a fase e a marca dizem (CHECK), então o front e as funções que ainda leem o status
 -- (`fracao_do_mes_ate_o_cancelamento`, `lancamento_conta_no_cancelado`, `avisar_parcelas_da_conta`,
--- `internal_products_overview`, `exigir_financeiro_para_concluir_planejamento`, a linha de base da
--- US-0094) continuam certos. O front antigo cancela gravando status + Concluído: o gatilho guarda a
--- fase. A carteira ganha colunas no fim; `projeto_status` continua. Fica para a contração: apagar
--- `projects.status`, o enum `project_status`, o CHECK `projects_status_segue_a_situacao` e o gatilho
--- deste arquivo, e trocar o status pela marca nas funções acima.
+-- `internal_products_overview`, `exigir_financeiro_para_concluir_planejamento`) continuam certos.
+-- O front antigo cancela gravando status + Concluído: o gatilho guarda a fase. A carteira ganha
+-- colunas no fim; `projeto_status` continua. Fica para a contração: apagar `projects.status`, o
+-- enum `project_status`, o CHECK `projects_status_segue_a_situacao` e o gatilho deste arquivo, e
+-- trocar o status pela marca nas funções acima.
 --
 -- Rollback: supabase/rollback/20261204100000_situacao_unica_do_projeto_rollback.sql
 -- Ensaio:   supabase/tests/us-0095-situacao-unica.sql
@@ -204,7 +215,7 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.projeto_em_andamento(text, timestamptz) IS
-  'US-0095: projeto em andamento = nem Concluído nem Cancelado. A mesma regra do front (src/lib/situacaoDoProjeto.ts) e do MCP.';
+  'US-0095: projeto em andamento = nem Concluído nem Cancelado. A mesma regra do front (src/lib/projetoEmAndamento.ts) e do MCP.';
 
 REVOKE ALL ON FUNCTION public.projeto_em_andamento(text, timestamptz) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.projeto_em_andamento(text, timestamptz) TO authenticated, service_role;
@@ -910,6 +921,66 @@ BEGIN
 END;
 $function$;
 
+-- 9. A linha de base (US-0094) olha a marca ----------------------------------------------------------
+
+-- Concluir o Planejamento do projeto sem orçamento fixa a linha de base; o cancelado não fixa.
+DROP TRIGGER IF EXISTS trg_projects_linha_de_base_ao_concluir_planejamento ON public.projects;
+CREATE TRIGGER trg_projects_linha_de_base_ao_concluir_planejamento
+  AFTER UPDATE OF portfolio_stage ON public.projects
+  FOR EACH ROW
+  WHEN (OLD.portfolio_stage = 'planning'
+        AND NEW.portfolio_stage IS DISTINCT FROM 'planning'
+        AND NEW.cancelled_at IS NULL)
+  EXECUTE FUNCTION public.linha_de_base_ao_concluir_planejamento();
+
+-- Já em andamento sem linha de base: fixa sem voltar a fase. Em andamento pela regra única.
+CREATE OR REPLACE FUNCTION public.fixar_linha_de_base(p_project_id uuid)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_projeto record;
+BEGIN
+  SELECT p.id, p.tenant_id, p.portfolio_stage, p.cancelled_at INTO v_projeto FROM public.projects p WHERE p.id = p_project_id;
+  IF v_projeto.id IS NULL THEN
+    RAISE EXCEPTION 'Projeto não encontrado.' USING ERRCODE = 'PU001';
+  END IF;
+  PERFORM public.assert_tenant_access(v_projeto.tenant_id);
+
+  -- O que concluir o planejamento pede: editar o projeto que gere e ler o financeiro (US-0087).
+  IF NOT (public.has_capability(auth.uid(), v_projeto.tenant_id, 'projeto:editar')
+          AND public.can_manage_project(auth.uid(), p_project_id)) THEN
+    RAISE EXCEPTION 'Só quem gere o projeto conclui o planejamento.' USING ERRCODE = 'PU001';
+  END IF;
+  IF NOT public.has_capability(auth.uid(), v_projeto.tenant_id, 'financeiro:ler') THEN
+    RAISE EXCEPTION 'Só quem lê o financeiro do projeto conclui o planejamento. Peça a quem tem essa permissão.'
+      USING ERRCODE = 'PU001';
+  END IF;
+
+  IF NOT public.projeto_sem_orcamento(p_project_id) THEN
+    RAISE EXCEPTION 'Este projeto compara com o orçamento: não tem linha de base.' USING ERRCODE = 'PU001';
+  END IF;
+  -- US-0095: em andamento (nem concluído nem cancelado) e fora do Planejamento.
+  IF v_projeto.portfolio_stage = 'planning'
+     OR NOT public.projeto_em_andamento(v_projeto.portfolio_stage, v_projeto.cancelled_at) THEN
+    RAISE EXCEPTION 'A linha de base se fixa assim só com o projeto em andamento.' USING ERRCODE = 'PU001';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.project_linha_de_base lb WHERE lb.project_id = p_project_id) THEN
+    RAISE EXCEPTION 'A linha de base deste projeto já foi fixada e não muda.' USING ERRCODE = 'PU001';
+  END IF;
+  IF NOT public.planejamento_completo(p_project_id) THEN
+    RAISE EXCEPTION 'Faltam obrigatórios do planejamento: objetivos, roadmap, equipe e stakeholders.' USING ERRCODE = 'PU001';
+  END IF;
+
+  PERFORM public._gravar_linha_de_base(p_project_id, 'fixar_linha_de_base');
+  RETURN (SELECT lb.fixada_em FROM public.project_linha_de_base lb WHERE lb.project_id = p_project_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.fixar_linha_de_base(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fixar_linha_de_base(uuid) TO authenticated;
 -- ════════════ migration: fim ════════════
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════
@@ -928,6 +999,20 @@ BEGIN
     INSERT INTO us0095_ensaio (prova, esperado, resultado) VALUES (p_prova, p_esperado, 'grava');
   EXCEPTION WHEN OTHERS THEN
     INSERT INTO us0095_ensaio (prova, esperado, resultado, detalhe) VALUES (p_prova, p_esperado, 'recusa ' || SQLSTATE, SQLERRM);
+  END;
+END $f$;
+
+-- Como `tenta`, mas diz se a recusa veio pela frase esperada (o trecho vai no resultado).
+CREATE FUNCTION pg_temp.tenta_frase(p_prova text, p_esperado text, p_sql text, p_trecho text) RETURNS void LANGUAGE plpgsql AS $f$
+BEGIN
+  BEGIN
+    EXECUTE p_sql;
+    INSERT INTO us0095_ensaio (prova, esperado, resultado) VALUES (p_prova, p_esperado, 'grava');
+  EXCEPTION WHEN OTHERS THEN
+    INSERT INTO us0095_ensaio (prova, esperado, resultado, detalhe)
+    VALUES (p_prova, p_esperado,
+            'recusa ' || SQLSTATE || CASE WHEN SQLERRM ILIKE '%' || p_trecho || '%' THEN ': ' || p_trecho ELSE ': outra frase' END,
+            SQLERRM);
   END;
 END $f$;
 
@@ -1192,6 +1277,19 @@ SELECT pg_temp.prova('a2 o Colaborador não lê as parcelas (o valor que deixou 
   (SELECT count(*)::text FROM public.project_installments i WHERE i.project_id = current_setting('us0095.a')::uuid));
 RESET ROLE;
 
+-- ---------- US-0094 com a marca: a linha de base ----------
+-- O cancelado não ganha linha de base ao sair do Planejamento (B, cancelado em Planejamento; como
+-- postgres, com o admin nas claims, para provar o gatilho e não a tela).
+SELECT set_config('request.jwt.claims', json_build_object('sub', current_setting('us0095.adm_uid'), 'role', 'authenticated')::text, true);
+SELECT pg_temp.tenta('l2a B, cancelado, sai do Planejamento', 'grava',
+  format('UPDATE public.projects SET portfolio_stage = %L WHERE id = %L', 'value_delivery', current_setting('us0095.b')));
+SELECT pg_temp.prova('l2 o cancelado que sai do Planejamento não ganha linha de base', '0',
+  (SELECT count(*)::text FROM public.project_linha_de_base lb WHERE lb.project_id = current_setting('us0095.b')::uuid));
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.tenta_frase('l3 o admin fixa a linha de base de A, cancelado', 'recusa PU001: em andamento',
+  format('SELECT public.fixar_linha_de_base(%L)', current_setting('us0095.a')), 'em andamento');
+RESET ROLE;
+
 -- ---------- Cenário 6: só o admin desfaz ----------
 SELECT set_config('request.jwt.claims', json_build_object('sub', current_setting('us0095.gp_uid'), 'role', 'authenticated')::text, true);
 SET LOCAL ROLE authenticated;
@@ -1221,6 +1319,8 @@ SELECT pg_temp.tenta('u4 o admin desfaz A', 'grava',
   format('SELECT public.desfazer_cancelamento_do_projeto(%L)', current_setting('us0095.a')));
 SELECT pg_temp.tenta('u6 desfazer A de novo', 'recusa PU001',
   format('SELECT public.desfazer_cancelamento_do_projeto(%L)', current_setting('us0095.a')));
+SELECT pg_temp.tenta_frase('l4 A, de volta em andamento, passa da regra e para nos obrigatórios do planejamento', 'recusa PU001: Faltam obrigatórios',
+  format('SELECT public.fixar_linha_de_base(%L)', current_setting('us0095.a')), 'Faltam obrigatórios');
 
 -- ---------- Front antigo na janela do deploy (como o admin, que cancelava pelo "Excluir") ----------
 SELECT pg_temp.tenta('f1a "Marcar como cancelado" antigo em D (status + Concluído + login)', 'grava',
@@ -1251,6 +1351,18 @@ SELECT pg_temp.prova('f1 D: marca, fase Entrega de Valor, a pessoa que cancelou'
      FROM public.projects p WHERE p.id = current_setting('us0095.d')::uuid));
 SELECT pg_temp.prova('f2 F: status segue a fase depois do "Concluir planejamento" e da edição antigos', 'value_delivery/active',
   (SELECT p.portfolio_stage || '/' || p.status FROM public.projects p WHERE p.id = current_setting('us0095.f')::uuid));
+
+SELECT pg_temp.prova('l1 concluir o Planejamento de F (sem orçamento) fixa a linha de base', 'concluir_planejamento',
+  (SELECT lb.origem FROM public.project_linha_de_base lb WHERE lb.project_id = current_setting('us0095.f')::uuid));
+SELECT pg_temp.prova('l5 o gatilho e fixar_linha_de_base olham a marca, não o status', 'marca',
+  CASE WHEN pg_get_triggerdef((SELECT oid FROM pg_trigger WHERE tgname = 'trg_projects_linha_de_base_ao_concluir_planejamento')) LIKE '%cancelled_at IS NULL%'
+            AND pg_get_triggerdef((SELECT oid FROM pg_trigger WHERE tgname = 'trg_projects_linha_de_base_ao_concluir_planejamento')) NOT LIKE '%status%'
+            AND pg_get_functiondef('public.fixar_linha_de_base(uuid)'::regprocedure) LIKE '%projeto_em_andamento(v_projeto.portfolio_stage, v_projeto.cancelled_at)%'
+            AND pg_get_functiondef('public.fixar_linha_de_base(uuid)'::regprocedure) NOT LIKE '%status%'
+            AND (SELECT array_to_string(p.proacl::text[], ',') FROM pg_proc p WHERE p.oid = 'public.fixar_linha_de_base(uuid)'::regprocedure) NOT LIKE '%anon%'
+            AND has_function_privilege('authenticated', 'public.fixar_linha_de_base(uuid)', 'EXECUTE')
+            AND NOT has_function_privilege('anon', 'public.fixar_linha_de_base(uuid)', 'EXECUTE')
+       THEN 'marca' ELSE 'status' END);
 
 SELECT pg_temp.prova('b1 md5 do corpo novo do recálculo (baseline us-0077)', 'calculado', 'calculado',
   (SELECT md5(prosrc) FROM pg_proc WHERE pronamespace = 'public'::regnamespace
@@ -1803,12 +1915,68 @@ $function$
 REVOKE ALL ON FUNCTION public.carteira_de_clientes(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.carteira_de_clientes(uuid) TO authenticated, service_role;
 
+-- A linha de base (US-0094) volta a olhar o status: o gatilho e `fixar_linha_de_base` como a
+-- 20261203200000 deixou.
+DROP TRIGGER IF EXISTS trg_projects_linha_de_base_ao_concluir_planejamento ON public.projects;
+CREATE TRIGGER trg_projects_linha_de_base_ao_concluir_planejamento
+  AFTER UPDATE OF portfolio_stage ON public.projects
+  FOR EACH ROW
+  WHEN (OLD.portfolio_stage = 'planning'
+        AND NEW.portfolio_stage IS DISTINCT FROM 'planning'
+        AND NEW.status IS DISTINCT FROM 'cancelled')
+  EXECUTE FUNCTION public.linha_de_base_ao_concluir_planejamento();
+
+CREATE OR REPLACE FUNCTION public.fixar_linha_de_base(p_project_id uuid)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_projeto record;
+BEGIN
+  SELECT p.id, p.tenant_id, p.portfolio_stage, p.status INTO v_projeto FROM public.projects p WHERE p.id = p_project_id;
+  IF v_projeto.id IS NULL THEN
+    RAISE EXCEPTION 'Projeto não encontrado.' USING ERRCODE = 'PU001';
+  END IF;
+  PERFORM public.assert_tenant_access(v_projeto.tenant_id);
+
+  -- O que concluir o planejamento pede: editar o projeto que gere e ler o financeiro (US-0087).
+  IF NOT (public.has_capability(auth.uid(), v_projeto.tenant_id, 'projeto:editar')
+          AND public.can_manage_project(auth.uid(), p_project_id)) THEN
+    RAISE EXCEPTION 'Só quem gere o projeto conclui o planejamento.' USING ERRCODE = 'PU001';
+  END IF;
+  IF NOT public.has_capability(auth.uid(), v_projeto.tenant_id, 'financeiro:ler') THEN
+    RAISE EXCEPTION 'Só quem lê o financeiro do projeto conclui o planejamento. Peça a quem tem essa permissão.'
+      USING ERRCODE = 'PU001';
+  END IF;
+
+  IF NOT public.projeto_sem_orcamento(p_project_id) THEN
+    RAISE EXCEPTION 'Este projeto compara com o orçamento: não tem linha de base.' USING ERRCODE = 'PU001';
+  END IF;
+  IF v_projeto.status = 'cancelled' OR v_projeto.portfolio_stage IN ('planning', 'completed') THEN
+    RAISE EXCEPTION 'A linha de base se fixa assim só com o projeto em andamento.' USING ERRCODE = 'PU001';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.project_linha_de_base lb WHERE lb.project_id = p_project_id) THEN
+    RAISE EXCEPTION 'A linha de base deste projeto já foi fixada e não muda.' USING ERRCODE = 'PU001';
+  END IF;
+  IF NOT public.planejamento_completo(p_project_id) THEN
+    RAISE EXCEPTION 'Faltam obrigatórios do planejamento: objetivos, roadmap, equipe e stakeholders.' USING ERRCODE = 'PU001';
+  END IF;
+
+  PERFORM public._gravar_linha_de_base(p_project_id, 'fixar_linha_de_base');
+  RETURN (SELECT lb.fixada_em FROM public.project_linha_de_base lb WHERE lb.project_id = p_project_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.fixar_linha_de_base(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fixar_linha_de_base(uuid) TO authenticated;
+
 -- 5. Sem a regra única e sem as colunas de quem desfez.
 DROP FUNCTION IF EXISTS public.projeto_em_andamento(text, timestamptz);
 ALTER TABLE public.projects DROP COLUMN IF EXISTS cancelamento_desfeito_por;
 ALTER TABLE public.projects DROP COLUMN IF EXISTS cancelamento_desfeito_em;
 COMMENT ON COLUMN public.projects.cancelled_at IS NULL;
-
 -- ════════════ rollback: fim ════════════
 
 SELECT pg_temp.prova('z1 o rollback tira as funções e o gatilho e volta o cancelado a Concluído com o login', 'voltou',
@@ -1821,6 +1989,13 @@ SELECT pg_temp.prova('z1 o rollback tira as funções e o gatilho e volta o canc
                              WHERE p.status <> 'cancelled' OR p.portfolio_stage <> a.fase OR p.cancelled_by IS DISTINCT FROM a.login)
             AND pg_get_functiondef('public.carteira_de_clientes(uuid)'::regprocedure) NOT LIKE '%projeto_fase%'
        THEN 'voltou' ELSE 'SOBROU' END);
+
+SELECT pg_temp.prova('z2 o rollback devolve a linha de base da US-0094 (o status no gatilho e em fixar_linha_de_base)', 'status',
+  CASE WHEN pg_get_triggerdef((SELECT oid FROM pg_trigger WHERE tgname = 'trg_projects_linha_de_base_ao_concluir_planejamento')) LIKE '%new.status IS DISTINCT FROM%cancelled%'
+            AND pg_get_functiondef('public.fixar_linha_de_base(uuid)'::regprocedure) LIKE '%v_projeto.status = ''cancelled''%'
+            AND has_function_privilege('authenticated', 'public.fixar_linha_de_base(uuid)', 'EXECUTE')
+            AND NOT has_function_privilege('anon', 'public.fixar_linha_de_base(uuid)', 'EXECUTE')
+       THEN 'status' ELSE 'diferente' END);
 
 -- ---------- resultado (único SELECT final) ----------
 SELECT ordem, CASE WHEN resultado = esperado THEN 'ok' ELSE 'FALHOU' END AS situacao,

@@ -541,6 +541,63 @@ $function$
 REVOKE ALL ON FUNCTION public.carteira_de_clientes(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.carteira_de_clientes(uuid) TO authenticated, service_role;
 
+-- A linha de base (US-0094) volta a olhar o status: o gatilho e `fixar_linha_de_base` como a
+-- 20261203200000 deixou.
+DROP TRIGGER IF EXISTS trg_projects_linha_de_base_ao_concluir_planejamento ON public.projects;
+CREATE TRIGGER trg_projects_linha_de_base_ao_concluir_planejamento
+  AFTER UPDATE OF portfolio_stage ON public.projects
+  FOR EACH ROW
+  WHEN (OLD.portfolio_stage = 'planning'
+        AND NEW.portfolio_stage IS DISTINCT FROM 'planning'
+        AND NEW.status IS DISTINCT FROM 'cancelled')
+  EXECUTE FUNCTION public.linha_de_base_ao_concluir_planejamento();
+
+CREATE OR REPLACE FUNCTION public.fixar_linha_de_base(p_project_id uuid)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_projeto record;
+BEGIN
+  SELECT p.id, p.tenant_id, p.portfolio_stage, p.status INTO v_projeto FROM public.projects p WHERE p.id = p_project_id;
+  IF v_projeto.id IS NULL THEN
+    RAISE EXCEPTION 'Projeto não encontrado.' USING ERRCODE = 'PU001';
+  END IF;
+  PERFORM public.assert_tenant_access(v_projeto.tenant_id);
+
+  -- O que concluir o planejamento pede: editar o projeto que gere e ler o financeiro (US-0087).
+  IF NOT (public.has_capability(auth.uid(), v_projeto.tenant_id, 'projeto:editar')
+          AND public.can_manage_project(auth.uid(), p_project_id)) THEN
+    RAISE EXCEPTION 'Só quem gere o projeto conclui o planejamento.' USING ERRCODE = 'PU001';
+  END IF;
+  IF NOT public.has_capability(auth.uid(), v_projeto.tenant_id, 'financeiro:ler') THEN
+    RAISE EXCEPTION 'Só quem lê o financeiro do projeto conclui o planejamento. Peça a quem tem essa permissão.'
+      USING ERRCODE = 'PU001';
+  END IF;
+
+  IF NOT public.projeto_sem_orcamento(p_project_id) THEN
+    RAISE EXCEPTION 'Este projeto compara com o orçamento: não tem linha de base.' USING ERRCODE = 'PU001';
+  END IF;
+  IF v_projeto.status = 'cancelled' OR v_projeto.portfolio_stage IN ('planning', 'completed') THEN
+    RAISE EXCEPTION 'A linha de base se fixa assim só com o projeto em andamento.' USING ERRCODE = 'PU001';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.project_linha_de_base lb WHERE lb.project_id = p_project_id) THEN
+    RAISE EXCEPTION 'A linha de base deste projeto já foi fixada e não muda.' USING ERRCODE = 'PU001';
+  END IF;
+  IF NOT public.planejamento_completo(p_project_id) THEN
+    RAISE EXCEPTION 'Faltam obrigatórios do planejamento: objetivos, roadmap, equipe e stakeholders.' USING ERRCODE = 'PU001';
+  END IF;
+
+  PERFORM public._gravar_linha_de_base(p_project_id, 'fixar_linha_de_base');
+  RETURN (SELECT lb.fixada_em FROM public.project_linha_de_base lb WHERE lb.project_id = p_project_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.fixar_linha_de_base(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fixar_linha_de_base(uuid) TO authenticated;
+
 -- 5. Sem a regra única e sem as colunas de quem desfez.
 DROP FUNCTION IF EXISTS public.projeto_em_andamento(text, timestamptz);
 ALTER TABLE public.projects DROP COLUMN IF EXISTS cancelamento_desfeito_por;
