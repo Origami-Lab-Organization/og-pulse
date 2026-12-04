@@ -269,18 +269,38 @@ O rollback fica em `supabase/rollback/`. O ensaio em produção sem gravar nada,
 Testes: `us-0095.situacao-unica.test.ts` (colunas sem status, Edge Functions, filtro do MCP),
 `projects-embed-do-gerente.test.ts` (nenhuma consulta filtra pela coluna `status`).
 
-**Passo 2, ainda não aplicado.** O texto está em `.harness/docs/contracao-us-0095-passo-2/`
-(`migration.sql` e `rollback.sql`), fora de `supabase/migrations/`. Ele faz o DROP de:
+O passo 1 foi mesclado no PR #192 e está em produção. `empresas-receita` e `seed-demo-tenant` foram
+republicadas do main, e o Victor conferiu na 8080.
 
-- coluna `status`, enum `project_status` e CHECK `projects_status_segue_a_situacao`;
-- ponte `a_status_segue_a_situacao` e auxiliares antigas.
+**Passo 2, migration `20261204130000_situacao_unica_apaga_o_status.sql`.** Ela faz o DROP de:
 
-`validar_data_do_cancelamento` passa a disparar por `cancelled_at`. Uma guarda aborta se alguma função
-ainda ler o status. Antes do passo 2 é preciso:
+- coluna `status` (com o GRANT de leitura), enum `project_status` (com o Pausado) e CHECK
+  `projects_status_segue_a_situacao`;
+- ponte `a_status_segue_a_situacao` / `status_segue_a_situacao()`;
+- auxiliares antigas `fracao_do_mes_ate_o_cancelamento(text, …)` e `lancamento_conta_no_cancelado(text, …)`.
 
-- o passo 1 em produção;
-- `empresas-receita` e `seed-demo-tenant` republicadas;
-- um timestamp posterior à última migration de produção.
+`validar_data_do_cancelamento` passa a disparar por `cancelled_at`. A guarda da marca
+(`cancelado_guarda_a_marca`, do passo 1) fica. Antes de qualquer DROP, uma trava aborta o deploy se
+alguma função ainda ler o status.
 
-O rollback do passo 2 recria a coluna e a preenche pela fase e pela marca, com os mesmos valores
-que o CHECK garantia.
+O rollback fica em `supabase/rollback/`. Ele recria a coluna e a preenche pela fase e pela marca, com o
+valor que o CHECK garantia, sem mexer no `updated_at`.
+
+O ensaio em produção sem gravar nada, `supabase/tests/contracao-us-0095-passo-2.sql`, deu **51/51 ok**
+(04/12/2026, sobre a produção com o passo 1):
+
+| Prova | O que confere |
+|---|---|
+| t1–t3 | A trava passa. A busca larga não acha função plpgsql que leia o status. As 149 funções SQL de `public` recompilam sem a coluna (uma função de controle que a lê dá 42703). |
+| s1 | Coluna, enum, CHECK, ponte e auxiliares fora; a guarda da marca fica. |
+| f1–f4 | `COLUNAS_DO_PROJETO`, `COLUNAS_DO_PROJETO_PARA_O_MEMBRO` e a view das condições comerciais leem. O front de antes do passo 1 daria 42703. |
+| b1–b6 | Carteira, produtos internos, horas por pessoa, detalhe, resumo e KPIs da alocação: iguais antes e depois. |
+| c1–c2, w1–w2, h1–h2 | Cancelar pela RPC; carteira; horas e alocação do cancelado até a data. |
+| u1–u5 | O GP não tira a marca (UPDATE direto: gatilho; RPC: PU001); o admin desfaz. |
+| v1–v3 | `validar_data_do_cancelamento` recusa data futura, data antes do início e projeto que não começou. |
+| e1–e4, l1–l5 | Concluir e reabrir; concluir o Planejamento com linha de base; sem `financeiro:ler` recusa; o cancelado não ganha linha de base. |
+| p0–p1, i1, g1–g2, n1 | Avisos de parcela, produtos internos, Ganho e projeto novo sem a coluna. |
+| z1–z4 | Rollback: o mesmo status e `updated_at` nos 46 projetos de produção; status pela regra em todos; catálogo igual ao de antes; o front antigo volta a ler; a marca continua guardada. |
+
+Testes: `us-0095.situacao-unica.test.ts` ("contração, passo 2": a trava antes do DROP, o que sai, o
+rollback sem BEGIN/COMMIT e preenchido pela fase e pela marca).
