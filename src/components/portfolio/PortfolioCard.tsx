@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
 import { clientLabel, projectKindOf } from '@/lib/projectKind';
 import { daysToEnd, isNoRevenueProject, receivedOf } from '@/lib/portfolioBoard';
 import { readinessText } from '@/lib/projectPlanning';
+import { destinoDoCard } from '@/lib/linhaDeBase';
+import { MarcaSemOrcamento } from '@/components/projects/MarcaSemOrcamento';
 import type { PortfolioProject } from '@/hooks/usePortfolioProjects';
 import {
   PORTFOLIO_BOARD_COLUMN,
@@ -35,6 +37,8 @@ interface PortfolioCardProps {
   planning?: PlanningReadiness;
   /** Valor do contrato, recebimento e sino (`financeiro:ler`, US-0089). Padrão: sim. */
   mostraValores?: boolean;
+  /** Projeto ativo sem orçamento: a marca "Sem orçamento" (US-0094). */
+  semOrcamento?: boolean;
 }
 
 const shortDate = (date: string) => format(parseISO(date), 'dd/MM/yy');
@@ -149,8 +153,8 @@ function CabecalhoDoCard(props: CabecalhoDoCardProps) {
 }
 
 /** Cliente (ou o tipo do projeto, sem cliente), GP e a etiqueta do serviço. */
-function PessoasDoCard(props: { project: PortfolioProject }) {
-  const { project } = props;
+function PessoasDoCard(props: { project: PortfolioProject; semOrcamento?: boolean }) {
+  const { project, semOrcamento } = props;
   const clientName = clientLabel(project.client?.trading_name || project.client?.company_name, projectKindOf(project));
   const managerName = project.manager?.nome || 'Gerente não definido';
   return (
@@ -165,6 +169,7 @@ function PessoasDoCard(props: { project: PortfolioProject }) {
       </div>
       {/* US-0048: ícone da linha e etiqueta do serviço, na mesma fila. */}
       <ServicoDoProjeto serviceLine={project.service_line ?? null} className="max-w-full pt-1" />
+      {semOrcamento && <MarcaSemOrcamento />}
     </div>
   );
 }
@@ -188,7 +193,7 @@ function RodapeDoCard(props: RodapeDoCardProps) {
 
 /** Card do quadro do portfólio (US-0035): sem lixeira nem selos; abre o projeto ao clicar. */
 export function PortfolioCard(props: PortfolioCardProps) {
-  const { project, column, today, canDrag = false, hideValues, alerts = [], planning, mostraValores = true } = props;
+  const { project, column, today, canDrag = false, hideValues, alerts = [], planning, mostraValores = true, semOrcamento } = props;
   const navigate = useNavigate();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: project.id,
@@ -208,11 +213,12 @@ export function PortfolioCard(props: PortfolioCardProps) {
       )}
       {...dragProps}
       onClick={() => {
-        if (!isDragging) navigate(`/projects/${project.id}`);
+        // A pendência com link (US-0094) leva direto a ela; sem, o projeto.
+        if (!isDragging) navigate(destinoDoCard(project.id, alerts));
       }}
     >
       <CabecalhoDoCard nome={project.name} alertas={alerts} mostraValores={mostraValores} />
-      <PessoasDoCard project={project} />
+      <PessoasDoCard project={project} semOrcamento={semOrcamento} />
       <RodapeDoCard
         project={project}
         column={column}

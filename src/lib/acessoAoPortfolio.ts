@@ -35,6 +35,7 @@ const COLUNAS_SEM_VALOR = `
   manager_id,
   is_billable,
   is_internal_product,
+  budget_id,
   nasceu_do_ganho,
   cnpj_de_faturamento_confirmado_em,
   client:clients(id, company_name, trading_name),
