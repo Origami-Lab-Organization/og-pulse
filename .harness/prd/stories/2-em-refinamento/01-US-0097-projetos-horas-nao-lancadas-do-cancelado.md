@@ -1,0 +1,107 @@
+# US-0097 — Horas não lançadas do projeto cancelado contam até a data do cancelamento
+
+- **Status:** Em refinamento
+- **Tipo:** história
+- **Prontidão:** PRONTA
+- **Módulo:** Projetos
+- **Pipe:** Projetos
+- **Épico:** Portfólio de Projetos (continuação da 5.1)
+- **Prioridade:** 1
+- **Aprovada por / em:** —
+- **Relacionadas:** US-0095, US-0088, US-0030
+
+## Descrição
+
+**Como** GP ou admin,
+**quero** que as horas não lançadas de um projeto cancelado sejam cobradas até a data do
+cancelamento,
+**para** não perder a cobrança das horas que a equipe trabalhou antes de o projeto parar.
+
+### Contexto
+
+- A análise de horas não lançadas (`/analises/horas-nao-lancadas`, `unloggedHoursService.ts`)
+  para de pedir hora de um projeto no dia em que ele termina (`fimDoProjeto`).
+- Para o projeto concluído, o fim é a data de conclusão. Para o cancelado, a análise não lê a data
+  do cancelamento: ele conta como encerrado desde sempre (`SEMPRE_ENCERRADO`). Com isso, as horas
+  planejadas e não lançadas antes do cancelamento somem da análise.
+- O lançamento já aceita hora no cancelado até a data do cancelamento (US-0088, US-0095). A análise
+  é a única parte que ainda não segue essa regra.
+- Decisão do Victor Couto em 04/12/2026, no fechamento da US-0095: virar uma história pequena à
+  parte.
+
+### Escopo
+
+- **Inclui:** o fim do projeto cancelado, na análise de horas não lançadas, passa a ser a data do
+  cancelamento.
+- **Não inclui:** os lembretes semanais (Edge Functions de timesheet). Eles cobram só a semana
+  pendente e deixam de cobrar o cancelado, como já fazem hoje.
+
+## Critérios de aceite
+
+**Cenário 1: o cancelado cobra até a data**
+
+- **Dado** um projeto cancelado em 20/11, com uma pessoa planejada nele em novembro;
+- **Quando** o GP abre a análise de horas não lançadas de novembro;
+- **Então** as horas planejadas de 1º a 20/11 que não foram lançadas aparecem como devidas
+  naquele projeto;
+- **E** depois de 20/11 o projeto não pede mais hora.
+
+**Cenário 2: o mesmo dia do lançamento**
+
+- **Dado** o projeto cancelado;
+- **Quando** a análise corta as horas devidas;
+- **Então** o último dia cobrado é o mesmo último dia em que o lançamento aceita hora no projeto.
+
+**Cenário 3: o concluído não muda**
+
+- **Dado** um projeto concluído;
+- **Quando** a análise roda;
+- **Então** ele para de pedir hora na data de conclusão, como hoje; sem a data, continua como
+  encerrado desde sempre.
+
+**Cenário 4: desfazer o cancelamento**
+
+- **Dado** um projeto cujo cancelamento foi desfeito pelo admin;
+- **Quando** a análise roda;
+- **Então** ele volta a pedir hora como um projeto em andamento.
+
+## Decisões (Victor Couto)
+
+1. (04/12/2026) As horas não lançadas do cancelado são cobradas até a data do cancelamento, numa
+   história à parte da US-0095.
+
+## Pontos em aberto
+
+### Decisões pendentes
+
+- Nenhuma.
+
+### Hipóteses para validar
+
+- A data do cancelamento é gravada ao meio-dia UTC do dia escolhido (US-0095). O dia que vale é o
+  dia em São Paulo, o mesmo que o lançamento usa.
+
+### Provocações para produto
+
+- Nenhuma.
+
+## Contexto técnico
+
+- **Comportamento atual:** PROVADO em 04/12/2026. `buscarFimDosProjetos` em
+  `src/services/unloggedHoursService.ts` lê só `completed_date` e devolve `1900-01-01` para o
+  cancelado.
+- **Superfície:** só esse serviço e o teste dele. Sem migration.
+- **Restrições:**
+  - a mesma regra de dia da função do banco que aceita o lançamento no cancelado
+    (`lancamento_conta_no_cancelado`, US-0088);
+  - complexidade ≤ 7.
+- **Provas esperadas:** teste da análise com projeto cancelado no meio do mês, concluído e
+  cancelamento desfeito.
+
+## Implementação
+
+> Preenchido ao implantar. Todo cenário aponta para a prova.
+
+| Cenário | Prova (teste ou evidência) |
+|---|---|
+| 1 | — |
