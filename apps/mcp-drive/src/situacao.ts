@@ -55,3 +55,29 @@ export function rotuloDaFase(p: ProjetoNaSituacao, hoje: string): string {
 export function rotuloDaSituacao(p: ProjetoNaSituacao, hoje: string): string {
   return estaCancelado(p) ? ROTULO_DO_CANCELADO : rotuloDaFase(p, hoje);
 }
+
+/**
+ * O filtro do chat pela situação (contração da US-0095): as mesmas cinco palavras da tela. Aceita só
+ * estas (as fases gravadas antigas não entram), e "cancelado" é a marca, em qualquer fase.
+ */
+export const SITUACOES_DO_FILTRO = {
+  planejamento: 'Planejamento',
+  entrega_de_valor: 'Entrega de Valor',
+  encerramento: 'Encerramento',
+  concluido: 'Concluído',
+  cancelado: ROTULO_DO_CANCELADO,
+} as const;
+
+export type SituacaoDoFiltro = keyof typeof SITUACOES_DO_FILTRO;
+
+/** As fases gravadas que podem dar cada situação (a consulta pré-filtra; a data de fim decide o resto). */
+export const FASES_DA_SITUACAO: Readonly<Record<Exclude<SituacaoDoFiltro, 'cancelado'>, readonly string[]>> = {
+  planejamento: ['planning'],
+  entrega_de_valor: ['value_delivery'],
+  encerramento: ['value_delivery', 'results_presentation', 'learning_case'],
+  concluido: ['completed'],
+};
+
+/** O projeto está na situação pedida, pela mesma palavra que o chat mostra. */
+export const naSituacao = (p: ProjetoNaSituacao, situacao: SituacaoDoFiltro, hoje: string): boolean =>
+  rotuloDaSituacao(p, hoje) === SITUACOES_DO_FILTRO[situacao];

@@ -10,7 +10,7 @@
 
 import { getSupabase } from './supabase.js';
 import { fracaoDoMesAteOCancelamento, type ProjetoTalvezCancelado } from './cancelado.js';
-import { hojeEmSaoPaulo, rotuloDaSituacao } from './situacao.js';
+import { FASES_DA_SITUACAO, hojeEmSaoPaulo, naSituacao, rotuloDaSituacao, type SituacaoDoFiltro } from './situacao.js';
 
 interface NamedRef {
   nome: string;
@@ -86,7 +86,11 @@ function clientOf(row: ProjectRow): string {
   return row.client?.trading_name ?? row.client?.company_name ?? '—';
 }
 
-export async function listProjects(query?: string, stage?: string): Promise<string> {
+const LIMITE_DA_LISTA = 50;
+/** Com filtro de situação, a data de fim decide depois da consulta: lê mais e corta no limite. */
+const LIMITE_DA_CONSULTA_COM_SITUACAO = 500;
+
+export async function listProjects(query?: string, situacao?: SituacaoDoFiltro): Promise<string> {
   const supabase = await getSupabase();
 
   let request = supabase
@@ -98,14 +102,20 @@ export async function listProjects(query?: string, stage?: string): Promise<stri
     .order('name');
 
   if (query) request = request.ilike('name', `%${query}%`);
-  if (stage) request = request.eq('portfolio_stage', stage);
+  // Cancelado é a marca, em qualquer fase; as outras situações são a fase sem a marca.
+  if (situacao === 'cancelado') request = request.not('cancelled_at', 'is', null);
+  else if (situacao) request = request.is('cancelled_at', null).in('portfolio_stage', [...FASES_DA_SITUACAO[situacao]]);
 
-  const { data, error } = await request.limit(50);
+  const { data, error } = await request.limit(situacao ? LIMITE_DA_CONSULTA_COM_SITUACAO : LIMITE_DA_LISTA);
   if (error) throw new Error(error.message);
-  if (!data || data.length === 0) return 'Nenhum projeto encontrado.';
 
   const hoje = hojeEmSaoPaulo();
-  return (data as unknown as ProjectRow[])
+  const projetos = (data as unknown as ProjectRow[] | null ?? [])
+    .filter((row) => !situacao || naSituacao(row, situacao, hoje))
+    .slice(0, LIMITE_DA_LISTA);
+  if (projetos.length === 0) return 'Nenhum projeto encontrado.';
+
+  return projetos
     .map((row) => {
       const period = row.is_continuous
         ? 'contínuo'
