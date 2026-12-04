@@ -6,6 +6,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { PortfolioKanbanBoard } from '@/components/portfolio/PortfolioKanbanBoard'
 import { PortfolioKPIBar } from '@/components/portfolio/PortfolioKPIBar'
 import { PortfolioFilters } from '@/components/portfolio/PortfolioFilters'
+import { PortfolioCancelados } from '@/components/portfolio/PortfolioCancelados'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCanceladosDoPortfolio } from '@/hooks/useCanceladosDoPortfolio'
+import { separarCancelados } from '@/lib/canceladosDoPortfolio'
 import { usePortfolioProjects, PortfolioProject } from '@/hooks/usePortfolioProjects'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { useCatalogoDosProjetos } from '@/hooks/useCatalogoDosProjetos'
@@ -60,11 +64,14 @@ function useAlcanceDoPortfolio() {
   return { acesso, scope, setScope, employeeId, isAdmin }
 }
 
-/** Indicadores, metas e margem: a tela só os mostra com `financeiro:ler`, e só então os pede. */
-function useNumerosDoPortfolio(projects: PortfolioProject[], year: number, acesso: AcessoAoPortfolio) {
+/**
+ * Indicadores, metas e margem: a tela só os mostra com `financeiro:ler`, e só então os pede. O
+ * recebido do ano lê todos, cancelados inclusive; a margem e o forecast, só os do quadro (US-0095).
+ */
+function useNumerosDoPortfolio(projects: PortfolioProject[], ativos: PortfolioProject[], year: number, acesso: AcessoAoPortfolio) {
   const kpis = useMemo(() => portfolioKpis(projects, year), [projects, year])
   const { data: goals } = usePortfolioGoals(year, { ativo: acesso.metas })
-  const forecasts = usePortfolioForecasts(projects, { ativo: acesso.valores })
+  const forecasts = usePortfolioForecasts(ativos, { ativo: acesso.valores })
   const margin = useMemo(() => portfolioMargin([...forecasts.byProject.values()]), [forecasts.byProject])
   return { kpis, goals: goals ?? null, margin, forecasts }
 }
@@ -178,8 +185,10 @@ export default function Portfolio() {
   })
   const yearNumber = Number(year)
   const today = format(new Date(), 'yyyy-MM-dd')
-  const { kpis, goals, margin, forecasts } = useNumerosDoPortfolio(projects, yearNumber, acesso)
-  const { planningOf, projectAlerts, semOrcamentoDe } = usePendenciasDoPortfolio(projects, forecasts.byProject, hideValues, today, acesso.valores)
+  const { ativos, cancelados } = useMemo(() => separarCancelados(projects), [projects])
+  const { kpis, goals, margin, forecasts } = useNumerosDoPortfolio(projects, ativos, yearNumber, acesso)
+  const { planningOf, projectAlerts, semOrcamentoDe } = usePendenciasDoPortfolio(ativos, forecasts.byProject, hideValues, today, acesso.valores)
+  const doAno = useCanceladosDoPortfolio(cancelados, yearNumber)
 
   return (
     <AppLayout title='Portfólio de Projetos' description='Projetos em execução, receita do ano e o que vem a seguir.'>
@@ -220,21 +229,37 @@ export default function Portfolio() {
           </div>
         </div>
 
-        {isLoading ? (
-          <EsqueletoDoQuadro />
-        ) : (
-          <PortfolioKanbanBoard
-            projects={projects}
-            year={yearNumber}
-            today={today}
-            canEditProject={canEditProject}
-            hideValues={hideValues}
-            alertsOf={acesso.valores ? projectAlerts : SEM_PENDENCIAS}
-            planningOf={planningOf}
-            mostraValores={acesso.valores}
-            semOrcamentoDe={semOrcamentoDe}
-          />
-        )}
+        <Tabs defaultValue='quadro'>
+          <TabsList>
+            <TabsTrigger value='quadro'>Quadro</TabsTrigger>
+            <TabsTrigger value='cancelados'>Cancelados</TabsTrigger>
+          </TabsList>
+          <TabsContent value='quadro' className='mt-4'>
+            {isLoading ? (
+              <EsqueletoDoQuadro />
+            ) : (
+              <PortfolioKanbanBoard
+                projects={ativos}
+                year={yearNumber}
+                today={today}
+                canEditProject={canEditProject}
+                hideValues={hideValues}
+                alertsOf={acesso.valores ? projectAlerts : SEM_PENDENCIAS}
+                planningOf={planningOf}
+                mostraValores={acesso.valores}
+                semOrcamentoDe={semOrcamentoDe}
+              />
+            )}
+          </TabsContent>
+          <TabsContent value='cancelados' className='mt-4'>
+            <PortfolioCancelados
+              linhas={doAno.linhas}
+              mostraValores={acesso.valores}
+              hideValues={hideValues}
+              isLoading={isLoading || doAno.carregando}
+            />
+          </TabsContent>
+        </Tabs>
       </div>
     </AppLayout>
   )
