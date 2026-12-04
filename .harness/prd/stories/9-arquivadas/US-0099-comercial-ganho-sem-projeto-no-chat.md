@@ -1,6 +1,6 @@
 # US-0099 — O chat avisa do Ganho sem projeto e diz como criar
 
-- **Status:** Em desenvolvimento
+- **Status:** Arquivada (Victor Couto, 04/12/2026)
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Comercial
@@ -72,6 +72,12 @@
 
 1. (03/12/2026) O aviso de Ganho sem projeto no `get_contact` vira uma história pequena (decisão 6
    da US-0093).
+2. (04/12/2026) **Arquivada.** Todo Ganho gera projeto obrigatoriamente (US-0093), e a trava de
+   ≈10/12 faz o banco recusar Ganho novo sem projeto. O aviso serviria a um caso antigo só: o Ganho
+   da UNIFOR-MG (27/10/2026, sem orçamento nem valor), que o Victor desfaz na tela antes da trava.
+   O código ficou no branch `feat/us-0099-ganho-sem-projeto-no-chat`, sem merge.
+3. (04/12/2026) Os três projetos da Origami sem Oportunidade de origem (Gestão de Portfólio,
+   Nuno.io, Lei do Bem Prumo) ficam como estão: são anteriores ao fluxo do Ganho.
 
 ## Pontos em aberto
 
