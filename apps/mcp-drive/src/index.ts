@@ -317,7 +317,7 @@ server.tool(
 
 server.tool(
   'list_projects',
-  'Lista projetos do Pulse com cliente, gerente, período e etapa do portfólio. Não traz valor de contrato, custo nem margem.',
+  'Lista projetos do Pulse com cliente, gerente, período e situação (Planejamento, Entrega de Valor, Encerramento, Concluído ou Cancelado). Não traz valor de contrato, custo nem margem.',
   {
     query: z.string().optional().describe('Filtra pelo nome do projeto'),
     stage: z

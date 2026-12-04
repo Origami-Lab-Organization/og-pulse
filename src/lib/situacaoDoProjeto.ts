@@ -1,6 +1,6 @@
 import { faseDoProjeto } from '@/lib/encerramento';
 import { FASES_DO_PROJETO } from '@/lib/encerramento.constants';
-import { estaCancelado } from '@/lib/projetoEmAndamento';
+import { ROTULO_DO_CANCELADO, estaCancelado } from '@/lib/projetoEmAndamento';
 import type { FaseDoProjeto } from '@/types/encerramento';
 import type { ProjetoNaSituacao, SituacaoDoProjeto } from '@/types/situacaoDoProjeto';
 
@@ -10,7 +10,7 @@ import type { ProjetoNaSituacao, SituacaoDoProjeto } from '@/types/situacaoDoPro
  * chat dizem a situação por aqui; o status antigo não aparece mais.
  */
 
-export const ROTULO_DO_CANCELADO = 'Cancelado';
+export { ROTULO_DO_CANCELADO };
 
 /** A fase (a mesma coluna do quadro) e a marca. `hoje` em `yyyy-MM-dd`. */
 export function situacaoDoProjeto(projeto: ProjetoNaSituacao, hoje: string): SituacaoDoProjeto {

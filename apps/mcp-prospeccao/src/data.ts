@@ -318,7 +318,7 @@ export async function negocioDoContato(prospectId: string): Promise<ContactDeal>
       .order('updated_at', { ascending: false }),
     supabase
       .from('projects')
-      .select('id, name, status')
+      .select('id, name, portfolio_stage, cancelled_at')
       .eq('prospect_id', prospectId)
       .order('created_at', { ascending: false })
       .limit(1)

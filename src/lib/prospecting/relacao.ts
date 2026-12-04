@@ -1,7 +1,7 @@
 import { FILTRO_DE_PARCEIRO, RELACOES } from '../../../supabase/functions/_shared/relacao';
 import { formatarData } from '@/lib/prospecting/prazos';
-import { PORTFOLIO_STAGE_LABELS, type PortfolioStage } from '@/types/portfolio';
-import { ROTULO_DO_CANCELADO } from '@/lib/situacaoDoProjeto';
+import { PORTFOLIO_STAGE_LABELS } from '@/types/portfolio';
+import { ROTULO_DO_CANCELADO, situacaoPelaFaseGravada } from '@/lib/projetoEmAndamento';
 import { getDiscardReasonLabel, getProspectStageLabel, type ProspectStage } from '@/types/prospect';
 import type { FiltroDeRelacao, Opcao } from '@/types/filtrosReceita';
 import { rotuloDoMotivoDoDescarte } from '@/lib/prospecting/decisoesDaBase';
@@ -43,8 +43,7 @@ const SITUACAO_PELO_STATUS: Record<string, string> = {
 /** A situação do projeto (US-0095): "Cancelado" quando há a marca; senão, a fase. */
 export function situacaoDoProjetoDaRelacao(p: ProjetoDaRelacao): string {
   if (p.fase == null) return SITUACAO_PELO_STATUS[p.status] ?? p.status;
-  if (p.cancelado) return ROTULO_DO_CANCELADO;
-  return PORTFOLIO_STAGE_LABELS[p.fase as PortfolioStage] ?? p.fase;
+  return situacaoPelaFaseGravada(p.fase, Boolean(p.cancelado));
 }
 
 export function etapaDaOportunidade(stage: string): string {

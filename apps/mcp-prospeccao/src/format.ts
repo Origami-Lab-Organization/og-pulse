@@ -21,6 +21,7 @@ import {
   type ProspectWithCompany,
 } from '@/types/prospect';
 import { resolveProspectValue } from '@/lib/prospecting/value';
+import { situacaoPelaFaseGravada } from '@/lib/projetoEmAndamento';
 import { ROTULO_DO_AVISO, avisoDaProposta } from '@/lib/prospecting/proposta';
 import { LEI_DO_BEM_LABEL, isSituacaoAtiva, leiDoBemSignal, porteLabel } from '@/lib/prospecting/receita';
 import { industryLabel, industrySignal } from '@/lib/prospecting/industria';
@@ -32,6 +33,10 @@ import type { ClientLite, ContactDeal } from './types.js';
 
 type Valor = string | number | null | undefined;
 type Par = [rotulo: string, valor: Valor];
+
+/** A situação do projeto do Ganho (US-0095): a fase, ou "Cancelado" com a marca — a mesma regra do app. */
+const situacaoDoProjeto = (projeto: NonNullable<ContactDeal['projeto']>) =>
+  situacaoPelaFaseGravada(projeto.portfolio_stage, Boolean(projeto.cancelled_at));
 
 /** Valor em reais. A coluna é numeric(14,2): já vem em centavos, não há o que arredondar. */
 export function reais(valor: number): string {
@@ -310,7 +315,7 @@ export function negocio(p: ProspectWithCompany, n: ContactDeal): string {
           ? `${n.orcamento.budget_number} · ${n.orcamento.title} · ${reais(Number(n.orcamento.final_total))} · ${n.orcamento.status}`
           : 'nenhum vinculado (ou sem permissão de orçamento)',
       ],
-      ['Projeto', n.projeto ? `${n.projeto.name} · ${n.projeto.status}` : p.stage === ETAPA_GANHO ? 'ainda não criado' : null],
+      ['Projeto', n.projeto ? `${n.projeto.name} · ${situacaoDoProjeto(n.projeto)}` : p.stage === ETAPA_GANHO ? 'ainda não criado' : null],
       ['Aviso', avisoDoNegocio(p, n)],
     ],
     '\n',
