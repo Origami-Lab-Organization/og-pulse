@@ -1,4 +1,5 @@
 import { countWorkingDays, type Holiday } from '@/lib/workingDays';
+import { diaDoCancelamento } from '@/lib/projetoCancelado';
 
 /**
  * Horas não lançadas: a regra, sem I/O (PUL-182).
@@ -230,4 +231,24 @@ export function decorridoDoPeriodo(inicio: Date, fim: Date, feriados: Holiday[])
     fracao: diasUteis > 0 ? diasUteisDecorridos / diasUteis : 0,
     emAndamento: hoje <= fim,
   };
+}
+
+/** Data-sentinela para projeto encerrado sem data: já tinha acabado. */
+export const SEMPRE_ENCERRADO = '1900-01-01';
+
+/**
+ * O último dia em que o projeto encerrado pede hora (`yyyy-MM-dd`).
+ *
+ * - Cancelado: o dia do cancelamento em São Paulo, o mesmo último dia em que o lançamento aceita
+ *   hora (`lancamento_conta_no_cancelado`, US-0097).
+ * - Concluído: a data de conclusão.
+ * - Sem data: encerrado desde sempre. Se o sistema não sabe quando acabou, o mais próximo da
+ *   verdade é que já tinha acabado; mantê-lo vivo para sempre encheria a lista de projeto morto.
+ */
+export function fimDoProjetoEncerrado(projeto: {
+  completed_date: string | null;
+  cancelled_at: string | null;
+}): string {
+  if (projeto.cancelled_at) return diaDoCancelamento(projeto.cancelled_at);
+  return projeto.completed_date ?? SEMPRE_ENCERRADO;
 }
