@@ -15,8 +15,7 @@ export function relacaoDoCliente(c: ClienteDaCarteira): RelacaoDaEmpresa | null 
       ? {
           id: c.projeto_id,
           name: c.projeto_nome ?? '',
-          status: c.projeto_status ?? '',
-          // A situação pela fase e pela marca (US-0095); `status` só até a contração.
+          // A situação pela fase e pela marca (US-0095).
           fase: c.projeto_fase,
           cancelado: Boolean(c.projeto_cancelado),
           data: c.projeto_data,

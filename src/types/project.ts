@@ -19,15 +19,6 @@ export const PROJECT_TYPE_DESCRIPTIONS: Record<ProjectType, string> = {
   non_revenue: "Projeto interno sem geração de receita",
 };
 
-/**
- * Coluna antiga, derivada da fase e da marca Cancelado pelo banco desde a US-0095 (sai na
- * contração). A tela não lê nem grava: a situação vem de `portfolio_stage` e `cancelled_at`.
- */
-export type ProjectStatus =
-  | "planning"
-  | "active"
-  | "completed"
-  | "cancelled";
 export type InstallmentStatus = "pending" | "invoiced" | "received" | "overdue";
 
 export interface ProjectDB {
@@ -52,7 +43,6 @@ export interface ProjectDB {
   installments_count: number | null;
   first_invoice_date: string | null;
   due_day: number;
-  status: ProjectStatus;
   /** Marca Cancelado (US-0095): o dia do cancelamento; nulo = não cancelado. A fase fica. */
   cancelled_at?: string | null;
   /** A pessoa (employees.id) que cancelou. */

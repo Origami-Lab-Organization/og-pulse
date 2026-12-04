@@ -43,12 +43,10 @@ export interface OportunidadeDaRelacao {
 export interface ProjetoDaRelacao {
   id: string;
   name: string;
-  /** Coluna antiga, derivada da fase e da marca (US-0095): só para a tela antiga, sai na contração. */
-  status: string;
-  /** A fase (`portfolio_stage`, US-0095). Ausente na resposta de uma versão antiga da função. */
-  fase?: string | null;
+  /** A fase (`portfolio_stage`, US-0095): a situação do projeto. */
+  fase: string | null;
   /** A marca Cancelado (`cancelled_at` preenchido). */
-  cancelado?: boolean;
+  cancelado: boolean;
   /** Fim, ou começo se não terminou. AAAA-MM-DD. */
   data: string | null;
 }
