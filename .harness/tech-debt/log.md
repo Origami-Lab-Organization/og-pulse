@@ -18,6 +18,12 @@
   da `capability-matrix.md`. Próximo passo: gatilho BEFORE UPDATE em `projects` que, com usuário,
   recuse mudar o projeto com `portfolio_stage = 'completed'` sem `projeto:gerir-qualquer` (PU001),
   deixando passar o que a reabertura e o cancelamento gravam; ensaio com GP e admin.
+  **Ampliado na US-0095 (04/12/2026, decisão do Victor Couto):** o mesmo vale para o projeto com a
+  marca Cancelado. A tela deixa o cancelado só em leitura e o gatilho `a_status_segue_a_situacao`
+  protege a marca (tirar só com `projeto:reabrir`), mas a policy de UPDATE não olha
+  `cancelled_at`: o GP ainda grava os outros campos do cancelado pela API. O gatilho deste item
+  recusa também `cancelled_at IS NOT NULL`, deixando passar `desfazer_cancelamento_do_projeto`.
+  Corrigir antes de lançar o produto.
 
 - TD-0036 (aberto na revisão do PR #151, orçamento composto, 02/12/2026): o seed do tenant de
   demonstração (`supabase/functions/seed-demo-tenant/index.ts`, seção 12) insere os dois orçamentos

@@ -140,6 +140,15 @@ Levantamento de 03/12/2026 (código e produção):
 4. (03/12/2026) Só o admin desfaz um cancelamento, e o projeto volta à fase em que estava.
 5. (03/12/2026) O recebido do cancelado entra no "Recebido no ano" do Portfólio, como nas Análises.
 6. (03/12/2026) A aba Cancelados mostra os cancelados do ano escolhido.
+7. (04/12/2026) As quatro Edge Functions que leem a situação (`notify-timesheet-pending`,
+   `timesheet-alert-managers`, `timesheet-reminder-employees`, `empresas-receita`) são publicadas
+   logo depois do merge.
+8. (04/12/2026) A edição do cancelado pela API entra na TD-0037, com o concluído; corrigida antes
+   de lançar.
+9. (04/12/2026) As horas não lançadas até a data do cancelamento viram uma história pequena à
+   parte; hoje o cancelado não cobra horas não lançadas.
+10. (04/12/2026) No Portfólio, as abas são "Quadro" e "Cancelados"; a faixa do cancelado mostra só
+    o motivo. Desfazer não devolve as horas planejadas zeradas, como o Reabrir: o GP replaneja.
 
 ## Pontos em aberto
 
