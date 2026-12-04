@@ -1,7 +1,7 @@
 import { segueALinhaProjetos, estaEmAndamento } from '@/lib/encerramento';
-import { withResult } from '@/lib/projectPlanning';
+import { comparePlanning, withResult } from '@/lib/projectPlanning';
 import type { PortfolioAlert } from '@/types/portfolio';
-import type { PlanningBreakdown } from '@/types/projectPlanning';
+import type { PlanningBreakdown, PlanningComparison } from '@/types/projectPlanning';
 import type {
   DesvioDaLinhaDeBase,
   LinhaDeBase,
@@ -49,8 +49,7 @@ export function pendenciaDaLinhaDeBase(
   portfolioDaLinha: PortfolioDaLinhaOuNada,
   temLinhaDeBase: boolean,
 ): PortfolioAlert[] {
-  if (!linhaDeBasePendente(projeto, portfolioDaLinha, temLinhaDeBase)) return [];
-  return [{ level: 'attention', text: TEXTO_DA_PENDENCIA, href: linkDoPlanejamento(projeto.id) }];
+  return alertaDaLinhaDeBase(projeto.id, linhaDeBasePendente(projeto, portfolioDaLinha, temLinhaDeBase));
 }
 
 /** O destino do clique no card: o da primeira pendência com link, senão o projeto. */
@@ -86,3 +85,25 @@ export function desviosDaLinhaDeBase(linhaDeBase: LinhaDeBase, planejado: Planej
     linha('Resultado', base.result, hoje.result, false),
   ].map((item) => ({ ...item, desvio: centavos(item.desvio), piora: centavos(item.desvio) !== 0 && item.piora }));
 }
+
+/**
+ * Planejado × referência: o orçado; sem orçamento, a linha de base. Contra a linha de base o desvio
+ * aparece, mas não pede a aprovação do admin, que é só do planejado abaixo do orçado.
+ */
+export function compararComAReferencia(
+  planejado: PlanningBreakdown,
+  orcado: PlanningBreakdown | null,
+  linhaDeBase: LinhaDeBase | null,
+): PlanningComparison {
+  if (orcado) return { ...comparePlanning(planejado, orcado), referencia: 'orcado' };
+  if (!linhaDeBase) return comparePlanning(planejado, null);
+  return { ...comparePlanning(planejado, breakdownDaLinhaDeBase(linhaDeBase)), shortfall: 0, referencia: 'linha_de_base' };
+}
+
+/** O nome da coluna da referência no planejamento. */
+export const rotuloDaReferencia = (comparacao: PlanningComparison) =>
+  comparacao.referencia === 'linha_de_base' ? 'Linha de base' : 'Orçado';
+
+/** A pendência na Visão Geral do projeto aberto (a mesma do sino do card). */
+export const alertaDaLinhaDeBase = (projectId: string, pendente: boolean): PortfolioAlert[] =>
+  pendente ? [{ level: 'attention', text: TEXTO_DA_PENDENCIA, href: linkDoPlanejamento(projectId) }] : [];

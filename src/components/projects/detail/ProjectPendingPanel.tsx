@@ -1,4 +1,5 @@
 import { Bell } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import type { PortfolioAlert } from '@/types/portfolio';
 
@@ -29,7 +30,13 @@ export function ProjectPendingPanel(props: ProjectPendingPanelProps) {
             )}
           >
             <span className="font-semibold">{alert.level === 'late' ? 'Fora do planejado: ' : 'Pede atenção: '}</span>
-            {alert.text}
+            {alert.href ? (
+              <Link to={alert.href} className="underline underline-offset-4 hover:text-primary">
+                {alert.text}
+              </Link>
+            ) : (
+              alert.text
+            )}
           </li>
         ))}
       </ul>

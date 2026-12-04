@@ -12,7 +12,6 @@ import { useProjectStakeholders } from '@/hooks/useProjectStakeholders';
 import {
   budgetCommission,
   budgetedBreakdown,
-  comparePlanning,
   planningChecklist,
   planningCountsFrom,
 } from '@/lib/projectPlanning';
@@ -21,6 +20,8 @@ import {
   fetchWonOn,
 } from '@/services/projectPlanningService';
 import { fetchPlanningReadiness } from '@/services/planningReadinessService';
+import { compararComAReferencia } from '@/lib/linhaDeBase';
+import type { LinhaDeBase } from '@/types/linhaDeBase';
 import type { ProjectWithRelations } from '@/types/project';
 import type { PlanningReadinessProject } from '@/types/projectPlanning';
 
@@ -31,10 +32,10 @@ const clientNameOf = (project: ProjectWithRelations) =>
 
 /**
  * Tudo o que a tela de planejamento lê (US-0039): o checklist derivado das abas, o resultado
- * planejado contra o orçado e o último pedido de aprovação. As contas estão em
+ * planejado contra o orçado (sem orçamento, a linha de base) e o último pedido de aprovação. As contas estão em
  * `src/lib/projectPlanning.ts`, as mesmas do card do portfólio.
  */
-export function useProjectPlanning(project: ProjectWithRelations) {
+export function useProjectPlanning(project: ProjectWithRelations, linhaDeBase: LinhaDeBase | null = null) {
   const money = useMaskedCurrency();
   const { can } = useAuth();
   const { data: okrs = [] } = useProjectOKRs(project.id);
@@ -73,8 +74,9 @@ export function useProjectPlanning(project: ProjectWithRelations) {
     const contract = Number(project.total_value || 0);
     const commission = budget ? budgetCommission(budget) : 0;
     const planned = { contract, commission, labor: costSummary.laborPlanned, costs: costSummary.otherPlanned };
-    return comparePlanning(planned, budget ? budgetedBreakdown(budget, contract) : null);
-  }, [project.total_value, budget, costSummary.laborPlanned, costSummary.otherPlanned]);
+    // Sem orçamento, compara com a linha de base (US-0094).
+    return compararComAReferencia(planned, budget ? budgetedBreakdown(budget, contract) : null, linhaDeBase);
+  }, [project.total_value, budget, costSummary.laborPlanned, costSummary.otherPlanned, linhaDeBase]);
 
   return {
     counts,

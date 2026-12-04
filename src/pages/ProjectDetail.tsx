@@ -58,6 +58,8 @@ import type { CapabilityKey } from "@/lib/access/capabilities";
 import { useState } from "react";
 import { rotuloDoMotivo, type MotivoDoArquivamento } from "@/lib/projetoRemocao.constants";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSituacaoDaLinhaDeBase } from "@/hooks/useLinhaDeBase";
+import { ABA_DO_PLANEJAMENTO } from "@/lib/linhaDeBase";
 
 
 type ProjectCancellationFields = {
@@ -83,7 +85,8 @@ function meetingTabAccess(
 }
 
 /** Aba que não existe mais (US-0039): o link antigo `?tab=planning` abre a primeira aba. */
-const REMOVED_TABS = new Set(["planning"]);
+// `?tab=planejamento` (US-0094) abre o planejamento só com a pendência da linha de base; sem ela, a 1ª aba.
+const REMOVED_TABS = new Set(["planning", ABA_DO_PLANEJAMENTO]);
 
 /** Abas que o link do sino abre para quem não vê a ficha completa. */
 const LINKABLE_TABS = new Set(["emails", "reunioes"]);
@@ -140,6 +143,8 @@ function ProjetoCompleto() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
   const [hideValues, setHideValues] = useHideValuesPreference();
+  // Sem orçamento: a marca, a linha de base e a pendência (US-0094). Antes dos retornos: é hook.
+  const linhaDeBase = useSituacaoDaLinhaDeBase(project ?? { id: id ?? "" }, podeVerValores);
 
   const handleUpdate = (data: CreateProjectInput, justification?: string) => {
     if (!project) return;
@@ -338,7 +343,10 @@ function ProjetoCompleto() {
 
   // Projeto em planejamento abre no planejamento guiado por checklist (US-0039). O membro da
   // equipe vê a tela dele, com o aviso de planejamento (US-0086).
-  if (isPlanning && canAccessFullProject) {
+  // Já em andamento sem linha de base: o sino leva ao planejamento, que fixa a linha de base sem
+  // voltar a fase (US-0094, decisão 5).
+  const planejaLinhaDeBase = !isPlanning && linhaDeBase.pendente && searchParams.get("tab") === ABA_DO_PLANEJAMENTO;
+  if ((isPlanning || planejaLinhaDeBase) && canAccessFullProject) {
     return (
       <AppLayout title={project.name} hideHeader>
         <HideValuesProvider value={mascararValores}>
@@ -347,10 +355,17 @@ function ProjetoCompleto() {
               project={project}
               trilha={trilha}
               actions={headerActions}
-              subtitle={planningSinceText(project.created_at, project.start_date, new Date())}
+              subtitle={isPlanning ? planningSinceText(project.created_at, project.start_date, new Date()) : undefined}
               extraMeta={<PlanningHeaderMeta project={project} mostrarValores={podeVerValores} />}
+              semOrcamento={linhaDeBase.semOrcamento}
             />
-            <ProjectPlanningView project={project} canEdit={canEdit} podeVerValores={podeVerValores} />
+            <ProjectPlanningView
+              project={project}
+              canEdit={canEdit}
+              podeVerValores={podeVerValores}
+              fixaLinhaDeBase={planejaLinhaDeBase}
+              linhaDeBase={linhaDeBase.linhaDeBase}
+            />
           </div>
           {projectDialogs}
         </HideValuesProvider>
@@ -374,7 +389,7 @@ function ProjetoCompleto() {
     <AppLayout title={project.name} hideHeader>
       <HideValuesProvider value={mascararValores}>
         <div className="space-y-4">
-          <ProjectHeader project={project} trilha={trilha} />
+          <ProjectHeader project={project} trilha={trilha} semOrcamento={linhaDeBase.semOrcamento} />
 
         {isCancelled && cancellation.cancellation_reason && (
           <div className="flex items-start gap-3 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm">
@@ -447,7 +462,7 @@ function ProjetoCompleto() {
           {canAccessFullProject && (
             <>
               <TabsContent value="overview" className="mt-6">
-                <ProjectOverviewTab project={project} onNavigateToTab={setActiveTab} podeGerir={canManageProject} mostrarValores={podeVerValores} />
+                <ProjectOverviewTab project={project} onNavigateToTab={setActiveTab} podeGerir={canManageProject} mostrarValores={podeVerValores} linhaDeBase={linhaDeBase} />
               </TabsContent>
 
               <TabsContent value="okrs" className="mt-6">

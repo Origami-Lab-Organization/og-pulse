@@ -84,6 +84,8 @@ export interface PlanningComparison {
   budgeted: (PlanningBreakdown & PlanningResult) | null;
   /** Quanto o resultado planejado ficou abaixo do orçado (0 quando não ficou). */
   shortfall: number;
+  /** Com o que compara: o orçado ou, sem orçamento, a linha de base (US-0094). */
+  referencia?: 'orcado' | 'linha_de_base';
 }
 
 export type PlanningApprovalStatus = 'requested' | 'approved' | 'returned' | 'cancelled';

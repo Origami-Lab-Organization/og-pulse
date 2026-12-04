@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -17,6 +18,9 @@ import {
   notifyPlanning,
   requestPlanningApproval,
 } from '@/services/projectPlanningService';
+import { fixarLinhaDeBase } from '@/services/linhaDeBaseService';
+import { CHAVE_DAS_LINHAS_DE_BASE, chaveDaLinhaDeBase } from '@/hooks/useLinhaDeBase';
+import type { LinhaDeBase } from '@/types/linhaDeBase';
 import type { ProjectWithRelations } from '@/types/project';
 import type { PlanningItemKey } from '@/types/projectPlanning';
 import { PlanningChecklistPanel } from './PlanningChecklistPanel';
@@ -34,6 +38,13 @@ interface ProjectPlanningViewProps {
   canEdit: boolean;
   /** `financeiro:ler`: sem ela, sem a aba Custos e sem o resultado planejado em R$ (US-0087). */
   podeVerValores?: boolean;
+  /**
+   * Projeto já em andamento sem linha de base (US-0094): "Concluir planejamento" fixa a linha de base
+   * e a fase não muda.
+   */
+  fixaLinhaDeBase?: boolean;
+  /** A linha de base, para o projeto sem orçamento comparar com ela (US-0094). */
+  linhaDeBase?: LinhaDeBase | null;
 }
 
 const tabClass =
@@ -45,6 +56,7 @@ function usePlanningActions(project: ProjectWithRelations) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: allocations = [] } = useProjectAllocations(project.id, false);
+  const navigate = useNavigate();
   const [isBusy, setIsBusy] = useState(false);
   const tenantId = employee?.tenant_id ?? '';
 
@@ -85,7 +97,15 @@ function usePlanningActions(project: ProjectWithRelations) {
     toast({ title: `${project.name} está em Entrega de Valor`, description: 'A equipe foi avisada.' });
   };
 
-  return { isBusy, refresh, run, conclude, notifyGp, tenantId };
+  const fixar = async () => {
+    await fixarLinhaDeBase(project.id);
+    queryClient.invalidateQueries({ queryKey: chaveDaLinhaDeBase(project.id) });
+    queryClient.invalidateQueries({ queryKey: CHAVE_DAS_LINHAS_DE_BASE });
+    toast({ title: `Linha de base de ${project.name} fixada` });
+    navigate(`/projects/${project.id}`);
+  };
+
+  return { isBusy, refresh, run, conclude, fixar, notifyGp, tenantId };
 }
 
 /**
@@ -94,9 +114,9 @@ function usePlanningActions(project: ProjectWithRelations) {
  * Os dados que vieram da venda ficam no cabeçalho (`PlanningHeaderMeta`).
  */
 export function ProjectPlanningView(props: ProjectPlanningViewProps) {
-  const { project, canEdit, podeVerValores = true } = props;
+  const { project, canEdit, podeVerValores = true, fixaLinhaDeBase = false, linhaDeBase = null } = props;
   const { employee, can } = useAuth();
-  const planning = useProjectPlanning(project);
+  const planning = useProjectPlanning(project, linhaDeBase);
   const actions = usePlanningActions(project);
   const [tab, setTab] = useState<PlanningItemKey>(PLANNING_TABS[0].key);
   const [finish, setFinish] = useState<{ open: boolean; asApproval: boolean }>({ open: false, asApproval: false });
@@ -150,7 +170,7 @@ export function ProjectPlanningView(props: ProjectPlanningViewProps) {
           await actions.notifyGp('project_planning_approved', `Planejamento de ${project.name} aprovado`, 'O admin aprovou o planejamento abaixo do orçado e o projeto foi para Entrega de Valor.');
         }
       }
-      await actions.conclude();
+      await (fixaLinhaDeBase ? actions.fixar() : actions.conclude());
       setFinish({ open: false, asApproval: false });
     }, 'Não deu para concluir o planejamento');
 
@@ -231,6 +251,7 @@ export function ProjectPlanningView(props: ProjectPlanningViewProps) {
         checklist={checklist}
         comparison={comparison}
         asApproval={finish.asApproval}
+        fixaLinhaDeBase={fixaLinhaDeBase}
         isPending={actions.isBusy}
         onGoToTab={goToTab}
         onConfirm={confirmFinish}
