@@ -73,7 +73,9 @@ serve(async (req) => {
           .from("project_members")
           .select("project_id, projects!inner(portfolio_stage)")
           .eq("employee_id", employee.id)
-          .not("projects.portfolio_stage", "in", '("planning","completed")');
+          .not("projects.portfolio_stage", "in", '("planning","completed")')
+          // Cancelado é marca (US-0095): a fase fica, então a marca também tira o projeto.
+          .is("projects.cancelled_at", null);
 
         if (memberError) {
           console.error(`Error fetching memberships for employee ${employee.id}:`, memberError);

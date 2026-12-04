@@ -5841,6 +5841,8 @@ export type Database = {
           budget_id: string | null
           cancellation_notes: string | null
           cancellation_reason: string | null
+          cancelamento_desfeito_em: string | null
+          cancelamento_desfeito_por: string | null
           cancelled_at: string | null
           cancelled_by: string | null
           client_id: string | null
@@ -5888,6 +5890,8 @@ export type Database = {
           budget_id?: string | null
           cancellation_notes?: string | null
           cancellation_reason?: string | null
+          cancelamento_desfeito_em?: string | null
+          cancelamento_desfeito_por?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
           client_id?: string | null
@@ -5935,6 +5939,8 @@ export type Database = {
           budget_id?: string | null
           cancellation_notes?: string | null
           cancellation_reason?: string | null
+          cancelamento_desfeito_em?: string | null
+          cancelamento_desfeito_por?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
           client_id?: string | null
@@ -5972,6 +5978,20 @@ export type Database = {
           value_book_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_cancelamento_desfeito_por_fkey"
+            columns: ["cancelamento_desfeito_por"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "projects_client_id_fkey"
             columns: ["client_id"]
@@ -8198,6 +8218,23 @@ export type Database = {
         Args: { p_de: string; p_para: string }
         Returns: string
       }
+      cancelar_projeto: {
+        Args: {
+          p_data: string
+          p_motivo: string
+          p_observacao?: string | null
+          p_project_id: string
+        }
+        Returns: undefined
+      }
+      desfazer_cancelamento_do_projeto: {
+        Args: { p_project_id: string }
+        Returns: undefined
+      }
+      projeto_em_andamento: {
+        Args: { p_cancelled_at: string | null; p_portfolio_stage: string }
+        Returns: boolean
+      }
       carteira_de_clientes: {
         Args: { p_tenant: string }
         Returns: {
@@ -8221,6 +8258,10 @@ export type Database = {
           ganho_em: string | null
           parceiro: boolean
           antes_do_pulse: number | null
+          projeto_fase: string | null
+          projeto_cancelado: boolean | null
+          projeto_fim: string | null
+          projeto_continuo: boolean | null
         }[]
       }
       can_manage_project: {

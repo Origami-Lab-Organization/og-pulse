@@ -216,7 +216,7 @@ export function useFinancialEvolution(
 
       let projectsQuery = supabase
         .from('projects')
-        .select('id, start_date, is_billable, status, cancelled_at')
+        .select('id, start_date, is_billable, cancelled_at')
         .eq('tenant_id', tenantId);
 
       if (!isAdmin && currentEmployeeId) {

@@ -8,6 +8,7 @@ import {
   garantirVinculoPorAlocacao,
   projetosComAlocacao,
 } from '@/services/projectMembershipService';
+import { soEmAndamento } from '@/lib/projetoEmAndamento';
 
 export interface MyProjectSummary {
   id: string;
@@ -16,7 +17,6 @@ export interface MyProjectSummary {
   startDate: string;
   endDate: string | null;
   durationMonths: number;
-  status: string;
   portfolioStage: string;
   serviceLine: string | null;
   isContinuous: boolean;
@@ -38,7 +38,7 @@ export interface MyProjectSummary {
 }
 
 async function buscarMemberships(employeeId: string) {
-  const { data, error } = await supabase
+  const consulta = supabase
     .from('project_members')
     .select(`
       id,
@@ -47,14 +47,15 @@ async function buscarMemberships(employeeId: string) {
       project_id,
       projects!inner (
         id, name, description, start_date, end_date, is_continuous,
-        duration_months, status, portfolio_stage, service_line,
+        duration_months, portfolio_stage, cancelled_at, service_line,
         is_billable, is_internal_product,
         clients (company_name, trading_name),
         manager_id
       )
     `)
-    .eq('employee_id', employeeId)
-    .not('projects.portfolio_stage', 'in', '("completed")');
+    .eq('employee_id', employeeId);
+  // US-0095: em andamento pela regra única (nem concluído nem cancelado).
+  const { data, error } = await soEmAndamento(consulta, 'projects');
 
   if (error) throw error;
   return data ?? [];
@@ -184,7 +185,6 @@ export const useMyProjects = () => {
           startDate: project.start_date,
           endDate: project.end_date ?? null,
           durationMonths: project.duration_months ?? 0,
-          status: project.status,
           portfolioStage: project.portfolio_stage,
           serviceLine: project.service_line ?? null,
           isContinuous: project.is_continuous,

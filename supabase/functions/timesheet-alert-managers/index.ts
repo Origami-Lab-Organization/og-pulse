@@ -73,7 +73,9 @@ serve(async (req) => {
         .from("projects")
         .select("id, name, manager_id")
         .eq("tenant_id", tenant_id)
-        .not("portfolio_stage", "in", '("planning","completed")');
+        .not("portfolio_stage", "in", '("planning","completed")')
+        // Cancelado é marca (US-0095): a fase fica, então a marca também tira o projeto.
+        .is("cancelled_at", null);
 
       if (projectsError) {
         console.error(`Error fetching projects for tenant ${tenant_id}:`, projectsError);

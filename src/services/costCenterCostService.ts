@@ -71,7 +71,6 @@ export interface EmployeeCostRow {
 export interface ProjectServiceRow {
   id: string;
   name: string;
-  status?: string | null;
   cancelled_at?: string | null;
 }
 
@@ -138,7 +137,7 @@ export async function fetchCostInputs(tenantId: string, startDate: string, endDa
     .then(rowsOf<Holiday>('os feriados da empresa'));
   const projectsP = db
     .from('projects')
-    .select('id, name, status, cancelled_at')
+    .select('id, name, cancelled_at')
     .eq('tenant_id', tenantId)
     .then(rowsOf<ProjectServiceRow>('os projetos'));
   // Sem `tenant_id`: `project_members` se isola pelo projeto (e pela RLS), como

@@ -3,8 +3,8 @@ import type { Database } from '@/integrations/supabase/types';
 import { tabela } from '@/services/prospectingTables';
 import { countCommercialContactsByClient } from '@/services/commercialContactService';
 import type { ClientDB, CreateClientInput, OpcoesDoFiltroDeClientes } from '@/types/client';
-import { MESES_DE_ENCERRAMENTO_RECENTE, STATUS_CONCLUIDO, STATUS_EM_ANDAMENTO } from '@/lib/clientesDoFiltro.constants';
-import { STATUS_CANCELADO } from '@/lib/projetoCancelado';
+import { MESES_DE_ENCERRAMENTO_RECENTE } from '@/lib/clientesDoFiltro.constants';
+import { EM_ANDAMENTO_NO_OR, canceladoDesdeNoOr, concluidoDesdeNoOr } from '@/lib/projetoEmAndamento';
 import { format, subMonths } from 'date-fns';
 
 export interface ClienteDoFiltro {
@@ -18,11 +18,9 @@ export type ClienteDaCarteira = Database['public']['Functions']['carteira_de_cli
 /** O `or` do PostgREST com os projetos que contam como recentes para o filtro de clientes. */
 function projetoRecente({ incluirCanceladoRecente = false }: OpcoesDoFiltroDeClientes): string {
   const desde = format(subMonths(new Date(), MESES_DE_ENCERRAMENTO_RECENTE), 'yyyy-MM-dd');
-  const recentes = [
-    `status.in.(${STATUS_EM_ANDAMENTO.join(',')})`,
-    `and(status.eq.${STATUS_CONCLUIDO},completed_date.gte.${desde})`,
-  ];
-  if (incluirCanceladoRecente) recentes.push(`and(status.eq.${STATUS_CANCELADO},cancelled_at.gte.${desde})`);
+  // US-0095: em andamento pela regra única; concluído e cancelado pela fase e pela marca.
+  const recentes = [EM_ANDAMENTO_NO_OR, concluidoDesdeNoOr(desde)];
+  if (incluirCanceladoRecente) recentes.push(canceladoDesdeNoOr(desde));
   return recentes.join(',');
 }
 

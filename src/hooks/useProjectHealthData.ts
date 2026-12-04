@@ -13,6 +13,8 @@ import {
 } from '@/lib/projectHealthCalculator';
 import type { KeyResultConfidenceLevel } from '@/types/projectOkr';
 import { leituraComCusto } from '@/services/custoDaHoraService';
+import { soEmAndamento } from '@/lib/projetoEmAndamento';
+import { PORTFOLIO_STAGE } from '@/types/portfolio';
 import { FonteComCusto } from '@/types/custoDaHora';
 
 /** Hora lançada no projeto, só com o que entra no custo. */
@@ -114,14 +116,16 @@ export function useProjectHealthData(filters: AnalyticsFilters, options?: { enab
       if (!tenantId) throw new Error('No tenant');
 
       // ── 1. Projects ──────────────────────────────────────────────────────────
-      // Só projeto em andamento que toca o período. Concluído, cancelado, pausado ou ainda
-      // em planejamento não tem horas nem receita no recorte e sairia "Crítico" por falta de
-      // dado, não por saúde (dashboard admin listava projetos concluídos, 09/09/2026).
-      let projectsQuery = supabase
-        .from('projects')
-        .select('id, name, start_date, client_id, manager_id')
-        .eq('tenant_id', tenantId)
-        .eq('status', 'active')
+      // Só projeto em andamento (regra única, US-0095) e fora do planejamento que toca o período.
+      // Concluído, cancelado ou ainda em planejamento não tem horas nem receita no recorte e
+      // sairia "Crítico" por falta de dado, não por saúde (09/09/2026).
+      let projectsQuery = soEmAndamento(
+        supabase
+          .from('projects')
+          .select('id, name, start_date, client_id, manager_id')
+          .eq('tenant_id', tenantId)
+          .neq('portfolio_stage', PORTFOLIO_STAGE.PLANNING),
+      )
         .lte('start_date', endStr)
         .or(`end_date.is.null,end_date.gte.${startStr}`);
 

@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, addDays, parseISO } from 'date-fns';
 import { SaidaDeEquipe } from '@/lib/saidaDeEquipe';
+import { soEmAndamento } from '@/lib/projetoEmAndamento';
+import { PORTFOLIO_STAGE } from '@/types/portfolio';
 
 /**
  * A saída da equipe é do PAR (projeto, pessoa), não do projeto: na visão do gestor a mesma
@@ -156,8 +158,9 @@ export const useActiveProjectsWithMembers = (options?: ActiveProjectsFilterOptio
             )
           )
         `)
-        .or('status.eq.active,portfolio_stage.neq.planning')
-        .neq('portfolio_stage', 'completed');
+        // US-0095: em andamento pela regra única e, como antes, fora do Planejamento.
+        .neq('portfolio_stage', PORTFOLIO_STAGE.PLANNING);
+      query = soEmAndamento(query);
 
       // Se não é admin, filtra apenas projetos onde é gerente
       if (!options?.isAdmin && options?.employeeId) {
