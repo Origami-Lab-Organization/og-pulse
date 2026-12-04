@@ -38,7 +38,7 @@
 --
 -- Rollback: supabase/rollback/20261204120000_situacao_unica_sem_ler_o_status_rollback.sql
 -- Ensaio:   supabase/tests/contracao-us-0095.sql
--- Passo 2:  docs/contracao-us-0095-passo-2.sql (NÃO está em supabase/migrations: entra num PR seguinte)
+-- Passo 2:  .harness/docs/contracao-us-0095-passo-2/migration.sql (NÃO está em supabase/migrations: entra num PR seguinte)
 
 -- 1. A marca Cancelado ganha gatilho próprio -----------------------------------------------------------
 
