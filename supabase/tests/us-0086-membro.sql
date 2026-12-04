@@ -1,4 +1,6 @@
 -- US-0086 — ensaio em produção da visão do membro, numa transação desfeita (nada fica gravado).
+-- (04/12/2026: a contração, escrita como 20261203122000, é a 20261204110000; o ensaio da contração
+-- com os caminhos de hoje é `supabase/tests/contracao-us-0086-0087.sql`.)
 --
 -- O QUE PROVA, com as três migrations aplicadas dentro da mesma transação:
 --   membro (alocado, sem financeiro:ler, alocacao:ler nem projeto:gerir-qualquer, não é o GP):
@@ -24,7 +26,7 @@ BEGIN;
 
 \i supabase/migrations/20261203120000_horas_so_da_propria_pessoa.sql
 \i supabase/migrations/20261203121000_custo_hora_por_views.sql
-\i supabase/migrations/20261203122000_custo_hora_fora_do_alcance_do_membro.sql
+\i supabase/migrations/20261204110000_custo_hora_fora_do_alcance_do_membro.sql
 
 -- ---------- quem é quem (como postgres) ----------
 CREATE TEMP TABLE ensaio_alvo AS

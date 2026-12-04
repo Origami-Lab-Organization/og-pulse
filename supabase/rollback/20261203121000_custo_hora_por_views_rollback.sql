@@ -1,6 +1,6 @@
 -- Rollback de 20261203121000_custo_hora_por_views: simulate_allocation_margin_impact volta a ler a
 -- tabela (corpo de 20260917140000) e as quatro views saem. Só rodar DEPOIS do rollback de
--- 20261203122000 (com a coluna revogada, a função antiga falha) e com o front que não lê as views.
+-- 20261204110000 (escrita como 20261203122000; com a coluna revogada, a função antiga falha) e com o front que não lê as views.
 -- Sem BEGIN/COMMIT: quem roda envolve por fora.
 
 CREATE OR REPLACE FUNCTION public.simulate_allocation_margin_impact(p_project_id uuid, p_employee_id uuid, p_months jsonb)
