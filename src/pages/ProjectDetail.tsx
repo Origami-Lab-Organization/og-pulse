@@ -365,6 +365,7 @@ function ProjetoCompleto() {
               podeVerValores={podeVerValores}
               fixaLinhaDeBase={planejaLinhaDeBase}
               linhaDeBase={linhaDeBase.linhaDeBase}
+              aoFixarLinhaDeBase={() => navigate(`/projects/${project.id}`)}
             />
           </div>
           {projectDialogs}
