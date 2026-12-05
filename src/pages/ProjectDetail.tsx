@@ -16,6 +16,7 @@ import { ProjectHeader } from "@/components/projects/detail/ProjectHeader";
 import { projectTabClass } from "@/components/projects/detail/projectTabClass";
 import { ProjectOverviewTab } from "@/components/projects/detail/ProjectOverviewTab";
 import { AcoesDeEncerramentoDoProjeto } from "@/components/projects/detail/encerramento/AcoesDeEncerramento";
+import { NovaOportunidadeDoProjeto } from "@/components/projects/detail/extensao/NovaOportunidadeDoProjeto";
 import { ProjectCostsTab } from "@/components/projects/detail/ProjectCostsTab";
 import { ProjectFinancialTab } from "@/components/projects/detail/ProjectFinancialTab";
 import { ProjectOKRsTab } from "@/components/projects/detail/ProjectOKRsTab";
@@ -289,6 +290,7 @@ function ProjetoCompleto() {
       <div className="flex items-center gap-2">
         {/* Concluir e reabrir no projeto, nunca pelo arrasto no quadro (US-0043). */}
         <AcoesDeEncerramentoDoProjeto project={project} podeGerir={canManageProject} />
+        <NovaOportunidadeDoProjeto projeto={project} podeGerir={canManageProject} />
         {podeDesfazerCancelamento && (
           <DesfazerCancelamento
             projectId={project.id}

@@ -401,6 +401,7 @@ export async function ligarSupabaseFalso(page: Page, opcoes: OpcoesDoSupabaseFal
     const [, servico, , recurso] = url.pathname.split('/');
     if (servico === ServicoDoSupabase.AUTH) return responderAuth(route, url.pathname, falso.usuario);
     if (servico === ServicoDoSupabase.REST) return responderRest(route, falso, url, recurso);
+    if (servico === ServicoDoSupabase.FUNCTIONS) return json(route, opcoes.bordas?.[url.pathname.split('/').pop() ?? ''] ?? {});
     return json(route, {});
   });
 

@@ -209,6 +209,8 @@ export const HELP_GROUPS: HelpGroup[] = [
           'A empresa vira cliente sozinha quando a Oportunidade chega a Ganho; não há cadastro de cliente.',
           'Abra o cliente para ver os projetos e as oportunidades ligadas a ele.',
           'Nome, CNPJ e site vêm da empresa; quem pode editar empresas e oportunidades edita.',
+          'Cliente pediu extensão ou contrato novo? Na página da empresa, "Nova Oportunidade" oferece "Do zero", que passa pela Qualificação, e "Já qualificada": escolha o serviço e confirme Budget e Timing com o que sabemos e a fonte. Authority e Need vêm do relacionamento, e a Oportunidade entra direto em Oportunidade qualificada, mesmo que a empresa já tenha outra em andamento.',
+          'No projeto de cliente em andamento, o GP abre a extensão pelo botão "Nova Oportunidade" do projeto. Ela já vem com o nome "Extensão — projeto", o serviço do projeto e o GP como responsável, e aparece na Visão Geral do projeto até terminar em Ganho ou Perda.',
         ],
         mcp: {
           server: null,

@@ -483,8 +483,8 @@ Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o é
 | [US-0097](stories/5-pronto/US-0097-projetos-horas-nao-lancadas-do-cancelado.md) | Horas não lançadas do projeto cancelado contam até a data do cancelamento | GP ou admin | Pronto | Pronta |
 | [US-0098](stories/5-pronto/US-0098-configuracoes-alertas-de-renovacao.md) | Alertas de renovação configurados pelo admin | Admin | Pronto | Pronta |
 | [US-0099](stories/9-arquivadas/US-0099-comercial-ganho-sem-projeto-no-chat.md) | O chat avisa do Ganho sem projeto e diz como criar | Comercial | Arquivada (todo Ganho gera projeto) | Pronta |
-| [US-0100](stories/4-em-desenvolvimento/01-US-0100-comercial-oportunidades-no-lugar-de-prospeccao.md) | Oportunidades no lugar de Prospecção, e o título pela empresa | Comercial | Em desenvolvimento | Pronta |
-| [US-0101](stories/1-a-fazer/US-0101-comercial-nova-oportunidade-do-cliente.md) | Nova Oportunidade de quem já é cliente, já qualificada | Comercial ou GP | A fazer | Não refinada |
+| [US-0100](stories/5-pronto/US-0100-comercial-oportunidades-no-lugar-de-prospeccao.md) | Oportunidades no lugar de Prospecção, e o título pela empresa | Comercial | Pronto | PR #203 |
+| [US-0101](stories/4-em-desenvolvimento/01-US-0101-comercial-nova-oportunidade-do-cliente.md) | Nova Oportunidade de quem já é cliente, já qualificada | Comercial | Em desenvolvimento | Testada na 8080; PR aberto |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 

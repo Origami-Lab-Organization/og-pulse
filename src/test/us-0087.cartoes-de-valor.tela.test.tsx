@@ -19,6 +19,9 @@ vi.mock('@/components/projects/detail/ProjectTeamThisMonth', () => ({
   ProjectTeamThisMonth: () => <section>Equipe do mês</section>,
 }));
 // O encerramento (US-0043) tem teste próprio; aqui basta saber que ele aparece e que as pendências chegam.
+// US-0101: a extensão no projeto (ação e lista) tem teste próprio.
+vi.mock('@/components/projects/detail/extensao/NovaOportunidadeDoProjeto', () => ({ NovaOportunidadeDoProjeto: () => null }));
+vi.mock('@/components/projects/detail/extensao/ExtensoesDoProjeto', () => ({ ExtensoesDoProjeto: () => null }));
 vi.mock('@/components/projects/detail/encerramento/EncerramentoNaVisaoGeral', () => ({
   EncerramentoNaVisaoGeral: () => <section>Bloco do encerramento</section>,
 }));

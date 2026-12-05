@@ -6,6 +6,7 @@ import { alertasSemValores } from '@/lib/portfolioBoard';
 import { pendenciasDeEncerramento } from '@/lib/encerramento';
 import { useSituacaoDoEncerramento } from '@/hooks/useEncerramento';
 import { EncerramentoNaVisaoGeral } from './encerramento/EncerramentoNaVisaoGeral';
+import { ExtensoesDoProjeto } from './extensao/ExtensoesDoProjeto';
 import { ProjectPendingPanel } from './ProjectPendingPanel';
 import { ProjectTeamThisMonth } from './ProjectTeamThisMonth';
 
@@ -29,6 +30,7 @@ export function VisaoGeralSemValores({ project, onNavigateToTab, podeGerir }: Vi
         podeGerir={podeGerir}
         onAbrirObjetivos={onNavigateToTab ? () => onNavigateToTab('okrs') : undefined}
       />
+      <ExtensoesDoProjeto projectId={project.id} />
       <div className="grid gap-4 md:grid-cols-2">
         {project.description && (
           <Card>

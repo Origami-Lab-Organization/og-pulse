@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Handshake, History, MoreVertical, Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMarcarEmpresa } from '@/hooks/useMarcasDaEmpresa';
+import { useClienteDaEmpresa, useServicoDoCliente } from '@/hooks/useOportunidadeDoCliente';
 import { useUpdateProspectStage } from '@/hooks/useProspects';
 import { nomeDaEmpresa } from '@/lib/prospecting/empresasReceita';
 import { ETAPA_A_ABORDAR, FASE_DA_EMPRESA } from '@/lib/prospecting/faseDaEmpresa.constants';
@@ -18,43 +19,106 @@ import type { ModoDaDecisao } from '@/types/decisoesDaBase';
 import type { EmpresaDaFicha } from '@/types/fichaReceita';
 import type { EmpresaParaMarcar } from '@/types/marcasDaEmpresa';
 import type { ProspectWithCompany } from '@/types/prospect';
+import { TipoDaPorta, type ClienteDaEmpresa } from '@/types/oportunidadeDoCliente';
 import { CompanyDetailDialog } from '@/components/prospeccao/CompanyDetailDialog';
 import { DiscardProspectDialog } from '@/components/prospeccao/DiscardProspectDialog';
 import { ColocarParaAbordarDialog } from '@/components/prospeccao/receita/ColocarParaAbordarDialog';
 import { DecisaoNaBaseDialog } from '@/components/prospeccao/receita/DecisaoNaBaseDialog';
+import { NovaOportunidadeDoCliente } from '@/components/prospeccao/cliente/NovaOportunidadeDoCliente';
+import { OportunidadeQualificadaDialog } from '@/components/prospeccao/cliente/OportunidadeQualificadaDialog';
 import { AntesDoPulseDialog } from './AntesDoPulseDialog';
 import type { EmpresaDaPagina } from './useEmpresaDaPagina';
 import { linkDaOportunidade } from '@/lib/prospecting/rotas';
 
 const DECIDIR = { NAO_AGORA: 'nao_agora' as ModoDaDecisao, DESCARTAR: 'descartar' as ModoDaDecisao };
 
+const idDaEmpresa = (pagina: EmpresaDaPagina) => pagina.empresaDoPulse?.id ?? null;
+
+interface PropsDaAcaoPrincipal {
+  pagina: EmpresaDaPagina;
+  podeEditar: boolean;
+  /** A empresa é cliente (US-0101): "Nova Oportunidade" oferece "Já qualificada". */
+  cliente: boolean;
+  onMover: () => void;
+  onQualificada: () => void;
+}
+
+/** Com Oportunidade em andamento, a do cliente fica ao lado, só "Já qualificada" (cenário 1). */
+function AoLado(props: PropsDaAcaoPrincipal & { children: ReactNode }) {
+  const { podeEditar, cliente, onQualificada, children } = props;
+  return (
+    <>
+      {children}
+      {podeEditar && cliente && <NovaOportunidadeDoCliente secundaria onQualificada={onQualificada} />}
+    </>
+  );
+}
+
+/** Sem Oportunidade em andamento: o cliente escolhe o caminho; os demais vão para a Qualificação. */
+function SemOportunidadeAtiva(props: PropsDaAcaoPrincipal) {
+  const { cliente, onMover, onQualificada } = props;
+  if (cliente) return <NovaOportunidadeDoCliente onDoZero={onMover} onQualificada={onQualificada} />;
+  return <Button onClick={onMover}>Mover para qualificação</Button>;
+}
+
+/**
+ * Cliente pela função do banco (que enxerga o cliente mesmo com Oportunidade em andamento) ou pela
+ * fase Cliente, que a relação da Base já dá.
+ */
+const ehCliente = (pagina: EmpresaDaPagina, cliente: ClienteDaEmpresa | null | undefined) =>
+  !!cliente || pagina.fase === FASE_DA_EMPRESA.CLIENTE;
+
 /** A ação principal pela fase (US-0053): qualificar, criar, abrir ou abrir uma nova Oportunidade. */
-function AcaoPrincipal(props: { pagina: EmpresaDaPagina; empresa: EmpresaDaFicha; podeEditar: boolean; onMover: () => void }) {
-  const { pagina, podeEditar, onMover } = props;
+function AcaoPrincipal(props: PropsDaAcaoPrincipal) {
+  const { pagina, podeEditar } = props;
   const navigate = useNavigate();
   const mudarEtapa = useUpdateProspectStage();
   const { fase, ativa } = pagina;
   if (fase === FASE_DA_EMPRESA.ANDAMENTO && ativa) {
-    return <Button onClick={() => navigate(linkDaOportunidade(ativa.id))}>Abrir Oportunidade</Button>;
+    return (
+      <AoLado {...props}>
+        <Button onClick={() => navigate(linkDaOportunidade(ativa.id))}>Abrir Oportunidade</Button>
+      </AoLado>
+    );
   }
   if (!podeEditar) return null;
   if (fase === FASE_DA_EMPRESA.QUALIFICACAO && ativa) {
     return (
-      <Button disabled={mudarEtapa.isPending} onClick={() => mudarEtapa.mutate({ id: ativa.id, stage: ETAPA_A_ABORDAR })}>
-        <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-        Criar Oportunidade
-      </Button>
+      <AoLado {...props}>
+        <Button disabled={mudarEtapa.isPending} onClick={() => mudarEtapa.mutate({ id: ativa.id, stage: ETAPA_A_ABORDAR })}>
+          <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Criar Oportunidade
+        </Button>
+      </AoLado>
     );
   }
-  if (fase === FASE_DA_EMPRESA.CLIENTE) {
-    return (
-      <Button onClick={onMover}>
-        <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-        Nova Oportunidade
-      </Button>
-    );
-  }
-  return <Button onClick={onMover}>Mover para qualificação</Button>;
+  return <SemOportunidadeAtiva {...props} />;
+}
+
+/** A Oportunidade já qualificada da empresa cliente (US-0101), com o serviço sugerido. */
+interface PropsDaQualificadaDaEmpresa {
+  pagina: EmpresaDaPagina;
+  empresa: EmpresaDaFicha;
+  cliente: ClienteDaEmpresa | null | undefined;
+  podeEditar: boolean;
+  aberta: boolean;
+  onAbertaChange: (aberta: boolean) => void;
+}
+
+function QualificadaDaEmpresa(props: PropsDaQualificadaDaEmpresa) {
+  const { pagina, empresa, cliente, podeEditar, aberta, onAbertaChange } = props;
+  const { employee } = useAuth();
+  const servicoId = useServicoDoCliente(cliente, pagina.empresaDoPulse);
+  if (!podeEditar || !ehCliente(pagina, cliente) || !pagina.empresaDoPulse) return null;
+  return (
+    <OportunidadeQualificadaDialog
+      porta={{ tipo: TipoDaPorta.EMPRESA, companyId: pagina.empresaDoPulse.id }}
+      titulo={nomeDaEmpresa(empresa)}
+      inicial={{ servicoId, ownerId: employee?.id ?? '', nome: '' }}
+      aberta={aberta}
+      onAbertaChange={onAbertaChange}
+    />
+  );
 }
 
 interface MenuProps {
@@ -171,12 +235,20 @@ export function AcoesDaEmpresa(props: { pagina: EmpresaDaPagina; empresa: Empres
   const [editando, setEditando] = useState(false);
   const [decidindo, setDecidindo] = useState<ModoDaDecisao | null>(null);
   const [perdendo, setPerdendo] = useState<ProspectWithCompany | null>(null);
+  const [qualificada, setQualificada] = useState(false);
+  const { data: cliente } = useClienteDaEmpresa(idDaEmpresa(pagina), can('prospeccao:ler'));
   const comRelacao = { ...empresa, relacao: pagina.ficha.data?.relacao ?? null };
   const { paraMarcar, alternarParceiro, antesDoPulseAtual } = useMarcasDaPagina(pagina, empresa);
 
   return (
     <div className="flex items-center gap-1">
-      <AcaoPrincipal pagina={pagina} empresa={empresa} podeEditar={podeEditar} onMover={() => setMovendo(true)} />
+      <AcaoPrincipal
+        pagina={pagina}
+        podeEditar={podeEditar}
+        cliente={ehCliente(pagina, cliente)}
+        onMover={() => setMovendo(true)}
+        onQualificada={() => setQualificada(true)}
+      />
       {(podeEditar || podeMarcarAntes) && (
         <MenuDaEmpresa
           pagina={pagina}
@@ -196,6 +268,14 @@ export function AcoesDaEmpresa(props: { pagina: EmpresaDaPagina; empresa: Empres
         atual={antesDoPulseAtual}
       />
       <ColocarParaAbordarDialog empresas={[comRelacao]} aberta={movendo} onAbertaChange={setMovendo} />
+      <QualificadaDaEmpresa
+        pagina={pagina}
+        empresa={empresa}
+        cliente={cliente}
+        podeEditar={podeEditar}
+        aberta={qualificada}
+        onAbertaChange={setQualificada}
+      />
       <DecisaoNaBaseDialog modo={decidindo} empresas={[{ cnpj: empresa.cnpj, nome: nomeDaEmpresa(empresa) }]} onFechar={() => setDecidindo(null)} />
       <DiscardProspectDialog prospect={perdendo} open={!!perdendo} onOpenChange={(aberta) => !aberta && setPerdendo(null)} />
       <CompanyDetailDialog
