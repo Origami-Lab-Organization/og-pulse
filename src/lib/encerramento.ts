@@ -3,7 +3,6 @@ import {
   CORTE_DO_RESULTADO_CHAVE,
   ENTREGAVEIS_DE_ENCERRAMENTO,
   FUSO_DA_EMPRESA,
-  JANELA_DA_RENOVACAO_DIAS,
   PORTFOLIOS_COM_EPICO_PROPRIO,
   PRAZO_DOS_ENTREGAVEIS_DIAS,
 } from '@/lib/encerramento.constants';
@@ -14,6 +13,7 @@ import {
   FaseDoProjeto,
   type EncerramentoDoProjeto,
   type EntregavelFeito,
+  type LinhaDoProjeto,
   type ProjetoNoEncerramento,
   type TipoDeEntregavel,
 } from '@/types/encerramento';
@@ -34,14 +34,28 @@ export function segueALinhaProjetos(portfolioDaLinha: PortfolioDaLinha | null | 
   return !portfolioDaLinha || !PORTFOLIOS_COM_EPICO_PROPRIO.includes(portfolioDaLinha);
 }
 
+/** Projeto de cliente com data de fim: contínuo, interno e produto interno (ADR-0049) ficam fora. */
+function projetoDeClienteComFim(projeto: ProjetoNoEncerramento): boolean {
+  if (projeto.is_billable === false || projeto.is_internal_product || projeto.is_continuous) return false;
+  return Boolean(projeto.end_date);
+}
+
 /**
- * Entra no encerramento com renovação e entregáveis: projeto de cliente que segue a linha Projetos,
- * com data de fim. Contínuo, interno e produto interno (ADR-0049) ficam fora — mesma regra de
- * `projeto_no_encerramento_com_renovacao` no banco.
+ * Entra nos entregáveis de encerramento: projeto de cliente que segue a linha Projetos, com data de
+ * fim — mesma regra de `projeto_no_encerramento_com_renovacao` no banco. A renovação tem regra própria
+ * desde a US-0098 (`entraNaRenovacao`).
  */
 export function entraNoEncerramentoComRenovacao(projeto: ProjetoNoEncerramento, portfolioDaLinha: PortfolioDaLinha | null | undefined): boolean {
-  if (projeto.is_billable === false || projeto.is_internal_product || projeto.is_continuous) return false;
-  return Boolean(projeto.end_date) && segueALinhaProjetos(portfolioDaLinha);
+  return projetoDeClienteComFim(projeto) && segueALinhaProjetos(portfolioDaLinha);
+}
+
+/**
+ * Entra na renovação (US-0098): projeto de cliente com data de fim e com prazo de renovação (a regra
+ * da linha ou do serviço ligada) — mesma regra de `prazo_da_renovacao` no banco. Vale também para
+ * Governo e Fomento quando o admin liga.
+ */
+export function entraNaRenovacao(projeto: ProjetoNoEncerramento, prazoDaRenovacao: number | null): boolean {
+  return prazoDaRenovacao !== null && projetoDeClienteComFim(projeto);
 }
 
 /** A fase das quatro do cabeçalho: a mesma coluna do quadro (Encerramento pela data, US-0035). */
@@ -71,17 +85,17 @@ export const estaEmAndamento = (projeto: ProjetoNoEncerramento) =>
   emAndamento(projeto) && EM_ANDAMENTO.includes(projeto.portfolio_stage ?? '');
 
 /**
- * Faltam 45 dias ou menos para a data de fim (cenário 2). Projeto com menos de 45 dias do início
- * ao fim já está na janela desde antes do início (cenário 3).
+ * Faltam o prazo da renovação ou menos dias para a data de fim (US-0098; antes, 45 dias fixos).
+ * Projeto mais curto que o prazo já está na janela desde antes do início. Sem prazo, nunca.
  */
-export function naJanelaDaRenovacao(projeto: ProjetoNoEncerramento, hoje: string): boolean {
-  if (!projeto.end_date || !estaEmAndamento(projeto)) return false;
-  return addDays(hoje, JANELA_DA_RENOVACAO_DIAS) >= projeto.end_date;
+export function naJanelaDaRenovacao(projeto: ProjetoNoEncerramento, hoje: string, prazoDaRenovacao: number | null): boolean {
+  if (prazoDaRenovacao === null || !projeto.end_date || !estaEmAndamento(projeto)) return false;
+  return addDays(hoje, prazoDaRenovacao) >= projeto.end_date;
 }
 
 /** O bloco "Este projeto vai ter continuidade?" aparece (com ou sem decisão). */
-export function mostraBlocoDeRenovacao(projeto: ProjetoNoEncerramento, portfolioDaLinha: PortfolioDaLinha | null | undefined, hoje: string): boolean {
-  return entraNoEncerramentoComRenovacao(projeto, portfolioDaLinha) && naJanelaDaRenovacao(projeto, hoje);
+export function mostraBlocoDeRenovacao(projeto: ProjetoNoEncerramento, prazoDaRenovacao: number | null, hoje: string): boolean {
+  return entraNaRenovacao(projeto, prazoDaRenovacao) && naJanelaDaRenovacao(projeto, hoje, prazoDaRenovacao);
 }
 
 /** Prazo dos entregáveis: uma semana depois da data de fim. */
@@ -129,15 +143,17 @@ function pendenciaDeEntregaveis(projeto: ProjetoNoEncerramento, encerramento: En
 
 /**
  * Pendências do encerramento no sino do card e na Visão Geral (US-0037): decidir a renovação na
- * janela dos 45 dias, e os entregáveis no Encerramento — atrasados depois do prazo (cenário 10).
+ * janela do prazo da regra (US-0098), e os entregáveis no Encerramento, só na linha Projetos —
+ * atrasados depois do prazo (cenário 10 da US-0043).
  */
 export function pendenciasDeEncerramento(
   projeto: ProjetoNoEncerramento,
-  portfolioDaLinha: PortfolioDaLinha | null | undefined,
+  linha: LinhaDoProjeto,
   encerramento: EncerramentoDoProjeto,
   hoje: string,
 ): PortfolioAlert[] {
-  if (!entraNoEncerramentoComRenovacao(projeto, portfolioDaLinha) || !estaEmAndamento(projeto)) return [];
-  const renovacao = naJanelaDaRenovacao(projeto, hoje) ? pendenciaDeRenovacao(projeto, encerramento) : [];
-  return [...renovacao, ...pendenciaDeEntregaveis(projeto, encerramento, hoje)];
+  if (!estaEmAndamento(projeto)) return [];
+  const renovacao = mostraBlocoDeRenovacao(projeto, linha.prazoDaRenovacao, hoje) ? pendenciaDeRenovacao(projeto, encerramento) : [];
+  const entregaveis = entraNoEncerramentoComRenovacao(projeto, linha.portfolio) ? pendenciaDeEntregaveis(projeto, encerramento, hoje) : [];
+  return [...renovacao, ...entregaveis];
 }

@@ -37,6 +37,7 @@ import {
 
 import { useEncerramentosDoPortfolio } from '@/hooks/useEncerramento'
 import { pendenciasDeEncerramento } from '@/lib/encerramento'
+import { usePrazoDaRenovacao } from '@/hooks/useRegrasDeRenovacao'
 import { pendenciaDaLinhaDeBase, semOrcamento } from '@/lib/linhaDeBase'
 import { useProjetosComLinhaDeBase } from '@/hooks/useLinhaDeBase'
 
@@ -117,6 +118,8 @@ function usePendenciasDoPortfolio(
   )
   const { data: readiness } = usePlanningReadiness(planningProjects)
   const { linhaEServico, carregando: carregandoCatalogo } = useCatalogoDosProjetos()
+  // US-0098: o prazo da renovação pela regra da linha ou do serviço.
+  const { prazoDe, carregando: carregandoPrazo } = usePrazoDaRenovacao()
   const { data: encerramentos } = useEncerramentosDoPortfolio()
   const { semOrcamentoDe, pendenciaDe } = useLinhaDeBaseDoPortfolio(projects, comValores)
   const planningOf = useCallback((project: PortfolioProject) => readiness?.get(project.id), [readiness])
@@ -127,16 +130,16 @@ function usePendenciasDoPortfolio(
       // US-0094: sem orçamento e sem linha de base, a pendência que leva ao planejamento.
       ...pendenciaDe(project),
       // US-0043: decidir a renovação e os entregáveis de encerramento (depois do catálogo, que diz a linha).
-      ...(carregandoCatalogo
+      ...(carregandoCatalogo || carregandoPrazo
         ? []
         : pendenciasDeEncerramento(
             project,
-            linhaEServico(project.service_line ?? null)?.linha?.portfolio,
+            { portfolio: linhaEServico(project.service_line ?? null)?.linha?.portfolio, prazoDaRenovacao: prazoDe(project.service_line) },
             encerramentos?.get(project.id) ?? { decisao: null, entregaveis: [] },
             today,
           )),
     ],
-    [today, byProject, hideValues, readiness, linhaEServico, encerramentos, carregandoCatalogo, pendenciaDe],
+    [today, byProject, hideValues, readiness, linhaEServico, prazoDe, encerramentos, carregandoCatalogo, carregandoPrazo, pendenciaDe],
   )
   return { planningOf, projectAlerts, semOrcamentoDe }
 }

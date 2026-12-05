@@ -34,6 +34,7 @@ const typeActionLabel: Record<string, string> = {
   installment_nf_alert: "Ver projeto",
   installment_nf_alert_3d: "Ver projeto",
   installment_payment_alert: "Ver projeto",
+  renovacao_do_projeto: "Ver projeto",
   time_bank_negative: "Ver jornada",
   overtime_limit_exceeded: "Ver jornada",
   time_adjustment_pending: "Ver aprovações",

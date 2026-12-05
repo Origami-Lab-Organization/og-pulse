@@ -15,11 +15,12 @@ import { ProjectTeamThisMonth } from './ProjectTeamThisMonth';
  * financeiro roda aqui — o banco não entregaria nada mesmo.
  */
 export function VisaoGeralSemValores({ project, onNavigateToTab, podeGerir }: VisaoGeralSemValoresProps) {
-  const { portfolioDaLinha, encerramento } = useSituacaoDoEncerramento(project);
+  const { portfolioDaLinha, prazoDaRenovacao, encerramento } = useSituacaoDoEncerramento(project);
   const alerts = useMemo(() => {
     const hoje = format(new Date(), 'yyyy-MM-dd');
-    return [...alertasSemValores(project, hoje), ...pendenciasDeEncerramento(project, portfolioDaLinha, encerramento, hoje)];
-  }, [project, portfolioDaLinha, encerramento]);
+    const linha = { portfolio: portfolioDaLinha, prazoDaRenovacao };
+    return [...alertasSemValores(project, hoje), ...pendenciasDeEncerramento(project, linha, encerramento, hoje)];
+  }, [project, portfolioDaLinha, prazoDaRenovacao, encerramento]);
 
   return (
     <div className="space-y-4">

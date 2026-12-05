@@ -4,6 +4,7 @@ import { AreaDoAlerta, AvisoDaConta, type AlertaDaConta, type DefinicaoDoAviso }
 export const AVISOS: readonly DefinicaoDoAviso[] = [
   { aviso: AvisoDaConta.NF_A_EMITIR, nome: 'NF a emitir', quando: '3 dias antes e no dia', area: AreaDoAlerta.PROJETOS, responsavel: 'Gestor do projeto' },
   { aviso: AvisoDaConta.PAGAMENTO_PREVISTO, nome: 'Pagamento previsto', quando: 'no dia do pagamento', area: AreaDoAlerta.PROJETOS, responsavel: 'Gestor do projeto' },
+  { aviso: AvisoDaConta.RENOVACAO_DO_PROJETO, nome: 'Renovação do projeto', quando: 'no dia em que entra no prazo', area: AreaDoAlerta.PROJETOS, responsavel: 'Gestor do projeto' },
   { aviso: AvisoDaConta.FECHAMENTO_DO_PONTO, nome: 'Fechamento do ponto', quando: '3 últimos dias do mês', area: AreaDoAlerta.PONTO, responsavel: null },
   { aviso: AvisoDaConta.AJUSTE_DE_PONTO_PARADO, nome: 'Ajuste de ponto parado', quando: 'pendente há 2 dias', area: AreaDoAlerta.PONTO, responsavel: null },
   { aviso: AvisoDaConta.EMPRESA_PARA_RETOMAR, nome: 'Empresa para retomar', quando: 'no dia marcado em "Não agora"', area: AreaDoAlerta.COMERCIAL, responsavel: 'Responsável da oportunidade' },

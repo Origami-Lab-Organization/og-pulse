@@ -36,15 +36,17 @@ const estado = vi.hoisted(() => ({
   capacidades: [] as string[],
   encerramento: { decisao: null, entregaveis: [] } as EncerramentoDoProjeto,
   linha: 'projetos' as PortfolioDaLinha | null,
+  /** Prazo da regra de renovação (US-0098); indefinido = o padrão da linha. */
+  prazo: undefined as number | null | undefined,
   okrs: [] as { key_results: unknown[] }[],
 }));
 
 const mutacao = (fn: ReturnType<typeof vi.fn>) => ({ mutateAsync: fn, mutate: fn, isPending: false });
 
 vi.mock('@/hooks/useEncerramento', async () => {
-  const { entraNoEncerramentoComRenovacao, oQueFaltaParaConcluir } = await vi.importActual<typeof import('@/lib/encerramento')>(
-    '@/lib/encerramento',
-  );
+  const { entraNaRenovacao, entraNoEncerramentoComRenovacao, oQueFaltaParaConcluir, segueALinhaProjetos } = await vi.importActual<
+    typeof import('@/lib/encerramento')
+  >('@/lib/encerramento');
   return {
     useDecidirRenovacao: () => mutacao(mutacoes.decidir),
     useDesfazerDecisao: () => mutacao(mutacoes.desfazer),
@@ -54,11 +56,15 @@ vi.mock('@/hooks/useEncerramento', async () => {
     useReabrirProjeto: () => mutacao(mutacoes.reabrir),
     useSituacaoDoEncerramento: (projeto: Parameters<typeof entraNoEncerramentoComRenovacao>[0]) => {
       const entra = entraNoEncerramentoComRenovacao(projeto, estado.linha);
+      const padrao = segueALinhaProjetos(estado.linha) ? 45 : null;
+      const prazoDaRenovacao = estado.prazo === undefined ? padrao : estado.prazo;
       return {
         portfolioDaLinha: estado.linha,
+        prazoDaRenovacao,
         encerramento: estado.encerramento,
         isLoading: false,
         entra,
+        entraNaRenovacao: entraNaRenovacao(projeto, prazoDaRenovacao),
         faltam: oQueFaltaParaConcluir(entra, estado.encerramento.entregaveis),
       };
     },
@@ -144,6 +150,7 @@ beforeEach(() => {
   estado.capacidades = ['projeto:editar'];
   estado.encerramento = { decisao: null, entregaveis: [] };
   estado.linha = 'projetos';
+  estado.prazo = undefined;
   estado.okrs = [{ key_results: [{}] }];
 });
 
@@ -472,5 +479,41 @@ describe('Visão Geral: renovação e entregáveis por capacidade', () => {
     estado.okrs = [];
     render(<EncerramentoNaVisaoGeral project={projeto({ created_at: '2026-06-01T12:00:00Z' })} podeGerir />);
     expect(screen.getByRole('button', { name: 'Confirmar resultados' })).toBeInTheDocument();
+  });
+});
+
+describe('US-0098: o bloco da renovação segue o prazo da regra da linha ou do serviço', () => {
+  const PERGUNTA = 'Este projeto vai ter continuidade?';
+
+  it('serviço com prazo próprio de 90 dias: a 80 dias do fim, a renovação já aparece', () => {
+    estado.prazo = 90;
+    const { rerender } = render(<EncerramentoNaVisaoGeral project={projeto({ end_date: addDias(80) })} podeGerir />);
+    expect(screen.getByText(PERGUNTA)).toBeInTheDocument();
+    rerender(<EncerramentoNaVisaoGeral project={projeto({ end_date: addDias(95) })} podeGerir />);
+    expect(screen.queryByText(PERGUNTA)).not.toBeInTheDocument();
+  });
+
+  it('Fomento ligado com 30 dias: renovação aparece, sem os entregáveis da linha Projetos', () => {
+    estado.linha = 'fomento';
+    estado.prazo = 30;
+    const { rerender } = render(<EncerramentoNaVisaoGeral project={projeto()} podeGerir />);
+    expect(screen.getByText(PERGUNTA)).toBeInTheDocument();
+    expect(screen.queryByText(/Entregáveis de encerramento/)).not.toBeInTheDocument();
+    rerender(<EncerramentoNaVisaoGeral project={projeto({ end_date: addDias(40) })} podeGerir />);
+    expect(screen.queryByText(PERGUNTA)).not.toBeInTheDocument();
+  });
+
+  it('linha Projetos desligada: some a renovação e os entregáveis continuam', () => {
+    estado.prazo = null;
+    render(<EncerramentoNaVisaoGeral project={projeto()} podeGerir />);
+    expect(screen.queryByText(PERGUNTA)).not.toBeInTheDocument();
+    expect(screen.getByText('Entregáveis de encerramento · 0 de 3')).toBeInTheDocument();
+  });
+
+  it('decidida, a decisão continua visível mesmo com a regra desligada depois', () => {
+    estado.prazo = null;
+    estado.encerramento = { decisao: decisao(DecisaoDeRenovacao.RENOVACAO), entregaveis: [] };
+    render(<EncerramentoNaVisaoGeral project={projeto()} podeGerir />);
+    expect(screen.getByText('Oportunidade de renovação aberta')).toBeInTheDocument();
   });
 });

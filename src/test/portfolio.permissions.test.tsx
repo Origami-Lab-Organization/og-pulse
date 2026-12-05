@@ -107,6 +107,7 @@ vi.mock('@/components/portfolio/PortfolioFilters', () => ({
 // A linha de base (US-0094) tem testes próprios; aqui nenhum projeto a tem.
 vi.mock('@/hooks/useLinhaDeBase', () => ({ useProjetosComLinhaDeBase: () => ({ data: new Set<string>() }) }));
 
+vi.mock('@/hooks/useRegrasDeRenovacao', () => ({ usePrazoDaRenovacao: () => ({ prazoDe: () => 45, carregando: false }) }));
 vi.mock('@/hooks/useCatalogoDosProjetos', () => ({
   useCatalogoDosProjetos: () => ({ services: [], lines: [], linhaEServico: () => null }),
 }));

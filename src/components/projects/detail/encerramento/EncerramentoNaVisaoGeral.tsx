@@ -28,6 +28,8 @@ interface Contexto {
   podeGerir: boolean;
   podeReabrir: boolean;
   hoje: string;
+  /** Dias antes do fim pela regra da linha ou do serviço (US-0098). */
+  prazoDaRenovacao: number | null;
 }
 
 type Encerramento = ReturnType<typeof useSituacaoDoEncerramento>['encerramento'];
@@ -35,7 +37,7 @@ type NomeDe = (id: string | null) => string | null;
 
 function propsDaRenovacao(ctx: Contexto, encerramento: Encerramento, nomeDe: NomeDe): BlocoDeRenovacaoProps | null {
   const { project, hoje } = ctx;
-  if (!encerramento.decisao && !naJanelaDaRenovacao(project, hoje)) return null;
+  if (!encerramento.decisao && !naJanelaDaRenovacao(project, hoje, ctx.prazoDaRenovacao)) return null;
   return {
     projectId: project.id,
     decisao: encerramento.decisao,
@@ -58,26 +60,29 @@ function propsDosEntregaveis(ctx: Contexto, encerramento: Encerramento, nomeDe: 
   };
 }
 
-/** Os dois blocos da Visão Geral, ou null quando o projeto não entra no encerramento com renovação. */
+/**
+ * Os dois blocos da Visão Geral: a renovação, quando o projeto entra na regra de renovação (US-0098), e
+ * os entregáveis, só na linha Projetos (US-0043).
+ */
 function useBlocosDoEncerramento(project: ProjectWithRelations, podeGerir: boolean) {
   const { can } = useAuth();
   const { byId } = useEmployeeDirectoryMap();
-  const { entra, encerramento } = useSituacaoDoEncerramento(project);
+  const { entra, entraNaRenovacao, prazoDaRenovacao, encerramento } = useSituacaoDoEncerramento(project);
   const precisaDeResultadoChave = entra && exigeResultadoChave(project.created_at);
   const temResultadoChave = useTemResultadoChave(project.id, precisaDeResultadoChave);
-  if (!entra) return { renovacao: null, entregaveis: null };
-  const ctx: Contexto = { project, podeGerir, podeReabrir: can('projeto:reabrir'), hoje: format(new Date(), 'yyyy-MM-dd') };
+  const ctx: Contexto = { project, podeGerir, podeReabrir: can('projeto:reabrir'), hoje: format(new Date(), 'yyyy-MM-dd'), prazoDaRenovacao };
   const nomeDe: NomeDe = (id) => (id ? byId.get(id)?.nome ?? null : null);
   return {
-    renovacao: propsDaRenovacao(ctx, encerramento, nomeDe),
-    entregaveis: propsDosEntregaveis(ctx, encerramento, nomeDe, precisaDeResultadoChave && !temResultadoChave),
+    // A decisão já registrada continua à vista, mesmo que a regra tenha sido desligada depois.
+    renovacao: entraNaRenovacao || encerramento.decisao ? propsDaRenovacao(ctx, encerramento, nomeDe) : null,
+    entregaveis: entra ? propsDosEntregaveis(ctx, encerramento, nomeDe, precisaDeResultadoChave && !temResultadoChave) : null,
   };
 }
 
 /**
- * Renovação e entregáveis na Visão Geral (US-0043): só no projeto de cliente da linha Projetos com
- * data de fim. A renovação aparece na janela dos 45 dias (ou decidida); os entregáveis, no
- * Encerramento e depois de concluído, para achar o value book e o case.
+ * Renovação e entregáveis na Visão Geral (US-0043): no projeto de cliente com data de fim. A
+ * renovação aparece na janela do prazo da regra (US-0098), ou decidida; os entregáveis, só na linha
+ * Projetos, no Encerramento e depois de concluído, para achar o value book e o case.
  */
 export function EncerramentoNaVisaoGeral(props: EncerramentoNaVisaoGeralProps) {
   const { renovacao, entregaveis } = useBlocosDoEncerramento(props.project, props.podeGerir);
