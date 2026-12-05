@@ -15,6 +15,7 @@ import {
   getProspectStageLabel,
   getTipoDeContaLabel,
   isTaskOverdue,
+  opportunityName,
   type ProspectActivityDB,
   type ProspectCompanyDB,
   type ProspectTaskDB,
@@ -106,15 +107,24 @@ export function contatoResumo(p: ProspectWithCompany, pessoas: Map<string, strin
     prefixado('próxima em', p.next_activity_on && data(p.next_activity_on)),
     pessoas.get(p.owner_id ?? ''),
   ]);
-  return `- **${nomeDoCard(p)}** — ${detalhes}\n  ID: \`${p.id}\``;
+  return `- **${citar(p)}** — ${detalhes}\n  ID: \`${p.id}\``;
+}
+
+/** O mínimo para citar a oportunidade — a tarefa lida fora da ficha traz só isto. */
+export interface Citavel {
+  title?: string | null;
+  contact_name?: string | null;
+  company?: { name: string } | null;
 }
 
 /**
- * Desde 09/10/2026 o card é a oportunidade da empresa e pode não ter contato: o nome que
- * aparece é o dado à oportunidade, ou o do contato principal, ou o da empresa.
+ * Desde a US-0100 cada oportunidade é citada pela EMPRESA, com o nome dela quando houver
+ * ("Prumo · Extensão do contrato"), pela mesma regra da tela — na lista, na ficha e nas
+ * confirmações. Sem empresa ligada, vale o nome dado à oportunidade ou o do contato principal.
  */
-function nomeDoCard(p: ProspectWithCompany): string {
-  return p.title?.trim() || p.contact_name || p.company?.name || 'Oportunidade sem contato';
+export function citar(p: Citavel): string {
+  if (p.company?.name) return opportunityName(p);
+  return p.title?.trim() || p.contact_name || 'Oportunidade sem contato';
 }
 
 function motivoDaPerda(p: ProspectWithCompany): string | null {
@@ -132,7 +142,7 @@ function valorDoGanho(p: ProspectWithCompany): string | null {
 export function contatoCompleto(p: ProspectWithCompany, pessoas: Map<string, string>): string {
   return rotulado(
     [
-      ['', `## ${nomeDoCard(p)}`],
+      ['', `## ${citar(p)}`],
       ['Empresa', p.company?.name],
       ['Cargo', p.contact_role],
       ['Etapa', getProspectStageLabel(p.stage)],
@@ -189,8 +199,8 @@ export function tarefa(t: ProspectTaskDB, pessoas: Map<string, string>, contexto
 export function clienteResumo(c: ClientLite): string {
   const nome = c.trading_name && c.trading_name !== c.company_name ? `${c.trading_name} (${c.company_name})` : c.company_name;
   const empresa = c.prospectCompanyId
-    ? ` — já na Prospecção: company_id \`${c.prospectCompanyId}\``
-    : ' — ainda sem empresa na Prospecção';
+    ? ` — já no Comercial: company_id \`${c.prospectCompanyId}\``
+    : ' — ainda sem empresa no Comercial';
   return `- **${nome}**${c.cnpj ? ` · ${cnpj(c.cnpj)}` : ''} — client_id \`${c.id}\`${empresa}`;
 }
 

@@ -187,7 +187,7 @@ function GrupoEmpresas(props: {
   const { empresas, selecionada, onEscolher } = props;
   if (empresas.length === 0) return null;
   return (
-    <CommandGroup heading="Empresas da Prospecção">
+    <CommandGroup heading="Empresas do Comercial">
       {empresas.map((empresa) => (
         <CommandItem key={empresa.id} value={empresa.id} onSelect={() => onEscolher(empresa)}>
           <Check

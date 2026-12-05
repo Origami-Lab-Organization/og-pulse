@@ -20,6 +20,8 @@ import PrimeiroAcesso from "./pages/PrimeiroAcesso";
 import ReenviarPrimeiroAcesso from "./pages/ReenviarPrimeiroAcesso";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
 import { CARTEIRA_OU_PROSPECCAO, ROTA_DA_CARTEIRA } from "@/lib/carteira.constants";
+import { ROTA_ANTIGA_DAS_OPORTUNIDADES, ROTA_DAS_OPORTUNIDADES } from "@/lib/prospecting/rotas";
+import { RedirecionaParaOportunidades } from "@/components/layout/RedirecionaParaOportunidades";
 import ClientDetail from "./pages/ClientDetail";
 import ClientFormPage from "./pages/ClientFormPage";
 import NotFound from "./pages/NotFound";
@@ -401,7 +403,7 @@ const App = () => (
                   </RoleProtectedRoute>
                 }
               />
-              {/* As métricas comerciais passaram a ser a aba Métricas da Prospecção (29/09/2026). */}
+              {/* As métricas comerciais passaram a ser Comercial › Métricas (29/09/2026). */}
               <Route
                 path="/analises/comercial"
                 element={<Navigate to="/comercial/metricas" replace />}
@@ -432,12 +434,13 @@ const App = () => (
                   </RoleProtectedRoute>
                 }
               />
-              {/* Oportunidades foram absorvidas pela Prospecção (29/09/2026): os endereços
-                  antigos levam ao quadro da Prospecção. */}
-              <Route path="/pipeline" element={<Navigate to="/comercial/prospeccao" replace />} />
-              <Route path="/pipeline/archived" element={<Navigate to="/comercial/prospeccao" replace />} />
+              {/* O quadro comercial é Oportunidades (US-0100): os endereços antigos levam a ele, e
+                  `/comercial/prospeccao` mantém a query, para o link já enviado abrir a ficha. */}
+              <Route path="/pipeline" element={<Navigate to={ROTA_DAS_OPORTUNIDADES} replace />} />
+              <Route path="/pipeline/archived" element={<Navigate to={ROTA_DAS_OPORTUNIDADES} replace />} />
+              <Route path={ROTA_ANTIGA_DAS_OPORTUNIDADES} element={<RedirecionaParaOportunidades />} />
               <Route
-                path="/comercial/prospeccao"
+                path={ROTA_DAS_OPORTUNIDADES}
                 element={
                   <RoleProtectedRoute requireCapability="prospeccao:ler">
                     <Prospeccao />
@@ -480,8 +483,8 @@ const App = () => (
               <Route path="/comercial/servicos" element={<Navigate to="/configuracoes/servicos" replace />} />
               <Route path="/comercial/servicos/:lineId" element={<RedirectLinhaServico />} />
               {/* Backward compat redirects */}
-              <Route path="/crm" element={<Navigate to="/comercial/prospeccao" replace />} />
-              <Route path="/crm/archived" element={<Navigate to="/comercial/prospeccao" replace />} />
+              <Route path="/crm" element={<Navigate to={ROTA_DAS_OPORTUNIDADES} replace />} />
+              <Route path="/crm/archived" element={<Navigate to={ROTA_DAS_OPORTUNIDADES} replace />} />
               <Route path="/portfolio" element={<Navigate to="/projetos/portfolio" replace />} />
               {/* Portfólio mudou para /projetos/portfolio (US-0048); /projetos continua abrindo ele. */}
               <Route path="/projetos" element={<Navigate to="/projetos/portfolio" replace />} />
@@ -491,8 +494,8 @@ const App = () => (
               <Route path="/analises/alocacoes/:employeeId" element={<RedirectAlocacaoEmployee />} />
               <Route path="/alocacao/:employeeId" element={<RedirectAlocacaoEmployee />} />
               <Route path="/analytics" element={<Navigate to="/analises/financeiro" replace />} />
-              <Route path="/comercial" element={<Navigate to="/comercial/prospeccao" replace />} />
-              <Route path="/budgets" element={<Navigate to="/comercial/prospeccao" replace />} />
+              <Route path="/comercial" element={<Navigate to={ROTA_DAS_OPORTUNIDADES} replace />} />
+              <Route path="/budgets" element={<Navigate to={ROTA_DAS_OPORTUNIDADES} replace />} />
               <Route 
                 path="/budgets/new" 
                 element={

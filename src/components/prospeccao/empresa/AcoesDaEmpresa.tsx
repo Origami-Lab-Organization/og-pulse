@@ -24,10 +24,9 @@ import { ColocarParaAbordarDialog } from '@/components/prospeccao/receita/Coloca
 import { DecisaoNaBaseDialog } from '@/components/prospeccao/receita/DecisaoNaBaseDialog';
 import { AntesDoPulseDialog } from './AntesDoPulseDialog';
 import type { EmpresaDaPagina } from './useEmpresaDaPagina';
+import { linkDaOportunidade } from '@/lib/prospecting/rotas';
 
 const DECIDIR = { NAO_AGORA: 'nao_agora' as ModoDaDecisao, DESCARTAR: 'descartar' as ModoDaDecisao };
-
-const linkDaOportunidade = (id: string) => `/comercial/prospeccao?oportunidade=${encodeURIComponent(id)}`;
 
 /** A ação principal pela fase (US-0053): qualificar, criar, abrir ou abrir uma nova Oportunidade. */
 function AcaoPrincipal(props: { pagina: EmpresaDaPagina; empresa: EmpresaDaFicha; podeEditar: boolean; onMover: () => void }) {

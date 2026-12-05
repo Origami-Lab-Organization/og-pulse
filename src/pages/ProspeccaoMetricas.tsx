@@ -6,6 +6,7 @@ import { ProspectMetrics } from '@/components/prospeccao/ProspectMetrics';
 import { VendasDeExpansao } from '@/components/prospeccao/metrics/VendasDeExpansao';
 import { useProspects } from '@/hooks/useProspects';
 import { DEFAULT_PERIOD } from '@/lib/prospecting/periods';
+import { linkDaOportunidade } from '@/lib/prospecting/rotas';
 import type { ProspectWithCompany } from '@/types/prospect';
 import type { MetricFilter, PeriodSelection } from '@/types/prospectMetrics';
 
@@ -24,7 +25,7 @@ export default function ProspeccaoMetricas() {
   const [filtro, setFiltro] = useState<MetricFilter>({});
 
   const abrirContato = (prospect: ProspectWithCompany) =>
-    navigate(`/comercial/prospeccao?oportunidade=${encodeURIComponent(prospect.id)}`);
+    navigate(linkDaOportunidade(prospect.id));
 
   return (
     <AppLayout

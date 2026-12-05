@@ -484,7 +484,7 @@ export interface ProspectDB {
   id: string;
   tenant_id: string;
   company_id: string;
-  /** Nome da oportunidade (09/10/2026). `null` = usa o nome da empresa (`opportunityName`). */
+  /** Nome da oportunidade (09/10/2026). `null` = só a empresa a identifica (`ownOpportunityName`). */
   title?: string | null;
   /**
    * O CONTATO PRINCIPAL (09/10/2026), mantido pelo banco a partir dos contatos da oportunidade;
@@ -542,8 +542,9 @@ export interface ProspectWithCompany extends ProspectDB {
 export const OPPORTUNITY_TITLE_MAX = 200;
 
 /**
- * O nome da oportunidade (09/10/2026): o que alguém deu a ela, ou o da empresa. Regra única —
- * nenhuma tela decide sozinha entre os dois.
+ * Como a oportunidade se identifica (US-0100, 05/12/2026): o título é sempre a EMPRESA, e o nome
+ * que alguém deu a ela vem abaixo, junto do serviço. Regra única — nenhuma tela decide sozinha.
+ * Até então o título era o nome próprio, quando havia, e a empresa ficava embaixo.
  */
 /** O mínimo para nomear: serve ao card inteiro e aos resumos lidos fora do quadro. */
 interface Nomeavel {
@@ -551,14 +552,32 @@ interface Nomeavel {
   company?: { name: string } | null;
 }
 
-export function opportunityName(prospect: Nomeavel): string {
-  return prospect.title?.trim() || prospect.company?.name || 'Empresa não informada';
+const SEM_EMPRESA = 'Empresa não informada';
+
+/** O título do card e da ficha: a empresa. Sem empresa ligada, o que houver de nome. */
+export function opportunityCompany(prospect: Nomeavel): string {
+  return prospect.company?.name || prospect.title?.trim() || SEM_EMPRESA;
 }
 
-/** Tem nome próprio, diferente do da empresa: aí a tela mostra a empresa ao lado. */
-export function hasOwnOpportunityName(prospect: Nomeavel): boolean {
+/** O nome que alguém deu à oportunidade, diferente do da empresa; `null` quando não há. */
+export function ownOpportunityName(prospect: Nomeavel): string | null {
   const titulo = prospect.title?.trim();
-  return !!titulo && titulo !== prospect.company?.name;
+  const empresa = prospect.company?.name;
+  return titulo && empresa && titulo !== empresa ? titulo : null;
+}
+
+/** Como citar a oportunidade em diálogo, lista e aviso: "Empresa · Nome", ou só a empresa. */
+export function opportunityName(prospect: Nomeavel): string {
+  const nome = ownOpportunityName(prospect);
+  return nome ? `${opportunityCompany(prospect)} · ${nome}` : opportunityCompany(prospect);
+}
+
+/**
+ * O nome que nasce no orçamento e no projeto: o da oportunidade, ou o da empresa. É a regra de
+ * 09/10/2026, mantida de propósito — o título padrão dos dois não mudou na US-0100.
+ */
+export function opportunityTitleOrCompany(prospect: Nomeavel): string {
+  return prospect.title?.trim() || prospect.company?.name || SEM_EMPRESA;
 }
 
 /** Ordem de leitura dos contatos: pela lista de papéis, sem papel no fim; depois por nome. */

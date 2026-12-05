@@ -35,7 +35,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { useProspect } from '@/hooks/useProspects';
 import { CHAVE_DOS_ORCAMENTOS } from '@/hooks/useEstadoDoOrcamento';
-import { opportunityName } from '@/types/prospect';
+import { opportunityTitleOrCompany } from '@/types/prospect';
 import { useServices, useLinkServiceTemplate } from '@/hooks/useServices';
 import { serviceService } from '@/services/serviceService';
 import { supabase } from '@/integrations/supabase/client';
@@ -69,6 +69,7 @@ import { PercentualAdicional, ReceitaPonderada } from '@/components/budgets/Perc
 import { podeEditarNoFormulario } from '@/lib/budget/estadoDoOrcamento';
 import { ParcelasDoOrcamento } from '@/components/budgets/ParcelasDoOrcamento';
 import { cn } from '@/lib/utils';
+import { ROTA_DAS_OPORTUNIDADES } from '@/lib/prospecting/rotas';
 
 const formSchema = z.object({
   title: z.string().min(1, 'Título é obrigatório'),
@@ -241,7 +242,7 @@ export default function BudgetForm() {
     const titulo = motivoParaNaoOrcar(isEditing, prospect);
     if (!titulo || !prospect) return;
     toast({ title: titulo, variant: 'destructive' });
-    navigate(`/comercial/prospeccao?contato=${prospect.id}`);
+    navigate(`${ROTA_DAS_OPORTUNIDADES}?contato=${prospect.id}`);
   }, [isEditing, prospect, navigate, toast]);
 
   // Guard: orçamento novo nasce de um contato da Prospecção ou é template de serviço
@@ -252,7 +253,7 @@ export default function BudgetForm() {
         description: 'Orçamentos são criados a partir de uma oportunidade.',
         variant: 'destructive',
       });
-      navigate('/comercial/prospeccao');
+      navigate(ROTA_DAS_OPORTUNIDADES);
     }
   }, [isEditing, prospectId, templateForServiceId, navigate, toast]);
 
@@ -260,7 +261,7 @@ export default function BudgetForm() {
   useEffect(() => {
     if (prospect && !isEditing) {
       const empresa = prospect.company?.name;
-      form.setValue('title', empresa ? `Proposta — ${opportunityName(prospect)}` : 'Proposta');
+      form.setValue('title', empresa ? `Proposta — ${opportunityTitleOrCompany(prospect)}` : 'Proposta');
       if (prospect.company?.client_id) {
         form.setValue('clientId', prospect.company.client_id);
       }
@@ -481,7 +482,7 @@ export default function BudgetForm() {
           if (needsApprovalNotif && data?.id) await sendMarginApprovalNotifications(data.id, input.title);
           if (isFromProspect && prospectId) {
             queryClient.invalidateQueries({ queryKey: [CHAVE_DOS_ORCAMENTOS, prospectId] });
-            navigate(`/comercial/prospeccao?contato=${prospectId}`);
+            navigate(`${ROTA_DAS_OPORTUNIDADES}?contato=${prospectId}`);
           } else {
             navigate(`/budgets/${data?.id ?? ''}`);
           }
@@ -525,7 +526,7 @@ export default function BudgetForm() {
     return (
       <AppLayout
         title="Carregando..."
-        breadcrumbs={[{ label: 'Oportunidades', href: '/comercial/prospeccao' }, { label: 'Carregando...' }]}
+        breadcrumbs={[{ label: 'Oportunidades', href: ROTA_DAS_OPORTUNIDADES }, { label: 'Carregando...' }]}
       >
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
@@ -1332,7 +1333,7 @@ export default function BudgetForm() {
       description={isTemplateMode ? 'Defina a composição de custos para calcular o preço fixo do serviço' : isEditing ? `Editando: ${budget?.title}` : 'Crie uma nova proposta comercial'}
       breadcrumbs={isTemplateMode
         ? [{ label: 'Serviços', href: '/services' }, { label: 'Composição de Custos' }]
-        : [{ label: 'Oportunidades', href: '/comercial/prospeccao' }, { label: isEditing ? 'Editar' : 'Novo' }]
+        : [{ label: 'Oportunidades', href: ROTA_DAS_OPORTUNIDADES }, { label: isEditing ? 'Editar' : 'Novo' }]
       }
     >
       <Form {...form}>
@@ -1378,7 +1379,7 @@ export default function BudgetForm() {
                 isNextDisabled={comercial.faltaModelo}
                 onPrevious={handlePrevious}
                 onNext={handleNext}
-                onCancel={() => navigate(prospectId ? `/comercial/prospeccao?contato=${prospectId}` : '/comercial/prospeccao')}
+                onCancel={() => navigate(prospectId ? `${ROTA_DAS_OPORTUNIDADES}?contato=${prospectId}` : ROTA_DAS_OPORTUNIDADES)}
                 onSubmit={() => form.handleSubmit(handleSubmit, (errors) => {
                   console.error('Form validation errors:', errors);
                   toast({

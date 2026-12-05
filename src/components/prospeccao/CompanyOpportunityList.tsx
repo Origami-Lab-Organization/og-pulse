@@ -2,13 +2,14 @@ import { ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useEmployeeDirectoryMap } from '@/hooks/useEmployeeDirectory';
 import { usePendingProspectTasks } from '@/hooks/useProspectTasks';
+import { useRotuloDoServico } from '@/hooks/useServicoDaOportunidade';
 import { cn } from '@/lib/utils';
 import {
   describeOpportunityContacts,
   getProspectStageColor,
   getProspectStageLabel,
-  hasOwnOpportunityName,
   isTaskOverdue,
+  ownOpportunityName,
   type PendingTaskLite,
   type ProspectWithCompany,
 } from '@/types/prospect';
@@ -64,7 +65,7 @@ function LinhaDeOportunidade(props: LinhaDeOportunidadeProps) {
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <NomeProprio oportunidade={oportunidade} />
+          <ServicoENome oportunidade={oportunidade} />
           <Badge variant="secondary" className={cn('font-normal', getProspectStageColor(oportunidade.stage))}>
             {getProspectStageLabel(oportunidade.stage)}
           </Badge>
@@ -82,10 +83,12 @@ function LinhaDeOportunidade(props: LinhaDeOportunidadeProps) {
   );
 }
 
-/** O nome que alguém deu à oportunidade — sem ele, a lista já está dentro da empresa. */
-function NomeProprio({ oportunidade }: { oportunidade: ProspectWithCompany }) {
-  if (!hasOwnOpportunityName(oportunidade)) return null;
-  return <span className="text-sm font-medium">{oportunidade.title}</span>;
+/** O serviço e o nome da oportunidade (US-0100): a empresa não entra, a lista já está nela. */
+function ServicoENome({ oportunidade }: { oportunidade: ProspectWithCompany }) {
+  const servico = useRotuloDoServico(oportunidade.service_id);
+  const texto = [servico, ownOpportunityName(oportunidade)].filter(Boolean).join(' · ');
+  if (!texto) return null;
+  return <span className="text-sm font-medium">{texto}</span>;
 }
 
 /** Com quem da empresa e com quem do time. */

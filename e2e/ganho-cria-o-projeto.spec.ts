@@ -17,7 +17,7 @@ const chamadas = (gravacoes: Gravacao[], funcao: string) => gravacoes.filter((g)
 
 test('o Ganho cria o projeto com o GP, as datas confirmadas e o CNPJ de faturamento', async ({ page }) => {
   const { conta, gravacoes } = await ligarSupabaseFalso(page, { capacidades: COMERCIAL, proposta: true });
-  await page.goto(`/comercial/prospeccao?oportunidade=${OPORTUNIDADE}`);
+  await page.goto(`/comercial/oportunidades?oportunidade=${OPORTUNIDADE}`);
   const ficha = page.getByRole('dialog', { name: 'Acme Indústria' });
 
   // Até Proposta, o caminho da US-0092.

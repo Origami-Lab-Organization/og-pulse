@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import {
   BadgeDollarSign,
+  Briefcase,
   Check,
   CornerUpLeft,
   MoreVertical,
   Pencil,
   RotateCcw,
+  Tag,
   Trash2,
   Undo2,
   X,
@@ -35,10 +37,10 @@ import {
   canWin,
   getProspectStageColor,
   getProspectStageLabel,
-  hasOwnOpportunityName,
   isProspectClosed,
   OPPORTUNITY_TITLE_MAX,
-  opportunityName,
+  opportunityCompany,
+  ownOpportunityName,
   previousStagesOf,
   type ProspectActivityWithOwner,
   type ProspectStage,
@@ -48,6 +50,7 @@ import { ProspectAdvanceButton } from './ProspectAdvanceButton';
 import { AvisoDaPropostaNaFicha } from './AvisoDaProposta';
 import { OpportunityOutcomeStrip } from './OpportunityOutcomeStrip';
 import { useBant } from '@/hooks/useBant';
+import { useRotuloDoServico } from '@/hooks/useServicoDaOportunidade';
 import { LetrasDoBant } from './bant/LetrasDoBant';
 import { ProspectStageStepper } from './ProspectStageStepper';
 
@@ -102,7 +105,7 @@ export function OpportunityHeader(props: OpportunityHeaderProps) {
             </Badge>
             {props.somenteLeitura && <Badge variant="outline">Somente leitura</Badge>}
             <BantNoCabecalho prospect={prospect} />
-            <DialogDescription className="text-sm">{subtitulo(prospect, atividades, props.responsavel)}</DialogDescription>
+            <DialogDescription className="text-sm">{subtitulo(atividades, props.responsavel)}</DialogDescription>
             <Indicadores prospect={prospect} atividades={atividades} comValor={!encerrada} />
           </div>
         </div>
@@ -131,38 +134,75 @@ export function OpportunityHeader(props: OpportunityHeaderProps) {
 }
 
 /**
- * O nome da oportunidade, editável no lugar (09/10/2026). Vazio volta ao nome da empresa —
- * é o padrão, e é o que a maioria das oportunidades usa.
+ * O título é sempre a empresa (US-0100); abaixo, o serviço e o nome da oportunidade, uma linha
+ * para cada, só as que existem. O nome se edita no lugar: o lápis fica nele ou, sem nome ainda, no
+ * fim do título. Vazio, a oportunidade fica só com a empresa — é o que a maioria usa.
  */
 function TituloDaOportunidade({ prospect, podeEditar }: { prospect: ProspectWithCompany; podeEditar: boolean }) {
   const [editando, setEditando] = useState(false);
-  if (editando) return <EdicaoDoTitulo prospect={prospect} onFechar={() => setEditando(false)} />;
-  // O lápis cola no fim do nome e só aparece ao passar o mouse (ou no foco do teclado): fixo,
-  // num nome longo ele ia sozinho para a linha de baixo.
+  const empresa = opportunityCompany(prospect);
+  const nome = ownOpportunityName(prospect);
+  const lapis = podeEditar && !editando ? <LapisDoNome onClick={() => setEditando(true)} /> : null;
   return (
-    <div className="group flex min-w-0 items-start gap-1">
-      <DialogTitle className="line-clamp-2 text-lg font-semibold leading-snug" title={opportunityName(prospect)}>
-        {opportunityName(prospect)}
-      </DialogTitle>
-      {podeEditar && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="mt-0.5 h-6 w-6 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
-          aria-label="Editar nome da oportunidade"
-          title="Editar nome"
-          onClick={() => setEditando(true)}
-        >
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-        </Button>
+    <div className="min-w-0 space-y-1">
+      <div className="group flex min-w-0 items-start gap-1">
+        <DialogTitle className="line-clamp-2 text-lg font-semibold leading-snug" title={empresa}>
+          {empresa}
+        </DialogTitle>
+        {!nome && lapis}
+      </div>
+      <ServicoDaFicha servicoId={prospect.service_id} />
+      {editando ? (
+        <EdicaoDoNome prospect={prospect} onFechar={() => setEditando(false)} />
+      ) : (
+        <NomeDaFicha nome={nome} lapis={lapis} />
       )}
     </div>
   );
 }
 
-function EdicaoDoTitulo({ prospect, onFechar }: { prospect: ProspectWithCompany; onFechar: () => void }) {
+/** O lápis só aparece ao passar o mouse (ou no foco do teclado): fixo, pesaria ao lado do texto. */
+function LapisDoNome({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-6 w-6 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+      aria-label="Editar nome da oportunidade"
+      title="Editar nome"
+      onClick={onClick}
+    >
+      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+    </Button>
+  );
+}
+
+/** O serviço escolhido ao qualificar (US-0091), em "Linha › Serviço". */
+function ServicoDaFicha({ servicoId }: { servicoId?: string | null }) {
+  const rotulo = useRotuloDoServico(servicoId);
+  if (!rotulo) return null;
+  return (
+    <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground" title={`Serviço: ${rotulo}`}>
+      <Briefcase className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="truncate">{rotulo}</span>
+    </p>
+  );
+}
+
+function NomeDaFicha({ nome, lapis }: { nome: string | null; lapis: JSX.Element | null }) {
+  if (!nome) return null;
+  return (
+    <div className="group flex min-w-0 items-center gap-1 text-sm text-muted-foreground" title={`Nome: ${nome}`}>
+      <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="ml-0.5 truncate">{nome}</span>
+      {lapis}
+    </div>
+  );
+}
+
+function EdicaoDoNome({ prospect, onFechar }: { prospect: ProspectWithCompany; onFechar: () => void }) {
   const atualizar = useUpdateProspect();
-  const [texto, setTexto] = useState(prospect.title ?? '');
+  const [texto, setTexto] = useState(ownOpportunityName(prospect) ?? '');
   const salvar = () =>
     atualizar.mutate({ id: prospect.id, updates: { title: texto.trim() || null } }, { onSuccess: onFechar });
 
@@ -174,26 +214,24 @@ function EdicaoDoTitulo({ prospect, onFechar }: { prospect: ProspectWithCompany;
         salvar();
       }}
     >
-      {/* O título continua existindo para o leitor de tela enquanto o campo está aberto. */}
-      <DialogTitle className="sr-only">{opportunityName(prospect)}</DialogTitle>
       <Input
         autoFocus
         data-esc-local
         value={texto}
         maxLength={OPPORTUNITY_TITLE_MAX}
-        placeholder={prospect.company?.name ?? 'Nome da oportunidade'}
+        placeholder="Nome da oportunidade"
         aria-label="Nome da oportunidade"
         aria-describedby="titulo-oportunidade-dica"
         onChange={(e) => setTexto(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && onFechar()}
         disabled={atualizar.isPending}
-        className="h-9 text-base font-semibold"
+        className="h-8 text-sm"
       />
-      <span id="titulo-oportunidade-dica" className="sr-only">Vazio, a oportunidade usa o nome da empresa.</span>
-      <Button type="submit" size="icon" className="h-9 w-9 shrink-0" aria-label="Salvar nome" disabled={atualizar.isPending}>
+      <span id="titulo-oportunidade-dica" className="sr-only">Vazio, a oportunidade fica só com a empresa.</span>
+      <Button type="submit" size="icon" className="h-8 w-8 shrink-0" aria-label="Salvar nome" disabled={atualizar.isPending}>
         <Check className="h-4 w-4" aria-hidden="true" />
       </Button>
-      <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="Cancelar edição do nome" onClick={onFechar}>
+      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Cancelar edição do nome" onClick={onFechar}>
         <X className="h-4 w-4" aria-hidden="true" />
       </Button>
     </form>
@@ -201,17 +239,13 @@ function EdicaoDoTitulo({ prospect, onFechar }: { prospect: ProspectWithCompany;
 }
 
 /**
- * "Injepol · Victor Couto · Último contato em 01/10/2026" — a empresa só quando o nome é outro.
+ * "Victor Couto · Último contato em 01/10/2026". A empresa saiu daqui na US-0100: é o título.
  * O segmento saiu em 27/10/2026: vindo da Receita, é a descrição inteira do CNAE e empurrava o
  * resto para a segunda linha. Ele continua no cartão da Empresa.
  */
-function subtitulo(prospect: ProspectWithCompany, atividades: ProspectActivityWithOwner[], responsavel: string | null): string {
+function subtitulo(atividades: ProspectActivityWithOwner[], responsavel: string | null): string {
   const ultima = atividades[0]?.activity_date;
-  return [
-    hasOwnOpportunityName(prospect) ? prospect.company?.name : null,
-    responsavel,
-    ultima ? `Último contato em ${formatarData(ultima)}` : 'Nenhum contato registrado ainda',
-  ]
+  return [responsavel, ultima ? `Último contato em ${formatarData(ultima)}` : 'Nenhum contato registrado ainda']
     .filter(Boolean)
     .join(' · ');
 }

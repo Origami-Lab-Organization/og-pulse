@@ -1,6 +1,6 @@
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { BadgeDollarSign, Briefcase, Building2, CircleAlert, MessagesSquare, Route, Target, User, Users, XCircle } from 'lucide-react';
+import { BadgeDollarSign, Briefcase, CircleAlert, MessagesSquare, Route, Tag, Target, User, Users, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useEmployeeDirectoryMap } from '@/hooks/useEmployeeDirectory';
 import { formatCurrency } from '@/lib/formatters';
@@ -18,9 +18,9 @@ import {
   getDiscardReasonLabel,
   getLeverLabel,
   getProspectStageLabel,
-  hasOwnOpportunityName,
   isTaskOverdue,
-  opportunityName,
+  opportunityCompany,
+  ownOpportunityName,
   type PendingTaskLite,
   type ProspectStage,
   type ProspectWithCompany,
@@ -43,8 +43,9 @@ interface ProspectKanbanCardProps {
 
 /**
  * O card mostra o que serve para ESCOLHER de longe: qual empresa, com quem, de onde veio e de
- * quem é. Desde 09/10/2026 o card é a oportunidade da empresa e leva o nome dela; as pessoas
- * aparecem resumidas ("Fernanda Castro +2"), decisor primeiro.
+ * quem é. Desde 09/10/2026 o card é a oportunidade da empresa; desde a US-0100 o título é sempre
+ * a empresa, com o serviço e o nome da oportunidade logo abaixo, uma linha para cada, só as que
+ * existem. As pessoas aparecem resumidas ("Fernanda Castro +2"), decisor primeiro.
  *
  * Contagem de atividades e canal saíram — são detalhe de execução, e quem precisa deles já
  * está com o card aberto. Alavanca e responsável, ao contrário, são os dois cortes pelos
@@ -93,12 +94,13 @@ export function ProspectKanbanCard({
           onClick={() => onOpen(prospect)}
         >
           <span className="flex items-center gap-1.5">
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{opportunityName(prospect)}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">{opportunityCompany(prospect)}</span>
             {outrasEmAndamento.length > 0 && (
               <OutrasOportunidades oportunidades={outrasEmAndamento} nomeDe={(id) => byId.get(id)?.nome} />
             )}
           </span>
-          <EmpresaDoCard prospect={prospect} />
+          <ServicoDoCard servicoId={prospect.service_id} />
+          <NomeDoCard prospect={prospect} />
           <span className={cn('flex items-center gap-1 text-xs', contatos ? 'text-muted-foreground' : 'text-muted-foreground/70')}>
             <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span className="truncate">{contatos ?? 'Sem contato'}</span>
@@ -116,7 +118,7 @@ export function ProspectKanbanCard({
             <span className="truncate">{responsavel ?? 'Sem responsável'}</span>
           </span>
 
-          <ServicoOuMaiorFit prospect={prospect} />
+          <MaiorFit prospect={prospect} />
 
           {bant && (
             <span className="flex items-center gap-1 text-xs">
@@ -139,13 +141,8 @@ export function ProspectKanbanCard({
   );
 }
 
-/** Com o serviço escolhido (US-0091), ele; sem, a pista do maior fit. */
-function ServicoOuMaiorFit({ prospect }: { prospect: ProspectWithCompany }) {
-  return prospect.service_id ? <ServicoDoCard servicoId={prospect.service_id} /> : <MaiorFit prospect={prospect} />;
-}
-
-/** O serviço escolhido ao qualificar (US-0091): no lugar da pista do maior fit. */
-function ServicoDoCard({ servicoId }: { servicoId: string }) {
+/** O serviço escolhido ao qualificar (US-0091), logo abaixo da empresa (US-0100). */
+function ServicoDoCard({ servicoId }: { servicoId?: string | null }) {
   const rotulo = useRotuloDoServico(servicoId);
   if (!rotulo) return null;
   return (
@@ -156,27 +153,31 @@ function ServicoDoCard({ servicoId }: { servicoId: string }) {
   );
 }
 
-/** O serviço de maior fit, em letra pequena (US-0014): pista de qual serviço oferecer. */
+/** O nome que alguém deu à oportunidade: distingue duas da mesma empresa. */
+function NomeDoCard({ prospect }: { prospect: ProspectWithCompany }) {
+  const nome = ownOpportunityName(prospect);
+  if (!nome) return null;
+  return (
+    <span className="flex items-center gap-1 text-xs text-muted-foreground" title={`Nome: ${nome}`}>
+      <Tag className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="truncate">{nome}</span>
+    </span>
+  );
+}
+
+/**
+ * O serviço de maior fit, em letra pequena (US-0014): pista de qual serviço oferecer. Some
+ * quando a oportunidade já tem serviço escolhido — ele está no alto do card.
+ */
 function MaiorFit({ prospect }: { prospect: ProspectWithCompany }) {
   const { projetar } = useFitDoCatalogo();
   const empresa = prospect.company;
-  const maior = empresa ? servicoEmDestaque(projetar(companyFit(empresa, empresa.fomento ?? null))) : null;
+  const maior = empresa && !prospect.service_id ? servicoEmDestaque(projetar(companyFit(empresa, empresa.fomento ?? null))) : null;
   if (!maior) return null;
   return (
     <span className="flex items-center gap-1 text-[11px] text-muted-foreground" title={`Maior fit: ${maior.rotulo} (${maior.nota} de 100)`}>
       <Target className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span className="truncate">{maior.rotulo} · {maior.nota}</span>
-    </span>
-  );
-}
-
-/** Com nome próprio, o card diz de que empresa é; sem, o nome já é o da empresa. */
-function EmpresaDoCard({ prospect }: { prospect: ProspectWithCompany }) {
-  if (!hasOwnOpportunityName(prospect)) return null;
-  return (
-    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-      <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <span className="truncate">{prospect.company?.name}</span>
     </span>
   );
 }

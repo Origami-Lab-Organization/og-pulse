@@ -24,8 +24,8 @@ import { PROSPECT_BOARD_STAGES, type ProspectWithCompany } from '@/types/prospec
 /**
  * Oportunidades — o quadro comercial de ponta a ponta (28/09/2026): do primeiro toque ao
  * fechamento. Até 09/10/2026 o menu se chamava Prospecção e cada card era um contato; agora
- * cada card é uma oportunidade da EMPRESA, com o nome dela e os contatos dentro. A rota
- * continua `/comercial/prospeccao`, para não quebrar link salvo.
+ * cada card é uma oportunidade da EMPRESA, com o nome dela e os contatos dentro. A rota é
+ * `/comercial/oportunidades` (US-0100); a antiga, `/comercial/prospeccao`, redireciona.
  *
  * A oportunidade sai do trabalho de dois jeitos só, Ganho ou Perda, e os dois são colunas do
  * quadro. As Métricas viraram item do menu Comercial em 29/09/2026 (`/comercial/metricas`).

@@ -63,7 +63,7 @@ const POR_INDICE: Array<[string, string]> = [
 
 const POR_CODIGO: Record<string, (texto: string) => string> = {
   PU001: (texto) => texto,
-  '42501': () => 'Seu perfil no Pulse não tem permissão para esta ação na Prospecção (prospeccao:editar).',
+  '42501': () => 'Seu perfil no Pulse não tem a permissão "Editar empresas e oportunidades" (prospeccao:editar).',
   '23514': (texto) => `Valor recusado pelo banco: ${texto}`,
 };
 
@@ -803,10 +803,10 @@ export async function empresasPorNomeExato(nome: string): Promise<ProspectCompan
 // responsável vêm do contato pelo trigger `prospect_tasks_inherit_parent`, como na tela.
 
 const TAREFA_COM_CONTATO =
-  '*, prospect:prospects!prospect_tasks_prospect_id_fkey(contact_name, company:prospect_companies!prospects_company_id_fkey(name))';
+  '*, prospect:prospects!prospect_tasks_prospect_id_fkey(contact_name, title, company:prospect_companies!prospects_company_id_fkey(name))';
 
 export type TarefaComContato = ProspectTaskDB & {
-  prospect?: { contact_name: string; company?: { name: string } | null } | null;
+  prospect?: { contact_name: string | null; title: string | null; company?: { name: string } | null } | null;
 };
 
 export async function tarefasDoContato(prospectId: string, incluirConcluidas: boolean): Promise<ProspectTaskDB[]> {

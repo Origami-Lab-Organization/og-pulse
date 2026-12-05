@@ -63,6 +63,8 @@ export const DOMAIN_LABELS: Record<string, string> = {
   folha: 'Folha e remuneração',
   pessoas: 'Pessoas',
   comercial: 'Pipeline e comercial',
+  // Domínio `prospeccao` (nome interno): as telas do Comercial desde a US-0100.
+  prospeccao: 'Empresas e oportunidades',
   projeto: 'Projeto e portfólio',
   alocacao: 'Alocação',
   timesheet: 'Timesheet',

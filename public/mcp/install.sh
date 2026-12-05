@@ -381,7 +381,7 @@ $FECHAR Depois experimente pedir:
 
    "Quais projetos eu tenho em andamento?"
    "Como está a sprint atual do projeto <nome>?"
-   "O que tenho de prospecção para fazer hoje?"
+   "Quais oportunidades eu tenho para tocar hoje?"
 
 Para chegar nos arquivos do projeto, autorize sua conta Microsoft uma vez:
 

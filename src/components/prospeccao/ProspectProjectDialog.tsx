@@ -5,7 +5,7 @@ import { useProspectBudget } from '@/hooks/useProspectDeal';
 import type { CloseBusinessInstallment } from '@/lib/closeBusinessFinancials';
 import { resolveProspectValue } from '@/lib/prospecting/value';
 import type { BudgetWithDetails } from '@/types/budget';
-import { opportunityName, type ProspectWithCompany } from '@/types/prospect';
+import { opportunityTitleOrCompany, type ProspectWithCompany } from '@/types/prospect';
 import {
   CloseBusinessDialog,
   type CloseBusinessFormValues,
@@ -55,7 +55,7 @@ export function ProspectProjectDialog(props: ProspectProjectDialogProps) {
 function origemDe(prospect: ProspectWithCompany): CloseBusinessOrigin {
   const empresa = prospect.company?.name ?? null;
   return {
-    title: `Projeto ${opportunityName(prospect)}`,
+    title: `Projeto ${opportunityTitleOrCompany(prospect)}`,
     companyName: empresa,
     clientId: prospect.company?.client_id ?? null,
     responsibleId: prospect.owner_id,

@@ -21,7 +21,7 @@ const chamadas = (gravacoes: Gravacao[], funcao: string) => gravacoes.filter((g)
 
 test('a Oportunidade qualificada vai para Proposta confirmando o envio e o Ganho leva o valor do orçamento', async ({ page }) => {
   const { conta, gravacoes } = await ligarSupabaseFalso(page, { capacidades: COMERCIAL, proposta: true });
-  await page.goto(`/comercial/prospeccao?oportunidade=${OPORTUNIDADE}`);
+  await page.goto(`/comercial/oportunidades?oportunidade=${OPORTUNIDADE}`);
 
   const ficha = page.getByRole('dialog', { name: 'Acme Indústria' });
   await expect(etapa(ficha, 'Oportunidade qualificada')).toBeVisible();

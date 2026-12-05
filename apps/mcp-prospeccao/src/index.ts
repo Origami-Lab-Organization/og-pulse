@@ -110,7 +110,7 @@ function executar<A>(handler: (args: A) => Promise<string>) {
 function exigirEditavel(p: ProspectWithCompany): void {
   if (isProspectReadOnly(p)) {
     throw new db.ProspeccaoError(
-      `${p.contact_name} foi convertido em oportunidade antes de 28/09/2026, quando a conversão existia — o contato é somente leitura.`,
+      `${fmt.citar(p)} foi convertido em oportunidade antes de 28/09/2026, quando a conversão existia — o contato é somente leitura.`,
     );
   }
 }
@@ -130,16 +130,16 @@ async function resolverOpcional(responsavel?: string): Promise<string | undefine
  * comercial: as ferramentas de Oportunidade saíram do og-pulse-drive.
  */
 const INSTRUCOES = [
-  'Prospecção (este servidor) é o quadro comercial de ponta a ponta: do primeiro toque ao fechamento. Todo pedido comercial pelo chat — empresa, contato, atividade, reunião, venda ou perda — é feito aqui.',
+  'Oportunidades (este servidor) é o quadro comercial de ponta a ponta: do primeiro toque ao fechamento. Todo pedido comercial pelo chat — empresa, contato, atividade, reunião, venda ou perda — é feito aqui.',
   'Cada contato termina em Ganho (fechamos negócio: mark_contact_won, só de Proposta — é o aceite do orçamento enviado ao cliente, que vira Aceito no mesmo passo, e o valor do Ganho é o dele) ou Perda (discard_contact, com motivo de lista fechada; em Proposta, o orçamento enviado vira Recusado com o mesmo motivo). Nenhum desfecho é automático: quem decide é a pessoa.',
   'O Ganho cria o projeto em Planejamento, com tudo herdado do orçamento, e pede três respostas da pessoa, como a tela: o GP do projeto, a confirmação das datas das parcelas (emissão da NF e vencimento; o valor não muda) e o CNPJ de faturamento — ou que fique pendente. Chame mark_contact_won sem elas: nada é gravado, e a resposta traz as parcelas sugeridas, os GPs possíveis e o CNPJ sugerido. Pergunte à pessoa e chame de novo com as respostas; nunca escolha por ela. Ganho já registrado sem projeto: create_project_from_win, com as mesmas perguntas.',
   'Proposta é a Oportunidade qualificada com orçamento enviado ao cliente: entra sozinha quando o orçamento é enviado, ou com move_contact_stage — se o orçamento ainda está em Rascunho, pergunte à pessoa se ele já foi enviado e só então use orcamento_enviado=true. Sem orçamento, não há Proposta. De Proposta só se sai para Ganho ou Perda: orçamento recusado ou vencido não devolve a Oportunidade; ela fica em Proposta com o aviso (get_contact mostra), até a nova versão do orçamento ser enviada ou a Perda. Com mais de um orçamento enviado, o Ganho pede o orcamento_id que o cliente aceitou — pergunte à pessoa.',
   'Antes de cadastrar, confira duplicidade com check_company_duplicates e list_contacts. Não chute valores: list_prospecting_options traz etapas, canais, alavancas, motivos de perda e responsáveis válidos.',
   'O fluxo começa na tela Empresas: a empresa escolhida entra em Qualificação, onde é estudada (desk research, site, LinkedIn, Instagram, pessoas em comum) antes de ir para A abordar. Cada oportunidade tem um BANT (Budget, Authority, Need, Timing): leia com get_bant e proponha evidências com propose_bant_evidence, sempre com a fonte. Você só sugere; quem aceita ou recusa é a pessoa, na tela. Para entrar em Oportunidade qualificada, o BANT precisa de nota comprovada 75 — só evidências aceitas contam, os indícios do Pulse não — e nenhum "Não atende"; o banco também confere. Ao levar para Oportunidade qualificada (move_contact_stage) ou registrar Ganho de quem ainda não tem serviço (mark_contact_won), envie servico_id: um serviço ativo de list_prospecting_options, de preferência o de maior fit da empresa (get_company). Sem ele, o banco recusa. O orçamento nasce com o serviço da Oportunidade, e o serviço não muda depois que um orçamento dela foi enviado ou aceito.',
-  'Ao falar com a pessoa, use Prospecção, Ganho, Perda e Oportunidade qualificada — nunca "lead", "CRM" ou "funil".',
+  'Ao falar com a pessoa, chame o quadro de Oportunidades — nunca de "Prospecção" — e use Ganho, Perda e Oportunidade qualificada; nunca "lead", "CRM" ou "funil". Cite cada oportunidade pela empresa, seguida do nome da oportunidade quando houver.',
 ].join('\n');
 
-const server = new McpServer({ name: 'og-pulse-prospeccao', version: '1.5.0' }, { instructions: INSTRUCOES });
+const server = new McpServer({ name: 'og-pulse-prospeccao', version: '1.6.0' }, { instructions: INSTRUCOES });
 
 const camposDeEmpresa = {
   cnpj: textoOpcional('CNPJ com ou sem máscara. Evita empresa duplicada.'),
@@ -216,7 +216,7 @@ function nomeProprio(nome: string): string {
 
 server.tool(
   'search_companies',
-  'Busca empresas da Prospecção por parte do nome ou do CNPJ. Use SEMPRE antes de cadastrar empresa ou contato, para reaproveitar o cadastro existente. Sem termo, lista as empresas em ordem alfabética.',
+  'Busca empresas do Comercial por parte do nome ou do CNPJ. Use SEMPRE antes de cadastrar empresa ou contato, para reaproveitar o cadastro existente. Sem termo, lista as empresas em ordem alfabética.',
   {
     termo: z.string().optional().describe('Parte do nome ou do CNPJ.'),
     limite: z.number().int().min(1).max(100).default(20),
@@ -245,7 +245,7 @@ server.tool(
   executar(async ({ prospect_id }) => {
     const [oportunidade, evidencias] = await Promise.all([db.buscarContato(prospect_id), db.evidenciasBant(prospect_id)]);
     const bant = bantDaOportunidade(oportunidade, evidencias);
-    return [`**${oportunidade.company?.name ?? oportunidade.contact_name}** · ${getProspectStageLabel(oportunidade.stage)}`, '', fmt.bantDaOportunidadeTexto(bant, evidencias)].join('\n');
+    return [`**${fmt.citar(oportunidade)}** · ${getProspectStageLabel(oportunidade.stage)}`, '', fmt.bantDaOportunidadeTexto(bant, evidencias)].join('\n');
   }),
 );
 
@@ -263,13 +263,13 @@ server.tool(
     const oportunidade = await db.buscarContato(prospect_id);
     exigirEditavel(oportunidade);
     await db.proporEvidenciaBant({ prospect_id, letra, estado, texto, fonte });
-    return `💡 Proposta de ${letra} → ${rotuloDoEstado(estado)} registrada em ${oportunidade.company?.name ?? oportunidade.contact_name}. Ela só conta no BANT depois que alguém aceitar na aba "Estudo da conta" da oportunidade.`;
+    return `💡 Proposta de ${letra} → ${rotuloDoEstado(estado)} registrada em ${fmt.citar(oportunidade)}. Ela só conta no BANT depois que alguém aceitar na aba "Estudo da conta" da oportunidade.`;
   }),
 );
 
 server.tool(
   'get_company',
-  'Detalhes de uma empresa da Prospecção: cadastro, dados da Receita (regime tributário/Lei do Bem, porte, situação), a rede de sócios com LinkedIn/Instagram/telefone já descobertos e os contatos (inclusive encerrados).',
+  'Detalhes de uma empresa do Comercial: cadastro, dados da Receita (regime tributário/Lei do Bem, porte, situação), a rede de sócios com LinkedIn/Instagram/telefone já descobertos e os contatos (inclusive encerrados).',
   { company_id: uuid('company_id') },
   executar(async ({ company_id }) => {
     const [empresa, contatos, pessoas] = await Promise.all([
@@ -296,7 +296,7 @@ server.tool(
 
 server.tool(
   'create_company',
-  'Cadastra uma empresa na Prospecção. Rode search_companies antes: CNPJ e LinkedIn são únicos por organização e o banco recusa duplicata. Empresa fria NÃO é cliente — não entra na carteira.',
+  'Cadastra uma empresa no Comercial. Rode search_companies antes: CNPJ e LinkedIn são únicos por organização e o banco recusa duplicata. Empresa fria NÃO é cliente — não entra na carteira.',
   { name: z.string().min(1).max(160).describe('Nome da empresa.'), ...camposDeEmpresa },
   executar(async (campos) => {
     exigirCnpjValido(campos.cnpj);
@@ -312,7 +312,7 @@ server.tool(
 
 server.tool(
   'update_company',
-  'Atualiza dados de uma empresa da Prospecção. Os campos valem para TODOS os contatos dela. Envie só o que muda; string vazia apaga o campo.',
+  'Atualiza dados de uma empresa do Comercial. Os campos valem para TODOS os contatos dela. Envie só o que muda; string vazia apaga o campo.',
   { company_id: uuid('company_id'), name: z.string().min(1).max(160).optional(), ...camposDeEmpresa },
   executar(async ({ company_id, ...campos }) => {
     exigirCnpjValido(campos.cnpj);
@@ -323,7 +323,7 @@ server.tool(
 
 server.tool(
   'search_clients',
-  'Busca clientes da carteira (tela Clientes) por nome, nome fantasia ou CNPJ. Use quando a empresa do contato já é cliente: passe o client_id em create_company ou create_contact_with_company para ligar as duas. Mostra se o cliente já tem empresa na Prospecção — nesse caso use o company_id dela, em vez de cadastrar outra.',
+  'Busca clientes da carteira (tela Clientes) por nome, nome fantasia ou CNPJ. Use quando a empresa do contato já é cliente: passe o client_id em create_company ou create_contact_with_company para ligar as duas. Mostra se o cliente já tem empresa no Comercial — nesse caso use o company_id dela, em vez de cadastrar outra.',
   {
     termo: z.string().optional().describe('Parte do nome ou do CNPJ.'),
     limite: z.number().int().min(1).max(50).default(10),
@@ -382,7 +382,7 @@ server.tool(
 
 server.tool(
   'promote_partner_to_contact',
-  'Transforma um sócio da rede da empresa em contato da Prospecção ("Virar contato" da tela): entra em "A abordar", com cargo, LinkedIn, Instagram e telefone do sócio. Use só quando a pessoa decidir abordar esse sócio.',
+  'Transforma um sócio da rede da empresa em contato do quadro de Oportunidades ("Virar contato" da tela): entra em "A abordar", com cargo, LinkedIn, Instagram e telefone do sócio. Use só quando a pessoa decidir abordar esse sócio.',
   {
     partner_id: uuid('partner_id'),
     responsavel: z.string().optional().describe('"eu", nome (ou parte) ou UUID de quem conduz. Padrão: eu.'),
@@ -409,7 +409,7 @@ server.tool(
 
 server.tool(
   'check_company_duplicates',
-  'Confere se a empresa já está na Prospecção ANTES de cadastrar: por CNPJ, LinkedIn da empresa e nome idêntico (para parte do nome, use search_companies). Diz também se a empresa pode ser abordada agora, pela mesma regra da tela Empresas — basta um contato de "Respondeu" em diante para a conta inteira ficar em "Não abordar".',
+  'Confere se a empresa já está no Comercial ANTES de cadastrar: por CNPJ, LinkedIn da empresa e nome idêntico (para parte do nome, use search_companies). Diz também se a empresa pode ser abordada agora, pela mesma regra da tela Empresas — basta um contato de "Respondeu" em diante para a conta inteira ficar em "Não abordar".',
   {
     nome: z.string().max(160).optional().describe('Nome completo da empresa.'),
     cnpj: textoOpcional('CNPJ com ou sem máscara.'),
@@ -476,7 +476,7 @@ function secaoDePessoas(pessoas: Map<string, string>): string[] {
 
 server.tool(
   'list_prospecting_options',
-  'Valores válidos da Prospecção, com id e rótulo: etapas (e como se chega a cada uma, inclusive Ganho e Perda), canais, alavancas, motivos de perda, períodos das métricas, responsáveis e os serviços ativos do catálogo (servico_id, para qualificar). Consulte antes de cadastrar ou mover, para nunca chutar valor. A empresa se segmenta pelo tipo de conta (lista fechada) e pela distância de Formiga; Anel e Tier não existem mais.',
+  'Valores válidos do Comercial, com id e rótulo: etapas (e como se chega a cada uma, inclusive Ganho e Perda), canais, alavancas, motivos de perda, períodos das métricas, responsáveis e os serviços ativos do catálogo (servico_id, para qualificar). Consulte antes de cadastrar ou mover, para nunca chutar valor. A empresa se segmenta pelo tipo de conta (lista fechada) e pela distância de Formiga; Anel e Tier não existem mais.',
   {},
   executar(async () => {
     const [pessoas, servicos] = await Promise.all([db.nomesDasPessoas(), db.servicosAtivos()]);
@@ -502,7 +502,7 @@ server.tool(
 
 server.tool(
   'list_contacts',
-  `Lista contatos da Prospecção. Por padrão, só o trabalho em aberto (etapas antes do desfecho). Etapas: ${rotuloDasEtapas(ETAPAS)}.`,
+  `Lista contatos do quadro de Oportunidades. Por padrão, só o trabalho em aberto (etapas antes do desfecho). Etapas: ${rotuloDasEtapas(ETAPAS)}.`,
   {
     empresa: z.string().optional().describe('Parte do nome da empresa.'),
     contato: z.string().optional().describe('Parte do nome do contato.'),
@@ -562,7 +562,7 @@ const secaoDaAgenda = (titulo: string, linhas: string[]) =>
 
 server.tool(
   'get_contact',
-  'Ficha completa de um contato da Prospecção (dados, empresa, etapa, próxima data), o orçamento e o projeto vinculados (só leitura — criar orçamento e projeto é pela tela) e as últimas atividades.',
+  'Ficha completa de um contato do quadro de Oportunidades (dados, empresa, etapa, próxima data), o orçamento e o projeto vinculados (só leitura — criar orçamento e projeto é pela tela) e as últimas atividades.',
   {
     prospect_id: uuid('prospect_id'),
     atividades: z.number().int().min(0).max(100).default(20).describe('Quantas atividades recentes trazer.'),
@@ -588,7 +588,7 @@ server.tool(
 
 server.tool(
   'create_contact',
-  'Cadastra um contato na Prospecção, ligado a uma empresa já existente (use search_companies ou create_company antes). Entra na etapa "A abordar", com a próxima atividade para hoje.',
+  'Cadastra um contato no quadro de Oportunidades, ligado a uma empresa já existente (use search_companies ou create_company antes). Entra na etapa "A abordar", com a próxima atividade para hoje.',
   {
     company_id: uuid('company_id'),
     contact_name: z.string().min(2).max(160).describe('Nome do contato.'),
@@ -612,7 +612,7 @@ const ORIGEM_DA_EMPRESA: Record<CompanyTarget['origem'], (a: CompanyTarget) => s
 
 server.tool(
   'create_contact_with_company',
-  'Cadastra um contato na Prospecção, com a empresa. Verifique duplicidade com check_company_duplicates/list_contacts antes de criar. Aceita company_id de empresa existente OU os dados de uma empresa nova em `empresa`: com empresa nova, reaproveita a já cadastrada com o mesmo CNPJ, LinkedIn ou nome (quando nada os diferencia) em vez de duplicar. Também não duplica contato — mesmo nome ou e-mail na mesma empresa devolve o existente. Entra em "A abordar", com a próxima atividade para hoje, igual à tela.',
+  'Cadastra um contato no quadro de Oportunidades, com a empresa. Verifique duplicidade com check_company_duplicates/list_contacts antes de criar. Aceita company_id de empresa existente OU os dados de uma empresa nova em `empresa`: com empresa nova, reaproveita a já cadastrada com o mesmo CNPJ, LinkedIn ou nome (quando nada os diferencia) em vez de duplicar. Também não duplica contato — mesmo nome ou e-mail na mesma empresa devolve o existente. Entra em "A abordar", com a próxima atividade para hoje, igual à tela.',
   {
     company_id: uuid('company_id').optional().describe('Empresa já cadastrada. Não envie junto com `empresa`.'),
     empresa: z
@@ -651,7 +651,7 @@ server.tool(
 
 server.tool(
   'update_contact',
-  'Atualiza dados de um contato da Prospecção (não muda etapa — para isso, move_contact_stage). Envie só o que muda; string vazia apaga o campo.',
+  'Atualiza dados de um contato do quadro de Oportunidades (não muda etapa — para isso, move_contact_stage). Envie só o que muda; string vazia apaga o campo.',
   {
     prospect_id: uuid('prospect_id'),
     contact_name: z.string().min(2).max(160).optional(),
@@ -700,7 +700,7 @@ function resumoDaAtividade(numero: number, antes: ProspectWithCompany, depois: P
       ? `Etapa: ${getProspectStageLabel(depois.stage)}`
       : `Etapa: ${getProspectStageLabel(antes.stage)} → **${getProspectStageLabel(depois.stage)}**`;
   const proxima = depois.next_activity_on ? `Próxima atividade: ${fmt.data(depois.next_activity_on)}` : 'Sem próxima atividade agendada.';
-  return [`✅ Atividade nº ${numero} registrada para ${depois.contact_name}.`, etapa, proxima].join('\n');
+  return [`✅ Atividade nº ${numero} registrada para ${fmt.citar(depois)}.`, etapa, proxima].join('\n');
 }
 
 const ETAPA_REUNIAO_FEITA: ProspectStage = 'reuniao_feita';
@@ -730,8 +730,8 @@ server.tool(
     const contato = await db.buscarContato(prospect_id);
     exigirEditavel(contato);
     exigirAberto(contato);
-    exigirSaidaDaProposta(contato.contact_name, contato.stage, etapa);
-    if (contato.stage === etapa) return `${contato.contact_name} já está em "${getProspectStageLabel(etapa)}".`;
+    exigirSaidaDaProposta(fmt.citar(contato), contato.stage, etapa);
+    if (contato.stage === etapa) return `${fmt.citar(contato)} já está em "${getProspectStageLabel(etapa)}".`;
     if (etapa === ETAPA_PROPOSTA) return moverParaProposta(contato, orcamento_enviado, data, servico_id);
     if (etapa === ETAPA_QUALIFICADA) await exigirBantParaQualificar(contato);
     const comRelato = etapa === ETAPA_REUNIAO_FEITA && !!relato_reuniao;
@@ -745,7 +745,7 @@ server.tool(
 
 function resumoDaMudanca(p: ProspectWithCompany, etapa: ProspectStage, data: string | undefined, extra: string): string {
   const quando = data ? ` em ${fmt.data(data)}` : '';
-  return `✅ ${p.contact_name}: ${getProspectStageLabel(p.stage)} → **${getProspectStageLabel(etapa)}**${quando}.${extra}`;
+  return `✅ ${fmt.citar(p)}: ${getProspectStageLabel(p.stage)} → **${getProspectStageLabel(etapa)}**${quando}.${extra}`;
 }
 
 const ETAPA_PROPOSTA: ProspectStage = 'proposta';
@@ -754,7 +754,7 @@ const ETAPA_PROPOSTA: ProspectStage = 'proposta';
 async function moverParaProposta(p: ProspectWithCompany, orcamentoEnviado: boolean, data?: string, servicoId?: string): Promise<string> {
   const frase = await levarParaProposta(p.id, orcamentoEnviado, data, servicoId);
   const depois = await db.buscarContato(p.id);
-  if (depois.stage !== ETAPA_PROPOSTA) return frase ?? `${p.contact_name} continua em "${getProspectStageLabel(depois.stage)}".`;
+  if (depois.stage !== ETAPA_PROPOSTA) return frase ?? `${fmt.citar(p)} continua em "${getProspectStageLabel(depois.stage)}".`;
   return resumoDaMudanca(p, ETAPA_PROPOSTA, data, frase ? ` ${frase}` : '');
 }
 
@@ -767,13 +767,13 @@ const ETAPA_QUALIFICADA: ProspectStage = 'qualificado';
 async function exigirBantParaQualificar(p: ProspectWithCompany): Promise<void> {
   if (qualificarDispensaBant(p.stage)) return;
   const falta = oQueFaltaParaQualificar(bantDaOportunidade(p, await db.evidenciasBant(p.id)));
-  if (falta) throw new db.ProspeccaoError(`${p.contact_name} ainda não pode ir para Oportunidade qualificada. ${falta} Veja o BANT com get_bant.`);
+  if (falta) throw new db.ProspeccaoError(`${fmt.citar(p)} ainda não pode ir para Oportunidade qualificada. ${falta} Veja o BANT com get_bant.`);
 }
 
 function exigirAberto(p: ProspectWithCompany): void {
   if (!isProspectClosed(p.stage)) return;
-  exigirSaidaDoGanho(p.contact_name, p.stage);
-  throw new db.ProspeccaoError(`${p.contact_name} está em ${getProspectStageLabel(p.stage)}. Reabra com reopen_contact antes de mover.`);
+  exigirSaidaDoGanho(fmt.citar(p), p.stage);
+  throw new db.ProspeccaoError(`${fmt.citar(p)} está em ${getProspectStageLabel(p.stage)}. Reabra com reopen_contact antes de mover.`);
 }
 
 // ── Desfecho: Ganho e Perda ──────────────────────────────────────────────────
@@ -859,11 +859,11 @@ server.tool(
     const contato = await db.buscarContato(prospect_id);
     exigirEditavel(contato);
     if (contato.stage !== ETAPA_GANHO) {
-      return `${contato.contact_name} não está em Ganho (${getProspectStageLabel(contato.stage)}) — nada a desfazer.`;
+      return `${fmt.citar(contato)} não está em Ganho (${getProspectStageLabel(contato.stage)}) — nada a desfazer.`;
     }
     const etapa = await db.desfazerGanho(prospect_id);
     const orcamento = etapa === ETAPA_PROPOSTA ? ' O orçamento aceito voltou a Enviado.' : '';
-    return `✅ Ganho de ${contato.contact_name} desfeito — de volta em "${getProspectStageLabel(etapa)}". Data e valor da venda foram apagados.${orcamento}`;
+    return `✅ Ganho de ${fmt.citar(contato)} desfeito — de volta em "${getProspectStageLabel(etapa)}". Data e valor da venda foram apagados.${orcamento}`;
   }),
 );
 
@@ -875,11 +875,11 @@ server.tool(
     const contato = await db.buscarContato(prospect_id);
     exigirEditavel(contato);
     if (contato.stage === ETAPA_PERDA) {
-      return `${contato.contact_name} já está em Perda (motivo: ${getDiscardReasonLabel(contato.discard_reason ?? '')}).`;
+      return `${fmt.citar(contato)} já está em Perda (motivo: ${getDiscardReasonLabel(contato.discard_reason ?? '')}).`;
     }
     await db.descartar(prospect_id, motivo);
     const recusado = contato.stage === ETAPA_PROPOSTA ? ' O orçamento enviado foi recusado com o mesmo motivo.' : '';
-    return `✅ ${contato.contact_name}: ${getProspectStageLabel(contato.stage)} → **Perda** — motivo: ${getDiscardReasonLabel(motivo)}.${recusado}`;
+    return `✅ ${fmt.citar(contato)}: ${getProspectStageLabel(contato.stage)} → **Perda** — motivo: ${getDiscardReasonLabel(motivo)}.${recusado}`;
   }),
 );
 
@@ -890,12 +890,12 @@ server.tool(
   executar(async ({ prospect_id }) => {
     const contato = await db.buscarContato(prospect_id);
     exigirEditavel(contato);
-    if (contato.stage === ETAPA_GANHO) return `${contato.contact_name} está em Ganho — para desfazer, use undo_contact_win.`;
+    if (contato.stage === ETAPA_GANHO) return `${fmt.citar(contato)} está em Ganho — para desfazer, use undo_contact_win.`;
     if (!REABRE.has(contato.stage)) {
-      return `${contato.contact_name} não está em Perda (${getProspectStageLabel(contato.stage)}) — nada a reabrir.`;
+      return `${fmt.citar(contato)} não está em Perda (${getProspectStageLabel(contato.stage)}) — nada a reabrir.`;
     }
     await db.reabrir(prospect_id);
-    return `✅ ${contato.contact_name} reaberto em "A abordar", com atividade para hoje.`;
+    return `✅ ${fmt.citar(contato)} reaberto em "A abordar", com atividade para hoje.`;
   }),
 );
 
@@ -910,9 +910,9 @@ async function tarefasDeUmContato({ prospect_id, incluir_concluidas }: TaskListA
     db.tarefasDoContato(prospect_id, incluir_concluidas),
     db.nomesDasPessoas(),
   ]);
-  if (tarefas.length === 0) return `${contato.contact_name} não tem tarefa${incluir_concluidas ? '' : ' pendente'}.`;
+  if (tarefas.length === 0) return `${fmt.citar(contato)} não tem tarefa${incluir_concluidas ? '' : ' pendente'}.`;
   return [
-    `**Tarefas de ${contato.contact_name}${contato.company?.name ? ` (${contato.company.name})` : ''} — ${tarefas.length}:**`,
+    `**Tarefas de ${fmt.citar(contato)} — ${tarefas.length}:**`,
     '',
     ...tarefas.map((t) => fmt.tarefa(t, pessoas)),
   ].join('\n');
@@ -928,15 +928,15 @@ async function tarefasDeUmaPessoa({ responsavel, ate, limite }: TaskListArgs): P
   return [`**${tarefas.length} tarefa(s) pendente(s)${periodo}:**`, '', ...tarefas.map((t) => tarefaComContato(t, pessoas))].join('\n');
 }
 
-/** A tarefa com o contato e a empresa — lida fora da ficha do contato, ela precisa dizer de quem é. */
+/** A tarefa com a oportunidade — lida fora da ficha, ela precisa dizer de qual é (empresa · nome). */
 function tarefaComContato(t: db.TarefaComContato, pessoas: Map<string, string>): string {
-  const contexto = t.prospect ? `${t.prospect.contact_name}${t.prospect.company?.name ? ` · ${t.prospect.company.name}` : ''}` : null;
+  const contexto = t.prospect ? fmt.citar(t.prospect) : null;
   return `${fmt.tarefa(t, pessoas, contexto)}\n  Contato: \`${t.prospect_id}\``;
 }
 
 server.tool(
   'list_prospect_tasks',
-  'Lista tarefas da Prospecção — o que ainda precisa ser feito com um contato. Tarefa NÃO é atividade: não conta toque nem move etapa. Com prospect_id, as tarefas daquele contato; sem, as pendentes de uma pessoa em todos os contatos (padrão: minhas), mais urgentes primeiro.',
+  'Lista tarefas das Oportunidades — o que ainda precisa ser feito com um contato. Tarefa NÃO é atividade: não conta toque nem move etapa. Com prospect_id, as tarefas daquele contato; sem, as pendentes de uma pessoa em todos os contatos (padrão: minhas), mais urgentes primeiro.',
   {
     prospect_id: uuid('prospect_id').optional(),
     responsavel: z.string().default('eu').describe('Sem prospect_id: "eu", nome ou UUID. Padrão: eu.'),
@@ -949,7 +949,7 @@ server.tool(
 
 server.tool(
   'create_prospect_task',
-  'Cria uma tarefa para um contato da Prospecção ("ligar depois da feira", "mandar material até sexta"). Fica com o responsável do contato. NÃO registra toque — para registrar o que já aconteceu, use register_activity.',
+  'Cria uma tarefa para um contato do quadro de Oportunidades ("ligar depois da feira", "mandar material até sexta"). Fica com o responsável do contato. NÃO registra toque — para registrar o que já aconteceu, use register_activity.',
   {
     prospect_id: uuid('prospect_id'),
     descricao: z.string().trim().min(1, 'Descreva a tarefa.').max(2000).describe('O que precisa ser feito.'),
@@ -959,13 +959,13 @@ server.tool(
     const contato = await db.buscarContato(prospect_id);
     exigirEditavel(contato);
     const [tarefa, pessoas] = await Promise.all([db.criarTarefa(prospect_id, descricao, prazo), db.nomesDasPessoas()]);
-    return `✅ Tarefa criada para ${contato.contact_name}.\n\n${fmt.tarefa(tarefa, pessoas)}`;
+    return `✅ Tarefa criada para ${fmt.citar(contato)}.\n\n${fmt.tarefa(tarefa, pessoas)}`;
   }),
 );
 
 server.tool(
   'update_prospect_task',
-  'Altera uma tarefa da Prospecção: texto, prazo, ou marca como concluída (concluida=true) / pendente de novo (concluida=false). Envie só o que muda.',
+  'Altera uma tarefa das Oportunidades: texto, prazo, ou marca como concluída (concluida=true) / pendente de novo (concluida=false). Envie só o que muda.',
   {
     task_id: uuid('task_id'),
     descricao: z.string().trim().min(1, 'Descreva a tarefa.').max(2000).optional(),
@@ -980,7 +980,7 @@ server.tool(
     const contato = await db.buscarContato(antes.prospect_id);
     exigirEditavel(contato);
     const [tarefa, pessoas] = await Promise.all([db.atualizarTarefa(task_id, mudancas), db.nomesDasPessoas()]);
-    return `✅ Tarefa de ${contato.contact_name} atualizada.\n\n${fmt.tarefa(tarefa, pessoas)}`;
+    return `✅ Tarefa de ${fmt.citar(contato)} atualizada.\n\n${fmt.tarefa(tarefa, pessoas)}`;
   }),
 );
 
@@ -1003,7 +1003,7 @@ function selecaoDoPeriodo({ periodo, de, ate }: PedidoDePeriodo): PeriodSelectio
 
 server.tool(
   'get_prospecting_metrics',
-  'Métricas da Prospecção num período — o MESMO cálculo da aba Métricas: números do período com a variação contra o mesmo trecho do período anterior, a jornada (Qualificação: movidas e saíram para A abordar; Abordagem: ativados e até onde chegaram, com as taxas e o gargalo), leituras automáticas, o que precisa de ação (tarefa vencida, A abordar parado, BANT abaixo da meta), triagem da Base de empresas, saídas da Qualificação, saúde do BANT, tempo de ciclo, perdas e valor ganho. Com `corte`, quebra os ativados por alavanca, responsável ou tipo de conta, como a aba Canais.',
+  'Métricas do Comercial num período — o MESMO cálculo da aba Métricas: números do período com a variação contra o mesmo trecho do período anterior, a jornada (Qualificação: movidas e saíram para A abordar; Abordagem: ativados e até onde chegaram, com as taxas e o gargalo), leituras automáticas, o que precisa de ação (tarefa vencida, A abordar parado, BANT abaixo da meta), triagem da Base de empresas, saídas da Qualificação, saúde do BANT, tempo de ciclo, perdas e valor ganho. Com `corte`, quebra os ativados por alavanca, responsável ou tipo de conta, como a aba Canais.',
   {
     periodo: z.enum(PERIODOS).default('ultimos_30').describe(`Período: ${descrever(PERIOD_PRESET_OPTIONS)}. Para personalizado, envie de e ate.`),
     de: dataISO.optional().describe('Só para personalizado: início (AAAA-MM-DD).'),

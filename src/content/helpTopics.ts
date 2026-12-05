@@ -135,12 +135,12 @@ export const HELP_GROUPS: HelpGroup[] = [
       {
         id: 'prospeccao',
         title: 'Oportunidades: do primeiro contato à venda',
-        route: '/comercial/prospeccao',
+        route: '/comercial/oportunidades',
         requiresCapability: 'prospeccao:ler',
         what:
           'O quadro comercial de ponta a ponta: do primeiro toque ao fechamento. Cada card é uma oportunidade de negócio de uma empresa, com os contatos dela dentro, e termina em Ganho (vendemos) ou Perda (com o motivo).',
         how: [
-          'O quadro mostra o funil em colunas, e cada card leva o nome da empresa. O card avisa em vermelho quando uma tarefa da oportunidade venceu — é o único aviso de prazo. O botão Filtros recorta por empresa, contato, responsável, alavanca e canal.',
+          'O quadro mostra o Pipeline em colunas. Cada card leva a empresa no título e, abaixo, o serviço e o nome da Oportunidade, quando houver. O card avisa em vermelho quando uma tarefa da oportunidade venceu — é o único aviso de prazo. O botão Filtros recorta por empresa, contato, responsável, alavanca e canal.',
           'Uma empresa pode ter mais de uma oportunidade. O balão amarelo no card avisa que a mesma empresa tem outra oportunidade em andamento, de Em cadência em diante: alinhe com quem conduz antes de um novo toque.',
           'Na ficha da oportunidade, em Contatos, inclua as pessoas da empresa e marque o papel de cada uma: decisor, influenciador, usuário, bloqueador ou campeão. Os dados de cada pessoa se editam em Contatos.',
           'Para registrar uma atividade, escreva o que aconteceu na caixa do rodapé da ficha e clique em Registrar — o botão só habilita com texto. Marcar com quem foi e anexar são opcionais. O sistema conta o toque e agenda a próxima data pela cadência.',
@@ -208,7 +208,7 @@ export const HELP_GROUPS: HelpGroup[] = [
         how: [
           'A empresa vira cliente sozinha quando a Oportunidade chega a Ganho; não há cadastro de cliente.',
           'Abra o cliente para ver os projetos e as oportunidades ligadas a ele.',
-          'Nome, CNPJ e site vêm da empresa; quem tem a Prospecção edita.',
+          'Nome, CNPJ e site vêm da empresa; quem pode editar empresas e oportunidades edita.',
         ],
         mcp: {
           server: null,

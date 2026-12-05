@@ -1,7 +1,7 @@
 {
   "name": "@og-pulse/mcp-prospeccao",
   "version": "1.2.0",
-  "description": "MCP server para operar a Prospecção do Origami Pulse conversacionalmente via Claude",
+  "description": "MCP server para operar as Oportunidades do Origami Pulse conversacionalmente via Claude",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {

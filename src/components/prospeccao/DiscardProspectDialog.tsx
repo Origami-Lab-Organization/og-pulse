@@ -12,7 +12,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useDiscardProspect } from '@/hooks/useProspects';
-import { opportunityName, PROSPECT_DISCARD_REASONS, type ProspectWithCompany } from '@/types/prospect';
+import { opportunityCompany, opportunityName, PROSPECT_DISCARD_REASONS, type ProspectWithCompany } from '@/types/prospect';
 import { CampoVoltarEm } from './CampoVoltarEm';
 
 interface DiscardProspectDialogProps {
@@ -53,7 +53,7 @@ export function DiscardProspectDialog({ prospect, open, onOpenChange, motivoSuge
 
   const marcarNaoAgora = () => {
     if (!comVolta || !voltarEm) return;
-    const empresa = { cnpj, nome: prospect.company?.name ?? opportunityName(prospect) };
+    const empresa = { cnpj, nome: opportunityCompany(prospect) };
     naoAgora.mutate({ empresas: [empresa], voltarEm, prospectId: prospect.id });
   };
 

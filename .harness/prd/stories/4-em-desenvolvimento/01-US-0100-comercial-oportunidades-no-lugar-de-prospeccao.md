@@ -237,4 +237,21 @@ Nenhuma.
 ## Implementação
 
 - **Branch:** `feat/us-0100-oportunidades` (começou em 05/12/2026).
-- **Situação:** em código.
+- **Situação:** código pronto; falta o teste do Victor na 8080 e a rodada de e2e.
+- **Endereço:** `src/lib/prospecting/rotas.ts` (`ROTA_DAS_OPORTUNIDADES`, `linkDaOportunidade`) e
+  `RedirecionaParaOportunidades` (mantém a query). Menu, tour, ajuda e todos os links usam a
+  constante.
+- **Título:** `opportunityCompany`, `ownOpportunityName` e `opportunityName` ("Empresa · Nome") em
+  `src/types/prospect.ts`; `opportunityTitleOrCompany` guarda o título padrão do orçamento e do
+  projeto. Card, cabeçalho da ficha (lápis no nome) e lista da empresa reescritos.
+- **Perfis de acesso:** `DOMAIN_LABELS.prospeccao` e a migration `20261205110000` (só rótulo e
+  descrição). Ensaio em BEGIN…ROLLBACK no banco ligado: 12 atribuições de perfil e 0 exceções
+  idênticas antes e depois; desfeito no fim.
+- **Chat:** instrução, descrições e confirmações citam pela empresa (`citar`, mesma regra da tela);
+  servidor 1.6.0; pacote gerado e chamada de teste do instalador: 30 ferramentas, nenhuma
+  descrição com "Prospecção".
+- **Provas:** `src/test/us-0100.oportunidades.test.tsx` (39 testes) e os vizinhos que tocam nos
+  arquivos mexidos (20 arquivos, 240 testes) verdes; `tsc` e `eslint` limpos. e2e:
+  `oportunidades-no-endereco-novo.spec.ts` (novo, entra pelo endereço antigo) e os três que
+  passaram a entrar pelo novo, ainda sem rodar.
+- **Dívida:** TD-0038 (mensagens de sete funções do banco e o link das notificações novas).

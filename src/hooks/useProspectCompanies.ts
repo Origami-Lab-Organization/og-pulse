@@ -108,7 +108,7 @@ export function useLinkProspectCompanyToClient() {
     },
     onError: (err: Error) => {
       toast({
-        title: 'Cliente cadastrado, mas não ligado à empresa da Prospecção',
+        title: 'Cliente cadastrado, mas não ligado à empresa do Comercial',
         description: mensagemParaUsuario(err),
         variant: 'destructive',
       });
