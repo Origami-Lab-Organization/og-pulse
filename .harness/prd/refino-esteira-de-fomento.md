@@ -252,6 +252,7 @@ objeto do Acesso a Capital, com a própria empresa como proponente.
 | D1 | Um card por ano-base, no mesmo projeto. Pediu protótipo antes de seguir: [`prototipos/esteira-de-fomento.html`](prototipos/esteira-de-fomento.html). Card a aprovar. |
 | D2 | No Ganho, como em Projetos. |
 | D3 | Um card por pleito. |
+| D4 | O fomento interno é executado num projeto do Portfólio de projetos, ligado ao card do pleito (opção A da estrutura abaixo). |
 
 ### Estrutura do módulo (Victor Couto, 05/12/2026)
 
@@ -271,14 +272,14 @@ Comercial (Oportunidades). O menu Fomento tem duas telas, como no protótipo:
   interno, Lei do Bem, Acesso a Capital e Indicações). O Victor Couto preferiu o desenho acima:
   "o protótipo anterior estava melhor sem ser separado".
 
-**Fomento interno (D4, a confirmar).** O pleito próprio usa os mesmos quadros, com a marca
-"Próprio". Falta fechar onde ele é executado depois de contratado:
+**Fomento interno (D4, decidido pelo Victor Couto em 05/12/2026).** O pleito próprio usa os mesmos
+quadros, com a marca "Próprio". Depois de contratado, é executado num **projeto do Portfólio de
+projetos, ligado ao card** (o combinado de 25/11 e o que o protótipo mostra). Reaproveita equipe,
+horas, custos e fases; o que se constrói é a ligação entre os dois cards.
 
-- **A) Projeto de execução no Portfólio de projetos, ligado ao card** (decisão de 25/11 e o que o
-  protótipo mostra). Reaproveita equipe, horas, custos e fases; nada novo para construir além da
-  ligação. **Recomendada para começar.**
-- B) Execução dentro do Fomento, sem aparecer em Projetos. Só passa a ser necessária quando uma
-  conta contratar o módulo Fomento sem o módulo Projetos; custa uma ficha de execução nova.
+- Fica para depois, se aparecer a necessidade: execução dentro do Fomento, sem aparecer em
+  Projetos. Só passa a ser necessária quando uma conta contratar o módulo Fomento sem o módulo
+  Projetos, e custa uma ficha de execução nova.
 
 **Arquitetura modular** (mapa de 03/12/2026: a conta liga o que contratou):
 
@@ -335,7 +336,7 @@ por vez; os números de US são dados ao escrever.
 | | 2.4 | A parcela liberada gera a parcela a faturar e o repasse ao parceiro | 1.4 |
 | | 2.5 | Indicação: card com a marca, e a liberação informada pelo parceiro gera a comissão | 2.4, US-0062 |
 | **3. Ligações** | 3.1 | Passagem Comercial → Fomento: o Ganho cria o card certo (ano-base a abrir, pleito em Editais, indicação) | US-0093, fatias 1 e 2 |
-| | 3.2 | Fomento interno: a execução do pleito próprio contratado (D4) | 2.3, ADR-0049 |
+| | 3.2 | Fomento interno: a Contratação do pleito próprio cria o projeto de execução no Portfólio de projetos, e os dois cards mostram um ao outro (D4) | 2.3, ADR-0049 |
 | | 3.3 | Indicadores do Portfólio de Fomento: previsto, gerado, faturado e recebido, por quadro | 1.4, 2.4 |
 
 **Por que nesta ordem:** Lei do Bem primeiro, porque é onde há cliente ativo e parcela a gerar, e

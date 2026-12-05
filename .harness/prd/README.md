@@ -541,9 +541,10 @@ e no protótipo [`prototipos/esteira-de-fomento.html`](prototipos/esteira-de-fom
 Fomento tem **Editais** (a busca, do Radar ao Resultado, com pleitos próprios e de clientes) e
 **Portfólio** (uma tela só, com um quadro de Lei do Bem por ano-base e um de Acesso a Capital por
 pleito). Passagem no Ganho; um card por pleito; card por ano-base a aprovar. Uma tela por quadro
-foi tentada e descartada. Onde o fomento interno é executado segue em aberto (D4). As 12 histórias
-do épico, em três fatias, estão na seção 6 da proposta e são refinadas uma por vez, **depois das do
-Comercial (US-0100 e US-0101)**; as decisões D4 a D12 seguem abertas.
+foi tentada e descartada. O fomento interno é executado num projeto do Portfólio de projetos,
+ligado ao card do pleito (D4). As 12 histórias do épico, em três fatias, estão na seção 6 da
+proposta e são refinadas uma por vez, **depois das do Comercial (US-0100 e US-0101)**; as decisões
+D5 a D12 seguem abertas.
 
 **Para refinar**
 - Lei do Bem: um card por ano-base (item 6.2 de 25/11) ou o mesmo card renovado a cada ano, com os
