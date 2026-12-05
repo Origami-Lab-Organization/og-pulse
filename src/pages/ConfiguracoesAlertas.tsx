@@ -4,11 +4,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { BarraDeSalvar } from '@/components/configuracoes/BarraDeSalvar';
 import { TimesheetReminderSettings } from '@/components/admin/TimesheetReminderSettings';
 import { TabelaDeAvisos } from '@/components/configuracoes/alertas/TabelaDeAvisos';
+import { CartaoDeRenovacao } from '@/components/configuracoes/alertas/CartaoDeRenovacao';
 import { useFormularioDeAlertas } from '@/hooks/useFormularioDeAlertas';
 
 /**
  * Configurações › Alertas (US-0073): os avisos automáticos do Pulse num lugar só, cada um com
- * ligado, horário no fuso da empresa e quem recebe. O timesheet e os avisos salvam juntos.
+ * ligado, horário no fuso da empresa e quem recebe, e o prazo da renovação por linha e serviço
+ * (US-0098). O timesheet, os avisos e o prazo salvam juntos.
  */
 export default function ConfiguracoesAlertas() {
   const { form, salvar, descartar, salvando, carregando, erro, perfis, fuso } = useFormularioDeAlertas();
@@ -19,6 +21,7 @@ export default function ConfiguracoesAlertas() {
         <div className="grid gap-4">
           <Skeleton className="h-48 rounded-lg" />
           <Skeleton className="h-96 rounded-lg" />
+          <Skeleton className="h-48 rounded-lg" />
         </div>
       </AppLayout>
     );
@@ -31,6 +34,7 @@ export default function ConfiguracoesAlertas() {
         <div className="grid gap-4">
           <TimesheetReminderSettings fuso={fuso} />
           <TabelaDeAvisos todosOsPerfis={perfis} fuso={fuso} />
+          <CartaoDeRenovacao />
         </div>
       </FormProvider>
     </AppLayout>

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
 import { AVISOS, avisoMudou, definicaoDoAviso, emOrdem } from '@/lib/configuracoes/alertas';
-import { AreaDoAlerta, AvisoDaConta, type AlertaDaConta } from '@/types/alertas';
+import { AreaDoAlerta, AvisoDaConta, type AlertaDaConta, type MudancasDaRenovacao, type RegrasDeRenovacao } from '@/types/alertas';
 import { FusoHorario } from '@/types/empresa';
 
 /**
@@ -22,6 +22,7 @@ globalThis.ResizeObserver ??= class {
 const PADRAO: AlertaDaConta[] = [
   { aviso: AvisoDaConta.NF_A_EMITIR, ligado: true, horario: '05:00', responsavel: true, perfis: ['admin'] },
   { aviso: AvisoDaConta.PAGAMENTO_PREVISTO, ligado: true, horario: '05:00', responsavel: true, perfis: [] },
+  { aviso: AvisoDaConta.RENOVACAO_DO_PROJETO, ligado: true, horario: '08:00', responsavel: true, perfis: [] },
   { aviso: AvisoDaConta.FECHAMENTO_DO_PONTO, ligado: true, horario: '06:00', responsavel: false, perfis: ['admin', 'dp'] },
   { aviso: AvisoDaConta.AJUSTE_DE_PONTO_PARADO, ligado: true, horario: '06:00', responsavel: false, perfis: ['admin'] },
   { aviso: AvisoDaConta.EMPRESA_PARA_RETOMAR, ligado: true, horario: '08:00', responsavel: true, perfis: [] },
@@ -35,7 +36,23 @@ const dados = vi.hoisted(() => ({
   avisos: [] as AlertaDaConta[],
   fuso: 'America/Sao_Paulo',
   erroAoSalvar: null as Error | null,
+  regras: { linhas: {}, servicos: {} } as RegrasDeRenovacao,
 }));
+/** Catálogo da conta (US-0098): Projetos e Fomento ativos, com serviços; a linha inativa não aparece. */
+const catalogo = vi.hoisted(() => ({
+  lines: [
+    { id: 'l-proj', name: 'Projetos', portfolio: 'projetos', isActive: true, sortOrder: 1 },
+    { id: 'l-fom', name: 'Fomento', portfolio: 'fomento', isActive: true, sortOrder: 2 },
+    { id: 'l-velha', name: 'Serviços Gerais', portfolio: 'projetos', isActive: false, sortOrder: 3 },
+  ],
+  services: [
+    { id: 's-sprint', name: 'Sprint 0', serviceLineId: 'l-proj' },
+    { id: 's-prod', name: 'Produto Digital', serviceLineId: 'l-proj' },
+    { id: 's-finep', name: 'FINEP', serviceLineId: 'l-fom' },
+    { id: 's-velho', name: 'Consultoria antiga', serviceLineId: 'l-proj', desativado: true },
+  ],
+}));
+const salvarRegras = vi.fn(async (_m: MudancasDaRenovacao) => undefined);
 const salvarTimesheet = vi.fn(async () => undefined);
 const salvarAvisos = vi.fn(async () => {
   if (dados.erroAoSalvar) throw dados.erroAoSalvar;
@@ -48,6 +65,13 @@ vi.mock('@/hooks/useTimesheetReminderSettings', () => ({
 vi.mock('@/hooks/useAlertasDaConta', () => ({
   useAlertasDaConta: () => ({ data: dados.avisos, isLoading: false, isError: false }),
   useSalvarAlertasDaConta: () => ({ mutateAsync: salvarAvisos, isPending: false }),
+}));
+vi.mock('@/hooks/useRegrasDeRenovacao', () => ({
+  useRegrasDeRenovacao: () => ({ data: dados.regras, isLoading: false, isError: false }),
+  useSalvarRegrasDeRenovacao: () => ({ mutateAsync: salvarRegras, isPending: false }),
+}));
+vi.mock('@/hooks/useCatalogoDosProjetos', () => ({
+  useCatalogoDosProjetos: () => ({ lines: catalogo.lines, services: catalogo.services, carregando: false }),
 }));
 vi.mock('@/hooks/useEmpresa', () => ({ useEmpresa: () => ({ data: { fuso_horario: dados.fuso } }) }));
 vi.mock('@/hooks/useAccessProfiles', () => ({
@@ -86,6 +110,8 @@ beforeEach(() => {
   dados.avisos = PADRAO.map((a) => ({ ...a, perfis: [...a.perfis] }));
   dados.fuso = FusoHorario.BRASILIA;
   dados.erroAoSalvar = null;
+  dados.regras = { linhas: {}, servicos: {} };
+  salvarRegras.mockClear();
   salvarTimesheet.mockClear();
   salvarAvisos.mockClear();
   toast.mockClear();
@@ -93,10 +119,11 @@ beforeEach(() => {
 });
 
 describe('alertas: definição dos avisos', () => {
-  it('seis avisos da conta, na ordem da tela, cada um com área', () => {
+  it('sete avisos da conta, na ordem da tela, cada um com área', () => {
     expect(AVISOS.map((d) => d.aviso)).toEqual([
       AvisoDaConta.NF_A_EMITIR,
       AvisoDaConta.PAGAMENTO_PREVISTO,
+      AvisoDaConta.RENOVACAO_DO_PROJETO,
       AvisoDaConta.FECHAMENTO_DO_PONTO,
       AvisoDaConta.AJUSTE_DE_PONTO_PARADO,
       AvisoDaConta.EMPRESA_PARA_RETOMAR,
@@ -109,6 +136,7 @@ describe('alertas: definição dos avisos', () => {
     expect(definicaoDoAviso(AvisoDaConta.FECHAMENTO_DO_PONTO).responsavel).toBeNull();
     expect(definicaoDoAviso(AvisoDaConta.AJUSTE_DE_PONTO_PARADO).responsavel).toBeNull();
     expect(definicaoDoAviso(AvisoDaConta.NF_A_EMITIR).responsavel).toBe('Gestor do projeto');
+    expect(definicaoDoAviso(AvisoDaConta.RENOVACAO_DO_PROJETO).responsavel).toBe('Gestor do projeto');
     expect(definicaoDoAviso(AvisoDaConta.EMPRESA_PARA_RETOMAR).responsavel).toBe('Responsável da oportunidade');
   });
 
@@ -366,5 +394,88 @@ describe('US-0071, cenários 4 e 6: tolerância do timesheet em Alertas', () => 
     expect(acima()).toBeDisabled();
     await salvar();
     expect(salvarTimesheet).toHaveBeenCalledWith(expect.objectContaining({ fora_do_esperado_enabled: false }));
+  });
+});
+
+describe('US-0098: prazo da renovação em Alertas', () => {
+  const dias = (nome: string) => screen.getByLabelText(`Dias antes do fim: ${nome}`);
+  const modo = (nome: string) => within(screen.getByRole('group', { name: `Renovação: ${nome}` }));
+
+  it('cenário 1: o padrão é o de hoje — Projetos ligada com 45 dias, Fomento desligada; serviços seguem a linha', () => {
+    abrirAlertas();
+    expect(screen.getByRole('switch', { name: 'Renovação de Projetos ligada' })).toBeChecked();
+    expect(dias('Projetos')).toHaveValue(45);
+    expect(screen.getByRole('switch', { name: 'Renovação de Fomento ligada' })).not.toBeChecked();
+    expect(dias('Fomento')).toBeDisabled();
+    expect(modo('Sprint 0').getByRole('radio', { name: 'Segue a linha' })).toHaveAttribute('data-state', 'on');
+    expect(screen.queryByText('Serviços Gerais')).toBeNull();
+    expect(screen.queryByText('Consultoria antiga')).toBeNull();
+    expect(linhaDe('Renovação do projeto').getByText('Gestor do projeto')).toBeInTheDocument();
+  });
+
+  it('cenário 3: ligar Fomento com 30 dias grava só a regra da linha', async () => {
+    abrirAlertas();
+    fireEvent.click(screen.getByRole('switch', { name: 'Renovação de Fomento ligada' }));
+    fireEvent.change(dias('Fomento'), { target: { value: '30' } });
+    await salvar();
+    expect(salvarRegras).toHaveBeenCalledWith({
+      gravar: [{ service_line_id: 'l-fom', service_id: null, ligada: true, dias: 30 }],
+      voltarALinha: [],
+    });
+    expect(salvarAvisos).toHaveBeenCalledWith([]);
+  });
+
+  it('cenário 2: serviço com prazo próprio de 90 dias', async () => {
+    abrirAlertas();
+    fireEvent.click(modo('Sprint 0').getByRole('radio', { name: 'Próprio' }));
+    fireEvent.change(dias('Sprint 0'), { target: { value: '90' } });
+    await salvar();
+    expect(salvarRegras).toHaveBeenCalledWith({
+      gravar: [{ service_line_id: null, service_id: 's-sprint', ligada: true, dias: 90 }],
+      voltarALinha: [],
+    });
+  });
+
+  it('cenário 4: desligar um serviço grava ele desligado, sem prazo', async () => {
+    abrirAlertas();
+    fireEvent.click(modo('Produto Digital').getByRole('radio', { name: 'Desligado' }));
+    await salvar();
+    expect(salvarRegras).toHaveBeenCalledWith({
+      gravar: [{ service_line_id: null, service_id: 's-prod', ligada: false, dias: null }],
+      voltarALinha: [],
+    });
+  });
+
+  it('o serviço com regra própria volta a seguir a linha', async () => {
+    dados.regras = { linhas: {}, servicos: { 's-finep': { ligada: true, dias: 60 } } };
+    abrirAlertas();
+    expect(dias('FINEP')).toHaveValue(60);
+    fireEvent.click(modo('FINEP').getByRole('radio', { name: 'Segue a linha' }));
+    await salvar();
+    expect(salvarRegras).toHaveBeenCalledWith({ gravar: [], voltarALinha: ['s-finep'] });
+  });
+
+  it('prazo vazio volta a 1 ao sair do campo', () => {
+    abrirAlertas();
+    fireEvent.change(dias('Projetos'), { target: { value: '' } });
+    fireEvent.blur(dias('Projetos'));
+    expect(dias('Projetos')).toHaveValue(1);
+  });
+
+  it('prazo zerado não salva e avisa o limite', async () => {
+    abrirAlertas();
+    fireEvent.change(dias('Projetos'), { target: { value: '0' } });
+    await salvar();
+    expect(toast).toHaveBeenCalledWith({ title: 'O prazo da renovação vai de 1 a 365 dias', variant: 'destructive' });
+    expect(salvarRegras).not.toHaveBeenCalled();
+    expect(salvarAvisos).not.toHaveBeenCalled();
+  });
+
+  it('mexer só nos avisos não grava regra de renovação', async () => {
+    abrirAlertas();
+    fireEvent.click(screen.getByRole('switch', { name: 'Renovação do projeto ligado' }));
+    await salvar();
+    expect(salvarAvisos).toHaveBeenCalledWith([{ ...alerta(AvisoDaConta.RENOVACAO_DO_PROJETO), ligado: false }]);
+    expect(salvarRegras).not.toHaveBeenCalled();
   });
 });

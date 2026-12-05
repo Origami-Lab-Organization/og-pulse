@@ -5,6 +5,7 @@ import { FUNCOES_DO_CANCELAMENTO } from './cancelamentoFalso';
 import { FUNCOES_DA_PROPOSTA, tabelasDaProposta } from './propostaFalso';
 import { CURRENT_PRODUCT_NEWS } from '../../src/content/productNews';
 import { atualizarOportunidade, tabelasDaProspeccao } from './prospeccaoFalso';
+import { tabelasDaRenovacao } from './renovacaoFalso';
 
 /**
  * Supabase falso para o e2e (US-0075): responde no navegador, via `page.route`, às chamadas de
@@ -382,6 +383,7 @@ export async function ligarSupabaseFalso(page: Page, opcoes: OpcoesDoSupabaseFal
   const falso: Falso = { conta: contaFicticia(), gravacoes: [], recusar: new Set(opcoes.recusar ?? []), usuario: opcoes.usuario ?? EU, rpcs, funcoes: {},
     desativados: new Set(opcoes.prospeccao?.desativados ?? []) };
   if (opcoes.prospeccao) Object.assign(falso.conta, tabelasDaProspeccao(TENANT, opcoes.prospeccao));
+  if (opcoes.renovacao) Object.assign(falso.conta, tabelasDaRenovacao(TENANT, opcoes.renovacao));
   if (opcoes.encerramento) {
     Object.assign(falso.conta, tabelasDoEncerramento(TENANT, opcoes.encerramento));
     Object.assign(falso.funcoes, FUNCOES_DO_ENCERRAMENTO, FUNCOES_DO_CANCELAMENTO);

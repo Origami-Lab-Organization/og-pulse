@@ -8,7 +8,7 @@ import { PORTFOLIO_DA_LINHA, type PortfolioDaLinha } from '@/lib/catalogo.consta
  */
 export const PORTFOLIOS_COM_EPICO_PROPRIO: readonly PortfolioDaLinha[] = [PORTFOLIO_DA_LINHA.GOVERNO, PORTFOLIO_DA_LINHA.FOMENTO];
 
-/** O GP decide a renovação nos últimos 45 dias corridos antes da data de fim (cenário 2). */
+/** O prazo padrão da renovação: 45 dias corridos antes da data de fim (US-0043). Desde a US-0098 o prazo vem da regra da linha ou do serviço (`src/lib/renovacao.ts`); este é o padrão sem regra gravada. */
 export const JANELA_DA_RENOVACAO_DIAS = 45;
 
 /** Prazo dos entregáveis: uma semana depois da data de fim (cenário 7). */

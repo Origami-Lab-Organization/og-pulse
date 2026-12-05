@@ -23,7 +23,7 @@ vi.mock('@/components/projects/detail/encerramento/EncerramentoNaVisaoGeral', ()
   EncerramentoNaVisaoGeral: () => <section>Bloco do encerramento</section>,
 }));
 vi.mock('@/hooks/useEncerramento', () => ({
-  useSituacaoDoEncerramento: () => ({ portfolioDaLinha: null, encerramento: { decisao: null, entregaveis: [] } }),
+  useSituacaoDoEncerramento: () => ({ portfolioDaLinha: null, prazoDaRenovacao: 45, encerramento: { decisao: null, entregaveis: [] } }),
 }));
 vi.mock('@/hooks/useProjectPlanning', () => ({ useProjectWonOn: () => ({ data: '2026-11-20' }) }));
 vi.mock('@/hooks/useBudgets', () => ({ useBudget: () => ({ data: { budget_number: 'ORC-0042' } }) }));

@@ -58,6 +58,8 @@ export interface LinhaDeAjusteProps {
   children: ReactNode;
   /** Rótulo esmaecido quando o ajuste está desligado. */
   desligado?: boolean;
+  /** Item dentro do ajuste de cima (o serviço dentro da linha, US-0098). */
+  recuado?: boolean;
 }
 
 /** Uma linha de "Dados da conta" em Minha conta; só aparece quando tem valor (US-0065, US-0066). */

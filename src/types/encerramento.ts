@@ -1,3 +1,5 @@
+import type { PortfolioDaLinha } from '@/lib/catalogo.constants';
+
 /**
  * Encerramento do projeto com renovação e entregáveis (US-0043). Regras em `@/lib/encerramento`;
  * banco em 20261203110000, 20261203111000 e 20261203112000.
@@ -68,6 +70,16 @@ export interface ProjetoNoEncerramento {
   is_billable?: boolean | null;
   is_internal_product?: boolean | null;
   created_at?: string | null;
+}
+
+/**
+ * O que o catálogo diz do projeto para o encerramento: o portfólio da linha (decide os entregáveis,
+ * só linha Projetos) e o prazo da renovação em dias, ou nulo quando a renovação está desligada
+ * (US-0098).
+ */
+export interface LinhaDoProjeto {
+  portfolio: PortfolioDaLinha | null | undefined;
+  prazoDaRenovacao: number | null;
 }
 
 /** Envio do arquivo do value book ou do case. */

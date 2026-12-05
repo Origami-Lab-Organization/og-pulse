@@ -3,7 +3,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { mensagemParaUsuario } from '@/lib/errors/userMessage';
 import { useCatalogoDosProjetos } from '@/hooks/useCatalogoDosProjetos';
-import { entraNoEncerramentoComRenovacao, oQueFaltaParaConcluir } from '@/lib/encerramento';
+import { usePrazoDaRenovacao } from '@/hooks/useRegrasDeRenovacao';
+import { entraNaRenovacao, entraNoEncerramentoComRenovacao, oQueFaltaParaConcluir } from '@/lib/encerramento';
 import { acquireGraphTokenForScopes } from '@/integrations/microsoft/msalClient';
 import { FILES_SCOPES, uploadDriveFile } from '@/services/microsoftGraphService';
 import { buscarEncerramentos, encerramentoService } from '@/services/encerramentoService';
@@ -128,20 +129,26 @@ export function useEnviarEntregavel(projectId: string) {
 }
 
 /**
- * O encerramento de um projeto como a página o usa: a linha do serviço pelo catálogo (US-0048), se
- * ele entra no encerramento com renovação e o que falta para concluir.
+ * O encerramento de um projeto como a página o usa: a linha do serviço pelo catálogo (US-0048), o
+ * prazo da renovação pela regra (US-0098), se ele entra nos entregáveis (`entra`, só linha Projetos)
+ * e na renovação, e o que falta para concluir.
  */
 export function useSituacaoDoEncerramento(projeto: ProjetoNoEncerramento & { id: string; service_line: string | null }) {
   const { linhaEServico, carregando: carregandoCatalogo } = useCatalogoDosProjetos();
+  const { prazoDe, carregando: carregandoPrazo } = usePrazoDaRenovacao();
   const { data: encerramento = SEM_ENCERRAMENTO, isLoading } = useEncerramentoDoProjeto(projeto.id);
   const portfolioDaLinha = linhaEServico(projeto.service_line)?.linha?.portfolio ?? null;
+  const prazoDaRenovacao = prazoDe(projeto.service_line);
   // Sem o catálogo, todo projeto pareceria sem linha (e seguiria a linha Projetos): espera carregar.
-  const entra = !carregandoCatalogo && entraNoEncerramentoComRenovacao(projeto, portfolioDaLinha);
+  const pronto = !carregandoCatalogo && !carregandoPrazo;
+  const entra = pronto && entraNoEncerramentoComRenovacao(projeto, portfolioDaLinha);
   return {
     portfolioDaLinha,
+    prazoDaRenovacao,
     encerramento,
-    isLoading: isLoading || carregandoCatalogo,
+    isLoading: isLoading || !pronto,
     entra,
+    entraNaRenovacao: pronto && entraNaRenovacao(projeto, prazoDaRenovacao),
     faltam: oQueFaltaParaConcluir(entra, encerramento.entregaveis),
   };
 }

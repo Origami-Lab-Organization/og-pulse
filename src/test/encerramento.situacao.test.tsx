@@ -15,6 +15,10 @@ vi.mock('@/hooks/useCatalogoDosProjetos', () => ({
     linhaEServico: () => (catalogo.linha ? { linha: { ...catalogo.linha, icone: 'camadas' }, servico: 'Serviço' } : null),
   }),
 }));
+const regra = vi.hoisted(() => ({ carregando: false, prazo: 45 as number | null }));
+vi.mock('@/hooks/useRegrasDeRenovacao', () => ({
+  usePrazoDaRenovacao: () => ({ carregando: regra.carregando, prazoDe: () => regra.prazo }),
+}));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ employee: { id: 'e1', tenant_id: 't1' } }) }));
 vi.mock('@/services/encerramentoService', () => ({
   buscarEncerramentos: vi.fn(async () => new Map()),
@@ -39,6 +43,8 @@ describe('useSituacaoDoEncerramento espera o catálogo', () => {
   beforeEach(() => {
     catalogo.carregando = true;
     catalogo.linha = null;
+    regra.carregando = false;
+    regra.prazo = 45;
   });
 
   it('com o catálogo carregando, não entra e segue carregando', () => {
@@ -59,5 +65,24 @@ describe('useSituacaoDoEncerramento espera o catálogo', () => {
 
     catalogo.linha = null;
     expect(renderHook(() => useSituacaoDoEncerramento(projeto), { wrapper }).result.current.entra).toBe(true);
+  });
+
+  it('US-0098: espera a regra de renovação e devolve o prazo dela', async () => {
+    catalogo.carregando = false;
+    regra.carregando = true;
+    const carregando = renderHook(() => useSituacaoDoEncerramento(projeto), { wrapper });
+    expect(carregando.result.current.isLoading).toBe(true);
+    expect(carregando.result.current.entraNaRenovacao).toBe(false);
+
+    regra.carregando = false;
+    regra.prazo = 90;
+    const comPrazo = renderHook(() => useSituacaoDoEncerramento(projeto), { wrapper });
+    expect(comPrazo.result.current.prazoDaRenovacao).toBe(90);
+    expect(comPrazo.result.current.entraNaRenovacao).toBe(true);
+
+    regra.prazo = null;
+    const desligada = renderHook(() => useSituacaoDoEncerramento(projeto), { wrapper });
+    expect(desligada.result.current.entraNaRenovacao).toBe(false);
+    expect(desligada.result.current.entra).toBe(true);
   });
 });

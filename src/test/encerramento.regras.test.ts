@@ -17,12 +17,16 @@ import {
   TipoDeEntregavel,
   type EncerramentoDoProjeto,
   type EntregavelFeito,
+  type LinhaDoProjeto,
   type ProjetoNoEncerramento,
 } from '@/types/encerramento';
 
 /** US-0043 — regras do encerramento com renovação (cenários 1 a 14). */
 
 const PROJETOS = 'projetos' as const;
+/** Linha Projetos sem regra gravada: 45 dias (US-0098); Governo sem regra: renovação desligada. */
+const LINHA_PROJETOS: LinhaDoProjeto = { portfolio: PROJETOS, prazoDaRenovacao: 45 };
+const LINHA_GOVERNO: LinhaDoProjeto = { portfolio: 'governo', prazoDaRenovacao: null };
 
 const projeto = (extra: Partial<ProjetoNoEncerramento> = {}): ProjetoNoEncerramento => ({
   portfolio_stage: 'value_delivery',
@@ -93,32 +97,32 @@ describe('segue a linha Projetos, de cliente, com data de fim', () => {
 
 describe('cenários 2 e 3: hora de decidir a renovação', () => {
   it('aparece com 45 dias ou menos até o fim, e não antes', () => {
-    expect(naJanelaDaRenovacao(projeto(), '2026-11-15')).toBe(false);
-    expect(naJanelaDaRenovacao(projeto(), '2026-11-16')).toBe(true);
-    expect(naJanelaDaRenovacao(projeto(), '2027-01-10')).toBe(true);
+    expect(naJanelaDaRenovacao(projeto(), '2026-11-15', 45)).toBe(false);
+    expect(naJanelaDaRenovacao(projeto(), '2026-11-16', 45)).toBe(true);
+    expect(naJanelaDaRenovacao(projeto(), '2027-01-10', 45)).toBe(true);
   });
 
   it('só em Entrega de Valor ou Encerramento: planejamento e concluído não', () => {
-    expect(naJanelaDaRenovacao(projeto({ portfolio_stage: 'planning' }), '2026-12-01')).toBe(false);
-    expect(naJanelaDaRenovacao(projeto({ portfolio_stage: 'completed' }), '2026-12-01')).toBe(false);
-    expect(naJanelaDaRenovacao(projeto({ portfolio_stage: 'results_presentation' }), '2026-12-01')).toBe(true);
+    expect(naJanelaDaRenovacao(projeto({ portfolio_stage: 'planning' }), '2026-12-01', 45)).toBe(false);
+    expect(naJanelaDaRenovacao(projeto({ portfolio_stage: 'completed' }), '2026-12-01', 45)).toBe(false);
+    expect(naJanelaDaRenovacao(projeto({ portfolio_stage: 'results_presentation' }), '2026-12-01', 45)).toBe(true);
   });
 
   it('projeto curto (menos de 45 dias) mostra o bloco desde o início', () => {
     const curto = projeto({ start_date: '2026-03-01', end_date: '2026-03-31' });
-    expect(mostraBlocoDeRenovacao(curto, PROJETOS, '2026-03-01')).toBe(true);
+    expect(mostraBlocoDeRenovacao(curto, 45, '2026-03-01')).toBe(true);
   });
 
-  it('fora da linha Projetos, contínuo ou interno, o bloco não aparece nem na janela', () => {
-    expect(mostraBlocoDeRenovacao(projeto(), 'governo', '2026-12-20')).toBe(false);
-    expect(mostraBlocoDeRenovacao(projeto({ is_continuous: true }), PROJETOS, '2026-12-20')).toBe(false);
-    expect(mostraBlocoDeRenovacao(projeto({ is_billable: false }), PROJETOS, '2026-12-20')).toBe(false);
+  it('sem prazo (Governo sem regra), contínuo ou interno, o bloco não aparece nem na janela', () => {
+    expect(mostraBlocoDeRenovacao(projeto(), null, '2026-12-20')).toBe(false);
+    expect(mostraBlocoDeRenovacao(projeto({ is_continuous: true }), 45, '2026-12-20')).toBe(false);
+    expect(mostraBlocoDeRenovacao(projeto({ is_billable: false }), 45, '2026-12-20')).toBe(false);
   });
 });
 
 describe('pendências no sino do card (cenários 2, 4, 5, 6a e 10)', () => {
   it('na janela e sem decisão: "Decidir a renovação: o projeto termina em dd/mm/aaaa"', () => {
-    expect(pendenciasDeEncerramento(projeto(), PROJETOS, SEM_NADA, '2026-11-20')).toEqual([
+    expect(pendenciasDeEncerramento(projeto(), LINHA_PROJETOS, SEM_NADA, '2026-11-20')).toEqual([
       { level: 'attention', text: 'Decidir a renovação: o projeto termina em 31/12/2026' },
     ]);
   });
@@ -128,14 +132,14 @@ describe('pendências no sino do card (cenários 2, 4, 5, 6a e 10)', () => {
       decisao: { projectId: 'p1', decisao: DecisaoDeRenovacao.ENCERRA, prospectId: null, decididaEm: '2026-11-20T12:00:00Z', decididaPor: 'emp-gp' },
       entregaveis: [],
     };
-    expect(pendenciasDeEncerramento(projeto(), PROJETOS, decidida, '2026-11-20')).toEqual([]);
-    expect(pendenciasDeEncerramento(projeto(), PROJETOS, SEM_NADA, '2026-11-20')).toHaveLength(1);
+    expect(pendenciasDeEncerramento(projeto(), LINHA_PROJETOS, decidida, '2026-11-20')).toEqual([]);
+    expect(pendenciasDeEncerramento(projeto(), LINHA_PROJETOS, SEM_NADA, '2026-11-20')).toHaveLength(1);
   });
 
   it('fora da janela, ou fora da linha Projetos, não há pendência de renovação', () => {
-    expect(pendenciasDeEncerramento(projeto(), PROJETOS, SEM_NADA, '2026-10-01')).toEqual([]);
-    expect(pendenciasDeEncerramento(projeto(), 'governo', SEM_NADA, '2026-12-20')).toEqual([]);
-    expect(pendenciasDeEncerramento(projeto({ is_continuous: true }), PROJETOS, SEM_NADA, '2026-12-20')).toEqual([]);
+    expect(pendenciasDeEncerramento(projeto(), LINHA_PROJETOS, SEM_NADA, '2026-10-01')).toEqual([]);
+    expect(pendenciasDeEncerramento(projeto(), LINHA_GOVERNO, SEM_NADA, '2026-12-20')).toEqual([]);
+    expect(pendenciasDeEncerramento(projeto({ is_continuous: true }), LINHA_PROJETOS, SEM_NADA, '2026-12-20')).toEqual([]);
   });
 
   it('no Encerramento, com entregável faltando: "Entregáveis de encerramento até" o prazo', () => {
@@ -143,27 +147,27 @@ describe('pendências no sino do card (cenários 2, 4, 5, 6a e 10)', () => {
       decisao: { projectId: 'p1', decisao: DecisaoDeRenovacao.RENOVACAO, prospectId: 'pr1', decididaEm: '2026-11-20T12:00:00Z', decididaPor: 'emp-gp' },
       entregaveis: [feito(TipoDeEntregavel.RESULTADOS)],
     };
-    expect(pendenciasDeEncerramento(projeto(), PROJETOS, decidida, '2026-12-15')).toEqual([
+    expect(pendenciasDeEncerramento(projeto(), LINHA_PROJETOS, decidida, '2026-12-15')).toEqual([
       { level: 'attention', text: 'Entregáveis de encerramento até 07/01/2027' },
     ]);
   });
 
   it('depois do prazo, a pendência dos entregáveis aparece como atrasada', () => {
-    expect(pendenciasDeEncerramento(projeto(), PROJETOS, SEM_NADA, '2027-01-08')).toContainEqual({
+    expect(pendenciasDeEncerramento(projeto(), LINHA_PROJETOS, SEM_NADA, '2027-01-08')).toContainEqual({
       level: 'late',
       text: 'Entregáveis de encerramento até 07/01/2027',
     });
   });
 
   it('com os três entregáveis, não há pendência de entregável; concluído não tem pendência', () => {
-    expect(pendenciasDeEncerramento(projeto(), PROJETOS, { decisao: null, entregaveis: TODOS }, '2026-12-15')).toEqual([
+    expect(pendenciasDeEncerramento(projeto(), LINHA_PROJETOS, { decisao: null, entregaveis: TODOS }, '2026-12-15')).toEqual([
       { level: 'attention', text: 'Decidir a renovação: o projeto termina em 31/12/2026' },
     ]);
-    expect(pendenciasDeEncerramento(projeto({ portfolio_stage: 'completed' }), PROJETOS, SEM_NADA, '2027-02-01')).toEqual([]);
+    expect(pendenciasDeEncerramento(projeto({ portfolio_stage: 'completed' }), LINHA_PROJETOS, SEM_NADA, '2027-02-01')).toEqual([]);
   });
 
   it('em Entrega de Valor (a mais de 20 dias do fim), os entregáveis ainda não são pendência', () => {
-    const texto = pendenciasDeEncerramento(projeto(), PROJETOS, SEM_NADA, '2026-11-20').map((a) => a.text);
+    const texto = pendenciasDeEncerramento(projeto(), LINHA_PROJETOS, SEM_NADA, '2026-11-20').map((a) => a.text);
     expect(texto.some((t) => t.startsWith('Entregáveis'))).toBe(false);
   });
 });

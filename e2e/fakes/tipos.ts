@@ -51,6 +51,14 @@ export interface OpcoesDoSupabaseFalso {
   proposta?: boolean;
   /** US-0091: uma Oportunidade em Reunião feita e o catálogo de serviços. */
   prospeccao?: CenarioDaProspeccao;
+  /** US-0098: o catálogo com as três linhas e as regras de renovação já gravadas. */
+  renovacao?: CenarioDaRenovacao;
+}
+
+/** O catálogo e as regras do e2e do prazo da renovação (US-0098). */
+export interface CenarioDaRenovacao {
+  /** Linhas de `regras_de_renovacao` já gravadas (linha OU serviço, ligada, dias). */
+  regras?: Record<string, unknown>[];
 }
 
 /** A Oportunidade do e2e do serviço (US-0091): com ou sem fit, e o que muda nela. */

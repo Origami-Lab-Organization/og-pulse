@@ -15,6 +15,8 @@ export enum AvisoDaConta {
   AJUSTE_DE_PONTO_PARADO = 'ajuste_de_ponto_parado',
   EMPRESA_PARA_RETOMAR = 'empresa_para_retomar',
   EMPRESA_ACOMPANHADA = 'empresa_acompanhada',
+  /** US-0098: o projeto entrou no prazo da renovação. */
+  RENOVACAO_DO_PROJETO = 'renovacao_do_projeto',
 }
 
 /** O que vale para um aviso na conta (a linha gravada ou o padrão). */
@@ -114,7 +116,75 @@ export interface AjustesDoTimesheet {
   tolerancia_acima_horas: number;
 }
 
+/** Regra de renovação gravada em `regras_de_renovacao` (US-0098), de uma linha ou de um serviço. */
+export interface RegraDeRenovacao {
+  ligada: boolean;
+  /** Dias antes da data de fim; nulo só quando desligada. */
+  dias: number | null;
+}
+
+/** As regras gravadas da conta, pelo id da linha e pelo id do serviço. Sem regra vale o padrão. */
+export interface RegrasDeRenovacao {
+  linhas: Record<string, RegraDeRenovacao>;
+  servicos: Record<string, RegraDeRenovacao>;
+}
+
+/** Uma linha de `regras_de_renovacao` como o banco grava (linha OU serviço). */
+export interface LinhaDeRegraDeRenovacao {
+  service_line_id: string | null;
+  service_id: string | null;
+  ligada: boolean;
+  dias: number | null;
+}
+
+/** O que salvar da regra de renovação: as regras a gravar e os serviços que voltam a seguir a linha. */
+export interface MudancasDaRenovacao {
+  gravar: LinhaDeRegraDeRenovacao[];
+  voltarALinha: string[];
+}
+
+/** Como o serviço segue a renovação: a regra da linha, um prazo próprio ou desligado (decisão 4). */
+export enum ModoDoServico {
+  LINHA = 'linha',
+  PROPRIO = 'proprio',
+  DESLIGADO = 'desligado',
+}
+
+export interface ServicoNaRenovacao {
+  servicoId: string;
+  nome: string;
+  modo: ModoDoServico;
+  /** Prazo próprio; guardado mesmo fora do modo próprio, para voltar a ele. */
+  dias: number;
+}
+
+export interface LinhaNaRenovacao {
+  linhaId: string;
+  nome: string;
+  ligada: boolean;
+  dias: number;
+  servicos: ServicoNaRenovacao[];
+}
+
+export interface LinhaDaRenovacaoProps {
+  indice: number;
+}
+
+export interface ServicoDaRenovacaoProps {
+  linha: number;
+  indice: number;
+}
+
+export interface CampoDeDiasProps {
+  valor: number;
+  rotulo: string;
+  disabled?: boolean;
+  onChange: (dias: number) => void;
+}
+
 export interface FormularioDeAlertas {
   timesheet: AjustesDoTimesheet;
   avisos: AlertaDaConta[];
+  /** US-0098: a regra de renovação, uma entrada por linha de serviço ativa. */
+  renovacao: LinhaNaRenovacao[];
 }
