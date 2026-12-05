@@ -324,6 +324,9 @@ por decisão do Victor Couto em 05/12/2026.
 São 12 histórias em três fatias, e cada fatia termina em algo que já dá para usar. Refino de uma
 por vez; os números de US são dados ao escrever.
 
+**As três fatias, nesta ordem, foram aprovadas pelo Victor Couto em 05/12/2026.** As do Comercial
+(US-0100 e US-0101) já fecharam; o refino começa pela 1.1.
+
 | Fatia | # | História | Depende de |
 |---|---|---|---|
 | **1. Lei do Bem** | 1.1 | Portfólio de Fomento com o quadro Lei do Bem: o card do ano-base, ligado ao projeto do cliente, e mover pede o obrigatório da etapa (inclui o envio do FORMP&D e o parecer) | ADR do card filho do projeto |

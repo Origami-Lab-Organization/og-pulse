@@ -543,8 +543,9 @@ Fomento tem **Editais** (a busca, do Radar ao Resultado, com pleitos próprios e
 pleito). Passagem no Ganho; um card por pleito; card por ano-base a aprovar. Uma tela por quadro
 foi tentada e descartada. O fomento interno é executado num projeto do Portfólio de projetos,
 ligado ao card do pleito (D4). As 12 histórias do épico, em três fatias, estão na seção 6 da
-proposta e são refinadas uma por vez, **depois das do Comercial (US-0100 e US-0101)**; as decisões
-D5 a D12 seguem abertas.
+proposta; as três fatias foram aprovadas em 05/12/2026 e as histórias são refinadas uma por vez,
+a partir da 1.1 (as do Comercial, US-0100 e US-0101, já fecharam). As decisões D5 a D12 seguem
+abertas.
 
 **Para refinar**
 - Lei do Bem: um card por ano-base (item 6.2 de 25/11) ou o mesmo card renovado a cada ano, com os
