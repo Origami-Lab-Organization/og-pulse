@@ -20,7 +20,7 @@ import PrimeiroAcesso from "./pages/PrimeiroAcesso";
 import ReenviarPrimeiroAcesso from "./pages/ReenviarPrimeiroAcesso";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
 import { CARTEIRA_OU_PROSPECCAO, ROTA_DA_CARTEIRA } from "@/lib/carteira.constants";
-import { ROTA_ANTIGA_DAS_OPORTUNIDADES, ROTA_DAS_OPORTUNIDADES } from "@/lib/prospecting/rotas";
+import { ROTA_DAS_OPORTUNIDADES } from "@/lib/prospecting/rotas";
 import { RedirecionaParaOportunidades } from "@/components/layout/RedirecionaParaOportunidades";
 import ClientDetail from "./pages/ClientDetail";
 import ClientFormPage from "./pages/ClientFormPage";
@@ -438,9 +438,10 @@ const App = () => (
                   `/comercial/prospeccao` mantém a query, para o link já enviado abrir a ficha. */}
               <Route path="/pipeline" element={<Navigate to={ROTA_DAS_OPORTUNIDADES} replace />} />
               <Route path="/pipeline/archived" element={<Navigate to={ROTA_DAS_OPORTUNIDADES} replace />} />
-              <Route path={ROTA_ANTIGA_DAS_OPORTUNIDADES} element={<RedirecionaParaOportunidades />} />
+              <Route path="/comercial/prospeccao" element={<RedirecionaParaOportunidades />} />
+              {/* Literal de propósito: scripts/check-app-routes.mjs só lê path="..." (igual a ROTA_DAS_OPORTUNIDADES). */}
               <Route
-                path={ROTA_DAS_OPORTUNIDADES}
+                path="/comercial/oportunidades"
                 element={
                   <RoleProtectedRoute requireCapability="prospeccao:ler">
                     <Prospeccao />

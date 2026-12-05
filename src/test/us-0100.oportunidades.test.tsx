@@ -164,7 +164,7 @@ describe('o endereço novo (Cenários 1 a 3)', () => {
 
   it('o endereço novo pede prospeccao:ler, como o antigo pedia (Cenário 15)', () => {
     expect(app).toMatch(
-      /path=\{ROTA_DAS_OPORTUNIDADES\}\s*element=\{\s*<RoleProtectedRoute requireCapability="prospeccao:ler">\s*<Prospeccao \/>/,
+      /path="\/comercial\/oportunidades"\s*element=\{\s*<RoleProtectedRoute requireCapability="prospeccao:ler">\s*<Prospeccao \/>/,
     );
   });
 
