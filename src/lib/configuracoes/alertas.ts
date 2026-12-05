@@ -1,4 +1,4 @@
-import { AreaDoAlerta, AvisoDaConta, type AlertaDaConta, type DefinicaoDoAviso } from '@/types/alertas';
+import { AbaDosAlertas, AreaDoAlerta, AvisoDaConta, type AlertaDaConta, type DefinicaoDoAviso } from '@/types/alertas';
 
 /** Os avisos da conta na ordem da tela (US-0073). O padrão de cada um vem do banco (`alerta_padrao`). */
 export const AVISOS: readonly DefinicaoDoAviso[] = [
@@ -33,4 +33,24 @@ export function avisoMudou(atual: AlertaDaConta, salvo: AlertaDaConta | undefine
     atual.responsavel !== salvo.responsavel ||
     !mesmoConjunto(atual.perfis, salvo.perfis)
   );
+}
+
+/** As abas da tela, na ordem (Victor, 05/12/2026). */
+export const ABAS_DOS_ALERTAS: readonly { valor: AbaDosAlertas; rotulo: string }[] = [
+  { valor: AbaDosAlertas.TIMESHEET, rotulo: 'Timesheet' },
+  { valor: AbaDosAlertas.AVISOS, rotulo: 'Avisos automáticos' },
+  { valor: AbaDosAlertas.RENOVACAO, rotulo: 'Prazo da renovação' },
+];
+
+/** A aba pedida em `?aba=`; sem ela, ou com valor desconhecido, Timesheet. */
+export function lerAbaDosAlertas(params: URLSearchParams): AbaDosAlertas {
+  const pedida = params.get('aba');
+  return ABAS_DOS_ALERTAS.find((a) => a.valor === pedida)?.valor ?? AbaDosAlertas.TIMESHEET;
+}
+
+/** Os parâmetros de uma aba; Timesheet é a padrão e não aparece na URL. */
+export function parametrosDaAbaDosAlertas(aba: AbaDosAlertas): URLSearchParams {
+  const params = new URLSearchParams();
+  if (aba !== AbaDosAlertas.TIMESHEET) params.set('aba', aba);
+  return params;
 }

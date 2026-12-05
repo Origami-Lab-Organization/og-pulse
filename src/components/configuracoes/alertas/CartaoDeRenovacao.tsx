@@ -1,7 +1,7 @@
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { Card } from '@/components/ui/card';
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
 import { LinhaDeAjuste } from '@/components/configuracoes/LinhaDeAjuste';
 import { DIAS_MAXIMOS_DA_RENOVACAO, DIAS_MINIMOS_DA_RENOVACAO, diasDigitados, OPCOES_DO_SERVICO } from '@/lib/renovacao';
@@ -98,12 +98,12 @@ export function CartaoDeRenovacao() {
   const { control } = useFormContext<FormularioDeAlertas>();
   const linhas = useWatch({ control, name: 'renovacao' }) ?? [];
   return (
-    <CartaoDeConfiguracao titulo="Prazo da renovação" semRecuo>
+    <Card className="min-w-0 overflow-hidden">
       {linhas.length === 0 ? (
         <p className="px-4 py-6 text-center text-sm text-muted-foreground">Nenhuma linha de serviço</p>
       ) : (
         linhas.map((l, i) => <LinhaDaRenovacao key={l.linhaId} indice={i} />)
       )}
-    </CartaoDeConfiguracao>
+    </Card>
   );
 }

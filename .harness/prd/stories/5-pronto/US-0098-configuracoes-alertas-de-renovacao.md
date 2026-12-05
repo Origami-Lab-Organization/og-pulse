@@ -1,6 +1,6 @@
 # US-0098 — Alertas de renovação configurados pelo admin
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto (conferido pelo Victor na 8080 em 05/12/2026)
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Configuração do admin (alerta usado em Projetos)
@@ -131,6 +131,8 @@ renovação e com quantos dias de antecedência ele sai,
 4. (04/12/2026) Um prazo por regra; o serviço pode ter prazo próprio, que vale por cima do da linha.
 5. (04/12/2026) A configuração nasce igual a hoje: linhas de Projetos ligadas com 45 dias, Governo e
    Fomento desligadas; projeto sem serviço do catálogo segue os 45 dias.
+6. (05/12/2026, ao conferir) A tela de Alertas fica em três abas: Timesheet, Avisos automáticos e
+   Prazo da renovação, como Perfis de acesso e Atividades internas.
 
 ## Pontos em aberto
 
@@ -206,7 +208,11 @@ renovação e com quantos dias de antecedência ele sai,
   - a regra fica em `src/lib/renovacao.ts`, espelho de `prazo_da_renovacao_do_servico`;
   - os dados chegam por `src/services/regrasDeRenovacaoService.ts` e
     `src/hooks/useRegrasDeRenovacao.ts`;
-  - o cartão "Prazo da renovação" está em `src/components/configuracoes/alertas/CartaoDeRenovacao.tsx`;
+  - o prazo da renovação está em `src/components/configuracoes/alertas/CartaoDeRenovacao.tsx`;
+  - as três abas (decisão 6) estão em `src/components/configuracoes/alertas/AbasDosAlertas.tsx`. A
+    aba mora na URL (`?aba=avisos`, `?aba=renovacao`), o Salvar fica na linha das abas e, com
+    alteração não salva, as outras abas travam. Provas: vitest `configuracoes.alertas` ("Alertas em
+    três abas") e os e2e `alertas-de-renovacao` e `configuracoes-acoes`;
   - o aviso "Renovação do projeto" entra na tabela de Alertas;
   - o card do Portfólio, as pendências e o bloco da Visão Geral leem o prazo da regra
     (`src/lib/encerramento.ts`, `useSituacaoDoEncerramento`).

@@ -4,8 +4,8 @@ import { ligarSupabaseFalso } from './fakes/supabaseFalso';
 /**
  * Victor, 02/12/2026: nas Configurações o topo leva só o título; as ações da página ficam à direita
  * da primeira linha que a tela já tem, nunca numa linha só delas. Aqui, a barra da lista (Custo da
- * Hora), o cabeçalho do primeiro cartão (Alertas) e o do primeiro cartão da coluna da direita
- * (Financeiro). As abas (Perfis) estão em `perfis-de-acesso`.
+ * Hora), a linha das abas (Alertas, em abas desde 05/12/2026) e o cabeçalho do primeiro cartão da
+ * coluna da direita (Financeiro). As abas de Perfis estão em `perfis-de-acesso`.
  */
 
 const ALVO = '#pulse-acoes-da-pagina';
@@ -47,16 +47,17 @@ test('Custo da Hora: "+ Novo papel" e Salvar à direita da barra da lista, não 
   await expect(page.locator('[data-acoes-da-pagina="reserva"]')).toBeHidden();
 });
 
-test('Alertas: Salvar à direita do cabeçalho do primeiro cartão, não no topo', async ({ page }) => {
+test('Alertas: Salvar à direita da linha das abas, não no topo', async ({ page }) => {
   await ligarSupabaseFalso(page);
   await page.goto('/configuracoes/alertas');
-  const titulo = page.getByRole('heading', { name: 'Timesheet', exact: true });
-  await expect(titulo).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Timesheet' })).toHaveAttribute('aria-selected', 'true');
+  const ultimaAba = page.getByRole('tab', { name: 'Prazo da renovação' });
+  await expect(ultimaAba).toBeVisible();
 
   const salvar = page.getByRole('button', { name: 'Salvar' });
   await expect(salvar).toBeVisible();
   await topoSemAcoes(page, ['Salvar']);
-  await aDireitaNaMesmaLinha(titulo, salvar);
+  await aDireitaNaMesmaLinha(ultimaAba, salvar);
   await expect(page.locator('[data-acoes-da-pagina="reserva"]')).toBeHidden();
 });
 

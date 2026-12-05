@@ -3,8 +3,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALVO_DAS_ACOES_ID } from '@/components/layout/AcoesDaPagina';
-import { AVISOS, avisoMudou, definicaoDoAviso, emOrdem } from '@/lib/configuracoes/alertas';
-import { AreaDoAlerta, AvisoDaConta, type AlertaDaConta, type MudancasDaRenovacao, type RegrasDeRenovacao } from '@/types/alertas';
+import { AVISOS, avisoMudou, definicaoDoAviso, emOrdem, lerAbaDosAlertas, parametrosDaAbaDosAlertas } from '@/lib/configuracoes/alertas';
+import { AbaDosAlertas, AreaDoAlerta, AvisoDaConta, type AlertaDaConta, type MudancasDaRenovacao, type RegrasDeRenovacao } from '@/types/alertas';
 import { FusoHorario } from '@/types/empresa';
 
 /**
@@ -91,9 +91,10 @@ import ConfiguracoesAlertas from '@/pages/ConfiguracoesAlertas';
 import { alertasService } from '@/services/alertasService';
 import { chamadasDe, supabaseFalso } from './supabaseFalso';
 
-function abrirAlertas() {
+/** Abre a tela na aba pedida (`?aba=`); sem aba, Timesheet. */
+function abrirAlertas(aba?: AbaDosAlertas) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[aba ? `/configuracoes/alertas?aba=${aba}` : '/configuracoes/alertas']}>
       <div id={ALVO_DAS_ACOES_ID} data-testid="barra" />
       <ConfiguracoesAlertas />
     </MemoryRouter>,
@@ -101,6 +102,9 @@ function abrirAlertas() {
 }
 const barra = () => within(screen.getByTestId('barra'));
 const linhaDe = (nome: string) => within(screen.getByText(nome).closest('tr') as HTMLElement);
+const abaDe = (nome: string) => screen.getByRole('tab', { name: nome });
+/** O Radix troca de aba no mousedown, não no click. */
+const irParaAba = (nome: string) => fireEvent.mouseDown(abaDe(nome));
 async function salvar() {
   await act(async () => fireEvent.click(barra().getByRole('button', { name: 'Salvar' })));
 }
@@ -215,7 +219,7 @@ describe('alertasService', () => {
 
 describe('tela de Alertas', () => {
   it('cenário 4: padrão igual a hoje, com o horário e quem recebe de cada aviso', () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.AVISOS);
     const nf = linhaDe('NF a emitir');
     expect(nf.getByLabelText('Horário de NF a emitir')).toHaveValue('05:00');
     expect(nf.getByText('Gestor do projeto')).toBeInTheDocument();
@@ -230,14 +234,18 @@ describe('tela de Alertas', () => {
     expect(barra().getByRole('button', { name: 'Salvar' })).toBeDisabled();
   });
 
-  it('cenário 2: horários no fuso da empresa, mostrado nos dois cartões', () => {
+  it('cenário 2: horários no fuso da empresa, mostrado na linha das abas que têm horário', () => {
     dados.fuso = FusoHorario.MANAUS;
     abrirAlertas();
-    expect(screen.getAllByText('Manaus (GMT−4)')).toHaveLength(2);
+    expect(screen.getAllByText('Manaus (GMT−4)')).toHaveLength(1);
+    irParaAba('Avisos automáticos');
+    expect(screen.getAllByText('Manaus (GMT−4)')).toHaveLength(1);
+    irParaAba('Prazo da renovação');
+    expect(screen.queryByText('Manaus (GMT−4)')).toBeNull();
   });
 
   it('cenário 1: desligar grava só aquele aviso, e o horário dele trava', async () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.AVISOS);
     fireEvent.click(screen.getByRole('switch', { name: 'Pagamento previsto ligado' }));
     expect(screen.getByLabelText('Horário de Pagamento previsto')).toBeDisabled();
     await salvar();
@@ -247,14 +255,14 @@ describe('tela de Alertas', () => {
   });
 
   it('mudar o horário grava o horário novo', async () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.AVISOS);
     fireEvent.change(screen.getByLabelText('Horário de NF a emitir'), { target: { value: '07:00' } });
     await salvar();
     expect(salvarAvisos).toHaveBeenCalledWith([{ ...alerta(AvisoDaConta.NF_A_EMITIR), horario: '07:00' }]);
   });
 
   it('cenário 3: gestor desligado e perfil Financeiro ligado', async () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.AVISOS);
     fireEvent.click(linhaDe('NF a emitir').getByRole('button', { name: 'Perfil' }));
     const quem = within(await screen.findByRole('dialog', { name: 'Quem recebe NF a emitir' }));
     fireEvent.click(quem.getByRole('checkbox', { name: 'Gestor do projeto' }));
@@ -266,7 +274,7 @@ describe('tela de Alertas', () => {
   });
 
   it('aviso de ponto não oferece responsável, só perfis', async () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.AVISOS);
     fireEvent.click(linhaDe('Ajuste de ponto parado').getByRole('button', { name: 'Perfil' }));
     const quem = within(await screen.findByRole('dialog', { name: 'Quem recebe Ajuste de ponto parado' }));
     expect(quem.queryByText('Responsável')).toBeNull();
@@ -276,7 +284,7 @@ describe('tela de Alertas', () => {
 
   it('desligado, o "+ Perfil" fica travado', () => {
     dados.avisos = dados.avisos.map((a) => (a.aviso === AvisoDaConta.NF_A_EMITIR ? { ...a, ligado: false } : a));
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.AVISOS);
     expect(linhaDe('NF a emitir').getByRole('button', { name: 'Perfil' })).toBeDisabled();
   });
 
@@ -289,7 +297,7 @@ describe('tela de Alertas', () => {
   });
 
   it('Descartar volta ao salvo', () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.AVISOS);
     fireEvent.click(screen.getByRole('switch', { name: 'NF a emitir ligado' }));
     fireEvent.click(barra().getByRole('button', { name: 'Descartar' }));
     expect(screen.getByRole('switch', { name: 'NF a emitir ligado' })).toBeChecked();
@@ -298,7 +306,7 @@ describe('tela de Alertas', () => {
 
   it('falha ao gravar avisa e mantém a alteração', async () => {
     dados.erroAoSalvar = new Error('permission denied');
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.AVISOS);
     fireEvent.click(screen.getByRole('switch', { name: 'NF a emitir ligado' }));
     await salvar();
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Não foi possível salvar', variant: 'destructive' }));
@@ -402,7 +410,7 @@ describe('US-0098: prazo da renovação em Alertas', () => {
   const modo = (nome: string) => within(screen.getByRole('group', { name: `Renovação: ${nome}` }));
 
   it('cenário 1: o padrão é o de hoje — Projetos ligada com 45 dias, Fomento desligada; serviços seguem a linha', () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.RENOVACAO);
     expect(screen.getByRole('switch', { name: 'Renovação de Projetos ligada' })).toBeChecked();
     expect(dias('Projetos')).toHaveValue(45);
     expect(screen.getByRole('switch', { name: 'Renovação de Fomento ligada' })).not.toBeChecked();
@@ -410,11 +418,12 @@ describe('US-0098: prazo da renovação em Alertas', () => {
     expect(modo('Sprint 0').getByRole('radio', { name: 'Segue a linha' })).toHaveAttribute('data-state', 'on');
     expect(screen.queryByText('Serviços Gerais')).toBeNull();
     expect(screen.queryByText('Consultoria antiga')).toBeNull();
+    irParaAba('Avisos automáticos');
     expect(linhaDe('Renovação do projeto').getByText('Gestor do projeto')).toBeInTheDocument();
   });
 
   it('cenário 3: ligar Fomento com 30 dias grava só a regra da linha', async () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.RENOVACAO);
     fireEvent.click(screen.getByRole('switch', { name: 'Renovação de Fomento ligada' }));
     fireEvent.change(dias('Fomento'), { target: { value: '30' } });
     await salvar();
@@ -426,7 +435,7 @@ describe('US-0098: prazo da renovação em Alertas', () => {
   });
 
   it('cenário 2: serviço com prazo próprio de 90 dias', async () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.RENOVACAO);
     fireEvent.click(modo('Sprint 0').getByRole('radio', { name: 'Próprio' }));
     fireEvent.change(dias('Sprint 0'), { target: { value: '90' } });
     await salvar();
@@ -437,7 +446,7 @@ describe('US-0098: prazo da renovação em Alertas', () => {
   });
 
   it('cenário 4: desligar um serviço grava ele desligado, sem prazo', async () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.RENOVACAO);
     fireEvent.click(modo('Produto Digital').getByRole('radio', { name: 'Desligado' }));
     await salvar();
     expect(salvarRegras).toHaveBeenCalledWith({
@@ -448,7 +457,7 @@ describe('US-0098: prazo da renovação em Alertas', () => {
 
   it('o serviço com regra própria volta a seguir a linha', async () => {
     dados.regras = { linhas: {}, servicos: { 's-finep': { ligada: true, dias: 60 } } };
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.RENOVACAO);
     expect(dias('FINEP')).toHaveValue(60);
     fireEvent.click(modo('FINEP').getByRole('radio', { name: 'Segue a linha' }));
     await salvar();
@@ -456,14 +465,14 @@ describe('US-0098: prazo da renovação em Alertas', () => {
   });
 
   it('prazo vazio volta a 1 ao sair do campo', () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.RENOVACAO);
     fireEvent.change(dias('Projetos'), { target: { value: '' } });
     fireEvent.blur(dias('Projetos'));
     expect(dias('Projetos')).toHaveValue(1);
   });
 
   it('prazo zerado não salva e avisa o limite', async () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.RENOVACAO);
     fireEvent.change(dias('Projetos'), { target: { value: '0' } });
     await salvar();
     expect(toast).toHaveBeenCalledWith({ title: 'O prazo da renovação vai de 1 a 365 dias', variant: 'destructive' });
@@ -472,10 +481,70 @@ describe('US-0098: prazo da renovação em Alertas', () => {
   });
 
   it('mexer só nos avisos não grava regra de renovação', async () => {
-    abrirAlertas();
+    abrirAlertas(AbaDosAlertas.AVISOS);
     fireEvent.click(screen.getByRole('switch', { name: 'Renovação do projeto ligado' }));
     await salvar();
     expect(salvarAvisos).toHaveBeenCalledWith([{ ...alerta(AvisoDaConta.RENOVACAO_DO_PROJETO), ligado: false }]);
     expect(salvarRegras).not.toHaveBeenCalled();
+  });
+});
+
+describe('Alertas em três abas (Victor, 05/12/2026)', () => {
+  it('a aba vem de `?aba=`; sem ela, ou com valor desconhecido, Timesheet, que não aparece na URL', () => {
+    expect(lerAbaDosAlertas(new URLSearchParams())).toBe(AbaDosAlertas.TIMESHEET);
+    expect(lerAbaDosAlertas(new URLSearchParams('aba=avisos'))).toBe(AbaDosAlertas.AVISOS);
+    expect(lerAbaDosAlertas(new URLSearchParams('aba=renovacao'))).toBe(AbaDosAlertas.RENOVACAO);
+    expect(lerAbaDosAlertas(new URLSearchParams('aba=outra'))).toBe(AbaDosAlertas.TIMESHEET);
+    expect(parametrosDaAbaDosAlertas(AbaDosAlertas.TIMESHEET).toString()).toBe('');
+    expect(parametrosDaAbaDosAlertas(AbaDosAlertas.RENOVACAO).toString()).toBe('aba=renovacao');
+  });
+
+  it('abre em Timesheet, com as três abas na ordem e só o conteúdo da aba aberta', () => {
+    abrirAlertas();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Timesheet', 'Avisos automáticos', 'Prazo da renovação']);
+    expect(abaDe('Timesheet')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Horário: Lembrete para o time')).toBeInTheDocument();
+    expect(screen.queryByText('NF a emitir')).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Renovação de Projetos ligada' })).toBeNull();
+  });
+
+  it('trocar de aba mostra o conteúdo dela, sem repetir o nome da aba num título', () => {
+    abrirAlertas();
+    irParaAba('Avisos automáticos');
+    expect(abaDe('Avisos automáticos')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('NF a emitir')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Horário: Lembrete para o time')).toBeNull();
+    irParaAba('Prazo da renovação');
+    expect(screen.getByRole('switch', { name: 'Renovação de Projetos ligada' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
+
+  it('com alteração não salva, as outras abas travam; Descartar destrava', () => {
+    abrirAlertas(AbaDosAlertas.AVISOS);
+    fireEvent.click(screen.getByRole('switch', { name: 'NF a emitir ligado' }));
+    expect(abaDe('Timesheet')).toBeDisabled();
+    expect(abaDe('Prazo da renovação')).toBeDisabled();
+    expect(abaDe('Avisos automáticos')).not.toBeDisabled();
+    fireEvent.click(barra().getByRole('button', { name: 'Descartar' }));
+    expect(abaDe('Timesheet')).not.toBeDisabled();
+    expect(abaDe('Prazo da renovação')).not.toBeDisabled();
+  });
+
+  it('depois de salvar, as abas destravam e a outra aba salva o que é dela', async () => {
+    abrirAlertas();
+    fireEvent.change(screen.getByLabelText('Horário: Lembrete para o time'), { target: { value: '17:00' } });
+    expect(abaDe('Prazo da renovação')).toBeDisabled();
+    await salvar();
+    expect(salvarTimesheet).toHaveBeenCalledWith(expect.objectContaining({ employee_reminder_time: '17:00' }));
+    expect(abaDe('Prazo da renovação')).not.toBeDisabled();
+    irParaAba('Prazo da renovação');
+    fireEvent.click(screen.getByRole('switch', { name: 'Renovação de Fomento ligada' }));
+    await salvar();
+    expect(salvarRegras).toHaveBeenCalledWith({
+      gravar: [{ service_line_id: 'l-fom', service_id: null, ligada: true, dias: 45 }],
+      voltarALinha: [],
+    });
+    irParaAba('Timesheet');
+    expect(screen.getByLabelText('Horário: Lembrete para o time')).toHaveValue('17:00');
   });
 });

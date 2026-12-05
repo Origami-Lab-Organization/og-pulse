@@ -2,7 +2,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { Card } from '@/components/ui/card';
 import { PilulaNeutra } from '@/components/configuracoes/alertas/PilulaNeutra';
 import { QuemRecebe } from '@/components/configuracoes/alertas/QuemRecebe';
 import { definicaoDoAviso } from '@/lib/configuracoes/alertas';
@@ -61,11 +61,11 @@ function LinhaDoAviso(props: LinhaDoAvisoProps) {
 }
 
 export function TabelaDeAvisos(props: TabelaDeAvisosProps) {
-  const { todosOsPerfis, fuso } = props;
+  const { todosOsPerfis } = props;
   const { control } = useFormContext<FormularioDeAlertas>();
   const avisos = useWatch({ control, name: 'avisos' });
   return (
-    <CartaoDeConfiguracao titulo="Avisos automáticos" extra={<PilulaNeutra>{fuso}</PilulaNeutra>} semRecuo>
+    <Card className="min-w-0 overflow-hidden">
       <div className="overflow-x-auto">
         <Table className="min-w-[860px]">
           <TableHeader>
@@ -99,6 +99,6 @@ export function TabelaDeAvisos(props: TabelaDeAvisosProps) {
           </TableBody>
         </Table>
       </div>
-    </CartaoDeConfiguracao>
+    </Card>
   );
 }
