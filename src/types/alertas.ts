@@ -77,7 +77,22 @@ export interface LinhaDoAvisoProps {
 
 export interface TabelaDeAvisosProps {
   todosOsPerfis: PerfilDeAcesso[];
+}
+
+/** As três abas de Configurações › Alertas (Victor, 05/12/2026). O valor é o que vai em `?aba=` na URL. */
+export enum AbaDosAlertas {
+  TIMESHEET = 'timesheet',
+  AVISOS = 'avisos',
+  RENOVACAO = 'renovacao',
+}
+
+export interface AbasDosAlertasProps {
+  aba: AbaDosAlertas;
+  /** Com alteração não salva, as abas travam: salvar ou descartar antes (como em Perfis de acesso). */
+  travadas: boolean;
   fuso: string;
+  perfis: PerfilDeAcesso[];
+  onAba: (aba: AbaDosAlertas) => void;
 }
 
 export interface LinhaDoTimesheetProps {
@@ -97,10 +112,6 @@ export interface CampoDeToleranciaProps {
   nome: 'tolerancia_abaixo_horas' | 'tolerancia_acima_horas';
   rotulo: string;
   disabled: boolean;
-}
-
-export interface CartaoDeTimesheetProps {
-  fuso: string;
 }
 
 /** Campos do timesheet na tela de Alertas (`timesheet_reminder_settings`). */

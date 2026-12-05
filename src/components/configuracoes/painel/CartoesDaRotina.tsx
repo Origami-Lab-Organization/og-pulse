@@ -110,7 +110,7 @@ export function CartaoDeAvisos(props: Readonly<CartaoDeAvisosProps>) {
   const { avisos, hoje } = props;
   const atalho = (
     <Button asChild variant="outline" size="sm">
-      <Link to="/configuracoes/alertas">Alertas</Link>
+      <Link to="/configuracoes/alertas?aba=avisos">Alertas</Link>
     </Button>
   );
   return (

@@ -6,6 +6,7 @@ import type { CenarioDaRenovacao, Gravacao } from './fakes/tipos';
  * US-0098 — o admin configura o prazo da renovação em Configurações › Alertas: por linha de serviço
  * (ligada ou não, com os dias antes do fim) e, dentro dela, cada serviço segue a linha, tem prazo
  * próprio ou fica desligado. O aviso "Renovação do projeto" entra na tabela dos avisos da conta.
+ * Desde 05/12/2026 a tela tem três abas: o prazo abre em `?aba=renovacao`.
  */
 
 /** O padrão que o banco devolve para uma conta que nunca mexeu em Alertas, já com o aviso novo. */
@@ -21,8 +22,8 @@ const AVISOS_PADRAO = [
 
 async function abrir(page: Page, renovacao: CenarioDaRenovacao = {}) {
   const falso = await ligarSupabaseFalso(page, { renovacao, rpcs: { alertas_efetivos_da_conta: AVISOS_PADRAO } });
-  await page.goto('/configuracoes/alertas');
-  await expect(page.getByRole('heading', { name: 'Prazo da renovação' })).toBeVisible();
+  await page.goto('/configuracoes/alertas?aba=renovacao');
+  await expect(page.getByRole('tab', { name: 'Prazo da renovação' })).toHaveAttribute('aria-selected', 'true');
   return falso;
 }
 
@@ -41,12 +42,17 @@ test('o padrão é o de hoje; ligar Fomento com 30 dias e dar prazo próprio a u
   await expect(modo(page, 'Sprint 0').getByRole('radio', { name: 'Segue a linha' })).toHaveAttribute('data-state', 'on');
   await expect(page.getByText('Serviços Gerais')).toHaveCount(0);
   await expect(page.getByText('Consultoria antiga')).toHaveCount(0);
+  // O aviso fica na aba dos avisos; sem alteração pendente, as abas trocam livremente.
+  await page.getByRole('tab', { name: 'Avisos automáticos' }).click();
   await expect(page.getByRole('row', { name: /Renovação do projeto/ })).toContainText('Gestor do projeto');
+  await page.getByRole('tab', { name: 'Prazo da renovação' }).click();
   const salvar = page.getByRole('button', { name: 'Salvar' });
   await expect(salvar).toBeDisabled();
 
   // Cenário 3: Fomento ligada com 30 dias. Cenário 2: Sprint 0 com prazo próprio de 90.
   await page.getByRole('switch', { name: 'Renovação de Fomento ligada' }).click();
+  // Com alteração pendente as outras abas travam, até salvar.
+  await expect(page.getByRole('tab', { name: 'Avisos automáticos' })).toBeDisabled();
   await dias(page, 'Fomento').fill('30');
   await modo(page, 'Sprint 0').getByRole('radio', { name: 'Próprio' }).click();
   await dias(page, 'Sprint 0').fill('90');
@@ -66,6 +72,7 @@ test('o padrão é o de hoje; ligar Fomento com 30 dias e dar prazo próprio a u
   ]);
   expect(regras(gravacoes)).toHaveLength(2);
   await expect(salvar).toBeDisabled();
+  await expect(page.getByRole('tab', { name: 'Avisos automáticos' })).toBeEnabled();
 });
 
 test('a regra gravada aparece; o serviço volta a seguir a linha e a linha Projetos é desligada', async ({ page }) => {

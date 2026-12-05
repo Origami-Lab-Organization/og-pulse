@@ -1,13 +1,11 @@
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
-import { CartaoDeConfiguracao } from '@/components/configuracoes/CartaoDeConfiguracao';
+import { Card } from '@/components/ui/card';
 import { ControleSegmentado } from '@/components/configuracoes/ControleSegmentado';
-import { PilulaNeutra } from '@/components/configuracoes/alertas/PilulaNeutra';
 import { cn } from '@/lib/utils';
 import type {
   CampoDeToleranciaProps,
-  CartaoDeTimesheetProps,
   DiaHoraLigadoProps,
   FormularioDeAlertas,
   LinhaDoTimesheetProps,
@@ -115,13 +113,12 @@ function ForaDoEsperado() {
   );
 }
 
-export function TimesheetReminderSettings(props: CartaoDeTimesheetProps) {
-  const { fuso } = props;
+export function TimesheetReminderSettings() {
   const { control } = useFormContext<FormularioDeAlertas>();
   const lembreteLigado = useWatch({ control, name: 'timesheet.employee_reminder_enabled' });
   const horaDoLembrete = useWatch({ control, name: 'timesheet.employee_reminder_time' });
   return (
-    <CartaoDeConfiguracao titulo="Timesheet" extra={<PilulaNeutra>{fuso}</PilulaNeutra>} semRecuo comAcoesDaPagina>
+    <Card className="min-w-0 overflow-hidden">
       <DiaHoraLigado prefixo="employee_reminder" rotulo="Lembrete para o time" />
       <LinhaDoTimesheet rotulo="Até enviar a semana" desligado={!lembreteLigado}>
         <span className="font-medium">
@@ -130,6 +127,6 @@ export function TimesheetReminderSettings(props: CartaoDeTimesheetProps) {
       </LinhaDoTimesheet>
       <DiaHoraLigado prefixo="manager_alert" rotulo="Alerta ao gestor do projeto" />
       <ForaDoEsperado />
-    </CartaoDeConfiguracao>
+    </Card>
   );
 }
