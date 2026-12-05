@@ -194,7 +194,7 @@ export default function Portfolio() {
   const doAno = useCanceladosDoPortfolio(cancelados, yearNumber)
 
   return (
-    <AppLayout title='Portfólio de Projetos' description='Projetos em execução, receita do ano e o que vem a seguir.'>
+    <AppLayout title='Portfólio de Projetos'>
       <div className='flex flex-col gap-4'>
         {acesso.valores && (
           <PortfolioKPIBar

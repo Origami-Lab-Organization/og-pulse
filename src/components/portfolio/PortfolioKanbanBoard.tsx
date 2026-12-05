@@ -65,11 +65,11 @@ const NOTICE_OF_COLUMN: Partial<Record<PortfolioBoardColumnId, { title: string; 
   completed: { title: 'Concluir é no projeto', description: 'Abra o projeto e conclua por "Concluir projeto", com os entregáveis de encerramento.' },
 };
 
-const BOARD_COLUMNS = (year: number) => [
-  { id: PORTFOLIO_BOARD_COLUMN.PLANNING, label: 'Planejamento', rule: 'Sai quando o planejamento é concluído, no projeto.' },
-  { id: PORTFOLIO_BOARD_COLUMN.VALUE_DELIVERY, label: 'Entrega de Valor', rule: 'Em execução, a mais de 20 dias do fim.' },
-  { id: PORTFOLIO_BOARD_COLUMN.CLOSING, label: 'Encerramento', rule: 'Últimos 20 dias e depois do fim, até concluir.' },
-  { id: PORTFOLIO_BOARD_COLUMN.COMPLETED, label: 'Concluído', rule: `Concluídos em ${year}.` },
+const BOARD_COLUMNS = [
+  { id: PORTFOLIO_BOARD_COLUMN.PLANNING, label: 'Planejamento' },
+  { id: PORTFOLIO_BOARD_COLUMN.VALUE_DELIVERY, label: 'Entrega de Valor' },
+  { id: PORTFOLIO_BOARD_COLUMN.CLOSING, label: 'Encerramento' },
+  { id: PORTFOLIO_BOARD_COLUMN.COMPLETED, label: 'Concluído' },
 ];
 
 export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
@@ -190,12 +190,11 @@ export function PortfolioKanbanBoard(props: PortfolioKanbanBoardProps) {
       >
         <div className="overflow-x-auto pb-2">
           <div className="grid grid-cols-[repeat(4,minmax(260px,1fr))] gap-4">
-            {BOARD_COLUMNS(year).map((column) => (
+            {BOARD_COLUMNS.map((column) => (
               <PortfolioColumn
                 key={column.id}
                 id={column.id}
                 label={column.label}
-                rule={column.rule}
                 projects={projectsByColumn[column.id]}
                 today={today}
                 canDragProject={canDragProject}

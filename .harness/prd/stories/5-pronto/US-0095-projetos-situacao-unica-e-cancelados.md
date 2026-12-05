@@ -304,3 +304,8 @@ O ensaio em produção sem gravar nada, `supabase/tests/contracao-us-0095-passo-
 
 Testes: `us-0095.situacao-unica.test.ts` ("contração, passo 2": a trava antes do DROP, o que sai, o
 rollback sem BEGIN/COMMIT e preenchido pela fase e pela marca).
+
+Em produção: passo 1 em 04/12/2026 (#192, 20261204120000; `empresas-receita` e `seed-demo-tenant`
+republicadas) e passo 2 em 04/12/2026 (#195, 20261204130000). Conferido pelo Victor Couto na 8080 em
+05/12/2026: Portfólio com a aba Cancelados, projeto como GP, relação da empresa e Alocação, sem mudança
+na tela.
