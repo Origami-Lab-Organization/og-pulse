@@ -43,7 +43,10 @@ export function useAbrirOportunidadeQualificada() {
   return useMutation({
     mutationFn: (pedido: PedidoDaQualificada) => abrirOportunidadeQualificada(pedido),
     onSuccess: (id) => {
-      [['prospects'], ['prospect-companies'], ['receita-ficha'], [CHAVE_DAS_EXTENSOES]].forEach((queryKey) =>
+      // O quadro abre a ficha pelo link só se a Oportunidade estiver na lista: a guardada não tem a
+      // nova, então sai, e o quadro carrega a lista de novo antes de procurar.
+      qc.removeQueries({ queryKey: ['prospects'] });
+      [['prospect-companies'], ['receita-ficha'], [CHAVE_DAS_EXTENSOES]].forEach((queryKey) =>
         qc.invalidateQueries({ queryKey }),
       );
       navigate(linkDaOportunidade(id));

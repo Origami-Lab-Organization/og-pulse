@@ -15,7 +15,7 @@ const CRIADO = '2026-01-01T00:00:00Z';
 
 function empresa(tenant: string, comFit: boolean): Linha {
   return {
-    id: 'empresa-rodosafra', tenant_id: tenant, cnpj: '12345678000190', name: 'Rodosafra', trading_name: 'Rodosafra',
+    id: 'empresa-rodosafra', tenant_id: tenant, cnpj: '12345678000195', name: 'Rodosafra', trading_name: 'Rodosafra',
     porte: 'DEMAIS', data_abertura: '2001-03-10', tipo_conta: comFit ? 'ancora' : null,
     receita_consultada_em: comFit ? '2026-11-01T00:00:00Z' : null, receita: null, site_scan: null,
     created_at: CRIADO, updated_at: CRIADO,
@@ -73,4 +73,28 @@ export function atualizarOportunidade(tabelas: Tabelas, mudanca: Linha, desativa
   if ('service_id' in mudanca && desativados.has(String(mudanca.service_id))) return PU001('Escolha um serviço ativo do catálogo.');
   Object.assign(atual, mudanca);
   return null;
+}
+
+/**
+ * US-0101 — a ficha da Base da Rodosafra (Edge Function `empresas-receita`, modo `ficha`), com a
+ * relação que a Base calcula: "Sendo abordada" com a Oportunidade em andamento, ou "Já foi cliente".
+ */
+export function fichaDaRodosafra(relacao: 'sendo_abordada' | 'ja_foi_cliente'): Linha {
+  return {
+    empresa: {
+      cnpj: '12345678000195', razao_social: 'Rodosafra Transportes Ltda', nome_fantasia: 'Rodosafra', cnae_principal: '4930202',
+      cnae_descricao: 'Transporte rodoviário de carga', municipio: 'Formiga', uf: 'MG', data_inicio_atividade: '2001-03-10',
+      capital_social: 500000, distancia_km: 0, funcionarios: 120, divida_total: null, divida_ajuizada: null, fit_previo: 40,
+      fit_frente: 'studio', fit_studio: 40, fit_lei_do_bem: 30, fit_captacao: 20, fit_consultoria: 10, faturamento_estimado: null,
+      faturamento_base: null, cnaes_secundarios: [], secundarias: [], natureza_juridica: '2062', natureza_descricao: 'Sociedade Limitada',
+      unidades_com_funcionarios: 1, filiais_ativas: 0, socios: 0, divida_em_cobranca: null, inscricoes_divida: null,
+      tem_email: false, tem_telefone: false,
+    },
+    contato: null,
+    socios: [],
+    oportunidades: [],
+    relacao: { relacao, pediuParaParar: false, projeto: null, oportunidade: null },
+    historico: { projetos: [], oportunidades: [] },
+    parceiro: false,
+  };
 }

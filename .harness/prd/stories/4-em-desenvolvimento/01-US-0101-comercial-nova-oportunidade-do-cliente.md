@@ -257,5 +257,9 @@ Nenhuma.
     com `projeto:editar` gerem o projeto escolhido; a recusa vem de `exigir_quem_gere_o_projeto`, a
     mesma da renovação (ensaio US-0043 r03). Não há serviço inativo no tenant (t10 sem caso).
   - Vitest: `us-0101.oportunidade-do-cliente.test.tsx` (25).
-  - e2e: `oportunidade-do-cliente.spec.ts` (extensão pelo projeto; projeto concluído sem a ação).
+  - e2e: `oportunidade-do-cliente.spec.ts` (5: extensão pelo projeto; projeto concluído sem a ação;
+    cliente com Oportunidade em andamento abre outra pela página da empresa; cliente sem Oportunidade
+    vê "Do zero" e "Já qualificada"; não cliente segue para a Qualificação). Suíte e2e inteira: 50 de 50.
+  - O e2e achou um defeito: o quadro só abre a ficha pelo link se a Oportunidade estiver na lista
+    guardada, que ainda não tinha a nova. Ao abrir, a lista guardada sai e o quadro a carrega de novo.
 - **Docs:** glossário, matriz de capacidades (duas linhas) e ajuda (Clientes).

@@ -13,6 +13,7 @@ export interface Gravacao {
 export enum ServicoDoSupabase {
   AUTH = 'auth',
   REST = 'rest',
+  FUNCTIONS = 'functions',
 }
 
 /** Tabelas e caminhos do PostgREST que o falso trata de um jeito próprio. */
@@ -53,6 +54,8 @@ export interface OpcoesDoSupabaseFalso {
   prospeccao?: CenarioDaProspeccao;
   /** US-0098: o catálogo com as três linhas e as regras de renovação já gravadas. */
   renovacao?: CenarioDaRenovacao;
+  /** US-0101: respostas das Edge Functions, pelo nome (ex.: a ficha da Base em `empresas-receita`). */
+  bordas?: Record<string, unknown>;
 }
 
 /** O catálogo e as regras do e2e do prazo da renovação (US-0098). */
