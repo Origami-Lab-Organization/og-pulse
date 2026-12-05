@@ -241,6 +241,28 @@ objeto do Acesso a Capital, com a própria empresa como proponente.
 | D11 | Quem move os cards? | **A) O GP do projeto ou o admin; no edital próprio, o responsável** · B) Qualquer pessoa da equipe |
 | D12 | Migração dos ativos de Lei do Bem: quais anos-base ganham card? | **A) 2026 e os anteriores com FORMP&D ou parecer pendente** · B) Só de 2026 em diante |
 
+### Respostas do Victor Couto (05/12/2026)
+
+| # | Resposta |
+|---|---|
+| D1 | Um card por ano-base, no mesmo projeto. **Pediu protótipo antes de seguir** ([`prototipos/esteira-de-fomento.html`](prototipos/esteira-de-fomento.html)). |
+| D2 | No Ganho, como em Projetos. |
+| D3 | Um card por pleito. |
+
+**Direção nova (05/12/2026):** separar o "comercial" do Fomento, que é a busca de editais. Vender
+fomento a cliente continua no Comercial (Oportunidades). O protótipo desenha assim, a confirmar:
+
+- **Fomento › Editais:** a busca. Um quadro só, Radar → Elaboração → Submissão → Resultado, com os
+  pleitos próprios e os dos clientes que contrataram Acesso a Capital (filtro por proponente). O
+  Resultado aprovado faz o papel do Ganho: o card sai de Editais e entra no Portfólio.
+- **Fomento › Portfólio:** o que está contratado. Lei do Bem por ano-base (Levantamento → Apuração →
+  FORMP&D → Parecer → Concluído) e Acesso a Capital por pleito (Contratação → Liberação → Prestação
+  de contas → Concluído).
+- **Em aberto:** Lei do Bem e Acesso a Capital na mesma tela, com um quadro para cada, ou em duas
+  telas do menu. O protótipo mostra as duas formas. Recomendação: mesma tela.
+- **Muda na seção 2:** o quadro "Editais próprios" deixa de ser à parte; o pleito próprio usa os
+  mesmos dois quadros, com a marca de proponente.
+
 ## 6. Épico e histórias, na ordem de entrega
 
 Épico **Fomento** (ordem 4 do roadmap). Cada linha é uma história pequena; os números de US são
