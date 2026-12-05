@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: casca do Pulse (menu lateral com os grupos abertos + cabeçalho) sob a barra do protótipo. Fomento tem cinco telas, uma por quadro: Editais (a busca de editais próprios, de Radar a Resultado), Fomento interno (o aprovado, executado dentro do módulo), Lei do Bem (um card por ano-base), Acesso a Capital (um card por pleito de cliente) e Indicações (só a comissão). Tokens do design system v1.1 do produto. */
+/* Layout: casca do Pulse (menu lateral com os grupos abertos + cabeçalho) sob a barra do protótipo. Fomento tem duas telas: Editais (a busca, de Radar a Resultado) e Portfólio (Lei do Bem por ano-base e Acesso a Capital por pleito contratado). Cada card abre a sua página, com as etapas no topo. Tokens do design system v1.1 do produto. */
 html, body { margin: 0; }
 :root {
   --background: hsl(60 33.3% 97.6%);
@@ -341,12 +341,10 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
   <div class="proto-in">
     <span class="proto-tag">Protótipo · dados de exemplo · hoje 05/12/2026</span>
     <nav aria-label="Telas do protótipo">
+      <a href="#portfolio">Portfólio</a>
+      <a href="#ano-base">Card da Lei do Bem</a>
       <a href="#editais">Editais</a>
-      <a href="#fomento-interno">Fomento interno</a>
-      <a href="#lei-do-bem">Lei do Bem</a>
-      <a href="#ano-base">Card do ano-base</a>
-      <a href="#acesso-a-capital">Acesso a Capital</a>
-      <a href="#indicacoes">Indicações</a>
+      <a href="#pleito">Card do pleito</a>
     </nav>
   </div>
 </header>
@@ -368,7 +366,7 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
 <script>
 (function () {
   const TODAY = '2026-12-05';
-  const state = { hide: false, q: '', enc: false, ano: 'todos', lbId: 'aurora-2026', plId: 'p-pulse', inId: 'i-litoral' };
+  const state = { hide: false, split: false, board: 'lei', prop: 'todos', q: '', enc: false, ano: 'todos', lbId: 'aurora-2026', plId: 'p-vertice' };
 
   const app = document.getElementById('app');
   const layer = document.getElementById('layer');
@@ -385,15 +383,10 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
 
   // ---------- Dados de exemplo ----------
   const PEOPLE = ['Marina Reis', 'Ana Prado', 'Diego Lima'];
-  const MODS = ['Subvenção', 'Não reembolsável via ICT', 'Bolsas', 'Crédito'];
   const LB_STAGES = [['levantamento', 'Levantamento'], ['apuracao', 'Apuração'], ['formpd', 'FORMP&D'], ['parecer', 'Parecer'], ['concluido', 'Concluído']];
-  // Cada serviço tem o seu quadro e as suas colunas.
-  const HUNT = [['radar', 'Radar'], ['elaboracao', 'Elaboração'], ['submissao', 'Submissão'], ['resultado', 'Resultado']];
-  const IN_STAGES = [['contratacao', 'Contratação'], ['execucao', 'Execução'], ['prestacao', 'Prestação de contas'], ['concluido', 'Concluído']];
-  const AC_STAGES = [['edital', 'Edital'], ['elaboracao', 'Elaboração'], ['submissao', 'Submissão'], ['resultado', 'Resultado'], ['contratacao', 'Contratação'], ['liberacao', 'Liberação'], ['prestacao', 'Prestação de contas'], ['concluido', 'Concluído']];
-  const IND_STAGES = [['parceiro', 'Com o parceiro'], ['aprovado', 'Aprovado'], ['liberacao', 'Liberação'], ['concluido', 'Concluído']];
-  const EARLY = ['radar', 'edital', 'elaboracao', 'submissao', 'resultado'];
-  const HOME = { editais: 'Editais', 'fomento-interno': 'Fomento interno', 'lei-do-bem': 'Lei do Bem', 'acesso-a-capital': 'Acesso a Capital', indicacoes: 'Indicações' };
+  const PL_STAGES = [['radar', 'Radar'], ['elaboracao', 'Elaboração'], ['submissao', 'Submissão'], ['resultado', 'Resultado'], ['contratacao', 'Contratação'], ['liberacao', 'Liberação'], ['prestacao', 'Prestação de contas'], ['concluido', 'Concluído']];
+  const HUNT = PL_STAGES.slice(0, 4);
+  const HELD = PL_STAGES.slice(4);
   const label = (stages, k) => (stages.find(([s]) => s === k) || [k, k])[1];
   const FORMPD = { 2025: '2026-09-30', 2026: '2027-07-31', 2027: '2028-07-31' };
 
@@ -417,52 +410,32 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
     { id: 'boavista-2026', c: 'boavista', ano: 2026, stage: 'levantamento', pct: 8, esperado: 320000, lanc: [] },
   ];
 
-  // Pleitos próprios (own): Editais até o Resultado; aprovado, vira card de Fomento interno.
-  // Pleitos de clientes: o mesmo card vai de Edital a Concluído no quadro Acesso a Capital.
+  // Pleitos: o mesmo card vai de Radar a Concluído. Até o Resultado fica em Editais; aprovado, vai para o Portfólio.
   const pleitos = [
     { id: 'e-tecnova', own: true, edital: 'Tecnova III — Inovação em pequenas empresas', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'radar', valor: 600000, prazo: '2027-01-29', resp: null },
-    { id: 'e-embrapii', own: true, edital: 'Projeto cooperado de IA aplicada', fin: 'EMBRAPII', mod: 'Não reembolsável via ICT', stage: 'radar', valor: 900000, prazo: null, resp: null },
+    { id: 'e-embrapii', own: true, edital: 'Projeto cooperado de IA aplicada', fin: 'EMBRAPII', mod: 'Não reembolsável', stage: 'radar', valor: 900000, prazo: null, resp: null },
+    { id: 'e-rota', own: false, c: 'Rota Logística', edital: null, fin: null, mod: null, stage: 'radar', valor: null, prazo: null, resp: 'Ana Prado', pct: 5 },
     { id: 'e-finep-ia', own: true, edital: 'Mais Inovação Brasil — IA', fin: 'FINEP', mod: 'Subvenção', stage: 'elaboracao', valor: 2400000, prazo: '2026-12-18', resp: 'Marina Reis' },
-    { id: 'e-inovacred', own: true, edital: 'Inovacred — Transformação digital', fin: 'BDMG', mod: 'Crédito', stage: 'submissao', valor: 1500000, contra: 300000, prazo: '2026-12-20', resp: 'Diego Lima' },
-    { id: 'e-compete', own: true, edital: 'Compete Minas — Linha 1', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'resultado', valor: 950000, contra: 190000, prot: '2026-10-02', nprot: 'APQ-04417-26', prev: '2026-12-15', resp: 'Marina Reis' },
-    { id: 'x-rhae', own: true, edital: 'RHAE — Pesquisador na empresa', fin: 'CNPq', mod: 'Bolsas', stage: 'nao_vamos', parou: 'radar', valor: 300000, motivo: 'Sem equipe ou prazo', resp: 'Marina Reis', fim: '2026-10-20' },
-    { id: 'p-centelha', own: true, edital: 'Centelha II', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'contratacao', valor: 120000, aprovado: 110000, resp: 'Diego Lima', lib: [] },
-    { id: 'p-pulse', own: true, edital: 'Tecnova II', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'execucao', valor: 800000, aprovado: 780000, contratado: 780000, contra: 156000, assin: '2026-03-10', vig: '2027-09-10', resp: 'Marina Reis', prest: '2027-01-15', lib: [{ d: '2026-04-02', val: 390000 }],
-      exec: { nome: 'Plataforma de dados — P&D', equipe: [['Marina Reis', 'GP', 210], ['Ana Prado', 'Pesquisadora', 640], ['Diego Lima', 'Desenvolvedor', 990]], custo: 512000, contraFeita: 98000 } },
-    { id: 'p-visao', own: true, edital: 'Subvenção — IA para a indústria', fin: 'FINEP', mod: 'Subvenção', stage: 'prestacao', valor: 1500000, aprovado: 1500000, contratado: 1500000, contra: 300000, assin: '2025-01-20', vig: '2026-11-20', resp: 'Ana Prado', prest: '2027-01-30', lib: [{ d: '2025-02-14', val: 750000 }, { d: '2025-12-03', val: 750000 }],
-      exec: { nome: 'Visão computacional na linha — P&D', equipe: [['Ana Prado', 'GP', 380], ['Diego Lima', 'Desenvolvedor', 2140], ['Marina Reis', 'Pesquisadora', 1260]], custo: 1764000, contraFeita: 300000 } },
-    { id: 'p-catalisa', own: true, edital: 'Catalisa ICT', fin: 'Sebrae', mod: 'Subvenção', stage: 'concluido', valor: 240000, aprovado: 240000, contratado: 240000, assin: '2024-08-01', vig: '2026-02-01', resp: 'Marina Reis', lib: [{ d: '2024-09-01', val: 120000 }, { d: '2025-06-10', val: 120000 }],
-      exec: { nome: 'Assistente de triagem — P&D', equipe: [['Marina Reis', 'GP', 160], ['Diego Lima', 'Desenvolvedor', 1120]], custo: 238000, contraFeita: 0 } },
-
-    { id: 'e-rota', own: false, c: 'Rota Logística', edital: null, fin: null, mod: null, stage: 'edital', valor: null, prazo: null, resp: 'Ana Prado', pct: 5 },
     { id: 'e-vertice', own: false, c: 'Vértice Energia', edital: 'BNDES Mais Inovação', fin: 'BNDES', mod: 'Crédito', stage: 'elaboracao', valor: 8000000, prazo: null, resp: 'Ana Prado', pct: 2 },
     { id: 'e-nobre', own: false, c: 'Nobre Agro', edital: 'Compete Minas — Linha 2', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'elaboracao', valor: 1200000, prazo: '2026-12-10', resp: 'Marina Reis', pct: 6 },
-    { id: 'e-solar', own: false, cons: true, c: 'Solar Campos', edital: 'Inovacred 4.0', fin: 'BDMG', mod: 'Crédito', stage: 'elaboracao', valor: 1500000, prazo: null, resp: 'Diego Lima' },
     { id: 'e-vitta', own: false, c: 'Clínica Vitta', edital: 'Inovacred', fin: 'FINEP', mod: 'Crédito', stage: 'submissao', valor: 3500000, contra: 700000, prazo: '2026-12-12', resp: 'Diego Lima', pct: 3 },
+    { id: 'e-compete', own: true, edital: 'Compete Minas — Linha 1', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'resultado', valor: 950000, contra: 190000, prot: '2026-10-02', nprot: 'APQ-04417-26', prev: '2026-12-15', resp: 'Marina Reis' },
     { id: 'e-boavista', own: false, c: 'Tecelagem Boa Vista', edital: 'Subvenção — Economia circular', fin: 'FINEP', mod: 'Subvenção', stage: 'resultado', valor: 1800000, contra: 360000, prot: '2026-09-12', nprot: '0412/26', prev: '2027-01-20', resp: 'Diego Lima', pct: 6 },
+    { id: 'x-rhae', own: true, edital: 'RHAE — Pesquisador na empresa', fin: 'CNPq', mod: 'Bolsas', stage: 'nao_vamos', parou: 'radar', valor: 300000, motivo: 'Sem equipe ou prazo', resp: 'Marina Reis', fim: '2026-10-20' },
     { id: 'x-aurora', own: false, c: 'Metalúrgica Aurora', edital: 'Subvenção — Indústria 4.0', fin: 'FINEP', mod: 'Subvenção', stage: 'nao_aprovado', parou: 'resultado', valor: 2200000, motivo: 'Nota de mérito abaixo do corte', resp: 'Marina Reis', pct: 6, fim: '2026-08-14' },
     { id: 'p-serra', own: false, c: 'Laticínios Serra Azul', edital: 'Compete Minas — Linha 2', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'contratacao', valor: 1250000, aprovado: 1100000, resp: 'Ana Prado', pct: 6, lib: [] },
+    { id: 'p-pulse', own: true, edital: 'Tecnova II', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'liberacao', valor: 800000, aprovado: 780000, contratado: 780000, contra: 156000, assin: '2026-03-10', vig: '2027-09-10', resp: 'Marina Reis', projeto: { nome: 'Plataforma de dados — P&D', fase: 'Entrega de Valor' }, prest: '2027-01-15', lib: [{ d: '2026-04-02', val: 390000 }] },
     { id: 'p-aurora', own: false, c: 'Metalúrgica Aurora', edital: 'BNDES Mais Inovação', fin: 'BNDES', mod: 'Crédito', stage: 'liberacao', valor: 6000000, aprovado: 6000000, contratado: 6000000, assin: '2026-05-20', vig: '2029-05-20', resp: 'Marina Reis', pct: 2, prest: '2027-03-31', lib: [{ d: '2026-06-15', val: 2000000, nf: 'recebida' }] },
     { id: 'p-vertice', own: false, c: 'Vértice Energia', edital: 'Subvenção — Hidrogênio verde', fin: 'FINEP', mod: 'Subvenção', stage: 'liberacao', valor: 2000000, aprovado: 2000000, contratado: 2000000, contra: 400000, assin: '2025-11-04', vig: '2027-11-04', resp: 'Ana Prado', pct: 5, prest: '2026-11-28', lib: [{ d: '2025-12-10', val: 500000, nf: 'recebida' }, { d: '2026-05-08', val: 500000, nf: 'recebida' }, { d: '2026-10-02', val: 500000, nf: 'faturada' }] },
     { id: 'p-nobre', own: false, c: 'Nobre Agro', edital: 'Tríplice Hélice', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'prestacao', valor: 500000, aprovado: 500000, contratado: 500000, assin: '2025-02-12', vig: '2026-11-30', resp: 'Marina Reis', pct: 6, prest: '2027-02-28', lib: [{ d: '2025-03-20', val: 250000, nf: 'recebida' }, { d: '2025-11-18', val: 250000, nf: 'recebida' }] },
-    { id: 'p-boavista', own: false, c: 'Tecelagem Boa Vista', edital: 'Compete Minas — Linha 1', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'concluido', valor: 900000, aprovado: 900000, contratado: 900000, assin: '2024-06-03', vig: '2026-06-03', resp: 'Diego Lima', pct: 6, lib: [{ d: '2024-07-15', val: 450000, nf: 'recebida' }, { d: '2025-08-20', val: 450000, nf: 'recebida' }] },
+    { id: 'p-catalisa', own: true, edital: 'Catalisa ICT', fin: 'Sebrae', mod: 'Subvenção', stage: 'concluido', valor: 240000, aprovado: 240000, contratado: 240000, assin: '2024-08-01', vig: '2026-02-01', resp: 'Marina Reis', projeto: { nome: 'Assistente de triagem — P&D', fase: 'Concluído' }, lib: [{ d: '2024-09-01', val: 120000 }, { d: '2025-06-10', val: 120000 }] },
   ];
 
-  // Indicações: a empresa atendida é do parceiro; aqui só se acompanha a comissão (pp% do parceiro × po% nosso).
-  const indic = [
-    { id: 'i-orbita', atendida: 'Órbita Sistemas', parceiro: 'Atlas Captação', edital: 'Subvenção — IA generativa', fin: 'FINEP', stage: 'parceiro', valor: 5000000, pp: 5, po: 20, resp: 'Marina Reis', lib: [] },
-    { id: 'i-horizonte', atendida: 'Horizonte Bio', parceiro: 'Atlas Captação', edital: 'Inovacred', fin: 'FINEP', stage: 'aprovado', valor: 3000000, aprovado: 2800000, pp: 3, po: 20, resp: 'Ana Prado', lib: [] },
-    { id: 'i-litoral', atendida: 'Litoral Pescados', parceiro: 'Atlas Captação', edital: 'Subvenção — Bioeconomia', fin: 'FINEP', stage: 'liberacao', valor: 4000000, aprovado: 4000000, pp: 5, po: 20, resp: 'Marina Reis', lib: [{ d: '2026-07-10', val: 1500000, nf: 'recebida' }, { d: '2026-11-05', val: 1000000, nf: 'afaturar' }] },
-    { id: 'i-vale', atendida: 'Vale Verde Alimentos', parceiro: 'Mirante Fomento', edital: 'Compete Minas — Linha 2', fin: 'FAPEMIG', stage: 'concluido', valor: 1200000, aprovado: 1200000, pp: 6, po: 25, resp: 'Diego Lima', lib: [{ d: '2025-09-12', val: 1200000, nf: 'recebida' }] },
-  ];
-
+  const inStages = (stages, k) => stages.some(([s]) => s === k);
+  const isHunt = (p) => inStages(HUNT, p.stage);
+  const isHeld = (p) => inStages(HELD, p.stage);
   const isOver = (p) => p.stage === 'nao_vamos' || p.stage === 'nao_aprovado';
-  const isEarly = (p) => EARLY.includes(p.stage);
-  const isHeld = (p) => !isEarly(p) && !isOver(p);
-  const stagesOf = (p) => !p.own ? AC_STAGES : isHeld(p) ? IN_STAGES : HUNT;
-  const homeOf = (p) => !p.own ? 'acesso-a-capital' : isHeld(p) ? 'fomento-interno' : 'editais';
-  const who = (p) => p.own ? p.fin : p.c;
-  const hasFee = (p) => !p.own && !p.cons;
+  const who = (p) => p.own ? 'Próprio' : p.c;
   const NF = { afaturar: ['A faturar', 'warn'], faturada: ['Faturada', 'info'], recebida: ['Recebida', 'ok'] };
   const FAT = (l) => l.nf === 'faturada' || l.nf === 'recebida';
   const REC = (l) => l.nf === 'recebida';
@@ -470,13 +443,7 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
   const lbUtil = (c) => sum(c.lanc.map((l) => l.val));
   const lbRev = (c, f = ALL) => sum(c.lanc.filter(f).map((l) => l.val)) * (c.pct || 0) / 100;
   const plLib = (p) => sum((p.lib || []).map((l) => l.val));
-  const plRev = (p, f = ALL) => hasFee(p) ? sum((p.lib || []).filter(f).map((l) => l.val)) * p.pct / 100 : 0;
-  const inFee = (x) => x.pp / 100 * x.po / 100;
-  const inRev = (x, f = ALL) => sum(x.lib.filter(f).map((l) => l.val)) * inFee(x);
-  const exHoras = (p) => sum(p.exec.equipe.map(([, , h]) => h));
-  const exOrc = (p) => p.contratado + (p.contra || 0);
-  const pl = (n, one, many) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`;
-  const pctOf = (a, b) => b ? `${Math.round(a / b * 100)}%` : '—';
+  const plRev = (p, f = ALL) => p.own ? 0 : sum((p.lib || []).filter(f).map((l) => l.val)) * p.pct / 100;
 
   function lbAlert(c) {
     if (c.abrir) return { k: 'decide', t: 'A abrir', i: 'circle-dashed' };
@@ -488,22 +455,20 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
     return null;
   }
   function plAlert(p) {
-    if (p.stage === 'radar') return { k: 'decide', t: 'Triagem pendente', i: 'circle-dashed' };
-    if (p.stage === 'edital') return { k: 'decide', t: 'Edital a escolher', i: 'circle-dashed' };
+    if (p.stage === 'radar') return { k: 'decide', t: p.edital ? 'Triagem pendente' : 'Edital a escolher', i: 'circle-dashed' };
     if ((p.stage === 'elaboracao' || p.stage === 'submissao') && p.prazo) {
       const n = days(TODAY, p.prazo);
       if (n < 0) return { k: 'late', t: `Prazo venceu em ${DM(p.prazo)}`, i: 'alert-triangle' };
       if (n <= 7) return { k: 'late', t: `Submissão em ${n} dia${n === 1 ? '' : 's'}`, i: 'alert-triangle' };
     }
     if (p.stage === 'contratacao') return { k: 'decide', t: 'Termo a assinar', i: 'pen-line' };
-    if (['liberacao', 'execucao', 'prestacao'].includes(p.stage) && p.prest) {
+    if ((p.stage === 'liberacao' || p.stage === 'prestacao') && p.prest) {
       const n = days(TODAY, p.prest);
       if (n < 0) return { k: 'late', t: `Prestação de contas venceu em ${DM(p.prest)}`, i: 'alert-triangle' };
       if (n <= 45) return { k: 'decide', t: `Prestação de contas até ${DM(p.prest)}`, i: 'calendar' };
     }
     return null;
   }
-  const inAlert = (x) => x.lib.some((l) => l.nf === 'afaturar') ? { k: 'decide', t: 'Comissão a faturar', i: 'receipt' } : null;
   const alertLine = (a) => a ? `<span class="alert-line ${a.k}">${I(a.i)}${a.t}</span>` : '';
   const alertBorder = (a) => a && a.k !== 'info' ? a.k : '';
 
@@ -528,79 +493,53 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
   const money = (v) => `<span class="num">${BRL(v)}</span>`;
   const matches = (...parts) => !state.q.trim() || parts.filter(Boolean).join(' ').toLowerCase().includes(state.q.trim().toLowerCase());
 
-  const row = (l, v) => `<span class="row"><span>${l}</span><b class="mono">${v}</b></span>`;
-  const bar = (v, of) => `<span class="mini"><span style="width:${Math.min(100, Math.round(v / of * 100))}%"></span></span>`;
-  const tiles4 = (n, first) => [['Previsto', CUR(n.prev), first], ['Gerado', CUR(n.ger), `${pctOf(n.ger, n.prev)} do previsto`], ['Faturado', CUR(n.fat), `${pctOf(n.fat, n.ger)} do gerado`], ['Recebido', CUR(n.rec), `${pctOf(n.rec, n.fat)} do faturado`]];
-  const encBtn = (n) => `<button class="btn tall" id="enc" aria-pressed="${state.enc}">${I('archive')}Encerrados <b class="mono">${n}</b></button>`;
-  function overTable(list, whoHead, withFin) {
-    return `<section class="panel tbl scroll-x"><table class="cmp"><thead><tr><th>Edital</th><th>${whoHead}</th>${withFin ? '<th>Financiador</th>' : ''}<th>Pleito</th><th>Situação</th><th>Motivo</th><th>Data</th></tr></thead><tbody>
-      ${list.map((p) => `<tr data-open-pl="${p.id}" tabindex="0"><td>${esc(p.edital)}</td><td class="txt">${esc(who(p))}</td>${withFin ? `<td class="txt">${esc(p.fin)}</td>` : ''}<td>${CUR(p.valor)}</td><td class="txt"><span class="tag ${p.stage === 'nao_vamos' ? '' : 'bad'}">${p.stage === 'nao_vamos' ? 'Não vamos' : 'Não aprovado'}</span></td><td class="txt">${esc(p.motivo)}</td><td>${BR(p.fim)}</td></tr>`).join('') || `<tr><td colspan="${withFin ? 7 : 6}" class="txt" style="text-align:center">Nenhum encerrado</td></tr>`}
-      </tbody></table></section>`;
-  }
-
-  // ---------- Card do pleito (Editais, Fomento interno e Acesso a Capital) ----------
+  // ---------- Fomento › Editais ----------
   function plCard(p) {
     const a = plAlert(p);
+    const held = isHeld(p);
     const lib = plLib(p);
-    const body = isHeld(p)
-      ? row(p.contratado ? 'Contratado' : 'Aprovado', CUR(p.contratado || p.aprovado))
-        + (p.contratado ? row('Liberado', CUR(lib)) + bar(lib, p.contratado) : '')
-        + (p.exec ? row('Executado', pctOf(p.exec.custo, exOrc(p))) : '')
-        + (hasFee(p) && p.contratado ? row('Receita', CUR(plRev(p))) : '')
-      : p.edital ? row('Pleito', CUR(p.valor)) + (p.stage === 'resultado' ? row('Resultado', DM(p.prev)) : row('Submissão', p.prazo ? DM(p.prazo) : 'Contínua')) : '';
+    const body = held
+      ? `<span class="recv"><span class="row"><span>${p.contratado ? 'Contratado' : 'Aprovado'}</span><b class="mono">${CUR(p.contratado || p.aprovado)}</b></span>
+          ${p.contratado ? `<span class="row"><span>Liberado</span><b class="mono">${CUR(lib)}</b></span><span class="mini"><span style="width:${Math.min(100, Math.round(lib / p.contratado * 100))}%"></span></span>` : ''}
+          ${p.own || !p.contratado ? '' : `<span class="row"><span>Receita</span><b class="mono">${CUR(plRev(p))}</b></span>`}</span>`
+      : p.edital ? `<span class="recv"><span class="row"><span>Pleito</span><b class="mono">${CUR(p.valor)}</b></span>
+          ${p.stage === 'resultado' ? `<span class="row"><span>Resultado</span><b class="mono">${DM(p.prev)}</b></span>` : `<span class="row"><span>Submissão</span><b class="mono">${p.prazo ? DM(p.prazo) : 'Fluxo contínuo'}</b></span>`}</span>` : '';
     return `<button class="card ${alertBorder(a)}" data-open-pl="${p.id}">
-      <span class="who">${esc(who(p))}</span>
+      <span class="who ${p.own ? 'own' : ''}">${esc(who(p))}</span>
       <span class="name ${p.edital ? '' : 'none'}">${p.edital ? esc(p.edital) : 'Sem edital'}</span>
-      ${p.cons ? '<span><span class="tag info">Consultoria</span></span>' : ''}
-      ${p.fin ? `<span class="meta sm">${I('landmark')}<span>${esc(p.own ? p.mod : `${p.fin} · ${p.mod}`)}</span></span>` : ''}
-      ${p.exec ? `<span class="meta sm">${I('folder-kanban')}<span>${esc(p.exec.nome)}</span></span>` : ''}
+      ${p.fin ? `<span class="meta sm">${I('landmark')}<span>${esc(p.fin)} · ${esc(p.mod)}</span></span>` : ''}
+      ${held && p.projeto ? `<span class="meta sm">${I('folder-kanban')}<span>${esc(p.projeto.nome)}</span></span>` : ''}
       ${p.resp ? `<span class="meta sm">${I('user')}<span>${esc(p.resp)}</span></span>` : ''}
-      ${body ? `<span class="hr"></span><span class="recv">${body}</span>` : ''}
+      ${body ? `<span class="hr"></span>${body}` : ''}
       ${alertLine(a)}
     </button>`;
   }
-
-  // ---------- Fomento › Editais (o "comercial" do Fomento: só pleitos próprios) ----------
+  const byProp = (p) => state.prop === 'todos' || (state.prop === 'proprios') === p.own;
   function viewEditais() {
-    const mine = pleitos.filter((p) => p.own);
-    const hunt = mine.filter(isEarly);
+    const hunt = pleitos.filter(isHunt);
     const disputa = hunt.filter((p) => p.stage !== 'radar');
     const prox = hunt.filter((p) => p.prazo && p.stage !== 'resultado' && days(TODAY, p.prazo) >= 0).sort((a, b) => a.prazo.localeCompare(b.prazo))[0];
-    const aprov = mine.filter(isHeld);
-    const over = mine.filter(isOver);
-    const list = (state.enc ? over : hunt).filter((p) => matches(p.edital, p.fin));
+    const aprov = pleitos.filter(isHeld);
+    const over = pleitos.filter(isOver);
+    const list = (state.enc ? over : hunt).filter((p) => byProp(p) && matches(p.edital, p.c, p.fin));
     return `${kpis([
       ['No radar', hunt.filter((p) => p.stage === 'radar').length, 'editais'],
-      ['Em disputa', CUR(sum(disputa.map((p) => p.valor))), pl(disputa.length, 'pleito', 'pleitos')],
+      ['Em disputa', CUR(sum(disputa.map((p) => p.valor))), `${disputa.length} pleitos`],
       ['Próximo prazo', prox ? DM(prox.prazo) : '—', prox ? esc(prox.edital) : ''],
-      ['Aprovado', CUR(sum(aprov.map((p) => p.aprovado))), pl(aprov.length, 'pleito', 'pleitos')],
+      ['Aprovado', CUR(sum(aprov.map((p) => p.aprovado))), `${aprov.length} pleitos`],
     ])}
     <div class="toolbar">
-      ${search('Edital ou financiador')}
-      ${encBtn(over.length)}
+      ${seg('prop', state.prop, [['todos', 'Todos'], ['proprios', 'Próprios'], ['clientes', 'Clientes']])}
+      ${search('Edital, cliente ou financiador')}
+      <button class="btn tall" id="enc" aria-pressed="${state.enc}">${I('archive')}Encerrados <b class="mono">${over.length}</b></button>
       <button class="btn btn-primary tall" id="novo-edital">${I('plus')}Novo edital</button>
     </div>
-    ${state.enc ? overTable(list, 'Financiador', false) : board(HUNT, list, plCard)}`;
+    ${state.enc ? `<section class="panel tbl scroll-x"><table class="cmp"><thead><tr><th>Edital</th><th>Proponente</th><th>Financiador</th><th>Pleito</th><th>Situação</th><th>Motivo</th><th>Data</th></tr></thead><tbody>
+      ${list.map((p) => `<tr data-open-pl="${p.id}" tabindex="0"><td>${esc(p.edital)}</td><td class="txt">${esc(who(p))}</td><td class="txt">${esc(p.fin)}</td><td>${CUR(p.valor)}</td><td class="txt"><span class="tag ${p.stage === 'nao_vamos' ? '' : 'bad'}">${p.stage === 'nao_vamos' ? 'Não vamos' : 'Não aprovado'}</span></td><td class="txt">${esc(p.motivo)}</td><td>${BR(p.fim)}</td></tr>`).join('') || '<tr><td colspan="7" class="txt" style="text-align:center">Nenhum edital encerrado</td></tr>'}
+      </tbody></table></section>` : board(HUNT, list, plCard)}`;
   }
 
-  // ---------- Fomento › Fomento interno (o aprovado, executado aqui) ----------
-  function viewInterno() {
-    const mine = pleitos.filter((p) => p.own && isHeld(p));
-    const ativos = mine.filter((p) => p.stage !== 'concluido');
-    const comExec = ativos.filter((p) => p.exec);
-    const prox = ativos.filter((p) => p.prest).sort((a, b) => a.prest.localeCompare(b.prest))[0];
-    const list = mine.filter((p) => matches(p.edital, p.fin, p.exec && p.exec.nome));
-    return `${kpis([
-      ['Contratado', CUR(sum(ativos.map((p) => p.contratado || 0))), pl(ativos.length, 'projeto ativo', 'projetos ativos')],
-      ['Liberado', CUR(sum(ativos.map(plLib))), `${pctOf(sum(ativos.map(plLib)), sum(ativos.map((p) => p.contratado || 0)))} do contratado`],
-      ['Executado', CUR(sum(comExec.map((p) => p.exec.custo))), `de ${CUR(sum(comExec.map(exOrc)))}`],
-      ['Próxima prestação', prox ? DM(prox.prest) : '—', prox ? esc(prox.edital) : ''],
-    ])}
-    <div class="toolbar">${search('Edital, financiador ou projeto')}</div>
-    ${board(IN_STAGES, list, plCard)}`;
-  }
-
-  // ---------- Fomento › Lei do Bem ----------
+  // ---------- Fomento › Portfólio ----------
   function lbCard(c) {
     const cl = clients[c.c];
     const a = lbAlert(c);
@@ -613,65 +552,36 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
       ${alertLine(a)}
     </button>`;
   }
-  function viewLeiDoBem() {
+  function numbers() {
     const L = lb.filter((c) => !c.abrir);
-    const n = { prev: sum(L.map((c) => c.esperado * c.pct / 100)), ger: sum(L.map((c) => lbRev(c))), fat: sum(L.map((c) => lbRev(c, FAT))), rec: sum(L.map((c) => lbRev(c, REC))) };
+    const A = pleitos.filter((p) => isHeld(p) && !p.own);
+    return {
+      lei: { prev: sum(L.map((c) => c.esperado * c.pct / 100)), ger: sum(L.map((c) => lbRev(c))), fat: sum(L.map((c) => lbRev(c, FAT))), rec: sum(L.map((c) => lbRev(c, REC))) },
+      ac: { prev: sum(A.map((p) => (p.contratado || p.aprovado) * p.pct / 100)), ger: sum(A.map((p) => plRev(p))), fat: sum(A.map((p) => plRev(p, FAT))), rec: sum(A.map((p) => plRev(p, REC))) },
+    };
+  }
+  function viewPortfolio(only) {
+    const b = only || state.board;
+    const n = numbers();
+    const tile = (l, k) => only ? [l, CUR(n[only][k]), ''] : [l, CUR(n.lei[k] + n.ac[k]), `<span>Lei do Bem <b class="mono">${CUR(n.lei[k])}</b></span><span>Acesso a Capital <b class="mono">${CUR(n.ac[k])}</b></span>`];
+    const held = pleitos.filter(isHeld);
     const anos = [...new Set(lb.map((c) => c.ano))].sort((x, y) => y - x);
-    const list = lb.filter((c) => (state.ano === 'todos' || String(c.ano) === state.ano) && matches(clients[c.c].name, clients[c.c].gp));
-    return `${kpis(tiles4(n, pl(L.length, 'ano-base', 'anos-base')))}
+    const lbList = lb.filter((c) => (state.ano === 'todos' || String(c.ano) === state.ano) && matches(clients[c.c].name, clients[c.c].gp));
+    const acList = held.filter((p) => byProp(p) && matches(p.edital, p.c, p.fin));
+    return `${kpis([tile('Previsto', 'prev'), tile('Gerado', 'ger'), tile('Faturado', 'fat'), tile('Recebido', 'rec')])}
     <div class="toolbar">
-      <label class="sel"><span class="sr">Ano-base</span><select id="ano"><option value="todos">Todos os anos-base</option>${anos.map((y) => `<option value="${y}" ${String(y) === state.ano ? 'selected' : ''}>Ano-base ${y}</option>`).join('')}</select>${I('chevron-down')}</label>
-      ${search('Cliente ou GP')}
+      ${only ? '' : seg('board', b, [['lei', 'Lei do Bem', lb.filter((c) => c.stage !== 'concluido').length], ['ac', 'Acesso a Capital', held.filter((p) => p.stage !== 'concluido').length]])}
+      ${b === 'lei'
+        ? `<label class="sel"><span class="sr">Ano-base</span><select id="ano"><option value="todos">Todos os anos-base</option>${anos.map((y) => `<option value="${y}" ${String(y) === state.ano ? 'selected' : ''}>Ano-base ${y}</option>`).join('')}</select>${I('chevron-down')}</label>`
+        : seg('prop', state.prop, [['todos', 'Todos'], ['proprios', 'Próprios'], ['clientes', 'Clientes']])}
+      ${search(b === 'lei' ? 'Cliente ou GP' : 'Edital, cliente ou financiador')}
     </div>
-    ${board(LB_STAGES, list, lbCard)}`;
-  }
-
-  // ---------- Fomento › Acesso a Capital (pleitos de clientes) ----------
-  function viewAcesso() {
-    const cli = pleitos.filter((p) => !p.own);
-    const A = cli.filter((p) => isHeld(p) && hasFee(p));
-    const n = { prev: sum(A.map((p) => (p.contratado || p.aprovado) * p.pct / 100)), ger: sum(A.map((p) => plRev(p))), fat: sum(A.map((p) => plRev(p, FAT))), rec: sum(A.map((p) => plRev(p, REC))) };
-    const over = cli.filter(isOver);
-    const list = (state.enc ? over : cli.filter((p) => !isOver(p))).filter((p) => matches(p.edital, p.c, p.fin));
-    return `${kpis(tiles4(n, pl(A.length, 'pleito aprovado', 'pleitos aprovados')))}
-    <div class="toolbar">
-      ${search('Edital, cliente ou financiador')}
-      ${encBtn(over.length)}
-      <button class="btn btn-primary tall" id="novo-pleito">${I('plus')}Novo pleito</button>
-    </div>
-    ${state.enc ? overTable(list, 'Cliente', true) : board(AC_STAGES, list, plCard)}`;
-  }
-
-  // ---------- Fomento › Indicações (cliente indicado a parceiro: só a comissão) ----------
-  function inCard(x) {
-    const a = inAlert(x);
-    const base = x.aprovado || x.valor;
-    const lib = plLib(x);
-    return `<button class="card ${alertBorder(a)}" data-open-in="${x.id}">
-      <span class="who">${esc(x.parceiro)}</span>
-      <span class="name">${esc(x.atendida)}</span>
-      <span class="meta sm">${I('landmark')}<span>${esc(`${x.fin} · ${x.edital}`)}</span></span>
-      <span class="meta sm">${I('user')}<span>${esc(x.resp)}</span></span>
-      <span class="hr"></span><span class="recv">
-        ${row(x.aprovado ? 'Aprovado' : 'Pleito', CUR(base))}
-        ${x.lib.length ? row('Liberado', CUR(lib)) + bar(lib, base) : ''}
-        ${x.lib.length ? row('Comissão', CUR(inRev(x))) : row('Comissão prevista', CUR(base * inFee(x)))}
-      </span>
-      ${alertLine(a)}
-    </button>`;
-  }
-  function viewIndicacoes() {
-    const vivas = indic.filter((x) => x.stage !== 'nao_aprovado');
-    const aprov = vivas.filter((x) => x.aprovado);
-    const n = { prev: sum(aprov.map((x) => x.aprovado * inFee(x))), ger: sum(aprov.map((x) => inRev(x))), fat: sum(aprov.map((x) => inRev(x, FAT))), rec: sum(aprov.map((x) => inRev(x, REC))) };
-    const list = vivas.filter((x) => matches(x.atendida, x.parceiro, x.edital, x.fin));
-    return `${kpis(tiles4(n, pl(aprov.length, 'indicação aprovada', 'indicações aprovadas')))}
-    <div class="toolbar">${search('Empresa, parceiro ou edital')}</div>
-    ${board(IND_STAGES, list, inCard)}`;
+    ${b === 'lei' ? board(LB_STAGES, lbList, lbCard) : board(HELD, acList, plCard)}`;
   }
 
   // ---------- Card da Lei do Bem (cliente × ano-base) ----------
   const LB_ACTION = { levantamento: 'Fechar levantamento', apuracao: 'Fechar apuração', formpd: 'Registrar envio do FORMP&D', parecer: 'Registrar parecer' };
+  const backPortfolio = (b) => state.split ? (b === 'ac' ? '#quadro-acesso-a-capital' : '#quadro-lei-do-bem') : '#portfolio';
   function viewAnoBase() {
     const c = lb.find((x) => x.id === state.lbId);
     const cl = clients[c.c];
@@ -682,7 +592,7 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
     const action = c.abrir ? 'Abrir ano-base' : LB_ACTION[c.stage];
     const lancavel = !c.abrir && c.stage !== 'concluido';
     return `<div class="ptop">
-        <div><div class="crumb label"><a href="#lei-do-bem">Lei do Bem</a></div>
+        <div><div class="crumb label"><a href="${backPortfolio('lei')}">Portfólio</a>${I('chevron-right')}<span>Lei do Bem</span></div>
           <h2 class="ptitle">${esc(cl.name)}</h2>
           <div class="pmeta"><span>${I('user')}${esc(cl.gp)}</span><span>${I('calendar')}Contrato desde ${cl.since}</span>${c.pct ? `<span>${I('percent')}${c.pct}% do benefício</span>` : ''}</div></div>
         <div class="actions"><button class="btn" id="abrir-projeto">${I('folder-kanban')}Abrir projeto</button>${action ? `<button class="btn btn-primary" data-lb-act="${c.id}">${action}</button>` : ''}</div>
@@ -715,120 +625,58 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
       </div>`}`;
   }
 
-  // ---------- Ficha do pleito ----------
+  // ---------- Card do pleito (do Radar ao Concluído) ----------
   function plActions(p) {
     const b = (act, l, primary) => `<button class="btn ${primary ? 'btn-primary' : ''}" data-pl-act="${act}">${l}</button>`;
-    const S = {
-      radar: () => b('nao_vamos', 'Não vamos') + b('vamos', 'Vamos', true),
-      edital: () => b('escolher', 'Escolher edital', true),
-      elaboracao: () => b('pronto', 'Pleito pronto', true),
-      submissao: () => b('protocolo', 'Registrar protocolo', true),
-      resultado: () => b('nao_aprovado', 'Não aprovado') + b('aprovado', 'Aprovado', true),
-      contratacao: () => b('contrato', 'Registrar contrato', true),
-      liberacao: () => b('parcial', 'Registrar prestação parcial') + (plLib(p) >= p.contratado ? b('fim', 'Encerrar liberações', true) : ''),
-      execucao: () => b('parcial', 'Registrar prestação parcial') + b('fim', 'Encerrar execução', true),
-      prestacao: () => b('prestou', 'Registrar prestação de contas', true),
-    };
-    return S[p.stage] ? S[p.stage]() : '';
-  }
-  function execPanel(p) {
-    const e = p.exec;
-    return `<section class="panel"><div class="pdata-head"><h3>Execução</h3><span class="mono">${BRL(e.custo)} de ${BRL(exOrc(p))}</span></div>
-      <div class="list">
-        <div class="li">${I('folder-kanban')}<span class="grow"><span>${esc(e.nome)}</span><small>${pl(exHoras(p), 'hora lançada', 'horas lançadas')}${p.contra ? ` · contrapartida ${BRL(e.contraFeita)} de ${BRL(p.contra)}` : ''}</small></span><button class="btn" id="abrir-execucao">Abrir</button></div>
-        ${e.equipe.map(([n, papel, h]) => `<div class="li">${I('user')}<span class="grow"><span>${esc(n)}</span><small>${esc(papel)}</small></span><span class="val">${h.toLocaleString('pt-BR')} h</span></div>`).join('')}
-      </div></section>`;
-  }
-  function libPanel(p) {
-    const lib = plLib(p);
-    const fee = hasFee(p);
-    const aberto = (p.stage === 'liberacao' || p.stage === 'execucao') && lib < p.contratado;
-    return `<section class="panel pdata-wrap">
-      <div class="pdata-head"><h3>Liberações</h3><span class="mono">${BRL(lib)} de ${BRL(p.contratado)}</span></div>
-      <div class="tbl scroll-x"><table class="cmp"><thead><tr><th>Data</th><th>Valor liberado</th>${fee ? `<th>Parcela (${p.pct}%)</th><th>Situação</th>` : ''}</tr></thead><tbody>
-        ${p.lib.map((l) => `<tr><td>${BR(l.d)}</td><td>${BRL(l.val)}</td>${fee ? `<td>${BRL(l.val * p.pct / 100)}</td><td class="txt"><span class="tag ${NF[l.nf][1]}">${NF[l.nf][0]}</span></td>` : ''}</tr>`).join('') || `<tr><td colspan="4" class="txt" style="text-align:center">Nenhuma liberação</td></tr>`}
-        ${p.lib.length ? `<tr class="total"><td>Total</td><td>${BRL(lib)}</td>${fee ? `<td>${BRL(plRev(p))}</td><td></td>` : ''}</tr>` : ''}
-      </tbody></table></div>
-      ${aberto ? `<form class="addform" data-form="lib"><label class="fld">Data<input name="d" type="date" value="${TODAY}"></label><label class="fld">Valor liberado (R$)<input name="val" inputmode="decimal" autocomplete="off"></label><button class="btn btn-primary">${I('plus')}Lançar</button></form>` : ''}
-    </section>`;
+    if (p.stage === 'radar') return p.edital ? b('nao_vamos', 'Não vamos') + b('vamos', 'Vamos', true) : b('escolher', 'Escolher edital', true);
+    if (p.stage === 'elaboracao') return b('pronto', 'Pleito pronto', true);
+    if (p.stage === 'submissao') return b('protocolo', 'Registrar protocolo', true);
+    if (p.stage === 'resultado') return b('nao_aprovado', 'Não aprovado') + b('aprovado', 'Aprovado', true);
+    if (p.stage === 'contratacao') return b('contrato', 'Registrar contrato', true);
+    if (p.stage === 'liberacao') return b('parcial', 'Registrar prestação parcial') + (plLib(p) >= p.contratado ? b('fim_lib', 'Encerrar liberações', true) : '');
+    if (p.stage === 'prestacao') return b('prestou', 'Registrar prestação de contas', true);
+    return '';
   }
   function viewPleito() {
     const p = pleitos.find((x) => x.id === state.plId);
     const held = isHeld(p);
     const a = plAlert(p);
-    const fee = hasFee(p);
-    const home = homeOf(p);
+    const lib = plLib(p);
     const data = [
       p.valor ? dd('Valor do pleito', money(p.valor)) : '',
       p.contra ? dd('Contrapartida', money(p.contra)) : '',
-      isEarly(p) && p.edital ? dd('Submissão', p.prazo ? `Até ${BR(p.prazo)}` : 'Fluxo contínuo') : '',
+      isHunt(p) && p.edital ? dd('Submissão', p.prazo ? `Até ${BR(p.prazo)}` : 'Fluxo contínuo') : '',
       p.prot ? dd('Protocolo', BR(p.prot), esc(p.nprot)) : '',
       p.stage === 'resultado' ? dd('Resultado previsto', BR(p.prev)) : '',
       p.aprovado ? dd('Aprovado', money(p.aprovado)) : '',
       p.contratado ? dd('Contratado', money(p.contratado), `Assinado em ${BR(p.assin)}`) : '',
       p.vig ? dd('Vigência', `Até ${BR(p.vig)}`) : '',
       p.prest && p.stage !== 'concluido' ? dd('Prestação de contas', `Até ${BR(p.prest)}`) : '',
-      fee && p.pct ? dd('Taxa de sucesso', `${p.pct}%`) : '',
-      fee && held ? dd('Receita gerada', money(plRev(p)), `Faturada ${BRL(plRev(p, FAT))} · recebida ${BRL(plRev(p, REC))}`) : '',
+      !p.own && p.pct ? dd('Taxa de sucesso', `${p.pct}%`) : '',
+      !p.own && held ? dd('Receita gerada', money(plRev(p)), `Faturada ${BRL(plRev(p, FAT))} · recebida ${BRL(plRev(p, REC))}`) : '',
     ].join('');
-    const main = [p.exec ? execPanel(p) : '', held && p.contratado ? libPanel(p) : ''].join('');
     return `<div class="ptop">
-        <div><div class="crumb label"><a href="#${home}">${HOME[home]}</a></div>
+        <div><div class="crumb label">${held ? `<a href="${backPortfolio('ac')}">Portfólio</a>${I('chevron-right')}<span>Acesso a Capital</span>` : '<a href="#editais">Editais</a>'}</div>
           <h2 class="ptitle">${p.edital ? esc(p.edital) : 'Sem edital'}</h2>
-          <div class="pmeta">${p.own ? '' : `<span class="who">${esc(p.c)}</span>`}${p.cons ? '<span class="who">Consultoria</span>' : ''}${p.fin ? `<span>${I('landmark')}${esc(p.fin)} · ${esc(p.mod)}</span>` : ''}${p.resp ? `<span>${I('user')}${esc(p.resp)}</span>` : ''}</div></div>
+          <div class="pmeta"><span class="who ${p.own ? 'own' : ''}">${esc(who(p))}</span>${p.fin ? `<span>${I('landmark')}${esc(p.fin)} · ${esc(p.mod)}</span>` : ''}${p.resp ? `<span>${I('user')}${esc(p.resp)}</span>` : ''}</div></div>
         <div class="actions">${p.own ? '' : `<button class="btn" id="abrir-projeto">${I('folder-kanban')}Abrir projeto</button>`}${plActions(p)}</div>
       </div>
-      ${stepper(stagesOf(p), isOver(p) ? p.parou : p.stage)}
+      ${stepper(PL_STAGES, isOver(p) ? p.parou : p.stage)}
       ${isOver(p) ? `<div class="callout callout-bad"><p><b>${p.stage === 'nao_vamos' ? 'Não vamos' : 'Não aprovado'}</b> · ${esc(p.motivo)}</p></div>` : ''}
       ${a && a.k !== 'info' ? `<div class="callout ${a.k === 'late' ? 'callout-bad' : 'callout-warn'}"><p><b>${a.t}</b></p></div>` : ''}
       <div class="cols2">
-        ${main ? `<div style="display:grid;gap:20px">${main}</div>` : ''}
-        ${data ? `<section class="panel pdata-wrap"><div class="pdata-head"><h3>Pleito</h3></div><dl class="pdata" style="margin-block:0 -1px">${data}</dl></section>` : ''}
-      </div>`;
-  }
-
-  // ---------- Ficha da indicação ----------
-  function inActions(x) {
-    const b = (act, l, primary) => `<button class="btn ${primary ? 'btn-primary' : ''}" data-in-act="${act}">${l}</button>`;
-    if (x.stage === 'parceiro') return b('nao_aprovado', 'Não aprovado') + b('aprovado', 'Aprovado', true);
-    if (x.stage === 'liberacao') return b('concluir', 'Concluir indicação', true);
-    return '';
-  }
-  function viewIndicacao() {
-    const x = indic.find((y) => y.id === state.inId);
-    const base = x.aprovado || x.valor;
-    const lib = plLib(x);
-    const over = x.stage === 'nao_aprovado';
-    const aberto = (x.stage === 'aprovado' || x.stage === 'liberacao') && lib < x.aprovado;
-    const a = inAlert(x);
-    return `<div class="ptop">
-        <div><div class="crumb label"><a href="#indicacoes">Indicações</a></div>
-          <h2 class="ptitle">${esc(x.atendida)}</h2>
-          <div class="pmeta"><span class="who">${esc(x.parceiro)}</span><span>${I('landmark')}${esc(x.fin)} · ${esc(x.edital)}</span><span>${I('user')}${esc(x.resp)}</span></div></div>
-        <div class="actions">${inActions(x)}</div>
-      </div>
-      ${stepper(IND_STAGES, over ? 'parceiro' : x.stage)}
-      ${over ? `<div class="callout callout-bad"><p><b>Não aprovado</b> · ${esc(x.motivo)}</p></div>` : ''}
-      ${a ? `<div class="callout callout-warn"><p><b>${a.t}</b></p></div>` : ''}
-      <div class="cols2">
-        ${x.aprovado ? `<section class="panel pdata-wrap">
-          <div class="pdata-head"><h3>Liberações</h3><span class="mono">${BRL(lib)} de ${BRL(x.aprovado)}</span></div>
-          <div class="tbl scroll-x"><table class="cmp"><thead><tr><th>Data</th><th>Valor liberado</th><th>Comissão</th><th>Situação</th></tr></thead><tbody>
-            ${x.lib.map((l) => `<tr><td>${BR(l.d)}</td><td>${BRL(l.val)}</td><td>${BRL(l.val * inFee(x))}</td><td class="txt"><span class="tag ${NF[l.nf][1]}">${NF[l.nf][0]}</span></td></tr>`).join('') || '<tr><td colspan="4" class="txt" style="text-align:center">Nenhuma liberação</td></tr>'}
-            ${x.lib.length ? `<tr class="total"><td>Total</td><td>${BRL(lib)}</td><td>${BRL(inRev(x))}</td><td></td></tr>` : ''}
+        ${held && p.contratado ? `<section class="panel pdata-wrap">
+          <div class="pdata-head"><h3>Liberações</h3><span class="mono">${BRL(lib)} de ${BRL(p.contratado)}</span></div>
+          <div class="tbl scroll-x"><table class="cmp"><thead><tr><th>Data</th><th>Valor liberado</th>${p.own ? '' : `<th>Parcela (${p.pct}%)</th><th>Situação</th>`}</tr></thead><tbody>
+            ${p.lib.map((l) => `<tr><td>${BR(l.d)}</td><td>${BRL(l.val)}</td>${p.own ? '' : `<td>${BRL(l.val * p.pct / 100)}</td><td class="txt"><span class="tag ${NF[l.nf][1]}">${NF[l.nf][0]}</span></td>`}</tr>`).join('') || `<tr><td colspan="4" class="txt" style="text-align:center">Nenhuma liberação</td></tr>`}
+            ${p.lib.length ? `<tr class="total"><td>Total</td><td>${BRL(lib)}</td>${p.own ? '' : `<td>${BRL(plRev(p))}</td><td></td>`}</tr>` : ''}
           </tbody></table></div>
-          ${aberto ? `<form class="addform" data-form="inlib"><label class="fld">Data<input name="d" type="date" value="${TODAY}"></label><label class="fld">Valor liberado (R$)<input name="val" inputmode="decimal" autocomplete="off"></label><button class="btn btn-primary">${I('plus')}Lançar</button></form>` : ''}
+          ${p.stage === 'liberacao' && lib < p.contratado ? `<form class="addform" data-form="lib"><label class="fld">Data<input name="d" type="date" value="${TODAY}"></label><label class="fld">Valor liberado (R$)<input name="val" inputmode="decimal" autocomplete="off"></label><button class="btn btn-primary">${I('plus')}Lançar</button></form>` : ''}
         </section>` : ''}
-        <section class="panel pdata-wrap"><div class="pdata-head"><h3>Indicação</h3></div><dl class="pdata" style="margin-block:0 -1px">
-          ${dd('Empresa atendida', esc(x.atendida))}
-          ${dd('Parceiro', esc(x.parceiro))}
-          ${dd('Valor do pleito', money(x.valor))}
-          ${x.aprovado ? dd('Aprovado', money(x.aprovado)) : ''}
-          ${dd('Percentual do parceiro', `${x.pp}%`)}
-          ${dd('Nosso percentual', `${x.po}%`)}
-          ${dd('Comissão prevista', money(base * inFee(x)))}
-          ${x.aprovado ? dd('Comissão gerada', money(inRev(x)), `Faturada ${BRL(inRev(x, FAT))} · recebida ${BRL(inRev(x, REC))}`) : ''}
-        </dl></section>
+        <div style="display:grid;gap:20px">
+          ${data ? `<section class="panel pdata-wrap"><div class="pdata-head"><h3>Pleito</h3></div><dl class="pdata" style="margin-block:0 -1px">${data}</dl></section>` : ''}
+          ${p.projeto ? `<section class="panel"><div class="pdata-head"><h3>Projeto de execução</h3></div><div class="list"><div class="li">${I('folder-kanban')}<span class="grow"><span>${esc(p.projeto.nome)}</span><small>${esc(p.projeto.fase)}</small></span><button class="btn" id="abrir-projeto">Abrir projeto</button></div></div></section>` : ''}
+        </div>
       </div>`;
   }
 
@@ -881,90 +729,85 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
     if (c.stage === 'formpd') return formDialog('Registrar envio do FORMP&D', [{ k: 'd', label: 'Data de envio', type: 'date', v: TODAY }, { k: 'r', label: 'Recibo' }], 'Ir para Parecer', (v) => { c.envio = v.d; c.recibo = v.r; moved('parecer'); });
     if (c.stage === 'parecer') return formDialog('Registrar parecer', [{ k: 'res', label: 'Resultado', type: 'select', opts: ['Aprovado', 'Aprovado em parte', 'Reprovado'] }, { k: 'g', label: 'Valor glosado (R$)', type: 'num', opt: true, v: c.glosa }], 'Concluir ano-base', (v) => { c.parecer = v.res; c.glosa = v.g || null; c.contestar = null; moved('concluido'); });
   }
-  // Pleito: cada passo pede o seu dado. O próprio aprovado sai de Editais e entra em Fomento interno.
+  // Pleito: cada passo pede o seu dado; aprovado, sai de Editais e entra no Portfólio.
   function plAct(p, act) {
-    const moved = (to, msg) => { p.stage = to; toast(msg || `${p.edital} em ${label(stagesOf(p), to)}.`); render(); };
+    const moved = (to, msg) => { p.stage = to; toast(msg || `${p.edital} em ${label(PL_STAGES, to)}.`); render(); };
     const over = (to, motivo) => { p.parou = p.stage; p.stage = to; p.motivo = motivo; p.fim = TODAY; toast('Encerrado.'); render(); };
     const F = {
       vamos: () => formDialog('Vamos concorrer', [{ k: 'resp', label: 'Responsável', type: 'select', opts: PEOPLE }], 'Ir para Elaboração', (v) => { p.resp = v.resp; moved('elaboracao'); }),
       nao_vamos: () => formDialog('Não vamos', [{ k: 'm', label: 'Motivo', type: 'select', opts: ['Sem aderência', 'Não elegível', 'Contrapartida alta', 'Sem equipe ou prazo', 'Outro'] }], 'Encerrar', (v) => over('nao_vamos', v.m)),
-      escolher: () => formDialog('Escolher edital', [{ k: 'fin', label: 'Financiador' }, { k: 'ed', label: 'Edital ou linha' }, { k: 'mod', label: 'Modalidade', type: 'select', opts: MODS }, { k: 'valor', label: 'Valor do pleito (R$)', type: 'num' }, { k: 'prazo', label: 'Prazo de submissão', type: 'date', opt: true }], 'Ir para Elaboração', (v) => { Object.assign(p, { fin: v.fin, edital: v.ed, mod: v.mod, valor: v.valor, prazo: v.prazo }); moved('elaboracao'); }),
+      escolher: () => formDialog('Escolher edital', [{ k: 'fin', label: 'Financiador' }, { k: 'ed', label: 'Edital ou linha' }, { k: 'mod', label: 'Modalidade', type: 'select', opts: ['Subvenção', 'Crédito', 'Não reembolsável', 'Outro'] }, { k: 'valor', label: 'Valor do pleito (R$)', type: 'num' }, { k: 'prazo', label: 'Prazo de submissão', type: 'date', opt: true }], 'Ir para Elaboração', (v) => { Object.assign(p, { fin: v.fin, edital: v.ed, mod: v.mod, valor: v.valor, prazo: v.prazo }); moved('elaboracao'); }),
       pronto: () => formDialog('Pleito pronto', [{ k: 'valor', label: 'Valor do pleito (R$)', type: 'num', v: p.valor ? p.valor.toLocaleString('pt-BR') : undefined }, { k: 'contra', label: 'Contrapartida (R$)', type: 'num' }], 'Ir para Submissão', (v) => { p.valor = v.valor; p.contra = v.contra; moved('submissao'); }),
       protocolo: () => formDialog('Registrar protocolo', [{ k: 'd', label: 'Data', type: 'date', v: TODAY }, { k: 'n', label: 'Protocolo' }, { k: 'prev', label: 'Resultado previsto', type: 'date' }], 'Ir para Resultado', (v) => { p.prot = v.d; p.nprot = v.n; p.prev = v.prev; moved('resultado'); }),
-      aprovado: () => formDialog('Aprovado', [{ k: 'ap', label: 'Valor aprovado (R$)', type: 'num', v: p.valor.toLocaleString('pt-BR') }], p.cons ? 'Concluir' : 'Ir para Contratação', (v) => {
-        p.aprovado = v.ap; p.lib = [];
-        if (p.cons) moved('concluido'); else moved('contratacao', p.own ? `${p.edital} aprovado. Agora está em Fomento interno.` : undefined);
-      }),
+      aprovado: () => formDialog('Aprovado', [{ k: 'ap', label: 'Valor aprovado (R$)', type: 'num', v: p.valor.toLocaleString('pt-BR') }], 'Ir para Contratação', (v) => { p.aprovado = v.ap; p.lib = []; moved('contratacao', `${p.edital} aprovado. Agora está no Portfólio.`); }),
       nao_aprovado: () => formDialog('Não aprovado', [{ k: 'm', label: 'Motivo' }], 'Encerrar', (v) => over('nao_aprovado', v.m)),
-      contrato: () => formDialog('Registrar contrato', [{ k: 'd', label: 'Data da assinatura', type: 'date', v: TODAY }, { k: 'val', label: 'Valor contratado (R$)', type: 'num', v: p.aprovado.toLocaleString('pt-BR') }, { k: 'vig', label: 'Vigência até', type: 'date' }, { k: 'prest', label: 'Próxima prestação de contas', type: 'date', opt: true }].concat(p.own ? [{ k: 'proj', label: 'Projeto' }, { k: 'gp', label: 'GP', type: 'select', opts: PEOPLE }] : []), p.own ? 'Ir para Execução' : 'Ir para Liberação', (v) => {
-        Object.assign(p, { assin: v.d, contratado: v.val, vig: v.vig, prest: v.prest });
-        if (!p.own) return moved('liberacao');
-        p.resp = v.gp; p.exec = { nome: v.proj, equipe: [[v.gp, 'GP', 0]], custo: 0, contraFeita: 0 };
-        moved('execucao');
-      }),
+      contrato: () => formDialog('Registrar contrato', [{ k: 'd', label: 'Data da assinatura', type: 'date', v: TODAY }, { k: 'val', label: 'Valor contratado (R$)', type: 'num', v: p.aprovado.toLocaleString('pt-BR') }, { k: 'vig', label: 'Vigência até', type: 'date' }, { k: 'prest', label: 'Próxima prestação de contas', type: 'date', opt: true }].concat(p.own ? [{ k: 'proj', label: 'Projeto de execução' }, { k: 'gp', label: 'GP', type: 'select', opts: PEOPLE }] : []), 'Ir para Liberação', (v) => { Object.assign(p, { assin: v.d, contratado: v.val, vig: v.vig, prest: v.prest }); if (p.own) p.projeto = { nome: v.proj, fase: 'Planejamento' }; moved('liberacao', p.own ? `Contrato registrado. Projeto "${v.proj}" criado no Portfólio de Projetos.` : undefined); }),
       parcial: () => formDialog('Registrar prestação parcial', [{ k: 'd', label: 'Data da entrega', type: 'date', v: TODAY }, { k: 'prox', label: 'Próxima prestação de contas', type: 'date', opt: true }], 'Registrar', (v) => { p.prest = v.prox; toast('Prestação parcial registrada.'); render(); }),
-      fim: () => formDialog(p.own ? 'Encerrar execução' : 'Encerrar liberações', [{ k: 'prest', label: 'Prestação de contas final até', type: 'date', v: p.prest || undefined }], 'Ir para Prestação de contas', (v) => { p.prest = v.prest; moved('prestacao'); }),
+      fim_lib: () => formDialog('Encerrar liberações', [{ k: 'prest', label: 'Prestação de contas final até', type: 'date', v: p.prest || undefined }], 'Ir para Prestação de contas', (v) => { p.prest = v.prest; moved('prestacao'); }),
       prestou: () => formDialog('Registrar prestação de contas', [{ k: 'd', label: 'Data da entrega', type: 'date', v: TODAY }], 'Concluir', (v) => { p.entrega = v.d; p.prest = null; moved('concluido'); }),
-    };
-    F[act]();
-  }
-  // Indicação: o parceiro conduz; aqui entram a aprovação e cada liberação que ele informa.
-  function inAct(x, act) {
-    const F = {
-      aprovado: () => formDialog('Aprovado', [{ k: 'ap', label: 'Valor aprovado (R$)', type: 'num', v: x.valor.toLocaleString('pt-BR') }], 'Ir para Aprovado', (v) => { x.aprovado = v.ap; x.stage = 'aprovado'; toast(`${x.atendida} em Aprovado.`); render(); }),
-      nao_aprovado: () => formDialog('Não aprovado', [{ k: 'm', label: 'Motivo' }], 'Encerrar', (v) => { x.stage = 'nao_aprovado'; x.motivo = v.m; toast('Encerrada.'); render(); }),
-      concluir: () => formDialog('Concluir indicação', [], 'Concluir', () => { x.stage = 'concluido'; toast(`${x.atendida} em Concluído.`); render(); }),
     };
     F[act]();
   }
 
   // ---------- Menu, rotas e eventos ----------
-  const VIEWS = { editais: viewEditais, 'fomento-interno': viewInterno, 'lei-do-bem': viewLeiDoBem, 'acesso-a-capital': viewAcesso, indicacoes: viewIndicacoes, 'ano-base': viewAnoBase, pleito: viewPleito, indicacao: viewIndicacao };
-  const MENU = ['editais', 'fomento-interno', 'lei-do-bem', 'acesso-a-capital', 'indicacoes'];
-  const current = () => VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'editais';
-  function section(v) {
-    if (v === 'pleito') return homeOf(pleitos.find((x) => x.id === state.plId));
-    if (v === 'ano-base') return 'lei-do-bem';
-    if (v === 'indicacao') return 'indicacoes';
+  const VIEWS = {
+    editais: [viewEditais, 'Editais'],
+    portfolio: [() => viewPortfolio(null), 'Portfólio de Fomento'],
+    'quadro-lei-do-bem': [() => viewPortfolio('lei'), 'Lei do Bem'],
+    'quadro-acesso-a-capital': [() => viewPortfolio('ac'), 'Acesso a Capital'],
+    'ano-base': [viewAnoBase, 'Lei do Bem'],
+    pleito: [viewPleito, 'Acesso a Capital'],
+  };
+  function current() {
+    let v = location.hash.slice(1) || 'portfolio';
+    if (!VIEWS[v]) v = 'portfolio';
+    if (state.split && v === 'portfolio') v = state.board === 'ac' ? 'quadro-acesso-a-capital' : 'quadro-lei-do-bem';
+    if (!state.split && v.startsWith('quadro-')) { state.board = v === 'quadro-acesso-a-capital' ? 'ac' : 'lei'; v = 'portfolio'; }
     return v;
   }
-  function side(on) {
+  function section(v) {
+    if (v === 'pleito') { const p = pleitos.find((x) => x.id === state.plId); return isHeld(p) ? backPortfolio('ac').slice(1) : 'editais'; }
+    if (v === 'ano-base') return backPortfolio('lei').slice(1);
+    return v;
+  }
+  function side(v) {
+    const on = section(v);
+    const fomento = state.split ? [['editais', 'Editais'], ['quadro-lei-do-bem', 'Lei do Bem'], ['quadro-acesso-a-capital', 'Acesso a Capital']] : [['editais', 'Editais'], ['portfolio', 'Portfólio']];
     const grp = (icon, title, kids, active) => `<div class="grp ${active ? 'on' : ''}">${I(icon)}${title}</div>${kids ? `<div class="kids">${kids}</div>` : ''}`;
     const fixed = (names) => names.map((n) => `<span>${n}</span>`).join('');
     document.getElementById('side').innerHTML = `<div class="brand"><i aria-hidden="true"></i>Pulse</div>
       ${grp('layout-dashboard', 'Dashboard')}${grp('user', 'Meu Espaço')}
       ${grp('kanban', 'Comercial', fixed(['Empresas', 'Oportunidades', 'Contatos', 'Métricas']))}
       ${grp('folder-kanban', 'Projetos', fixed(['Portfólio', 'Produtos', 'Alocações']))}
-      ${grp('landmark', 'Fomento', MENU.map((k) => `<a href="#${k}" ${k === on ? 'aria-current="page"' : ''}>${HOME[k]}</a>`).join(''), true)}
+      ${grp('landmark', 'Fomento', fomento.map(([k, l]) => `<a href="#${k}" ${k === on ? 'aria-current="page"' : ''}>${l}</a>`).join(''), true)}
       ${grp('bar-chart-3', 'Análises')}${grp('wallet', 'Financeiro')}${grp('users', 'Pessoas')}${grp('help-circle', 'Ajuda')}`;
   }
   function render() {
     const v = current();
-    const on = section(v);
-    const mark = v === 'ano-base' ? v : on;
+    const [fn, ttl] = VIEWS[v];
+    const mark = v.startsWith('quadro-') ? 'portfolio' : v;
     document.querySelectorAll('.proto nav a').forEach((a) => a.setAttribute('aria-current', a.getAttribute('href') === '#' + mark ? 'page' : 'false'));
-    document.getElementById('ttl').textContent = HOME[on];
-    side(on);
-    app.innerHTML = VIEWS[v]();
+    document.getElementById('ttl').textContent = v === 'pleito' && !isHeld(pleitos.find((x) => x.id === state.plId)) ? 'Editais' : ttl;
+    side(v);
+    app.innerHTML = fn();
     icons();
   }
   const go = (hash) => { if (location.hash === '#' + hash) render(); else location.hash = hash; window.scrollTo(0, 0); };
 
-  window.addEventListener('hashchange', () => { state.q = ''; state.enc = false; render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { state.q = ''; render(); window.scrollTo(0, 0); });
 
   app.addEventListener('click', (e) => {
     const t = e.target.closest('button, [data-open-pl]');
     if (!t) return;
     if (t.id === 'eye') { state.hide = !state.hide; render(); return; }
     if (t.id === 'enc') { state.enc = !state.enc; render(); return; }
+    if (t.dataset.prop) { state.prop = t.dataset.prop; render(); return; }
+    if (t.dataset.board) { state.board = t.dataset.board; state.q = ''; render(); return; }
     if (t.dataset.openLb) { state.lbId = t.dataset.openLb; go('ano-base'); return; }
     if (t.dataset.openPl) { state.plId = t.dataset.openPl; go('pleito'); return; }
-    if (t.dataset.openIn) { state.inId = t.dataset.openIn; go('indicacao'); return; }
     if (t.dataset.lbAct) { lbAct(lb.find((x) => x.id === t.dataset.lbAct)); return; }
     if (t.dataset.plAct) { plAct(pleitos.find((x) => x.id === state.plId), t.dataset.plAct); return; }
-    if (t.dataset.inAct) { inAct(indic.find((x) => x.id === state.inId), t.dataset.inAct); return; }
-    if (t.id === 'abrir-projeto') { toast('Protótipo: abriria a ficha do projeto do cliente (equipe, horas, custos, parcelas e P&L), dentro do Fomento.'); return; }
-    if (t.id === 'abrir-execucao') { toast('Protótipo: abriria equipe, horas, custos e P&L da execução, dentro do Fomento.'); return; }
+    if (t.id === 'abrir-projeto') { toast('Protótipo: abriria a ficha do projeto (equipe, horas, custos, parcelas e P&L).'); return; }
     if (t.id === 'novo-ano') {
       const base = lb.find((x) => x.id === state.lbId); const ano = Number(t.dataset.ano);
       formDialog(`Abrir ano-base ${ano}`, [{ k: 'pct', label: 'Percentual (%)', type: 'num', v: base.pct || undefined }, { k: 'esp', label: 'Benefício esperado (R$)', type: 'num' }], 'Abrir ano-base', (v) => {
@@ -974,17 +817,11 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
       return;
     }
     if (t.id === 'novo-edital') {
-      formDialog('Novo edital', [{ k: 'fin', label: 'Financiador' }, { k: 'ed', label: 'Edital ou linha' }, { k: 'mod', label: 'Modalidade', type: 'select', opts: MODS }, { k: 'valor', label: 'Valor (R$)', type: 'num' }, { k: 'prazo', label: 'Prazo de submissão', type: 'date', opt: true }], 'Pôr no Radar', (v) => {
-        pleitos.unshift({ id: `n-${Date.now()}`, own: true, edital: v.ed, fin: v.fin, mod: v.mod, stage: 'radar', valor: v.valor, prazo: v.prazo, resp: null });
+      const nomes = ['Próprio', ...new Set([...Object.values(clients).map((c) => c.name), ...pleitos.filter((p) => !p.own).map((p) => p.c)])];
+      formDialog('Novo edital', [{ k: 'prop', label: 'Proponente', type: 'select', opts: nomes }, { k: 'fin', label: 'Financiador' }, { k: 'ed', label: 'Edital ou linha' }, { k: 'mod', label: 'Modalidade', type: 'select', opts: ['Subvenção', 'Crédito', 'Não reembolsável', 'Outro'] }, { k: 'valor', label: 'Valor (R$)', type: 'num' }, { k: 'prazo', label: 'Prazo de submissão', type: 'date', opt: true }], 'Pôr no Radar', (v) => {
+        const own = v.prop === 'Próprio';
+        pleitos.unshift({ id: `n-${Date.now()}`, own, c: own ? undefined : v.prop, edital: v.ed, fin: v.fin, mod: v.mod, stage: 'radar', valor: v.valor, prazo: v.prazo, resp: null, pct: own ? undefined : 5 });
         state.enc = false; toast(`${v.ed} no Radar.`); render();
-      });
-      return;
-    }
-    if (t.id === 'novo-pleito') {
-      const nomes = [...new Set([...Object.values(clients).map((c) => c.name), ...pleitos.filter((p) => !p.own).map((p) => p.c)])];
-      formDialog('Novo pleito', [{ k: 'c', label: 'Cliente', type: 'select', opts: nomes }, { k: 'resp', label: 'Responsável', type: 'select', opts: PEOPLE }, { k: 'pct', label: 'Taxa de sucesso (%)', type: 'num' }], 'Criar pleito', (v) => {
-        pleitos.unshift({ id: `n-${Date.now()}`, own: false, c: v.c, edital: null, fin: null, mod: null, stage: 'edital', valor: null, prazo: null, resp: v.resp, pct: v.pct });
-        state.enc = false; toast(`Pleito de ${v.c} em Edital.`); render();
       });
     }
   });
@@ -1007,15 +844,10 @@ table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
       const c = lb.find((x) => x.id === state.lbId);
       c.lanc.push({ per: e.target.elements.per.value, val, nf: 'afaturar' });
       toast(`Parcela de ${BRL(val * c.pct / 100)} gerada para faturar.`);
-    } else if (kind === 'inlib') {
-      const x = indic.find((y) => y.id === state.inId);
-      x.lib.push({ d: e.target.elements.d.value, val, nf: 'afaturar' });
-      if (x.stage === 'aprovado') x.stage = 'liberacao';
-      toast(`Comissão de ${BRL(val * inFee(x))} gerada para faturar.`);
     } else {
       const p = pleitos.find((x) => x.id === state.plId);
-      p.lib.push(hasFee(p) ? { d: e.target.elements.d.value, val, nf: 'afaturar' } : { d: e.target.elements.d.value, val });
-      toast(hasFee(p) ? `Parcela de ${BRL(val * p.pct / 100)} gerada para faturar.` : 'Liberação lançada.');
+      p.lib.push(p.own ? { d: e.target.elements.d.value, val } : { d: e.target.elements.d.value, val, nf: 'afaturar' });
+      toast(p.own ? 'Liberação lançada.' : `Parcela de ${BRL(val * p.pct / 100)} gerada para faturar.`);
     }
     render();
   });

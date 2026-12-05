@@ -139,14 +139,12 @@ Liberação = Liberação das parcelas. **Contratação** é nova (decisão D10)
 - **Indicação** (o parceiro conduz e paga a comissão): card no mesmo quadro, com a marca
   "Indicação", a empresa atendida e o parceiro pagador. Só acompanhamento financeiro, sem equipe
   nem horas. O GP move o card com a notícia do parceiro.
-  **Revisto em 05/12/2026:** a indicação ganhou quadro próprio, Indicações; vale a seção
-  "Estrutura do módulo".
 
 ### 2c. Editais próprios
 
-> **Revisto em 05/12/2026:** este quadro virou dois, Editais (Radar a Resultado) e Fomento interno
-> (Contratação a Concluído), e a execução fica dentro do Fomento, fora do Portfólio de projetos.
-> Vale a seção "Estrutura do módulo"; as etapas e o obrigatório de cada uma, abaixo, continuam.
+> **Revisto em 05/12/2026:** o quadro deixou de ser à parte. O pleito próprio usa os mesmos quadros
+> dos clientes (Editais até o Resultado, depois Portfólio › Acesso a Capital), com a marca
+> "Próprio". As etapas e o obrigatório de cada uma, abaixo, continuam.
 
 Quadro à parte, dentro do Fomento. Não há Oportunidade, orçamento nem Ganho. O pleito é o mesmo
 objeto do Acesso a Capital, com a própria empresa como proponente.
@@ -251,47 +249,48 @@ objeto do Acesso a Capital, com a própria empresa como proponente.
 
 | # | Resposta |
 |---|---|
-| D1 | Um card por ano-base, no mesmo projeto. **Pediu protótipo antes de seguir** ([`prototipos/esteira-de-fomento.html`](prototipos/esteira-de-fomento.html)). |
+| D1 | Um card por ano-base, no mesmo projeto. Pediu protótipo antes de seguir: [`prototipos/esteira-de-fomento.html`](prototipos/esteira-de-fomento.html). Card a aprovar. |
 | D2 | No Ganho, como em Projetos. |
 | D3 | Um card por pleito. |
-| D4 | **Mudou.** O fomento interno é gerido e executado dentro do Fomento, em lugar próprio, e não no Portfólio de projetos ("separado é melhor"). Substitui o pedido de 02/12 e a opção A de 25/11 (dois cards ligados). |
 
-### Estrutura do módulo (direção de 05/12/2026, a confirmar no protótipo)
+### Estrutura do módulo (Victor Couto, 05/12/2026)
 
-Protótipo com as cinco telas, as fichas e os fluxos: [`prototipos/esteira-de-fomento.html`](prototipos/esteira-de-fomento.html).
+Separar o "comercial" do Fomento, que é a busca de editais. Vender fomento a cliente continua no
+Comercial (Oportunidades). O menu Fomento tem duas telas, como no protótipo:
 
-Três direções do Victor Couto: separar o "comercial" do Fomento, que é a busca de editais; cada
-serviço com o seu quadro e as suas colunas; o fomento interno em lugar próprio. Vender fomento a
-cliente continua no Comercial (Oportunidades).
+- **Fomento › Editais:** a busca. Um quadro só, Radar → Elaboração → Submissão → Resultado, com os
+  pleitos próprios e os dos clientes que contrataram Acesso a Capital (filtro por proponente). O
+  Resultado aprovado faz o papel do Ganho: o card sai de Editais e entra no Portfólio.
+- **Fomento › Portfólio:** o que está contratado, **numa tela só, com um quadro para cada fluxo**:
+  Lei do Bem por ano-base (Levantamento → Apuração → FORMP&D → Parecer → Concluído) e Acesso a
+  Capital por pleito (Contratação → Liberação → Prestação de contas → Concluído).
+- **Colunas por serviço:** são dois fluxos. Lei do Bem tem o seu, por ano-base. Todo o resto é
+  pleito e usa o mesmo caminho, com marca no card: Acesso a Capital, Consultoria, Indicação e o
+  pleito próprio ("Próprio").
+- **Tentado e descartado em 05/12/2026:** uma tela do menu para cada quadro (Editais, Fomento
+  interno, Lei do Bem, Acesso a Capital e Indicações). O Victor Couto preferiu o desenho acima:
+  "o protótipo anterior estava melhor sem ser separado".
 
-| Tela do menu Fomento | O que é | Colunas |
-|---|---|---|
-| **Editais** | A busca, o "comercial" do Fomento: os pleitos da própria empresa até o resultado | Radar → Elaboração → Submissão → Resultado |
-| **Fomento interno** | O que foi aprovado para a própria empresa, executado aqui | Contratação → Execução → Prestação de contas → Concluído |
-| **Lei do Bem** | Clientes, um card por ano-base | Levantamento → Apuração → FORMP&D → Parecer → Concluído |
-| **Acesso a Capital** | Clientes, um card por pleito; Consultoria de fomento entra com marca | Edital → Elaboração → Submissão → Resultado → Contratação → Liberação → Prestação de contas → Concluído |
-| **Indicações** | Cliente indicado a parceiro (ex.: PIN): só acompanhamento financeiro | Com o parceiro → Aprovado → Liberação → Concluído |
+**Fomento interno (D4, a confirmar).** O pleito próprio usa os mesmos quadros, com a marca
+"Próprio". Falta fechar onde ele é executado depois de contratado:
 
-- **O Resultado aprovado é o Ganho do edital próprio:** o card sai de Editais e entra em Fomento
-  interno, como a Oportunidade sai do Comercial e entra em Projetos.
-- **Substitui na seção 2:** o quadro único "Editais próprios" (2c) e a indicação como marca do
-  quadro Acesso a Capital (2b).
+- **A) Projeto de execução no Portfólio de projetos, ligado ao card** (decisão de 25/11 e o que o
+  protótipo mostra). Reaproveita equipe, horas, custos e fases; nada novo para construir além da
+  ligação. **Recomendada para começar.**
+- B) Execução dentro do Fomento, sem aparecer em Projetos. Só passa a ser necessária quando uma
+  conta contratar o módulo Fomento sem o módulo Projetos; custa uma ficha de execução nova.
 
 **Arquitetura modular** (mapa de 03/12/2026: a conta liga o que contratou):
 
 - **Núcleo, de todos os módulos:** o projeto e a ficha dele (equipe, horas, custos, parcelas, NF,
   P&L), o catálogo, os clientes e o timesheet.
 - **Módulo:** os quadros, as etapas e as análises em cima do núcleo. O Portfólio de projetos é do
-  módulo Projetos; os cinco quadros acima são do módulo Fomento.
+  módulo Projetos; Editais e o Portfólio de Fomento são do módulo Fomento.
 - **O catálogo decide:** a linha do serviço diz o módulo (`service_lines.portfolio`) e o serviço
-  diz o quadro (por ano-base, por pleito, indicação). A tela só aparece se a conta tem serviço ativo
-  daquele quadro. Nada fica preso ao nome "Lei do Bem" ou "PIN".
-- **Fomento interno executa sem o módulo Projetos:** por baixo é um projeto da linha Fomento, para
-  as pessoas lançarem horas e o custo cair no lugar certo, mas a ficha abre dentro do Fomento e o
-  card não aparece no Portfólio de projetos nem nos indicadores dele. Horas e custos ficam
-  separados dos outros projetos, que é o que a prestação de contas pede.
-- **O Radar de editais nasce genérico:** o Governo (ordem 5 do roadmap) também busca editais e
-  executa dentro do módulo. A peça de edital e triagem é a mesma, com o tipo de cada módulo.
+  diz o fluxo (por ano-base ou por pleito) e a marca (Consultoria, Indicação). Nada fica preso ao
+  nome "Lei do Bem" ou "PIN".
+- **O Radar de editais nasce genérico:** o Governo (ordem 5 do roadmap) também busca editais. A
+  peça de edital e triagem é a mesma, com o tipo de cada módulo.
 
 **Modalidade do pleito.** Subvenção e não reembolsável não são a mesma coisa: toda subvenção é não
 reembolsável, mas nem todo recurso não reembolsável é subvenção. O que muda no Pulse é para onde o
@@ -308,55 +307,52 @@ dinheiro vai (a confirmar nas fontes ao escrever a história):
 o orçamento são do parceiro, que paga; o orçamento guarda a empresa atendida, o valor do pleito, o
 percentual do parceiro e o da Origami (R$ 5 mi × 5% × 20% = R$ 50 mil). Falta o depois do Ganho:
 
-- o Ganho cria o card em **Indicações**, com a atendida, o pagador e os percentuais; sem equipe nem
-  horas (decisão de 25/11);
+- o Ganho cria o card no quadro Acesso a Capital, com a marca "Indicação", a atendida, o pagador e
+  os percentuais; sem equipe nem horas (decisão de 25/11);
 - o GP move com a notícia do parceiro e lança cada parcela liberada que ele informa; cada
   lançamento gera a parcela a receber do parceiro (valor × os dois percentuais), com NF e
-  recebimento como qualquer parcela;
-- quando a Origami é quem fatura o cliente e paga o parceiro, não é indicação: é um pleito do
-  quadro Acesso a Capital, com a comissão paga ao parceiro (US-0063).
+  recebimento como qualquer parcela (hoje o Ganho cria uma parcela só);
+- quando a Origami é quem fatura o cliente e paga o parceiro, não é indicação: é um pleito comum,
+  com a comissão paga ao parceiro (US-0063).
 
 ## 6. Épico e histórias, na ordem de entrega (revisto em 05/12/2026)
 
-Épico **Fomento** (ordem 4 do roadmap). Cada linha é uma história pequena, a refinar uma por vez;
-os números de US são dados ao escrever. A ordem das fatias 3 a 5 é decisão do Victor.
+Épico **Fomento** (ordem 4 do roadmap). **Antes dele fecham as do Comercial** (US-0100 e US-0101),
+por decisão do Victor Couto em 05/12/2026.
+
+São 12 histórias em três fatias, e cada fatia termina em algo que já dá para usar. Refino de uma
+por vez; os números de US são dados ao escrever.
 
 | Fatia | # | História | Depende de |
 |---|---|---|---|
-| **1. Fundação** | 1.1 | Menu Fomento e as capacidades de ler e editar o módulo; projeto da linha Fomento sai do Portfólio de projetos e dos indicadores dele | ADR do módulo |
-| | 1.2 | Catálogo: o serviço da linha Fomento declara o quadro (por ano-base, por pleito, indicação) | US-0047 |
-| **2. Lei do Bem** | 2.1 | Quadro Lei do Bem: o card do ano-base, ligado ao projeto do cliente, com as etapas; mover pede o obrigatório | 1.1 |
-| | 2.2 | Os ativos de Lei do Bem ganham os seus cards (D12) | 2.1 |
-| | 2.3 | Abrir um ano-base, com o percentual e o benefício esperado (cobre o 2027 à mão) | 2.1 |
-| | 2.4 | Lançar o benefício utilizado, que gera a parcela a faturar | ADR da parcela fora do aditivo (trava da US-0093) |
-| | 2.5 | Passagem Comercial → Fomento: o Ganho de Lei do Bem cria o card "A abrir" | 2.1, US-0093 |
-| | 2.6 | FORMP&D: prazo do ano-base informado pelo admin, envio, recibo e aviso no sino | 2.1, US-0098 (Alertas) |
-| | 2.7 | Parecer e contestação | 2.6 |
-| | 2.8 | O ano-base nasce sozinho em 1º de janeiro; a renovação é registrada no card | 2.3 |
-| **3. Acesso a Capital** | 3.1 | Quadro Acesso a Capital: o card do pleito do cliente e o obrigatório de cada etapa até o Resultado | 1.1 |
-| | 3.2 | Modalidade do pleito e o que cada uma muda no card | 3.1 |
-| | 3.3 | Passagem Comercial → Fomento: o Ganho de Acesso a Capital ou de Consultoria cria o card em Edital | 3.1, US-0093 |
-| | 3.4 | Contratação, cronograma e parcela liberada, que gera a parcela a faturar e o repasse ao parceiro | 2.4 |
-| | 3.5 | Prestações de contas, parciais e final, com aviso no sino | 3.4 |
-| | 3.6 | Consultoria de fomento: concluída depois do Resultado | 3.1 |
-| **4. Indicações** | 4.1 | Quadro Indicações: o Ganho da comissão por indicação cria o card, com atendida, pagador e percentuais | 1.1, US-0062 |
-| | 4.2 | Parcela liberada informada pelo parceiro gera a comissão a receber | 2.4 |
-| **5. Editais e Fomento interno** | 5.1 | Editais: cadastrar o edital no Radar e triar ("Vamos" ou "Não vamos", com motivo) | 1.1 |
-| | 5.2 | Pleito próprio: Elaboração, Submissão e Resultado, com o obrigatório de cada etapa | 5.1 |
-| | 5.3 | Horas de escrever o pleito próprio (D5) | 5.2 |
-| | 5.4 | Fomento interno: o aprovado vira card de execução, com contrato, vigência, contrapartida e cronograma | 5.2 |
-| | 5.5 | Execução dentro do Fomento: equipe, horas e custos do projeto financiado, fora do Portfólio de projetos | 5.4, ADR do projeto sem cliente (ADR-0049) |
-| | 5.6 | Liberações e prestações de contas do fomento interno; a subvenção como receita (D8) | 5.5 |
-| **6. Indicadores** | 6.1 | Indicadores de cada quadro: previsto, gerado, faturado e recebido | 2.4 |
-| | 6.2 | Previsão do Fomento no P&L, ponderada pela chance (D7) | 6.1 |
+| **1. Lei do Bem** | 1.1 | Portfólio de Fomento com o quadro Lei do Bem: o card do ano-base, ligado ao projeto do cliente, e mover pede o obrigatório da etapa (inclui o envio do FORMP&D e o parecer) | ADR do card filho do projeto |
+| | 1.2 | Os ativos de Lei do Bem ganham o card do ano-base e saem do Portfólio de projetos (D12) | 1.1 |
+| | 1.3 | Abrir um ano-base, com o percentual e o benefício esperado (cobre o 2027 à mão) | 1.1 |
+| | 1.4 | Lançar o benefício utilizado, que gera a parcela a faturar | ADR da parcela fora do aditivo (trava da US-0093) |
+| **2. Pleitos** | 2.1 | Editais: cadastrar o edital no Radar e triar ("Vamos" ou "Não vamos", com motivo) | — |
+| | 2.2 | O pleito da Elaboração ao Resultado, próprio ou de cliente; aprovado, entra no Portfólio | 2.1 |
+| | 2.3 | Quadro Acesso a Capital no Portfólio: contratação, liberação e prestação de contas; os pleitos ativos entram na etapa em que estão | 2.2 |
+| | 2.4 | A parcela liberada gera a parcela a faturar e o repasse ao parceiro | 1.4 |
+| | 2.5 | Indicação: card com a marca, e a liberação informada pelo parceiro gera a comissão | 2.4, US-0062 |
+| **3. Ligações** | 3.1 | Passagem Comercial → Fomento: o Ganho cria o card certo (ano-base a abrir, pleito em Editais, indicação) | US-0093, fatias 1 e 2 |
+| | 3.2 | Fomento interno: a execução do pleito próprio contratado (D4) | 2.3, ADR-0049 |
+| | 3.3 | Indicadores do Portfólio de Fomento: previsto, gerado, faturado e recebido, por quadro | 1.4, 2.4 |
 
-**ADRs antes do código:** (a) módulo Fomento em cima do núcleo de projeto, com o card filho
-(ano-base, pleito); (b) parcela gerada por lançamento, fora do aditivo; (c) projeto de fomento
-interno sem cliente, com o financiador como pagador ou a subvenção só no card.
+**Por que nesta ordem:** Lei do Bem primeiro, porque é onde há cliente ativo e parcela a gerar, e
+foi o card que o Victor Couto pediu para ver em protótipo. Os pleitos seguem a vida do card, do
+Radar ao Concluído. A passagem pelo Ganho fica por último porque até lá o card é aberto à mão, e o
+Ganho de hoje já cria o projeto.
 
-**Depois, com feedback e métricas:** edital do Radar oferecido a cliente, abrindo Oportunidade no
-Comercial; busca automática de editais; aviso de parecer pelos lotes do MCTI que o Pulse já carrega
-(`fomento-publico.md`); prestação de contas por rubrica; taxa de aprovação e tempo por etapa.
+**ADRs antes do código:** (a) card filho do projeto (ano-base, pleito) e o Portfólio de Fomento em
+cima do núcleo; (b) parcela gerada por lançamento, fora do aditivo.
+
+**Depois, com feedback e métricas:** prazo do FORMP&D e das prestações de contas no sino; o
+ano-base nasce sozinho em 1º de janeiro e a renovação fica no card; contestação do parecer;
+Consultoria concluída depois do Resultado; a modalidade mudando o card; previsão no P&L ponderada
+pela chance (D7); horas de escrever o pleito próprio (D5); subvenção como receita (D8); edital do
+Radar oferecido a cliente, abrindo Oportunidade; busca automática de editais; aviso de parecer
+pelos lotes do MCTI que o Pulse já carrega (`fomento-publico.md`); prestação de contas por rubrica;
+taxa de aprovação e tempo por etapa.
 
 ## Pontos de atenção
 
