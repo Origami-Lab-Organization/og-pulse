@@ -1,6 +1,6 @@
 # US-0098 — Alertas de renovação configurados pelo admin
 
-- **Status:** Em refinamento
+- **Status:** Em desenvolvimento
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Configuração do admin (alerta usado em Projetos)
@@ -8,7 +8,7 @@
 - **Épico:** Configurações do admin e conta nova (ADR-0058)
 - **Prioridade:** 1
 - **Pedida por / em:** Victor Couto, 04/12/2026
-- **Aprovada por / em:** —
+- **Aprovada por / em:** Victor Couto, 05/12/2026
 - **Relacionadas:** US-0043 (encerramento com renovação), US-0073 (alertas configuráveis), US-0047
   (catálogo de serviços), ADR-0027, ADR-0058
 
