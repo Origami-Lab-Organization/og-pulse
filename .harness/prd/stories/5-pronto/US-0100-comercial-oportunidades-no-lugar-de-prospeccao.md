@@ -1,6 +1,6 @@
 # US-0100 — Oportunidades no lugar de Prospecção, e o título pela empresa
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Comercial
@@ -237,7 +237,7 @@ Nenhuma.
 ## Implementação
 
 - **Branch:** `feat/us-0100-oportunidades` (começou em 05/12/2026).
-- **Situação:** conferida pelo Victor na 8080 em 05/12/2026; PR aberto.
+- **Situação:** pronta. Conferida pelo Victor na 8080 e mesclada em 05/12/2026 (PR #203); migration 20261205110000 aplicada em produção.
 - **Endereço:** `src/lib/prospecting/rotas.ts` (`ROTA_DAS_OPORTUNIDADES`, `linkDaOportunidade`) e
   `RedirecionaParaOportunidades` (mantém a query). Menu, tour, ajuda e todos os links usam a
   constante.
