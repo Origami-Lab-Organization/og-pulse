@@ -1,14 +1,14 @@
 # US-0101 — Nova Oportunidade de quem já é cliente, já qualificada
 
-- **Status:** Em refinamento
+- **Status:** Em desenvolvimento
 - **Tipo:** história
-- **Prontidão:** PRONTA (aguarda o aval do Victor para começar)
+- **Prontidão:** PRONTA
 - **Módulo:** Comercial (com a entrada pelo projeto, em Projetos)
 - **Pipe:** os que começam no Comercial (Projetos e Fomento para clientes)
 - **Épico:** Do Pipeline ao fim do projeto
 - **Prioridade:** 1
 - **Pedida por / em:** Victor Couto, 05/12/2026
-- **Aprovada por / em:** —
+- **Aprovada por / em:** Victor Couto, 05/12/2026
 - **Relacionadas:** US-0043 (Oportunidade de renovação), US-0038 (BANT para qualificar), US-0091
   (serviço ao qualificar), US-0100 (título pela empresa), ADR-0054, ADR-0056
 
@@ -222,3 +222,40 @@ Nenhuma.
     permissão); o formulário (desabilitado sem serviço/B/T; sugestões da empresa e do projeto); a
     ação e a lista no projeto por fase; as chamadas das funções.
   - e2e: abrir pela página da empresa e pelo projeto e ver a ficha qualificada.
+
+## Implementação
+
+- **Branch:** `feat/us-0101-oportunidade-do-cliente`.
+- **Banco** (`20261205120000_oportunidade_do_cliente.sql`, rollback em `supabase/rollback/`):
+  - `prospects.extensao_do_projeto_id` (FK `projects`, `ON DELETE SET NULL`, índice parcial).
+  - `relacao_de_cliente_da_empresa` (interna): a regra da relação (`_shared/relacao.ts`) pela raiz
+    do CNPJ — projeto do cliente ou da Oportunidade, Ganho ou "Cliente antes do Pulse"; devolve a
+    relação, o projeto mais recente, o serviço dele e a fonte de A e N.
+  - `cliente_da_empresa` (tela, `prospeccao:ler`): com Oportunidade em andamento, a relação da Base
+    mostra "Sendo abordada" e esconde o cliente; esta função responde se a empresa é cliente.
+  - `gravar_oportunidade_qualificada_do_cliente` (interna): confere serviço ativo, B e T com texto e
+    fonte, limites e responsável do tenant; grava a Oportunidade (qualificada, Expansão) e as quatro
+    evidências numa transação.
+  - `abrir_oportunidade_do_cliente` (empresa, `prospeccao:editar`) e `abrir_extensao_do_projeto`
+    (projeto, `exigir_quem_gere_o_projeto`; recusa concluído, cancelado, interno e produto; a empresa
+    vem de `empresa_do_cliente_do_projeto`). Erros em `PU001`.
+- **Tela:**
+  - Página da empresa (`AcoesDaEmpresa`): cliente sem Oportunidade em andamento → "Nova
+    Oportunidade" com "Do zero" e "Já qualificada"; com Oportunidade em andamento (ou em
+    Qualificação) → a ação de sempre e, ao lado, "Nova Oportunidade" só com "Já qualificada" ("Do
+    zero" sairia recusado: a Qualificação não abre uma segunda). Não cliente → como antes.
+  - `OportunidadeQualificadaDialog`: serviço (`SeletorDeServico`), Budget e Timing (o que sabemos e
+    fonte), nome e responsável; desabilitado até completar; ao abrir, a ficha.
+  - Projeto: "Nova Oportunidade" nas ações do cabeçalho (`NovaOportunidadeDoProjeto`) e "Oportunidades
+    de extensão" na Visão Geral (`ExtensoesDoProjeto`), nas duas versões (com e sem valores).
+  - Regras em `src/lib/prospecting/oportunidadeDoCliente.ts`; serviço
+    `oportunidadeDoClienteService.ts`; hooks `useOportunidadeDoCliente.ts`; tipos
+    `src/types/oportunidadeDoCliente.ts`.
+- **Provas:**
+  - Ensaio no banco de produção, em BEGIN…ROLLBACK (`supabase/tests/us-0101-oportunidade-do-cliente.sql`),
+    05/12/2026: 24 de 24. t18 (quem edita projeto sem gerir aquele) não se aplicou: no tenant, todos
+    com `projeto:editar` gerem o projeto escolhido; a recusa vem de `exigir_quem_gere_o_projeto`, a
+    mesma da renovação (ensaio US-0043 r03). Não há serviço inativo no tenant (t10 sem caso).
+  - Vitest: `us-0101.oportunidade-do-cliente.test.tsx` (25).
+  - e2e: `oportunidade-do-cliente.spec.ts` (extensão pelo projeto; projeto concluído sem a ação).
+- **Docs:** glossário, matriz de capacidades (duas linhas) e ajuda (Clientes).

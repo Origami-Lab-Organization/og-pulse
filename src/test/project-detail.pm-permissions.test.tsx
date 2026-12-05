@@ -174,6 +174,9 @@ vi.mock('@/components/projects/membro/ProjetoVistoPeloMembro', () => ({
 }));
 
 // Concluir e reabrir no projeto (US-0043) têm teste próprio (encerramento.acoes.test.tsx).
+// US-0101: a extensão no projeto (ação e lista) tem teste próprio.
+vi.mock('@/components/projects/detail/extensao/NovaOportunidadeDoProjeto', () => ({ NovaOportunidadeDoProjeto: () => null }));
+vi.mock('@/components/projects/detail/extensao/ExtensoesDoProjeto', () => ({ ExtensoesDoProjeto: () => null }));
 vi.mock('@/components/projects/detail/encerramento/AcoesDeEncerramento', () => ({
   AcoesDeEncerramentoDoProjeto: () => null,
 }));

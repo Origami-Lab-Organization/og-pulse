@@ -37,7 +37,14 @@ export function tabela(nome: TabelaDeProspeccao) {
 }
 
 /** RPCs da prospecção criadas depois da última geração de tipos (20260928160000). */
-export type RpcDeProspeccao = 'set_prospect_stage' | 'mark_prospect_won' | 'save_prospect_company_receita' | 'insights_runner_disponivel';
+export type RpcDeProspeccao =
+  | 'set_prospect_stage'
+  | 'mark_prospect_won'
+  | 'save_prospect_company_receita'
+  | 'insights_runner_disponivel'
+  | 'cliente_da_empresa'
+  | 'abrir_oportunidade_do_cliente'
+  | 'abrir_extensao_do_projeto';
 
 export function rpc(nome: RpcDeProspeccao, args: Record<string, unknown>) {
   return clienteSemTipos.rpc(nome, args);

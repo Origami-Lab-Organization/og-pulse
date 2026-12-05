@@ -16,6 +16,7 @@ import { CnpjDeFaturamento } from './CnpjDeFaturamento';
 import { pendenciasDeEncerramento } from '@/lib/encerramento';
 import { useSituacaoDoEncerramento } from '@/hooks/useEncerramento';
 import { EncerramentoNaVisaoGeral } from './encerramento/EncerramentoNaVisaoGeral';
+import { ExtensoesDoProjeto } from './extensao/ExtensoesDoProjeto';
 import { buildProjectForecast } from '@/lib/projectForecast';
 import { useHideValues } from '@/contexts/HideValuesContext';
 import { format } from 'date-fns';
@@ -171,6 +172,8 @@ function VisaoGeralComValores({ project, onNavigateToTab, podeGerir, linhaDeBase
         podeGerir={podeGerir}
         onAbrirObjetivos={onNavigateToTab ? () => onNavigateToTab('okrs') : undefined}
       />
+
+      <ExtensoesDoProjeto projectId={project.id} />
 
       {/* Financeiro à esquerda, pendências à direita. Cliente, GP e período já estão no cabeçalho. */}
       <div className="grid gap-4 md:auto-rows-[minmax(13.5rem,auto)] md:grid-cols-2">
