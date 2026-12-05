@@ -11,7 +11,7 @@ import { ligarSupabaseFalso } from './fakes/supabaseFalso';
 const COMERCIAL = ['prospeccao:ler', 'prospeccao:editar', 'orcamento:ler'];
 
 test('Cenário 2: o link antigo abre a ficha no endereço novo', async ({ page }) => {
-  await ligarSupabaseFalso(page, { capacidades: COMERCIAL });
+  await ligarSupabaseFalso(page, { capacidades: COMERCIAL, prospeccao: {} });
   await page.goto(`/comercial/prospeccao?oportunidade=${OPORTUNIDADE}`);
 
   await expect(page).toHaveURL(new RegExp(`/comercial/oportunidades\\?oportunidade=${OPORTUNIDADE}$`));

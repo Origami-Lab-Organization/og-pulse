@@ -237,7 +237,7 @@ Nenhuma.
 ## Implementação
 
 - **Branch:** `feat/us-0100-oportunidades` (começou em 05/12/2026).
-- **Situação:** código pronto; falta o teste do Victor na 8080 e a rodada de e2e.
+- **Situação:** conferida pelo Victor na 8080 em 05/12/2026; PR aberto.
 - **Endereço:** `src/lib/prospecting/rotas.ts` (`ROTA_DAS_OPORTUNIDADES`, `linkDaOportunidade`) e
   `RedirecionaParaOportunidades` (mantém a query). Menu, tour, ajuda e todos os links usam a
   constante.
@@ -251,7 +251,8 @@ Nenhuma.
   servidor 1.6.0; pacote gerado e chamada de teste do instalador: 30 ferramentas, nenhuma
   descrição com "Prospecção".
 - **Provas:** `src/test/us-0100.oportunidades.test.tsx` (39 testes) e os vizinhos que tocam nos
-  arquivos mexidos (20 arquivos, 240 testes) verdes; `tsc` e `eslint` limpos. e2e:
-  `oportunidades-no-endereco-novo.spec.ts` (novo, entra pelo endereço antigo) e os três que
-  passaram a entrar pelo novo, ainda sem rodar.
+  arquivos mexidos (20 arquivos, 240 testes) verdes; `tsc` e `eslint` limpos. e2e (05/12/2026,
+  com o ok do Victor): `oportunidades-no-endereco-novo.spec.ts` (novo, entra pelo endereço
+  antigo), os três que passaram a entrar pelo novo e os dois de Alertas da US-0098 que tinham
+  ficado sem rodar: 14 de 14 verdes.
 - **Dívida:** TD-0038 (mensagens de sete funções do banco e o link das notificações novas).
