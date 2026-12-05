@@ -1,14 +1,14 @@
 # US-0100 — Oportunidades no lugar de Prospecção, e o título pela empresa
 
-- **Status:** Em refinamento
+- **Status:** Em desenvolvimento
 - **Tipo:** história
-- **Prontidão:** EM REFINAMENTO (3 decisões pendentes, em "Pontos em aberto")
+- **Prontidão:** PRONTA
 - **Módulo:** Comercial
 - **Pipe:** os que começam no Comercial (Projetos e Fomento para clientes)
 - **Épico:** Do Pipeline ao fim do projeto
 - **Prioridade:** 1
 - **Pedida por / em:** Victor Couto, 05/12/2026
-- **Aprovada por / em:** —
+- **Aprovada por / em:** Victor Couto, 05/12/2026 (decisões 3 a 5; "pode seguir com a US-0100")
 - **Relacionadas:** US-0091 (serviço ao qualificar), US-0043 (renovação), US-0101, ADR-0040
 
 ## Descrição
@@ -39,16 +39,16 @@ serviço e o nome da Oportunidade quando houver,
   - O endereço `/comercial/oportunidades`. O antigo redireciona e mantém o que vem depois do `?`.
   - Os atalhos antigos (`/pipeline`, `/crm`, `/comercial`, `/budgets`) vão direto ao endereço novo.
   - Os textos de tela, a ajuda e o tour.
-  - As permissões em Perfis de acesso: nome do grupo e das duas permissões (decisão B).
+  - As permissões em Perfis de acesso: nome do grupo e das duas permissões (decisão 4).
   - O chat: instrução, descrições, cabeçalhos e mensagens falam "Oportunidades", e cada Oportunidade
     é citada pela empresa.
-  - O card e a ficha: a empresa no título; o serviço e o nome abaixo (decisão A).
+  - O card e a ficha: a empresa no título; o serviço e o nome abaixo, uma linha para cada (decisão 3).
   - Diálogos e listas: a empresa, com o nome da Oportunidade quando houver.
   - Glossário, matriz de capacidades e ajuda atualizados.
 - **Não inclui:**
   - Nomes internos: capacidades (`prospeccao:ler`, `prospeccao:editar`), tabelas, arquivos, o nome do
     servidor do chat (`og-pulse-prospeccao`) e das ferramentas dele.
-  - "Prospecção" como atividade de prospectar (decisão C): o grupo "Prospecção" das Métricas, a seção
+  - "Prospecção" como atividade de prospectar (decisão 5): o grupo "Prospecção" das Métricas, a seção
     "Prospecção" da ficha do serviço, a atividade interna do timesheet e o centro de custo.
   - Mensagens de erro raras escritas no banco ("Contato de prospecção não encontrado" e outras
     seis): mudar pede recriar sete funções. Ficam como dívida técnica (TD-0038), a corrigir quando
@@ -91,8 +91,9 @@ serviço e o nome da Oportunidade quando houver,
 **Cenário 5: Perfis de acesso**
 
 - **Dado** o admin em Configurações › Perfis de acesso;
-- **Então** o grupo e as duas permissões aparecem com o nome decidido em B, e a explicação da
-  permissão cita Empresas, Oportunidades, Contatos e Métricas;
+- **Então** o grupo se chama "Empresas e oportunidades", com as permissões "Ler empresas e
+  oportunidades" e "Editar empresas e oportunidades", e a explicação cita Empresas, Oportunidades,
+  Contatos e Métricas;
 - **E** quem tinha a permissão continua com ela: muda o nome, não o acesso.
 
 **Cenário 6: o chat**
@@ -111,7 +112,8 @@ serviço e o nome da Oportunidade quando houver,
 **Cenário 8: card com serviço e nome**
 
 - **Dado** uma Oportunidade com serviço escolhido e nome próprio;
-- **Então** o título é a empresa, e logo abaixo vêm o serviço e o nome, no formato decidido em A;
+- **Então** o título é a empresa, e logo abaixo vêm o serviço numa linha e o nome na outra; só
+  aparece a linha que existe;
 - **E** o serviço deixa de aparecer na parte de baixo do card; sem serviço, o "Maior fit" continua
   onde está.
 
@@ -163,16 +165,18 @@ serviço e o nome da Oportunidade quando houver,
    Nomes internos (capacidades, tabelas) ficam.
 2. (05/12/2026) Título: sempre a empresa; abaixo, o serviço (quando escolhido) e o nome da
    Oportunidade, quando ela for identificada. Vale para o mesmo cliente com mais de uma Oportunidade.
+3. (05/12/2026) Abaixo do título, no card e na ficha: uma linha para o serviço e outra para o nome,
+   só as que existirem.
+4. (05/12/2026) Em Perfis de acesso, o grupo passa a "Empresas e oportunidades", com "Ler empresas e
+   oportunidades" e "Editar empresas e oportunidades". Muda só o nome; ninguém ganha nem perde acesso.
+5. (05/12/2026) "Prospecção" continua onde é a atividade de prospectar: o grupo das Métricas, a
+   seção da ficha do serviço, a atividade interna do timesheet e o centro de custo.
 
 ## Pontos em aberto
 
 ### Decisões pendentes
 
-| # | Pergunta | Opções (**recomendada** em negrito) |
-|---|---|---|
-| A | Como ficam o serviço e o nome abaixo do título, no card e na ficha? | **1) Uma linha para cada um, só as que existirem** · 2) Os dois na mesma linha ("Serviço · Nome") |
-| B | Como se chama, em Perfis de acesso, a permissão que abre Empresas, Oportunidades, Contatos e Métricas? | **1) Grupo "Empresas e oportunidades", com "Ler empresas e oportunidades" e "Editar empresas e oportunidades"** · 2) Grupo "Oportunidades", com "Ler as oportunidades" e "Editar as oportunidades" · 3) Não mexer agora |
-| C | "Prospecção" continua onde é a atividade de prospectar (grupo das Métricas, ficha do serviço, atividade interna do timesheet, centro de custo)? | **1) Continua** · 2) Troca também nas Métricas e na ficha do serviço |
+Nenhuma. As três de 05/12/2026 viraram as decisões 3 a 5.
 
 ### Hipóteses para validar
 
@@ -211,7 +215,7 @@ Nenhuma.
   - Título: `src/types/prospect.ts`, `ProspectKanbanCard`, `OpportunityHeader`,
     `CompanyOpportunityList` e os diálogos e listas que usam `opportunityName`.
   - Perfis de acesso: `src/types/accessProfile.ts` e uma migration que só troca rótulo e descrição
-    das duas capacidades (se a decisão B não for "não mexer").
+    das duas capacidades.
   - Chat: `apps/mcp-prospeccao/src/index.ts`, `format.ts`, `metricas.ts`, `data.ts`, o README e o
     exemplo do instalador; gerar o bundle de novo (`scripts/build-mcp-bundles.sh`) e subir a versão.
   - Documentos: `.harness/domain-glossary.md`, `.harness/capability-matrix.md`,
@@ -219,7 +223,7 @@ Nenhuma.
 - **Restrições:**
   - O redirecionamento mantém `location.search`, como o `RedirectMeuProjeto` de `src/App.tsx`.
   - Nomes internos não mudam: nenhuma capacidade, tabela, arquivo ou ferramenta é renomeada.
-  - A migration, se houver, só atualiza texto; ensaio em BEGIN…ROLLBACK. Mesclar aplica.
+  - A migration só atualiza texto; ensaio em BEGIN…ROLLBACK. Mesclar aplica.
   - Sem texto explicativo na tela; tipos de props em `src/types`; complexidade até 7 por função.
 - **Provas esperadas:**
   - Vitest: redirecionamento com e sem query; `nav-config`; a regra do título (empresa, serviço,
@@ -228,4 +232,9 @@ Nenhuma.
     novo, e um entra pelo antigo para provar o redirecionamento. Na mesma rodada, os dois de Alertas
     que ficaram sem executar (`alertas-de-renovacao`, `configuracoes-acoes`).
   - Chat: bundle gerado e a chamada de teste que o instalador já faz.
-  - Migration (se houver): ensaio no banco ligado, conferindo que nenhum perfil perde a capacidade.
+  - Migration: ensaio no banco ligado, conferindo que nenhum perfil perde a capacidade.
+
+## Implementação
+
+- **Branch:** `feat/us-0100-oportunidades` (começou em 05/12/2026).
+- **Situação:** em código.
