@@ -336,7 +336,7 @@ function SemContatos() {
   return (
     <Card>
       <CardContent className="py-12 text-center text-sm text-muted-foreground">
-        Cadastre contatos na Prospecção para acompanhar as métricas.
+        Crie Oportunidades para acompanhar as métricas.
       </CardContent>
     </Card>
   );

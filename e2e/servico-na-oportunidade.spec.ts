@@ -15,7 +15,7 @@ const LEI_DO_BEM = 'Fomento › Lei do Bem';
 
 async function abrir(page: Page, cenario: CenarioDaProspeccao = {}) {
   const falso = await ligarSupabaseFalso(page, { capacidades: COMERCIAL, prospeccao: cenario });
-  await page.goto(`/comercial/prospeccao?oportunidade=${OPORTUNIDADE}`);
+  await page.goto(`/comercial/oportunidades?oportunidade=${OPORTUNIDADE}`);
   const ficha = page.getByRole('dialog');
   await expect(ficha.getByText('Reunião feita').first()).toBeVisible();
   return { ...falso, ficha };

@@ -1,3 +1,4 @@
+import { linkDaOportunidade } from '@/lib/prospecting/rotas';
 import { resolveProspectValue } from '@/lib/prospecting/value';
 import { tabela } from '@/services/prospectingTables';
 import type { CommercialContactSummary } from '@/types/commercialContact';
@@ -27,7 +28,7 @@ export function commercialContactValue(
 
 /** Endereço da oportunidade no quadro (`?contato=` continua aceito para link antigo). */
 export function commercialContactHref(prospectId: string): string {
-  return `/comercial/prospeccao?oportunidade=${encodeURIComponent(prospectId)}`;
+  return linkDaOportunidade(prospectId);
 }
 
 export async function fetchCommercialContactsByClient(

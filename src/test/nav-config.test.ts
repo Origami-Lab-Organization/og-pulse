@@ -52,7 +52,7 @@ describe('navegação superior por capacidade', () => {
     expect(getActiveTabs('/analises/financeiro')?.length).toBe(2);
     // Oportunidades foram absorvidas pela Prospecção (29/09/2026): Comercial é Prospecção, Empresas e Métricas (item próprio desde a mesma data).
     // Empresas antes de Oportunidades desde 19/11/2026 (224212a1, US-0022): ordem do fluxo comercial.
-    expect(getActiveTabs('/comercial/prospeccao')?.map((t) => t.title)).toEqual(['Empresas', 'Oportunidades', 'Contatos', 'Métricas']);
-    expect(getActiveTabs('/comercial/prospeccao', GERENTE)?.map((t) => t.title)).toEqual(['Empresas', 'Oportunidades', 'Contatos', 'Métricas']);
+    expect(getActiveTabs('/comercial/oportunidades')?.map((t) => t.title)).toEqual(['Empresas', 'Oportunidades', 'Contatos', 'Métricas']);
+    expect(getActiveTabs('/comercial/oportunidades', GERENTE)?.map((t) => t.title)).toEqual(['Empresas', 'Oportunidades', 'Contatos', 'Métricas']);
   });
 });

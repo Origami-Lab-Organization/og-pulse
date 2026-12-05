@@ -1,4 +1,5 @@
 import { etapaDaOportunidade, situacaoDoProjetoDaRelacao } from '@/lib/prospecting/relacao';
+import { linkDaOportunidade } from '@/lib/prospecting/rotas';
 import { anosDeOperacao, emTitulo, reaisCurtos } from '@/lib/prospecting/empresasReceita';
 import { sociosParaTrazer } from '@/lib/prospecting/estudoDaConta';
 import { cargoNaEmpresa, nomeDaQualificacao } from '@/lib/prospecting/qualificacoesDeSocio';
@@ -85,7 +86,7 @@ function eventoDaOportunidade(o: OportunidadeDaRelacao, nomeDe: NomeDe): EventoD
     titulo: tituloDaOportunidade(o),
     detalhe: [o.title, nomeDe(o.owner_id)].filter(Boolean).join(' · '),
     data: o.data,
-    href: `/comercial/prospeccao?oportunidade=${encodeURIComponent(o.id)}`,
+    href: linkDaOportunidade(o.id),
   };
 }
 

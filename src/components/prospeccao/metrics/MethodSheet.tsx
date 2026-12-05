@@ -67,7 +67,7 @@ export function MethodSheet({ open, onOpenChange }: MethodSheetProps) {
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Como contamos</SheetTitle>
-          <SheetDescription>As regras por trás de cada número das métricas da Prospecção.</SheetDescription>
+          <SheetDescription>As regras por trás de cada número das métricas das Oportunidades.</SheetDescription>
         </SheetHeader>
         <dl className="mt-6 flex flex-col gap-5">
           {DEFINICOES.map((d) => (

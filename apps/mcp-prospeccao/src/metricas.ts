@@ -147,7 +147,7 @@ function cabecalho(l: Leitura, pedido: PedidoDeMetricas): string[] {
     ? `Comparando com ${anterior} (${periodo.comparisonLabel.replace(/^vs /, '')}).`
     : `Período anterior (${anterior}) sem registros — variações ocultas até haver base de comparação.`;
   return [
-    `**Prospecção — ${formatRangeCompact(periodo.elapsed)}** (${PERIOD_PRESETS[pedido.selecao.preset].label})`,
+    `**Métricas do Comercial — ${formatRangeCompact(periodo.elapsed)}** (${PERIOD_PRESETS[pedido.selecao.preset].label})`,
     ...(filtros.length ? [`Filtro: ${filtros.join(' · ')}`] : []),
     comparacao,
   ];

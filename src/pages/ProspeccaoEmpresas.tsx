@@ -11,6 +11,7 @@ import { EmpresasDaReceita } from '@/components/prospeccao/receita/EmpresasDaRec
 import { useAuth } from '@/contexts/AuthContext';
 import { ListaDeClientes } from '@/components/prospeccao/clientes/ListaDeClientes';
 import { ABA_CLIENTES } from '@/lib/carteira.constants';
+import { ROTA_DAS_OPORTUNIDADES } from '@/lib/prospecting/rotas';
 
 type AbaDeEmpresas = 'base' | 'qualificacao' | typeof ABA_CLIENTES;
 
@@ -65,7 +66,7 @@ export default function ProspeccaoEmpresas() {
       return atual;
     });
 
-  if (empresaDoLink) return <Navigate to={`/comercial/prospeccao?empresa=${encodeURIComponent(empresaDoLink)}`} replace />;
+  if (empresaDoLink) return <Navigate to={`${ROTA_DAS_OPORTUNIDADES}?empresa=${encodeURIComponent(empresaDoLink)}`} replace />;
 
   return (
     <AppLayout

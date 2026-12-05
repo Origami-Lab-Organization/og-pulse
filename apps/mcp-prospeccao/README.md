@@ -1,9 +1,13 @@
-# og-pulse MCP Prospecção
+# og-pulse MCP Oportunidades
 
-Servidor MCP que opera a **Prospecção** do Origami Pulse pelo chat (Claude Desktop, Claude Code
-ou qualquer cliente MCP). Desde 28/09/2026 a Prospecção é o quadro comercial de ponta a ponta —
-do primeiro toque ao **Ganho** ou **Perda** —, e este é o único servidor comercial: as
-ferramentas de Oportunidade saíram do `og-pulse-drive` em 29/09/2026.
+Servidor MCP que opera as **Oportunidades** do Origami Pulse pelo chat (Claude Desktop, Claude
+Code ou qualquer cliente MCP): o quadro comercial de ponta a ponta — do primeiro toque ao
+**Ganho** ou **Perda**. É o único servidor comercial: as ferramentas de Oportunidade saíram do
+`og-pulse-drive` em 29/09/2026.
+
+Até a US-0100 (05/12/2026) o quadro se chamava Prospecção. O nome interno ficou: o servidor é
+`og-pulse-prospeccao` e as ferramentas mantêm os nomes (`list_contacts`, `move_contact_stage`).
+Quem instalou antes continua ouvindo "Prospecção" até rodar o instalador de novo.
 
 ## Ferramentas
 
@@ -11,7 +15,7 @@ ferramentas de Oportunidade saíram do `og-pulse-drive` em 29/09/2026.
 |---|---|
 | `list_prospecting_options` | Etapas (e como se chega a cada uma, inclusive Ganho e Perda), canais, alavancas, motivos de perda, períodos das métricas e responsáveis válidos |
 | `search_companies` | Busca empresas por parte do nome ou do CNPJ (com nº de contatos) |
-| `search_clients` | Busca clientes da carteira por nome ou CNPJ e diz se já têm empresa na Prospecção; o `client_id` liga a empresa ao cliente |
+| `search_clients` | Busca clientes da carteira por nome ou CNPJ e diz se já têm empresa no Comercial; o `client_id` liga a empresa ao cliente |
 | `lookup_cnpj` | Consulta o CNPJ na Receita (BrasilAPI): regime tributário por ano (sinal de Lei do Bem), porte, situação, abertura, capital, CNAE, contatos de cadastro e sócios — não cadastra nada |
 | `enrich_company_from_cnpj` | Grava na empresa já cadastrada os dados da Receita e a rede de sócios (reconsultar atualiza sem duplicar) |
 | `update_company_partner` | Registra LinkedIn, Instagram e telefone de um sócio — só o que a pessoa confirmou |
@@ -118,8 +122,8 @@ O pacote distribuído é gerado por `scripts/build-mcp-bundles.sh` em `public/mc
 
 ## Exemplos de pedidos
 
-- "O que tenho de prospecção para fazer hoje?"
-- "Já temos a Acme na prospecção? Quem são os contatos de lá?"
+- "Quais oportunidades eu tenho para tocar hoje?"
+- "Já temos a Acme no Comercial? Quem são os contatos de lá?"
 - "Cadastra a empresa Acme, CNPJ 11.222.333/0001-81, e a Maria Souza como contato, diretora de operações, WhatsApp (31) 99999-0000."
 - "Registra que liguei para a Maria e ela pediu para retornar semana que vem."
 - "A Maria respondeu o e-mail — registra com resposta."
@@ -128,5 +132,5 @@ O pacote distribuído é gerado por `scripts/build-mcp-bundles.sh` em `public/mc
 - "Perdemos o João da Beta: recusou a proposta pelo preço."
 - "Já temos a Beta Ltda, CNPJ 11.222.333/0001-81? Se não, cadastra com o João Lima, gerente comercial."
 - "Cria uma tarefa para a Maria: mandar o material até sexta."
-- "Quais tarefas de prospecção eu tenho vencendo esta semana?"
-- "Como está a prospecção nos últimos 30 dias, por alavanca? Onde está o gargalo?"
+- "Quais tarefas das minhas oportunidades vencem esta semana?"
+- "Como estão as métricas do Comercial nos últimos 30 dias, por alavanca? Onde está o gargalo?"

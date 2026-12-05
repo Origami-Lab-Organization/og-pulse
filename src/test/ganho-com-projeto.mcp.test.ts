@@ -192,7 +192,8 @@ describe('mark_contact_won: correção de um Ganho já registrado', () => {
     expect(banco.rpcs).toEqual([
       { rpc: 'mark_prospect_won', args: { p_prospect_id: 'p1', p_won_on: '2026-12-01', p_value: 6500, p_budget_id: null } },
     ]);
-    expect(texto).toContain('Ganho de Ana corrigido');
+    // Desde a US-0100 a confirmação cita a Oportunidade pela empresa, não pelo contato.
+    expect(texto).toContain('Ganho de Acme corrigido');
   });
 });
 

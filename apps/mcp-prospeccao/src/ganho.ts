@@ -11,7 +11,7 @@ import { estadoDoOrcamento } from '@/lib/budget/estadoDoOrcamento';
 import { formatCNPJ, validateCNPJ } from '@/lib/masks';
 import { canWin, getProspectStageLabel, toISODate, type ProspectStage, type ProspectWithCompany } from '@/types/prospect';
 import * as db from './data.js';
-import { data as dataBr, reais } from './format.js';
+import { citar, data as dataBr, reais } from './format.js';
 import { ganhoPeloOrcamento } from './proposta.js';
 import type {
   DecisoesDoProjeto,
@@ -48,13 +48,13 @@ async function corrigirGanho(p: ProspectWithCompany, pedido: PedidoDoGanho): Pro
 function exigirOrigemDoGanho(p: ProspectWithCompany): void {
   if (canWin(p)) return;
   throw new db.ProspeccaoError(
-    `${p.contact_name} está em "${getProspectStageLabel(p.stage)}". Ganho só de Proposta, com o orçamento enviado ao cliente — envie o orçamento (ou mova para Proposta com move_contact_stage, confirmando o envio).`,
+    `${citar(p)} está em "${getProspectStageLabel(p.stage)}". Ganho só de Proposta, com o orçamento enviado ao cliente — envie o orçamento (ou mova para Proposta com move_contact_stage, confirmando o envio).`,
   );
 }
 
 async function ganharComProjeto(p: ProspectWithCompany, pedido: PedidoDoGanho): Promise<string> {
   const { orcamento, outrosEnviados } = await ganhoPeloOrcamento(p.id, pedido.orcamentoId ?? null);
-  const pergunta = { oQue: `registrar o Ganho de ${p.contact_name} e criar o projeto`, ferramenta: 'mark_contact_won' };
+  const pergunta = { oQue: `registrar o Ganho de ${citar(p)} e criar o projeto`, ferramenta: 'mark_contact_won' };
   const pendencias = await pendenciasDoProjeto(p, orcamento?.id ?? null, pedido, pergunta);
   if (pendencias) return pendencias;
   const ganho = ganhoDoPedido(p.id, pedido, orcamento);
@@ -77,7 +77,7 @@ const recusadosNoGanho = (n: number) =>
   n > 0 ? ` ${n === 1 ? 'O outro orçamento enviado virou' : `Os outros ${n} orçamentos enviados viraram`} Recusado (outra versão aceita).` : '';
 
 function resumoDoGanho(p: ProspectWithCompany, dia: string, valor: number | null, corrigindo: boolean): string {
-  const acao = corrigindo ? `Ganho de ${p.contact_name} corrigido` : `${p.contact_name}: ${getProspectStageLabel(p.stage)} → **Ganho**`;
+  const acao = corrigindo ? `Ganho de ${citar(p)} corrigido` : `${citar(p)}: ${getProspectStageLabel(p.stage)} → **Ganho**`;
   const quanto =
     valor === null
       ? 'sem valor — o card fica sinalizado até alguém preencher (chame mark_contact_won de novo com o valor)'
@@ -92,10 +92,10 @@ const ehAceito = (o: OrcamentoDoContato) => estadoDoOrcamento(o.status) === ESTA
 /** O Ganho com orçamento aceito que ficou sem projeto (registrado antes da US-0093). */
 export async function criarProjetoDoGanho(p: ProspectWithCompany, decisoes: DecisoesDoProjeto): Promise<string> {
   if (p.stage !== ETAPA_GANHO) {
-    throw new db.ProspeccaoError(`${p.contact_name} não está em Ganho. Registre o Ganho com mark_contact_won: ele já cria o projeto.`);
+    throw new db.ProspeccaoError(`${citar(p)} não está em Ganho. Registre o Ganho com mark_contact_won: ele já cria o projeto.`);
   }
   const aceito = (await db.orcamentosDoContato(p.id)).find(ehAceito) ?? null;
-  const pergunta = { oQue: `criar o projeto do Ganho de ${p.contact_name}`, ferramenta: 'create_project_from_win' };
+  const pergunta = { oQue: `criar o projeto do Ganho de ${citar(p)}`, ferramenta: 'create_project_from_win' };
   const pendencias = await pendenciasDoProjeto(p, aceito?.id ?? null, decisoes, pergunta);
   if (pendencias) return pendencias;
   const projeto = projetoDoPedido(p.id, decisoes);

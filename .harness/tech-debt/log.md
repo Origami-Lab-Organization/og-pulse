@@ -8,6 +8,20 @@
 
 ## Aberto
 
+- TD-0038 (aberto na US-0100, 05/12/2026; **decisão do Victor Couto**): **mensagens do banco ainda
+  dizem "prospecção".** O quadro se chama Oportunidades em tudo que a pessoa lê, menos em sete
+  funções do banco, cujas mensagens raras chegam à tela pela frase do erro: "Contato de prospecção
+  não encontrado." (`mark_prospect_won`, `set_prospect_stage`, `prospect_activities_advance`,
+  `prospect_activities_set_sequence`, `prospect_tasks_inherit_parent`), "Empresa de prospecção não
+  encontrada." (`prospect_company_partners_guard`) e "Registrar o Ganho e criar o projeto é de quem
+  edita a Prospecção." (`criar_projeto_do_ganho`). Mudar pede recriar as sete funções, várias
+  definer, só por texto; ficou fora da US-0100. Junto vai o link das notificações novas, que ainda
+  sai com `/comercial/prospeccao` e chega pelo redirecionamento: `avisar_renovacao_aberta`
+  (20261203110000) e a Edge Function `company-watch` (`supabase/functions/company-watch/index.ts`).
+  Próximo passo: ao mexer em cada função, trocar a frase ("Oportunidade não encontrada.", "Empresa
+  não encontrada.", "...é de quem edita empresas e oportunidades.") e o link para
+  `/comercial/oportunidades`; o redirecionamento do endereço antigo fica para os links já enviados.
+
 - TD-0037 (aberto na US-0087, 02/12/2026; **decisão do Victor Couto**): **projeto concluído
   editado pela API.** Só a tela impede o GP de editar os dados de um projeto concluído
   (`isReadOnly` em `ProjectDetail`, que libera só quem tem `pessoa:editar-papel`); a policy de
