@@ -9,8 +9,6 @@ import { cn } from '@/lib/utils';
 interface PortfolioColumnProps {
   id: PortfolioBoardColumnId;
   label: string;
-  /** Regra da coluna em uma linha (quando o projeto entra e sai). */
-  rule: string;
   projects: PortfolioProject[];
   /** Hoje, `yyyy-MM-dd`. */
   today: string;
@@ -27,7 +25,7 @@ interface PortfolioColumnProps {
 
 /** Coluna do quadro do portfólio, com rolagem própria para a página não crescer (US-0035). */
 export function PortfolioColumn(props: PortfolioColumnProps) {
-  const { id, label, rule, projects, today, canDragProject = () => false, hideValues, alertsOf = () => [], planningOf = () => undefined, mostraValores, semOrcamentoDe = () => false } = props;
+  const { id, label, projects, today, canDragProject = () => false, hideValues, alertsOf = () => [], planningOf = () => undefined, mostraValores, semOrcamentoDe = () => false } = props;
   const { setNodeRef, isOver } = useDroppable({ id, data: { type: 'column', column: id } });
 
   return (
@@ -45,7 +43,6 @@ export function PortfolioColumn(props: PortfolioColumnProps) {
           {projects.length}
         </span>
       </div>
-      <p className="px-4 pt-2 text-xs text-muted-foreground">{rule}</p>
       <div className="flex-1 overflow-y-auto p-2">
         <SortableContext items={projects.map((p) => p.id)} strategy={verticalListSortingStrategy}>
           <div className="space-y-2">
