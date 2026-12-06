@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Esteira de Fomento</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: casca do Pulse (menu lateral com os grupos abertos + cabeçalho) sob a barra do protótipo. Fomento tem duas telas: Editais (a busca, de Radar a Resultado) e Portfólio (Lei do Bem por ano-base e Acesso a Capital por pleito contratado). Cada card abre a sua página, com as etapas no topo. Tokens do design system v1.1 do produto. */
+html, body { margin: 0; }
+:root {
+  --background: hsl(60 33.3% 97.6%);
+  --foreground: hsl(0 0% 14.5%);
+  --card: hsl(0 0% 100%);
+  --muted: hsl(65 25% 90.6%);
+  --muted-soft: hsl(65 25% 90.6% / .45);
+  --muted-foreground: hsl(75 4.9% 32.2%);
+  --border: hsl(67 20.5% 84.7%);
+  --primary: hsl(159 82.8% 22.7%);
+  --primary-hover: hsl(160 82.2% 17.6%);
+  --primary-foreground: hsl(0 0% 100%);
+  --success-subtle: hsl(150 46.7% 94.1%);
+  --success-emphasis: hsl(159 82.8% 22.7%);
+  --warning: hsl(26 90.5% 37.1%);
+  --warning-subtle: hsl(43 87.5% 90.6%);
+  --warning-emphasis: hsl(23 82.5% 31.4%);
+  --destructive: hsl(17 88.3% 40.4%);
+  --destructive-subtle: hsl(12 78.9% 92.5%);
+  --destructive-emphasis: hsl(15 79.1% 33.7%);
+  --info-subtle: hsl(205 45.8% 90.6%);
+  --info-emphasis: hsl(200 71% 28.4%);
+  --neutral-dot: hsl(75 4.9% 45%);
+  --proto: hsl(0 0% 14.5%);
+  --proto-fg: hsl(60 33.3% 97.6%);
+  --shadow-2: 0 4px 12px hsl(0 0% 14.5% / .10), 0 1px 3px hsl(0 0% 14.5% / .06);
+  --shadow-3: 0 16px 40px hsl(0 0% 14.5% / .18), 0 4px 12px hsl(0 0% 14.5% / .08);
+  --focus: 0 0 0 3px hsl(159 81.5% 29.6% / .35);
+  --overlay: hsl(0 0% 10% / .38);
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: hsl(0 0% 10.2%); --foreground: hsl(65 42.9% 94.5%); --card: hsl(0 0% 14.5%);
+    --muted: hsl(60 2.2% 18%); --muted-soft: hsl(60 2.2% 18% / .6); --muted-foreground: hsl(64 9.2% 70.2%);
+    --border: hsl(60 3.6% 22%);
+    --primary: hsl(159 80.2% 54.5%); --primary-hover: hsl(159 82.2% 64.7%); --primary-foreground: hsl(0 0% 14.5%);
+    --success-subtle: hsl(159 45% 14%); --success-emphasis: hsl(159 80.2% 54.5%);
+    --warning: hsl(36 89.6% 62.2%); --warning-subtle: hsl(36 50% 16%); --warning-emphasis: hsl(36 89.6% 62.2%);
+    --destructive: hsl(16 84.7% 61.6%); --destructive-subtle: hsl(16 50% 16%); --destructive-emphasis: hsl(16 84.7% 61.6%);
+    --info-subtle: hsl(199 40% 18%); --info-emphasis: hsl(199 52.6% 57.8%);
+    --neutral-dot: hsl(64 9.2% 60%);
+    --proto: hsl(60 3.6% 22%); --proto-fg: hsl(65 42.9% 94.5%);
+    --overlay: hsl(0 0% 0% / .55); --focus: 0 0 0 3px hsl(159 80.2% 54.5% / .4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: hsl(0 0% 10.2%); --foreground: hsl(65 42.9% 94.5%); --card: hsl(0 0% 14.5%);
+  --muted: hsl(60 2.2% 18%); --muted-soft: hsl(60 2.2% 18% / .6); --muted-foreground: hsl(64 9.2% 70.2%);
+  --border: hsl(60 3.6% 22%);
+  --primary: hsl(159 80.2% 54.5%); --primary-hover: hsl(159 82.2% 64.7%); --primary-foreground: hsl(0 0% 14.5%);
+  --success-subtle: hsl(159 45% 14%); --success-emphasis: hsl(159 80.2% 54.5%);
+  --warning: hsl(36 89.6% 62.2%); --warning-subtle: hsl(36 50% 16%); --warning-emphasis: hsl(36 89.6% 62.2%);
+  --destructive: hsl(16 84.7% 61.6%); --destructive-subtle: hsl(16 50% 16%); --destructive-emphasis: hsl(16 84.7% 61.6%);
+  --info-subtle: hsl(199 40% 18%); --info-emphasis: hsl(199 52.6% 57.8%);
+  --neutral-dot: hsl(64 9.2% 60%);
+  --proto: hsl(60 3.6% 22%); --proto-fg: hsl(65 42.9% 94.5%);
+  --overlay: hsl(0 0% 0% / .55); --focus: 0 0 0 3px hsl(159 80.2% 54.5% / .4);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 15px; line-height: 1.45; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 6px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.label { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+.muted { color: var(--muted-foreground); }
+.small { font-size: 13px; }
+svg.lucide { width: 16px; height: 16px; stroke-width: 1.75; flex: none; }
+
+/* Barra do protótipo (fora do Pulse) */
+.proto { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--proto); color: var(--proto-fg); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--proto); }
+.proto-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding-block: 6px; font-size: 13px; }
+.proto-tag { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+.proto nav { display: flex; flex-wrap: wrap; gap: 2px; }
+.proto nav a { text-decoration: none; padding: 3px 9px; border-radius: 999px; opacity: .75; }
+.proto nav a[aria-current="page"] { background: var(--proto-fg); color: var(--proto); opacity: 1; font-weight: 600; }
+.proto label { opacity: .85; margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.proto select { background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; }
+.proto select option { color: #222; }
+
+/* Casca do Pulse */
+.shell { display: grid; grid-template-columns: 64px minmax(0, 1fr); min-height: calc(100vh - 40px); }
+.rail { border-right: 1px solid var(--border); background: var(--card); display: flex; flex-direction: column; align-items: center; gap: 6px; padding-block: 14px; }
+.rail .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); margin-bottom: 14px; }
+.rail span { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: var(--muted-foreground); }
+.rail span.on { background: var(--success-subtle); color: var(--primary); }
+.rail svg.lucide { width: 20px; height: 20px; }
+.content { min-width: 0; display: flex; flex-direction: column; }
+.apphead { display: flex; align-items: center; gap: 12px; padding-block: 14px; border-bottom: 1px solid var(--border); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); min-height: 64px; }
+.apphead h1 { font-size: 21px; margin: 0; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.apphead .sub { color: var(--muted-foreground); font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apphead .right { margin-left: auto; display: flex; align-items: center; gap: 16px; color: var(--muted-foreground); }
+.apphead .right svg.lucide { width: 20px; height: 20px; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--muted); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--muted-foreground); }
+main { flex: 1; padding-block: 24px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; align-content: start; }
+.foot { border-top: 1px solid var(--border); padding-block: 14px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font-size: 13px; color: var(--muted-foreground); display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.foot span:first-child { margin-right: auto; }
+
+/* Componentes */
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--card); border-radius: 6px; padding: 8px 14px; font-weight: 500; font-size: 14px; }
+.btn:hover { background: var(--muted-soft); }
+.btn-primary { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.section { padding: 18px 20px; display: grid; gap: 12px; }
+.section h3 { margin: 0; font-size: 16px; font-weight: 600; }
+
+/* Indicadores (faixa do Pulse) */
+.kpibar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -10px; }
+.eye { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted-foreground); border: 0; background: transparent; padding: 4px 6px; border-radius: 6px; }
+.eye:hover { color: var(--foreground); background: var(--muted-soft); }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kpi { position: relative; padding: 14px 20px; min-width: 0; border-right: 1px solid var(--border); display: grid; gap: 2px; align-content: start; }
+.kpi:last-child { border-right: 0; }
+.khead { display: flex; align-items: center; gap: 4px; }
+.tip { position: relative; display: inline-flex; }
+.tip-btn { border: 0; background: transparent; padding: 2px; border-radius: 50%; color: var(--muted-foreground); display: inline-grid; place-items: center; }
+.tip-btn svg.lucide { width: 14px; height: 14px; }
+.tip-box { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 260px; background: var(--foreground); color: var(--background); font-size: 12.5px; line-height: 1.4; padding: 8px 10px; border-radius: 8px; box-shadow: var(--shadow-3); z-index: 15; visibility: hidden; opacity: 0; transition: opacity .12s; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.tip:hover .tip-box, .tip-btn:focus-visible + .tip-box { visibility: visible; opacity: 1; }
+.kpi:first-child .tip-box { left: -8px; transform: none; }
+.kpi:last-child .tip-box { left: auto; right: -8px; transform: none; }
+.kpi .big { font-family: var(--font-mono); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+.kpi .sub { font-size: 14px; color: var(--muted-foreground); }
+.kpi .target { font-size: 13px; color: var(--muted-foreground); }
+.bar { height: 6px; border-radius: 999px; background: var(--muted); overflow: hidden; margin-top: 6px; }
+.bar > span { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+
+/* Filtros */
+.filters { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; }
+.sel { position: relative; display: flex; }
+.sel select { appearance: none; border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 11px 40px 11px 16px; font-size: 16px; min-width: 0; }
+.sel svg.lucide { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted-foreground); }
+.search { flex: 1 1 260px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 0 16px; min-width: 0; }
+.search input { border: 0; background: transparent; padding: 11px 0; font-size: 16px; flex: 1; min-width: 0; }
+.search input:focus { outline: none; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--card); }
+.seg button { border: 0; background: transparent; padding: 0 16px; font-size: 16px; font-weight: 500; color: var(--muted-foreground); }
+.seg button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted-foreground); align-items: center; margin-top: -6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 16px; height: 11px; border-radius: 3px; border: 2px solid; display: inline-block; }
+.ldot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+/* Kanban */
+.board { display: grid; grid-template-columns: repeat(4, minmax(260px, 1fr)); gap: 18px; overflow-x: auto; padding-bottom: 4px; }
+.col { background: var(--muted-soft); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; max-height: 720px; min-width: 0; }
+.col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 16px; background: var(--muted); border-radius: 12px 12px 0 0; }
+.col-head h2 { font-size: 17px; margin: 0; font-weight: 500; color: var(--muted-foreground); }
+.count { min-width: 26px; height: 26px; border-radius: 50%; background: var(--background); display: grid; place-items: center; font-size: 14px; color: var(--muted-foreground); }
+.col-rule { font-size: 12.5px; color: var(--muted-foreground); padding: 8px 16px 0; margin: 0; }
+.col-body { overflow-y: auto; padding: 10px; display: grid; gap: 10px; align-content: start; }
+.card { position: relative; text-align: left; width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 16px 14px; display: grid; gap: 6px; }
+.card:hover { box-shadow: var(--shadow-2); }
+.card.late { border: 2px solid var(--destructive); padding: 15px 15px 13px; }
+.card.decide { border: 2px solid var(--warning); padding: 15px 15px 13px; }
+.card .name { font-size: 17px; font-weight: 500; padding-right: 34px; text-wrap: balance; }
+.bell { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--foreground); }
+.bell svg.lucide { width: 19px; height: 19px; }
+.bell b { position: absolute; top: 1px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--destructive); color: var(--card); font-size: 11px; font-weight: 700; display: grid; place-items: center; line-height: 1; box-shadow: 0 0 0 2px var(--card); }
+.meta { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--muted-foreground); min-width: 0; }
+.meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta.sm { font-size: 13px; }
+.meta.sm svg.lucide { width: 14px; height: 14px; }
+.card hr { border: 0; border-top: 1px solid var(--border); margin: 6px 0 4px; width: 100%; }
+.recv { display: grid; gap: 4px; }
+.recv .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; }
+.recv .row b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.mini { height: 6px; border-radius: 999px; background: var(--muted); overflow: hidden; }
+.mini > span { display: block; height: 100%; background: var(--primary); }
+.alert-line { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.alert-line.late { color: var(--destructive-emphasis); }
+.alert-line.decide { color: var(--warning-emphasis); }
+.empty { font-size: 14px; color: var(--muted-foreground); text-align: center; padding: 24px 8px; margin: 0; }
+.dot-ok { background: var(--primary); } .dot-warn { background: var(--warning); } .dot-bad { background: var(--destructive); } .dot-neutral { background: var(--neutral-dot); }
+
+/* Projeto */
+.ptop { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
+.crumb { display: flex; align-items: center; gap: 8px; }
+.crumb a { text-decoration: none; }
+.ptitle { font-size: 30px; font-weight: 700; margin: 6px 0 0; letter-spacing: -.015em; text-wrap: balance; }
+.pmeta { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 10px; font-size: 16px; color: var(--muted-foreground); }
+.pmeta span { display: inline-flex; align-items: center; gap: 8px; }
+.pmeta span:first-child { color: var(--foreground); }
+.stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.step { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px; padding: 5px 0; }
+.step::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--neutral-dot); }
+.step.done { color: var(--primary); }
+.step.done::before { display: none; }
+.step.on { background: var(--primary); color: var(--primary-foreground); padding: 5px 14px; border-radius: 999px; }
+.step.on::before { background: var(--primary-foreground); }
+.sep { width: 26px; height: 1px; background: var(--border); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 26px; border-bottom: 1px solid var(--border); }
+.tab { font-size: 16px; padding: 12px 2px; color: var(--muted-foreground); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab.on { color: var(--primary); border-color: var(--primary); font-weight: 500; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.cmp th { text-align: right; font-weight: 600; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); padding: 8px; border-bottom: 1px solid var(--border); }
+table.cmp th:first-child, table.cmp td:first-child { text-align: left; }
+table.cmp td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+table.cmp td:first-child { font-family: var(--font-sans); }
+table.cmp tr.total td { font-weight: 700; border-bottom: 0; }
+.scroll-x { overflow-x: auto; }
+.callout { border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
+.callout p { margin: 0; }
+.callout-warn { background: var(--warning-subtle); color: var(--warning-emphasis); }
+.callout-bad { background: var(--destructive-subtle); color: var(--destructive-emphasis); }
+.callout-ok { background: var(--success-subtle); color: var(--success-emphasis); }
+.callout-info { background: var(--info-subtle); color: var(--info-emphasis); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.stat { padding: 18px 20px; display: grid; gap: 4px; }
+.stat .big { font-family: var(--font-mono); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.since { margin: 8px 0 0; font-size: 15px; color: var(--muted-foreground); }
+.btn-ghost { border-color: transparent; background: transparent; color: var(--muted-foreground); padding: 6px 8px; }
+.btn-ghost:hover { color: var(--foreground); }
+.btn-block { width: 100%; justify-content: center; }
+.btn[disabled]:hover { background: var(--card); } .btn-primary[disabled]:hover { background: var(--primary); }
+.icon-btn { border: 0; background: transparent; color: var(--muted-foreground); width: 32px; height: 32px; border-radius: 6px; display: inline-grid; place-items: center; flex: none; }
+.icon-btn:hover { background: var(--muted-soft); color: var(--destructive-emphasis); }
+.tag { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); white-space: nowrap; }
+.pdata-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--border); }
+.pdata-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.pdata-wrap { overflow: hidden; }
+.pdata { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 -1px -1px 0; }
+.pdata > div { padding: 14px 20px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-width: 0; display: grid; gap: 3px; align-content: start; }
+.pdata dt { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); display: flex; align-items: center; gap: 6px; }
+.pdata dt svg.lucide { width: 14px; height: 14px; }
+.pdata dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.pdata dd small { display: block; font-weight: 400; color: var(--muted-foreground); font-size: 13px; }
+.pdata .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+.list { display: grid; }
+.li { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); min-width: 0; }
+.li:first-child { border-top: 0; }
+.li .grow { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
+.li .grow span:first-child { font-weight: 500; overflow-wrap: anywhere; }
+.li .grow small { color: var(--muted-foreground); font-size: 13px; }
+.li .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.li .when { font-family: var(--font-mono); font-size: 13px; color: var(--muted-foreground); white-space: nowrap; min-width: 86px; }
+.li.none { color: var(--muted-foreground); justify-content: center; padding: 22px 20px; font-size: 14px; }
+.list-foot { display: flex; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--muted-soft); font-size: 14px; flex-wrap: wrap; }
+.list-foot b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.addform { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--muted-soft); }
+.addform:last-child { border-radius: 0 0 12px 12px; }
+.fld { display: grid; gap: 4px; font-size: 13px; font-weight: 500; flex: 1 1 160px; min-width: 0; }
+.fld.wide { flex: 3 1 260px; }
+.fld.narrow { flex: 0 1 130px; }
+.fld input, .fld select, .hours { border: 1px solid var(--border); background: var(--card); border-radius: 6px; padding: 8px 10px; font-size: 15px; font-weight: 400; min-width: 0; width: 100%; }
+.err { margin: 0; padding: 0 20px 12px; color: var(--destructive-emphasis); font-size: 13px; font-weight: 500; background: var(--muted-soft); }
+/* Diálogo e aviso */
+.overlay { position: fixed; inset: 0; background: var(--overlay); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.dialog { background: var(--card); border-radius: 12px; box-shadow: var(--shadow-3); max-width: 500px; width: 100%; padding: 22px; display: grid; gap: 12px; }
+.dialog h2 { margin: 0; font-size: 18px; }
+.dialog p { margin: 0; }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--foreground); color: var(--background); padding: 11px 15px; border-radius: 8px; box-shadow: var(--shadow-3); z-index: 60; max-width: min(440px, calc(100vw - 32px)); font-size: 14px; }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi:nth-child(2) { border-right: 0; } .kpi:nth-child(-n+2) { border-bottom: 1px solid var(--border); } .split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .shell { grid-template-columns: minmax(0, 1fr); } .rail { display: none; }
+  .kpis, .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } .kpi { border-right: 0; border-bottom: 1px solid var(--border); }
+  .apphead .sub { display: none; } .proto label { margin-left: 0; } .ptitle { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Menu lateral com os grupos abertos (o protótipo do Portfólio usa só o trilho de ícones) */
+.shell { grid-template-columns: 236px minmax(0, 1fr); }
+.side { border-right: 1px solid var(--border); background: var(--card); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+.side .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 14px; font-weight: 700; font-size: 16px; }
+.side .brand i { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); }
+.side .grp { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; color: var(--muted-foreground); font-size: 15px; font-weight: 500; }
+.side .grp svg.lucide { width: 18px; height: 18px; }
+.side .grp.on { color: var(--foreground); font-weight: 600; }
+.side .kids { display: grid; gap: 1px; margin: 0 0 6px 18px; padding-left: 10px; border-left: 1px solid var(--border); }
+.side .kids a, .side .kids span { padding: 6px 10px; border-radius: 6px; font-size: 14.5px; color: var(--muted-foreground); text-decoration: none; }
+.side .kids a:hover { background: var(--muted-soft); color: var(--foreground); }
+.side .kids a[aria-current="page"] { background: var(--success-subtle); color: var(--primary); font-weight: 600; }
+
+/* Quadros com número de colunas variável e cards de ano-base e de pleito */
+.board { grid-template-columns: repeat(var(--cols, 4), minmax(236px, 1fr)); }
+.card .who { font-size: 11.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted-foreground); }
+.card .who.own { color: var(--primary); }
+.card .name { padding-right: 0; }
+.card .name.none { color: var(--muted-foreground); font-weight: 400; }
+.card .hr { border-top: 1px solid var(--border); margin: 6px 0 4px; }
+.recv .row span { color: var(--muted-foreground); }
+.alert-line.info { color: var(--info-emphasis); }
+.kpi .sub { display: grid; gap: 1px; }
+.kpi .sub b { font-weight: 500; color: var(--foreground); font-size: 13px; }
+.recv .row.sm { font-size: 13px; color: var(--muted-foreground); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.toolbar .push { margin-left: auto; }
+.seg button { padding: 10px 16px; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+.seg button b { font-family: var(--font-mono); font-weight: 600; font-size: 13px; opacity: .8; }
+.btn.tall { padding: 10px 16px; font-size: 15px; }
+.btn[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
+.tag.ok { background: var(--success-subtle); color: var(--success-emphasis); }
+.tag.warn { background: var(--warning-subtle); color: var(--warning-emphasis); }
+.tag.info { background: var(--info-subtle); color: var(--info-emphasis); }
+.tag.bad { background: var(--destructive-subtle); color: var(--destructive-emphasis); }
+table.cmp td.txt { font-family: var(--font-sans); }
+table.cmp tbody tr[data-open-pl] { cursor: pointer; }
+table.cmp tbody tr[data-open-pl]:hover { background: var(--muted-soft); }
+.tbl { padding: 6px 12px 10px; }
+
+/* Página do card: anos-base lado a lado, dados e lançamentos */
+.years { display: flex; flex-wrap: wrap; gap: 8px; }
+.year { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--border); background: var(--card); border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 15px; }
+.year[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.year.new { border-style: dashed; color: var(--muted-foreground); font-weight: 500; }
+.cols2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.pmeta .who { font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); }
+.pmeta .who.own { background: var(--success-subtle); color: var(--primary); }
+.dform { display: grid; gap: 12px; }
+.dform .fld { flex: none; font-size: 14px; }
+.derr { margin: 0; color: var(--destructive-emphasis); font-size: 13.5px; font-weight: 500; }
+.step svg.lucide { width: 13px; height: 13px; stroke-width: 3; }
+@media (max-width: 1100px) { .cols2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .shell { grid-template-columns: minmax(0, 1fr); } .side { display: none; } }
+</style>
+</head>
+<body>
+<header class="proto">
+  <div class="proto-in">
+    <span class="proto-tag">Protótipo · dados de exemplo · hoje 05/12/2026</span>
+    <nav aria-label="Telas do protótipo">
+      <a href="#portfolio">Portfólio</a>
+      <a href="#ano-base">Card da Lei do Bem</a>
+      <a href="#editais">Editais</a>
+      <a href="#pleito">Card do pleito</a>
+    </nav>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="Menu do Pulse"></nav>
+  <div class="content">
+    <header class="apphead">
+      <h1 id="ttl"></h1>
+      <div class="right"><i data-lucide="bell"></i><i data-lucide="pen-square"></i><span class="avatar" aria-hidden="true">MR</span></div>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <footer class="foot"><span>© 2026 Pulse. Todos os direitos reservados.</span><span>Termos de uso</span><span>Privacidade</span><span>Ajuda</span></footer>
+  </div>
+</div>
+<div id="layer"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+<script>
+(function () {
+  const TODAY = '2026-12-05';
+  const state = { hide: false, split: false, board: 'lei', prop: 'todos', q: '', enc: false, ano: 'todos', lbId: 'aurora-2026', plId: 'p-vertice' };
+
+  const app = document.getElementById('app');
+  const layer = document.getElementById('layer');
+  const icons = () => window.lucide && window.lucide.createIcons();
+  const I = (n) => `<i data-lucide="${n}"></i>`;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sum = (a) => a.reduce((s, x) => s + x, 0);
+  const num = (s) => Number(String(s).replace(/\./g, '').replace(',', '.'));
+  const BRL = (v) => state.hide ? 'R$ •••' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const CUR = (v) => state.hide ? 'R$ •••' : v >= 1e6 ? `R$ ${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi` : v >= 1e3 ? `R$ ${Math.round(v / 1e3).toLocaleString('pt-BR')} mil` : BRL(v);
+  const BR = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  const DM = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}${d.slice(0, 4) === TODAY.slice(0, 4) ? '' : '/' + d.slice(0, 4)}`;
+  const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+  // ---------- Dados de exemplo ----------
+  const PEOPLE = ['Marina Reis', 'Ana Prado', 'Diego Lima'];
+  const LB_STAGES = [['levantamento', 'Levantamento'], ['apuracao', 'Apuração'], ['formpd', 'FORMP&D'], ['parecer', 'Parecer'], ['concluido', 'Concluído']];
+  const PL_STAGES = [['radar', 'Radar'], ['elaboracao', 'Elaboração'], ['submissao', 'Submissão'], ['resultado', 'Resultado'], ['contratacao', 'Contratação'], ['liberacao', 'Liberação'], ['prestacao', 'Prestação de contas'], ['concluido', 'Concluído']];
+  const HUNT = PL_STAGES.slice(0, 4);
+  const HELD = PL_STAGES.slice(4);
+  const label = (stages, k) => (stages.find(([s]) => s === k) || [k, k])[1];
+  const FORMPD = { 2025: '2026-09-30', 2026: '2027-07-31', 2027: '2028-07-31' };
+
+  // Lei do Bem: um projeto por cliente; cada ano-base é um card.
+  const clients = {
+    aurora: { name: 'Metalúrgica Aurora', gp: 'Marina Reis', since: 2024 },
+    serra: { name: 'Laticínios Serra Azul', gp: 'Ana Prado', since: 2025 },
+    vertice: { name: 'Vértice Energia', gp: 'Ana Prado', since: 2026 },
+    nobre: { name: 'Nobre Agro', gp: 'Marina Reis', since: 2025 },
+    boavista: { name: 'Tecelagem Boa Vista', gp: 'Diego Lima', since: 2025 },
+  };
+  const lb = [
+    { id: 'aurora-2025', c: 'aurora', ano: 2025, stage: 'parecer', pct: 8, esperado: 1200000, nproj: 6, disp: 5400000, envio: '2026-07-28', recibo: 'MCTI-2025-48213', lanc: [{ per: '1º trimestre', val: 280000, nf: 'recebida' }, { per: '2º trimestre', val: 290000, nf: 'recebida' }, { per: '3º trimestre', val: 300000, nf: 'recebida' }, { per: '4º trimestre', val: 280000, nf: 'recebida' }] },
+    { id: 'aurora-2026', c: 'aurora', ano: 2026, stage: 'apuracao', pct: 8, esperado: 1400000, nproj: 7, disp: 6100000, lanc: [{ per: '1º trimestre', val: 310000, nf: 'recebida' }, { per: '2º trimestre', val: 340000, nf: 'faturada' }, { per: '3º trimestre', val: 365000, nf: 'afaturar' }] },
+    { id: 'serra-2025', c: 'serra', ano: 2025, stage: 'concluido', pct: 10, esperado: 420000, nproj: 3, disp: 1900000, envio: '2026-07-15', recibo: 'MCTI-2025-39120', parecer: 'Aprovado', lanc: [{ per: 'Ano', val: 405000, nf: 'recebida' }] },
+    { id: 'serra-2026', c: 'serra', ano: 2026, stage: 'apuracao', pct: 10, esperado: 480000, nproj: 4, disp: 2200000, lanc: [{ per: '1º semestre', val: 215000, nf: 'faturada' }] },
+    { id: 'vertice-2026', c: 'vertice', ano: 2026, stage: 'levantamento', abrir: true, pct: null, esperado: null, lanc: [] },
+    { id: 'nobre-2025', c: 'nobre', ano: 2025, stage: 'parecer', pct: 9, esperado: 650000, nproj: 4, disp: 2900000, envio: '2026-07-30', recibo: 'MCTI-2025-51877', glosa: 120000, contestar: '2026-12-18', lanc: [{ per: 'Ano', val: 610000, nf: 'recebida' }] },
+    { id: 'nobre-2026', c: 'nobre', ano: 2026, stage: 'levantamento', pct: 9, esperado: 700000, lanc: [] },
+    { id: 'boavista-2025', c: 'boavista', ano: 2025, stage: 'formpd', pct: 8, esperado: 300000, nproj: 2, disp: 1300000, lanc: [{ per: 'Ano', val: 285000, nf: 'faturada' }] },
+    { id: 'boavista-2026', c: 'boavista', ano: 2026, stage: 'levantamento', pct: 8, esperado: 320000, lanc: [] },
+  ];
+
+  // Pleitos: o mesmo card vai de Radar a Concluído. Até o Resultado fica em Editais; aprovado, vai para o Portfólio.
+  const pleitos = [
+    { id: 'e-tecnova', own: true, edital: 'Tecnova III — Inovação em pequenas empresas', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'radar', valor: 600000, prazo: '2027-01-29', resp: null },
+    { id: 'e-embrapii', own: true, edital: 'Projeto cooperado de IA aplicada', fin: 'EMBRAPII', mod: 'Não reembolsável', stage: 'radar', valor: 900000, prazo: null, resp: null },
+    { id: 'e-rota', own: false, c: 'Rota Logística', edital: null, fin: null, mod: null, stage: 'radar', valor: null, prazo: null, resp: 'Ana Prado', pct: 5 },
+    { id: 'e-finep-ia', own: true, edital: 'Mais Inovação Brasil — IA', fin: 'FINEP', mod: 'Subvenção', stage: 'elaboracao', valor: 2400000, prazo: '2026-12-18', resp: 'Marina Reis' },
+    { id: 'e-vertice', own: false, c: 'Vértice Energia', edital: 'BNDES Mais Inovação', fin: 'BNDES', mod: 'Crédito', stage: 'elaboracao', valor: 8000000, prazo: null, resp: 'Ana Prado', pct: 2 },
+    { id: 'e-nobre', own: false, c: 'Nobre Agro', edital: 'Compete Minas — Linha 2', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'elaboracao', valor: 1200000, prazo: '2026-12-10', resp: 'Marina Reis', pct: 6 },
+    { id: 'e-vitta', own: false, c: 'Clínica Vitta', edital: 'Inovacred', fin: 'FINEP', mod: 'Crédito', stage: 'submissao', valor: 3500000, contra: 700000, prazo: '2026-12-12', resp: 'Diego Lima', pct: 3 },
+    { id: 'e-compete', own: true, edital: 'Compete Minas — Linha 1', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'resultado', valor: 950000, contra: 190000, prot: '2026-10-02', nprot: 'APQ-04417-26', prev: '2026-12-15', resp: 'Marina Reis' },
+    { id: 'e-boavista', own: false, c: 'Tecelagem Boa Vista', edital: 'Subvenção — Economia circular', fin: 'FINEP', mod: 'Subvenção', stage: 'resultado', valor: 1800000, contra: 360000, prot: '2026-09-12', nprot: '0412/26', prev: '2027-01-20', resp: 'Diego Lima', pct: 6 },
+    { id: 'x-rhae', own: true, edital: 'RHAE — Pesquisador na empresa', fin: 'CNPq', mod: 'Bolsas', stage: 'nao_vamos', parou: 'radar', valor: 300000, motivo: 'Sem equipe ou prazo', resp: 'Marina Reis', fim: '2026-10-20' },
+    { id: 'x-aurora', own: false, c: 'Metalúrgica Aurora', edital: 'Subvenção — Indústria 4.0', fin: 'FINEP', mod: 'Subvenção', stage: 'nao_aprovado', parou: 'resultado', valor: 2200000, motivo: 'Nota de mérito abaixo do corte', resp: 'Marina Reis', pct: 6, fim: '2026-08-14' },
+    { id: 'p-serra', own: false, c: 'Laticínios Serra Azul', edital: 'Compete Minas — Linha 2', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'contratacao', valor: 1250000, aprovado: 1100000, resp: 'Ana Prado', pct: 6, lib: [] },
+    { id: 'p-pulse', own: true, edital: 'Tecnova II', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'liberacao', valor: 800000, aprovado: 780000, contratado: 780000, contra: 156000, assin: '2026-03-10', vig: '2027-09-10', resp: 'Marina Reis', projeto: { nome: 'Plataforma de dados — P&D', fase: 'Entrega de Valor' }, prest: '2027-01-15', lib: [{ d: '2026-04-02', val: 390000 }] },
+    { id: 'p-aurora', own: false, c: 'Metalúrgica Aurora', edital: 'BNDES Mais Inovação', fin: 'BNDES', mod: 'Crédito', stage: 'liberacao', valor: 6000000, aprovado: 6000000, contratado: 6000000, assin: '2026-05-20', vig: '2029-05-20', resp: 'Marina Reis', pct: 2, prest: '2027-03-31', lib: [{ d: '2026-06-15', val: 2000000, nf: 'recebida' }] },
+    { id: 'p-vertice', own: false, c: 'Vértice Energia', edital: 'Subvenção — Hidrogênio verde', fin: 'FINEP', mod: 'Subvenção', stage: 'liberacao', valor: 2000000, aprovado: 2000000, contratado: 2000000, contra: 400000, assin: '2025-11-04', vig: '2027-11-04', resp: 'Ana Prado', pct: 5, prest: '2026-11-28', lib: [{ d: '2025-12-10', val: 500000, nf: 'recebida' }, { d: '2026-05-08', val: 500000, nf: 'recebida' }, { d: '2026-10-02', val: 500000, nf: 'faturada' }] },
+    { id: 'p-nobre', own: false, c: 'Nobre Agro', edital: 'Tríplice Hélice', fin: 'FAPEMIG', mod: 'Subvenção', stage: 'prestacao', valor: 500000, aprovado: 500000, contratado: 500000, assin: '2025-02-12', vig: '2026-11-30', resp: 'Marina Reis', pct: 6, prest: '2027-02-28', lib: [{ d: '2025-03-20', val: 250000, nf: 'recebida' }, { d: '2025-11-18', val: 250000, nf: 'recebida' }] },
+    { id: 'p-catalisa', own: true, edital: 'Catalisa ICT', fin: 'Sebrae', mod: 'Subvenção', stage: 'concluido', valor: 240000, aprovado: 240000, contratado: 240000, assin: '2024-08-01', vig: '2026-02-01', resp: 'Marina Reis', projeto: { nome: 'Assistente de triagem — P&D', fase: 'Concluído' }, lib: [{ d: '2024-09-01', val: 120000 }, { d: '2025-06-10', val: 120000 }] },
+  ];
+
+  const inStages = (stages, k) => stages.some(([s]) => s === k);
+  const isHunt = (p) => inStages(HUNT, p.stage);
+  const isHeld = (p) => inStages(HELD, p.stage);
+  const isOver = (p) => p.stage === 'nao_vamos' || p.stage === 'nao_aprovado';
+  const who = (p) => p.own ? 'Próprio' : p.c;
+  const NF = { afaturar: ['A faturar', 'warn'], faturada: ['Faturada', 'info'], recebida: ['Recebida', 'ok'] };
+  const FAT = (l) => l.nf === 'faturada' || l.nf === 'recebida';
+  const REC = (l) => l.nf === 'recebida';
+  const ALL = () => true;
+  const lbUtil = (c) => sum(c.lanc.map((l) => l.val));
+  const lbRev = (c, f = ALL) => sum(c.lanc.filter(f).map((l) => l.val)) * (c.pct || 0) / 100;
+  const plLib = (p) => sum((p.lib || []).map((l) => l.val));
+  const plRev = (p, f = ALL) => p.own ? 0 : sum((p.lib || []).filter(f).map((l) => l.val)) * p.pct / 100;
+
+  function lbAlert(c) {
+    if (c.abrir) return { k: 'decide', t: 'A abrir', i: 'circle-dashed' };
+    if (c.stage === 'parecer' && c.contestar) return { k: days(TODAY, c.contestar) <= 7 ? 'late' : 'decide', t: `Contestar até ${DM(c.contestar)}`, i: 'alert-triangle' };
+    if (c.stage === 'formpd') {
+      const p = FORMPD[c.ano];
+      return days(TODAY, p) < 0 ? { k: 'late', t: `FORMP&D venceu em ${DM(p)}`, i: 'alert-triangle' } : { k: 'info', t: `FORMP&D até ${DM(p)}`, i: 'calendar' };
+    }
+    return null;
+  }
+  function plAlert(p) {
+    if (p.stage === 'radar') return { k: 'decide', t: p.edital ? 'Triagem pendente' : 'Edital a escolher', i: 'circle-dashed' };
+    if ((p.stage === 'elaboracao' || p.stage === 'submissao') && p.prazo) {
+      const n = days(TODAY, p.prazo);
+      if (n < 0) return { k: 'late', t: `Prazo venceu em ${DM(p.prazo)}`, i: 'alert-triangle' };
+      if (n <= 7) return { k: 'late', t: `Submissão em ${n} dia${n === 1 ? '' : 's'}`, i: 'alert-triangle' };
+    }
+    if (p.stage === 'contratacao') return { k: 'decide', t: 'Termo a assinar', i: 'pen-line' };
+    if ((p.stage === 'liberacao' || p.stage === 'prestacao') && p.prest) {
+      const n = days(TODAY, p.prest);
+      if (n < 0) return { k: 'late', t: `Prestação de contas venceu em ${DM(p.prest)}`, i: 'alert-triangle' };
+      if (n <= 45) return { k: 'decide', t: `Prestação de contas até ${DM(p.prest)}`, i: 'calendar' };
+    }
+    return null;
+  }
+  const alertLine = (a) => a ? `<span class="alert-line ${a.k}">${I(a.i)}${a.t}</span>` : '';
+  const alertBorder = (a) => a && a.k !== 'info' ? a.k : '';
+
+  // ---------- Peças de tela ----------
+  function kpis(tiles) {
+    return `<div class="kpibar-top"><span></span><button class="eye" id="eye">${I(state.hide ? 'eye' : 'eye-off')}${state.hide ? 'Mostrar valores' : 'Ocultar valores'}</button></div>
+      <section class="panel kpis">${tiles.map(([l, big, sub]) => `<div class="kpi"><div class="khead"><span class="label">${l}</span></div><div class="big">${big}</div><div class="sub">${sub || '&nbsp;'}</div></div>`).join('')}</section>`;
+  }
+  const seg = (attr, on, opts) => `<div class="seg" role="group">${opts.map(([k, l, n]) => `<button data-${attr}="${k}" aria-pressed="${k === on}">${l}${n === undefined ? '' : `<b>${n}</b>`}</button>`).join('')}</div>`;
+  const search = (ph) => `<label class="search">${I('search')}<span class="sr">Buscar</span><input id="q" type="search" placeholder="${ph}" value="${esc(state.q)}"></label>`;
+  function board(stages, items, cardFn) {
+    return `<div class="board" style="--cols:${stages.length}">${stages.map(([k, l]) => {
+      const list = items.filter((x) => x.stage === k);
+      return `<section class="col"><div class="col-head"><h2>${l}</h2><span class="count">${list.length}</span></div><div class="col-body">${list.map(cardFn).join('') || '<p class="empty">Nenhum card</p>'}</div></section>`;
+    }).join('')}</div>`;
+  }
+  function stepper(stages, on) {
+    const i = stages.findIndex(([k]) => k === on);
+    return `<div class="stepper" aria-label="Etapas">${stages.map(([, l], j) => `${j ? '<span class="sep"></span>' : ''}<span class="step ${j < i ? 'done' : j === i ? 'on' : ''}">${j < i ? I('check') : ''}${l}</span>`).join('')}</div>`;
+  }
+  const dd = (t, v, small) => `<div><dt>${t}</dt><dd>${v}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+  const money = (v) => `<span class="num">${BRL(v)}</span>`;
+  const matches = (...parts) => !state.q.trim() || parts.filter(Boolean).join(' ').toLowerCase().includes(state.q.trim().toLowerCase());
+
+  // ---------- Fomento › Editais ----------
+  function plCard(p) {
+    const a = plAlert(p);
+    const held = isHeld(p);
+    const lib = plLib(p);
+    const body = held
+      ? `<span class="recv"><span class="row"><span>${p.contratado ? 'Contratado' : 'Aprovado'}</span><b class="mono">${CUR(p.contratado || p.aprovado)}</b></span>
+          ${p.contratado ? `<span class="row"><span>Liberado</span><b class="mono">${CUR(lib)}</b></span><span class="mini"><span style="width:${Math.min(100, Math.round(lib / p.contratado * 100))}%"></span></span>` : ''}
+          ${p.own || !p.contratado ? '' : `<span class="row"><span>Receita</span><b class="mono">${CUR(plRev(p))}</b></span>`}</span>`
+      : p.edital ? `<span class="recv"><span class="row"><span>Pleito</span><b class="mono">${CUR(p.valor)}</b></span>
+          ${p.stage === 'resultado' ? `<span class="row"><span>Resultado</span><b class="mono">${DM(p.prev)}</b></span>` : `<span class="row"><span>Submissão</span><b class="mono">${p.prazo ? DM(p.prazo) : 'Fluxo contínuo'}</b></span>`}</span>` : '';
+    return `<button class="card ${alertBorder(a)}" data-open-pl="${p.id}">
+      <span class="who ${p.own ? 'own' : ''}">${esc(who(p))}</span>
+      <span class="name ${p.edital ? '' : 'none'}">${p.edital ? esc(p.edital) : 'Sem edital'}</span>
+      ${p.fin ? `<span class="meta sm">${I('landmark')}<span>${esc(p.fin)} · ${esc(p.mod)}</span></span>` : ''}
+      ${held && p.projeto ? `<span class="meta sm">${I('folder-kanban')}<span>${esc(p.projeto.nome)}</span></span>` : ''}
+      ${p.resp ? `<span class="meta sm">${I('user')}<span>${esc(p.resp)}</span></span>` : ''}
+      ${body ? `<span class="hr"></span>${body}` : ''}
+      ${alertLine(a)}
+    </button>`;
+  }
+  const byProp = (p) => state.prop === 'todos' || (state.prop === 'proprios') === p.own;
+  function viewEditais() {
+    const hunt = pleitos.filter(isHunt);
+    const disputa = hunt.filter((p) => p.stage !== 'radar');
+    const prox = hunt.filter((p) => p.prazo && p.stage !== 'resultado' && days(TODAY, p.prazo) >= 0).sort((a, b) => a.prazo.localeCompare(b.prazo))[0];
+    const aprov = pleitos.filter(isHeld);
+    const over = pleitos.filter(isOver);
+    const list = (state.enc ? over : hunt).filter((p) => byProp(p) && matches(p.edital, p.c, p.fin));
+    return `${kpis([
+      ['No radar', hunt.filter((p) => p.stage === 'radar').length, 'editais'],
+      ['Em disputa', CUR(sum(disputa.map((p) => p.valor))), `${disputa.length} pleitos`],
+      ['Próximo prazo', prox ? DM(prox.prazo) : '—', prox ? esc(prox.edital) : ''],
+      ['Aprovado', CUR(sum(aprov.map((p) => p.aprovado))), `${aprov.length} pleitos`],
+    ])}
+    <div class="toolbar">
+      ${seg('prop', state.prop, [['todos', 'Todos'], ['proprios', 'Próprios'], ['clientes', 'Clientes']])}
+      ${search('Edital, cliente ou financiador')}
+      <button class="btn tall" id="enc" aria-pressed="${state.enc}">${I('archive')}Encerrados <b class="mono">${over.length}</b></button>
+      <button class="btn btn-primary tall" id="novo-edital">${I('plus')}Novo edital</button>
+    </div>
+    ${state.enc ? `<section class="panel tbl scroll-x"><table class="cmp"><thead><tr><th>Edital</th><th>Proponente</th><th>Financiador</th><th>Pleito</th><th>Situação</th><th>Motivo</th><th>Data</th></tr></thead><tbody>
+      ${list.map((p) => `<tr data-open-pl="${p.id}" tabindex="0"><td>${esc(p.edital)}</td><td class="txt">${esc(who(p))}</td><td class="txt">${esc(p.fin)}</td><td>${CUR(p.valor)}</td><td class="txt"><span class="tag ${p.stage === 'nao_vamos' ? '' : 'bad'}">${p.stage === 'nao_vamos' ? 'Não vamos' : 'Não aprovado'}</span></td><td class="txt">${esc(p.motivo)}</td><td>${BR(p.fim)}</td></tr>`).join('') || '<tr><td colspan="7" class="txt" style="text-align:center">Nenhum edital encerrado</td></tr>'}
+      </tbody></table></section>` : board(HUNT, list, plCard)}`;
+  }
+
+  // ---------- Fomento › Portfólio ----------
+  function lbCard(c) {
+    const cl = clients[c.c];
+    const a = lbAlert(c);
+    const util = lbUtil(c);
+    return `<button class="card ${alertBorder(a)}" data-open-lb="${c.id}">
+      <span class="who">Ano-base ${c.ano}</span>
+      <span class="name">${esc(cl.name)}</span>
+      <span class="meta sm">${I('user')}<span>${esc(cl.gp)}</span></span>
+      ${c.abrir ? '' : `<span class="hr"></span><span class="recv"><span class="row"><span>Benefício</span><b class="mono">${CUR(util)}</b></span><span class="mini"><span style="width:${Math.min(100, Math.round(util / c.esperado * 100))}%"></span></span><span class="row sm"><span>de ${CUR(c.esperado)}</span><span class="mono">${Math.round(util / c.esperado * 100)}%</span></span><span class="row"><span>Receita</span><b class="mono">${CUR(lbRev(c))}</b></span></span>`}
+      ${alertLine(a)}
+    </button>`;
+  }
+  function numbers() {
+    const L = lb.filter((c) => !c.abrir);
+    const A = pleitos.filter((p) => isHeld(p) && !p.own);
+    return {
+      lei: { prev: sum(L.map((c) => c.esperado * c.pct / 100)), ger: sum(L.map((c) => lbRev(c))), fat: sum(L.map((c) => lbRev(c, FAT))), rec: sum(L.map((c) => lbRev(c, REC))) },
+      ac: { prev: sum(A.map((p) => (p.contratado || p.aprovado) * p.pct / 100)), ger: sum(A.map((p) => plRev(p))), fat: sum(A.map((p) => plRev(p, FAT))), rec: sum(A.map((p) => plRev(p, REC))) },
+    };
+  }
+  function viewPortfolio(only) {
+    const b = only || state.board;
+    const n = numbers();
+    const tile = (l, k) => only ? [l, CUR(n[only][k]), ''] : [l, CUR(n.lei[k] + n.ac[k]), `<span>Lei do Bem <b class="mono">${CUR(n.lei[k])}</b></span><span>Acesso a Capital <b class="mono">${CUR(n.ac[k])}</b></span>`];
+    const held = pleitos.filter(isHeld);
+    const anos = [...new Set(lb.map((c) => c.ano))].sort((x, y) => y - x);
+    const lbList = lb.filter((c) => (state.ano === 'todos' || String(c.ano) === state.ano) && matches(clients[c.c].name, clients[c.c].gp));
+    const acList = held.filter((p) => byProp(p) && matches(p.edital, p.c, p.fin));
+    return `${kpis([tile('Previsto', 'prev'), tile('Gerado', 'ger'), tile('Faturado', 'fat'), tile('Recebido', 'rec')])}
+    <div class="toolbar">
+      ${only ? '' : seg('board', b, [['lei', 'Lei do Bem', lb.filter((c) => c.stage !== 'concluido').length], ['ac', 'Acesso a Capital', held.filter((p) => p.stage !== 'concluido').length]])}
+      ${b === 'lei'
+        ? `<label class="sel"><span class="sr">Ano-base</span><select id="ano"><option value="todos">Todos os anos-base</option>${anos.map((y) => `<option value="${y}" ${String(y) === state.ano ? 'selected' : ''}>Ano-base ${y}</option>`).join('')}</select>${I('chevron-down')}</label>`
+        : seg('prop', state.prop, [['todos', 'Todos'], ['proprios', 'Próprios'], ['clientes', 'Clientes']])}
+      ${search(b === 'lei' ? 'Cliente ou GP' : 'Edital, cliente ou financiador')}
+    </div>
+    ${b === 'lei' ? board(LB_STAGES, lbList, lbCard) : board(HELD, acList, plCard)}`;
+  }
+
+  // ---------- Card da Lei do Bem (cliente × ano-base) ----------
+  const LB_ACTION = { levantamento: 'Fechar levantamento', apuracao: 'Fechar apuração', formpd: 'Registrar envio do FORMP&D', parecer: 'Registrar parecer' };
+  const backPortfolio = (b) => state.split ? (b === 'ac' ? '#quadro-acesso-a-capital' : '#quadro-lei-do-bem') : '#portfolio';
+  function viewAnoBase() {
+    const c = lb.find((x) => x.id === state.lbId);
+    const cl = clients[c.c];
+    const years = lb.filter((x) => x.c === c.c).sort((x, y) => x.ano - y.ano);
+    const next = years[years.length - 1].ano + 1;
+    const a = lbAlert(c);
+    const util = lbUtil(c);
+    const action = c.abrir ? 'Abrir ano-base' : LB_ACTION[c.stage];
+    const lancavel = !c.abrir && c.stage !== 'concluido';
+    return `<div class="ptop">
+        <div><div class="crumb label"><a href="${backPortfolio('lei')}">Portfólio</a>${I('chevron-right')}<span>Lei do Bem</span></div>
+          <h2 class="ptitle">${esc(cl.name)}</h2>
+          <div class="pmeta"><span>${I('user')}${esc(cl.gp)}</span><span>${I('calendar')}Contrato desde ${cl.since}</span>${c.pct ? `<span>${I('percent')}${c.pct}% do benefício</span>` : ''}</div></div>
+        <div class="actions"><button class="btn" id="abrir-projeto">${I('folder-kanban')}Abrir projeto</button>${action ? `<button class="btn btn-primary" data-lb-act="${c.id}">${action}</button>` : ''}</div>
+      </div>
+      <div class="years" role="group" aria-label="Anos-base">${years.map((y) => `<button class="year" data-open-lb="${y.id}" aria-pressed="${y.id === c.id}">${y.ano}<span class="tag ${y.stage === 'concluido' ? 'ok' : ''}">${label(LB_STAGES, y.stage)}</span></button>`).join('')}<button class="year new" id="novo-ano" data-ano="${next}">${I('plus')}Ano-base ${next}</button></div>
+      ${stepper(LB_STAGES, c.stage)}
+      ${a && a.k !== 'info' ? `<div class="callout ${a.k === 'late' ? 'callout-bad' : 'callout-warn'}"><p><b>${a.t}</b>${c.glosa ? ` · glosa de ${BRL(c.glosa)}` : ''}</p></div>` : ''}
+      ${c.abrir ? '' : `<div class="cols2">
+        <section class="panel pdata-wrap">
+          <div class="pdata-head"><h3>Benefício utilizado</h3><span class="mono">${BRL(util)} de ${BRL(c.esperado)}</span></div>
+          <div class="tbl scroll-x"><table class="cmp"><thead><tr><th>Período</th><th>Benefício utilizado</th><th>Parcela (${c.pct}%)</th><th>Situação</th></tr></thead><tbody>
+            ${c.lanc.map((l) => `<tr><td>${esc(l.per)}</td><td>${BRL(l.val)}</td><td>${BRL(l.val * c.pct / 100)}</td><td class="txt"><span class="tag ${NF[l.nf][1]}">${NF[l.nf][0]}</span></td></tr>`).join('') || '<tr><td colspan="4" class="txt" style="text-align:center">Nenhum lançamento</td></tr>'}
+            ${c.lanc.length ? `<tr class="total"><td>Total</td><td>${BRL(util)}</td><td>${BRL(lbRev(c))}</td><td></td></tr>` : ''}
+          </tbody></table></div>
+          ${lancavel ? `<form class="addform" data-form="lanc"><label class="fld">Período<select name="per">${['1º trimestre', '2º trimestre', '3º trimestre', '4º trimestre', 'Ano'].map((p, i, all) => `<option ${p === all.find((x) => !c.lanc.some((l) => l.per === x)) ? 'selected' : ''}>${p}</option>`).join('')}</select></label><label class="fld">Benefício utilizado (R$)<input name="val" inputmode="decimal" autocomplete="off"></label><button class="btn btn-primary">${I('plus')}Lançar</button></form>` : ''}
+        </section>
+        <section class="panel pdata-wrap">
+          <div class="pdata-head"><h3>Ano-base ${c.ano}</h3></div>
+          <dl class="pdata" style="margin-block:0 -1px">
+            ${dd('Receita prevista', money(c.esperado * c.pct / 100))}
+            ${dd('Gerada', money(lbRev(c)))}
+            ${dd('Faturada', money(lbRev(c, FAT)))}
+            ${dd('Recebida', money(lbRev(c, REC)))}
+            ${dd('Projetos elegíveis', c.nproj ?? '—')}
+            ${dd('Dispêndio elegível', c.disp ? money(c.disp) : '—')}
+            ${dd('FORMP&D', c.envio ? `Enviado em ${BR(c.envio)}` : `Até ${BR(FORMPD[c.ano])}`, c.recibo ? `Recibo ${esc(c.recibo)}` : '')}
+            ${dd('Parecer', c.parecer || (c.glosa ? 'Aprovado em parte' : '—'), c.glosa ? `Glosa de ${BRL(c.glosa)}` : '')}
+          </dl>
+        </section>
+      </div>`}`;
+  }
+
+  // ---------- Card do pleito (do Radar ao Concluído) ----------
+  function plActions(p) {
+    const b = (act, l, primary) => `<button class="btn ${primary ? 'btn-primary' : ''}" data-pl-act="${act}">${l}</button>`;
+    if (p.stage === 'radar') return p.edital ? b('nao_vamos', 'Não vamos') + b('vamos', 'Vamos', true) : b('escolher', 'Escolher edital', true);
+    if (p.stage === 'elaboracao') return b('pronto', 'Pleito pronto', true);
+    if (p.stage === 'submissao') return b('protocolo', 'Registrar protocolo', true);
+    if (p.stage === 'resultado') return b('nao_aprovado', 'Não aprovado') + b('aprovado', 'Aprovado', true);
+    if (p.stage === 'contratacao') return b('contrato', 'Registrar contrato', true);
+    if (p.stage === 'liberacao') return b('parcial', 'Registrar prestação parcial') + (plLib(p) >= p.contratado ? b('fim_lib', 'Encerrar liberações', true) : '');
+    if (p.stage === 'prestacao') return b('prestou', 'Registrar prestação de contas', true);
+    return '';
+  }
+  function viewPleito() {
+    const p = pleitos.find((x) => x.id === state.plId);
+    const held = isHeld(p);
+    const a = plAlert(p);
+    const lib = plLib(p);
+    const data = [
+      p.valor ? dd('Valor do pleito', money(p.valor)) : '',
+      p.contra ? dd('Contrapartida', money(p.contra)) : '',
+      isHunt(p) && p.edital ? dd('Submissão', p.prazo ? `Até ${BR(p.prazo)}` : 'Fluxo contínuo') : '',
+      p.prot ? dd('Protocolo', BR(p.prot), esc(p.nprot)) : '',
+      p.stage === 'resultado' ? dd('Resultado previsto', BR(p.prev)) : '',
+      p.aprovado ? dd('Aprovado', money(p.aprovado)) : '',
+      p.contratado ? dd('Contratado', money(p.contratado), `Assinado em ${BR(p.assin)}`) : '',
+      p.vig ? dd('Vigência', `Até ${BR(p.vig)}`) : '',
+      p.prest && p.stage !== 'concluido' ? dd('Prestação de contas', `Até ${BR(p.prest)}`) : '',
+      !p.own && p.pct ? dd('Taxa de sucesso', `${p.pct}%`) : '',
+      !p.own && held ? dd('Receita gerada', money(plRev(p)), `Faturada ${BRL(plRev(p, FAT))} · recebida ${BRL(plRev(p, REC))}`) : '',
+    ].join('');
+    return `<div class="ptop">
+        <div><div class="crumb label">${held ? `<a href="${backPortfolio('ac')}">Portfólio</a>${I('chevron-right')}<span>Acesso a Capital</span>` : '<a href="#editais">Editais</a>'}</div>
+          <h2 class="ptitle">${p.edital ? esc(p.edital) : 'Sem edital'}</h2>
+          <div class="pmeta"><span class="who ${p.own ? 'own' : ''}">${esc(who(p))}</span>${p.fin ? `<span>${I('landmark')}${esc(p.fin)} · ${esc(p.mod)}</span>` : ''}${p.resp ? `<span>${I('user')}${esc(p.resp)}</span>` : ''}</div></div>
+        <div class="actions">${p.own ? '' : `<button class="btn" id="abrir-projeto">${I('folder-kanban')}Abrir projeto</button>`}${plActions(p)}</div>
+      </div>
+      ${stepper(PL_STAGES, isOver(p) ? p.parou : p.stage)}
+      ${isOver(p) ? `<div class="callout callout-bad"><p><b>${p.stage === 'nao_vamos' ? 'Não vamos' : 'Não aprovado'}</b> · ${esc(p.motivo)}</p></div>` : ''}
+      ${a && a.k !== 'info' ? `<div class="callout ${a.k === 'late' ? 'callout-bad' : 'callout-warn'}"><p><b>${a.t}</b></p></div>` : ''}
+      <div class="cols2">
+        ${held && p.contratado ? `<section class="panel pdata-wrap">
+          <div class="pdata-head"><h3>Liberações</h3><span class="mono">${BRL(lib)} de ${BRL(p.contratado)}</span></div>
+          <div class="tbl scroll-x"><table class="cmp"><thead><tr><th>Data</th><th>Valor liberado</th>${p.own ? '' : `<th>Parcela (${p.pct}%)</th><th>Situação</th>`}</tr></thead><tbody>
+            ${p.lib.map((l) => `<tr><td>${BR(l.d)}</td><td>${BRL(l.val)}</td>${p.own ? '' : `<td>${BRL(l.val * p.pct / 100)}</td><td class="txt"><span class="tag ${NF[l.nf][1]}">${NF[l.nf][0]}</span></td>`}</tr>`).join('') || `<tr><td colspan="4" class="txt" style="text-align:center">Nenhuma liberação</td></tr>`}
+            ${p.lib.length ? `<tr class="total"><td>Total</td><td>${BRL(lib)}</td>${p.own ? '' : `<td>${BRL(plRev(p))}</td><td></td>`}</tr>` : ''}
+          </tbody></table></div>
+          ${p.stage === 'liberacao' && lib < p.contratado ? `<form class="addform" data-form="lib"><label class="fld">Data<input name="d" type="date" value="${TODAY}"></label><label class="fld">Valor liberado (R$)<input name="val" inputmode="decimal" autocomplete="off"></label><button class="btn btn-primary">${I('plus')}Lançar</button></form>` : ''}
+        </section>` : ''}
+        <div style="display:grid;gap:20px">
+          ${data ? `<section class="panel pdata-wrap"><div class="pdata-head"><h3>Pleito</h3></div><dl class="pdata" style="margin-block:0 -1px">${data}</dl></section>` : ''}
+          ${p.projeto ? `<section class="panel"><div class="pdata-head"><h3>Projeto de execução</h3></div><div class="list"><div class="li">${I('folder-kanban')}<span class="grow"><span>${esc(p.projeto.nome)}</span><small>${esc(p.projeto.fase)}</small></span><button class="btn" id="abrir-projeto">Abrir projeto</button></div></div></section>` : ''}
+        </div>
+      </div>`;
+  }
+
+  // ---------- Diálogo com o obrigatório da etapa ----------
+  function field(f) {
+    const base = `name="${f.k}" ${f.v !== undefined ? `value="${esc(f.v)}"` : ''}`;
+    if (f.type === 'select') return `<label class="fld">${f.label}<select name="${f.k}">${f.opts.map((o) => `<option>${esc(o)}</option>`).join('')}</select></label>`;
+    if (f.type === 'date') return `<label class="fld">${f.label}<input type="date" ${base}></label>`;
+    if (f.type === 'num') return `<label class="fld">${f.label}<input inputmode="decimal" autocomplete="off" ${base}></label>`;
+    return `<label class="fld">${f.label}<input autocomplete="off" ${base}></label>`;
+  }
+  function formDialog(title, fields, okLabel, onOk) {
+    layer.innerHTML = `<div class="overlay"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t" novalidate><h2 id="dlg-t">${title}</h2>${fields.length ? `<div class="dform">${fields.map(field).join('')}</div>` : ''}<p class="derr" id="dlg-err" role="alert" hidden></p><div class="actions" style="justify-content:flex-end"><button type="button" class="btn" id="dlg-no">Voltar</button><button class="btn btn-primary" id="dlg-ok">${okLabel}</button></div></form></div>`;
+    const form = layer.querySelector('form');
+    const close = () => { layer.innerHTML = ''; };
+    document.getElementById('dlg-no').onclick = close;
+    form.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = {};
+      for (const f of fields) {
+        const el = form.elements[f.k];
+        let val = el.value.trim();
+        if (f.type === 'num') val = val === '' ? null : num(val);
+        const empty = val === '' || val === null || Number.isNaN(val) || (f.type === 'num' && val < 0);
+        if (empty && !f.opt) {
+          const err = document.getElementById('dlg-err');
+          err.textContent = `Informe: ${f.label.replace(/ \(.*\)$/, '').toLowerCase()}.`; err.hidden = false; el.focus();
+          return;
+        }
+        v[f.k] = empty ? null : val;
+      }
+      close(); onOk(v);
+    });
+    icons();
+    (fields.length ? form.elements[fields[0].k] : document.getElementById('dlg-ok')).focus();
+  }
+  function toast(msg) {
+    layer.querySelectorAll('.toast').forEach((x) => x.remove());
+    const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    layer.appendChild(t); setTimeout(() => t.remove(), 3400);
+  }
+
+  // Lei do Bem: mover pede o obrigatório da etapa.
+  function lbAct(c) {
+    const moved = (to) => { c.stage = to; toast(`${clients[c.c].name} · ${c.ano} em ${label(LB_STAGES, to)}.`); render(); };
+    if (c.abrir) return formDialog(`Abrir ano-base ${c.ano}`, [{ k: 'pct', label: 'Percentual (%)', type: 'num' }, { k: 'esp', label: 'Benefício esperado (R$)', type: 'num' }], 'Abrir ano-base', (v) => { c.pct = v.pct; c.esperado = v.esp; c.abrir = false; toast(`Ano-base ${c.ano} aberto.`); render(); });
+    if (c.stage === 'levantamento') return formDialog('Fechar levantamento', [{ k: 'n', label: 'Projetos elegíveis', type: 'num', v: c.nproj }, { k: 'disp', label: 'Dispêndio elegível (R$)', type: 'num' }], 'Ir para Apuração', (v) => { c.nproj = v.n; c.disp = v.disp; moved('apuracao'); });
+    if (c.stage === 'apuracao') return formDialog('Fechar apuração', [{ k: 'ap', label: 'Benefício apurado no ano (R$)', type: 'num' }], 'Ir para FORMP&D', (v) => { c.apurado = v.ap; if (v.ap === 0) { c.parecer = 'Sem benefício'; moved('concluido'); } else moved('formpd'); });
+    if (c.stage === 'formpd') return formDialog('Registrar envio do FORMP&D', [{ k: 'd', label: 'Data de envio', type: 'date', v: TODAY }, { k: 'r', label: 'Recibo' }], 'Ir para Parecer', (v) => { c.envio = v.d; c.recibo = v.r; moved('parecer'); });
+    if (c.stage === 'parecer') return formDialog('Registrar parecer', [{ k: 'res', label: 'Resultado', type: 'select', opts: ['Aprovado', 'Aprovado em parte', 'Reprovado'] }, { k: 'g', label: 'Valor glosado (R$)', type: 'num', opt: true, v: c.glosa }], 'Concluir ano-base', (v) => { c.parecer = v.res; c.glosa = v.g || null; c.contestar = null; moved('concluido'); });
+  }
+  // Pleito: cada passo pede o seu dado; aprovado, sai de Editais e entra no Portfólio.
+  function plAct(p, act) {
+    const moved = (to, msg) => { p.stage = to; toast(msg || `${p.edital} em ${label(PL_STAGES, to)}.`); render(); };
+    const over = (to, motivo) => { p.parou = p.stage; p.stage = to; p.motivo = motivo; p.fim = TODAY; toast('Encerrado.'); render(); };
+    const F = {
+      vamos: () => formDialog('Vamos concorrer', [{ k: 'resp', label: 'Responsável', type: 'select', opts: PEOPLE }], 'Ir para Elaboração', (v) => { p.resp = v.resp; moved('elaboracao'); }),
+      nao_vamos: () => formDialog('Não vamos', [{ k: 'm', label: 'Motivo', type: 'select', opts: ['Sem aderência', 'Não elegível', 'Contrapartida alta', 'Sem equipe ou prazo', 'Outro'] }], 'Encerrar', (v) => over('nao_vamos', v.m)),
+      escolher: () => formDialog('Escolher edital', [{ k: 'fin', label: 'Financiador' }, { k: 'ed', label: 'Edital ou linha' }, { k: 'mod', label: 'Modalidade', type: 'select', opts: ['Subvenção', 'Crédito', 'Não reembolsável', 'Outro'] }, { k: 'valor', label: 'Valor do pleito (R$)', type: 'num' }, { k: 'prazo', label: 'Prazo de submissão', type: 'date', opt: true }], 'Ir para Elaboração', (v) => { Object.assign(p, { fin: v.fin, edital: v.ed, mod: v.mod, valor: v.valor, prazo: v.prazo }); moved('elaboracao'); }),
+      pronto: () => formDialog('Pleito pronto', [{ k: 'valor', label: 'Valor do pleito (R$)', type: 'num', v: p.valor ? p.valor.toLocaleString('pt-BR') : undefined }, { k: 'contra', label: 'Contrapartida (R$)', type: 'num' }], 'Ir para Submissão', (v) => { p.valor = v.valor; p.contra = v.contra; moved('submissao'); }),
+      protocolo: () => formDialog('Registrar protocolo', [{ k: 'd', label: 'Data', type: 'date', v: TODAY }, { k: 'n', label: 'Protocolo' }, { k: 'prev', label: 'Resultado previsto', type: 'date' }], 'Ir para Resultado', (v) => { p.prot = v.d; p.nprot = v.n; p.prev = v.prev; moved('resultado'); }),
+      aprovado: () => formDialog('Aprovado', [{ k: 'ap', label: 'Valor aprovado (R$)', type: 'num', v: p.valor.toLocaleString('pt-BR') }], 'Ir para Contratação', (v) => { p.aprovado = v.ap; p.lib = []; moved('contratacao', `${p.edital} aprovado. Agora está no Portfólio.`); }),
+      nao_aprovado: () => formDialog('Não aprovado', [{ k: 'm', label: 'Motivo' }], 'Encerrar', (v) => over('nao_aprovado', v.m)),
+      contrato: () => formDialog('Registrar contrato', [{ k: 'd', label: 'Data da assinatura', type: 'date', v: TODAY }, { k: 'val', label: 'Valor contratado (R$)', type: 'num', v: p.aprovado.toLocaleString('pt-BR') }, { k: 'vig', label: 'Vigência até', type: 'date' }, { k: 'prest', label: 'Próxima prestação de contas', type: 'date', opt: true }].concat(p.own ? [{ k: 'proj', label: 'Projeto de execução' }, { k: 'gp', label: 'GP', type: 'select', opts: PEOPLE }] : []), 'Ir para Liberação', (v) => { Object.assign(p, { assin: v.d, contratado: v.val, vig: v.vig, prest: v.prest }); if (p.own) p.projeto = { nome: v.proj, fase: 'Planejamento' }; moved('liberacao', p.own ? `Contrato registrado. Projeto "${v.proj}" criado no Portfólio de Projetos.` : undefined); }),
+      parcial: () => formDialog('Registrar prestação parcial', [{ k: 'd', label: 'Data da entrega', type: 'date', v: TODAY }, { k: 'prox', label: 'Próxima prestação de contas', type: 'date', opt: true }], 'Registrar', (v) => { p.prest = v.prox; toast('Prestação parcial registrada.'); render(); }),
+      fim_lib: () => formDialog('Encerrar liberações', [{ k: 'prest', label: 'Prestação de contas final até', type: 'date', v: p.prest || undefined }], 'Ir para Prestação de contas', (v) => { p.prest = v.prest; moved('prestacao'); }),
+      prestou: () => formDialog('Registrar prestação de contas', [{ k: 'd', label: 'Data da entrega', type: 'date', v: TODAY }], 'Concluir', (v) => { p.entrega = v.d; p.prest = null; moved('concluido'); }),
+    };
+    F[act]();
+  }
+
+  // ---------- Menu, rotas e eventos ----------
+  const VIEWS = {
+    editais: [viewEditais, 'Editais'],
+    portfolio: [() => viewPortfolio(null), 'Portfólio de Fomento'],
+    'quadro-lei-do-bem': [() => viewPortfolio('lei'), 'Lei do Bem'],
+    'quadro-acesso-a-capital': [() => viewPortfolio('ac'), 'Acesso a Capital'],
+    'ano-base': [viewAnoBase, 'Lei do Bem'],
+    pleito: [viewPleito, 'Acesso a Capital'],
+  };
+  function current() {
+    let v = location.hash.slice(1) || 'portfolio';
+    if (!VIEWS[v]) v = 'portfolio';
+    if (state.split && v === 'portfolio') v = state.board === 'ac' ? 'quadro-acesso-a-capital' : 'quadro-lei-do-bem';
+    if (!state.split && v.startsWith('quadro-')) { state.board = v === 'quadro-acesso-a-capital' ? 'ac' : 'lei'; v = 'portfolio'; }
+    return v;
+  }
+  function section(v) {
+    if (v === 'pleito') { const p = pleitos.find((x) => x.id === state.plId); return isHeld(p) ? backPortfolio('ac').slice(1) : 'editais'; }
+    if (v === 'ano-base') return backPortfolio('lei').slice(1);
+    return v;
+  }
+  function side(v) {
+    const on = section(v);
+    const fomento = state.split ? [['editais', 'Editais'], ['quadro-lei-do-bem', 'Lei do Bem'], ['quadro-acesso-a-capital', 'Acesso a Capital']] : [['editais', 'Editais'], ['portfolio', 'Portfólio']];
+    const grp = (icon, title, kids, active) => `<div class="grp ${active ? 'on' : ''}">${I(icon)}${title}</div>${kids ? `<div class="kids">${kids}</div>` : ''}`;
+    const fixed = (names) => names.map((n) => `<span>${n}</span>`).join('');
+    document.getElementById('side').innerHTML = `<div class="brand"><i aria-hidden="true"></i>Pulse</div>
+      ${grp('layout-dashboard', 'Dashboard')}${grp('user', 'Meu Espaço')}
+      ${grp('kanban', 'Comercial', fixed(['Empresas', 'Oportunidades', 'Contatos', 'Métricas']))}
+      ${grp('folder-kanban', 'Projetos', fixed(['Portfólio', 'Produtos', 'Alocações']))}
+      ${grp('landmark', 'Fomento', fomento.map(([k, l]) => `<a href="#${k}" ${k === on ? 'aria-current="page"' : ''}>${l}</a>`).join(''), true)}
+      ${grp('bar-chart-3', 'Análises')}${grp('wallet', 'Financeiro')}${grp('users', 'Pessoas')}${grp('help-circle', 'Ajuda')}`;
+  }
+  function render() {
+    const v = current();
+    const [fn, ttl] = VIEWS[v];
+    const mark = v.startsWith('quadro-') ? 'portfolio' : v;
+    document.querySelectorAll('.proto nav a').forEach((a) => a.setAttribute('aria-current', a.getAttribute('href') === '#' + mark ? 'page' : 'false'));
+    document.getElementById('ttl').textContent = v === 'pleito' && !isHeld(pleitos.find((x) => x.id === state.plId)) ? 'Editais' : ttl;
+    side(v);
+    app.innerHTML = fn();
+    icons();
+  }
+  const go = (hash) => { if (location.hash === '#' + hash) render(); else location.hash = hash; window.scrollTo(0, 0); };
+
+  window.addEventListener('hashchange', () => { state.q = ''; render(); window.scrollTo(0, 0); });
+
+  app.addEventListener('click', (e) => {
+    const t = e.target.closest('button, [data-open-pl]');
+    if (!t) return;
+    if (t.id === 'eye') { state.hide = !state.hide; render(); return; }
+    if (t.id === 'enc') { state.enc = !state.enc; render(); return; }
+    if (t.dataset.prop) { state.prop = t.dataset.prop; render(); return; }
+    if (t.dataset.board) { state.board = t.dataset.board; state.q = ''; render(); return; }
+    if (t.dataset.openLb) { state.lbId = t.dataset.openLb; go('ano-base'); return; }
+    if (t.dataset.openPl) { state.plId = t.dataset.openPl; go('pleito'); return; }
+    if (t.dataset.lbAct) { lbAct(lb.find((x) => x.id === t.dataset.lbAct)); return; }
+    if (t.dataset.plAct) { plAct(pleitos.find((x) => x.id === state.plId), t.dataset.plAct); return; }
+    if (t.id === 'abrir-projeto') { toast('Protótipo: abriria a ficha do projeto (equipe, horas, custos, parcelas e P&L).'); return; }
+    if (t.id === 'novo-ano') {
+      const base = lb.find((x) => x.id === state.lbId); const ano = Number(t.dataset.ano);
+      formDialog(`Abrir ano-base ${ano}`, [{ k: 'pct', label: 'Percentual (%)', type: 'num', v: base.pct || undefined }, { k: 'esp', label: 'Benefício esperado (R$)', type: 'num' }], 'Abrir ano-base', (v) => {
+        const novo = { id: `${base.c}-${ano}`, c: base.c, ano, stage: 'levantamento', pct: v.pct, esperado: v.esp, lanc: [] };
+        lb.push(novo); state.lbId = novo.id; toast(`Ano-base ${ano} aberto em Levantamento.`); render();
+      });
+      return;
+    }
+    if (t.id === 'novo-edital') {
+      const nomes = ['Próprio', ...new Set([...Object.values(clients).map((c) => c.name), ...pleitos.filter((p) => !p.own).map((p) => p.c)])];
+      formDialog('Novo edital', [{ k: 'prop', label: 'Proponente', type: 'select', opts: nomes }, { k: 'fin', label: 'Financiador' }, { k: 'ed', label: 'Edital ou linha' }, { k: 'mod', label: 'Modalidade', type: 'select', opts: ['Subvenção', 'Crédito', 'Não reembolsável', 'Outro'] }, { k: 'valor', label: 'Valor (R$)', type: 'num' }, { k: 'prazo', label: 'Prazo de submissão', type: 'date', opt: true }], 'Pôr no Radar', (v) => {
+        const own = v.prop === 'Próprio';
+        pleitos.unshift({ id: `n-${Date.now()}`, own, c: own ? undefined : v.prop, edital: v.ed, fin: v.fin, mod: v.mod, stage: 'radar', valor: v.valor, prazo: v.prazo, resp: null, pct: own ? undefined : 5 });
+        state.enc = false; toast(`${v.ed} no Radar.`); render();
+      });
+    }
+  });
+  app.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('tr[data-open-pl]')) { state.plId = e.target.dataset.openPl; go('pleito'); }
+  });
+  app.addEventListener('change', (e) => { if (e.target.id === 'ano') { state.ano = e.target.value; render(); } });
+  app.addEventListener('input', (e) => {
+    if (e.target.id !== 'q') return;
+    state.q = e.target.value; const pos = e.target.selectionStart; render();
+    const q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos);
+  });
+  app.addEventListener('submit', (e) => {
+    const kind = e.target.dataset.form;
+    if (!kind) return;
+    e.preventDefault();
+    const val = num(e.target.elements.val.value);
+    if (!(val > 0)) { toast('Informe um valor maior que zero.'); e.target.elements.val.focus(); return; }
+    if (kind === 'lanc') {
+      const c = lb.find((x) => x.id === state.lbId);
+      c.lanc.push({ per: e.target.elements.per.value, val, nf: 'afaturar' });
+      toast(`Parcela de ${BRL(val * c.pct / 100)} gerada para faturar.`);
+    } else {
+      const p = pleitos.find((x) => x.id === state.plId);
+      p.lib.push(p.own ? { d: e.target.elements.d.value, val } : { d: e.target.elements.d.value, val, nf: 'afaturar' });
+      toast(p.own ? 'Liberação lançada.' : `Parcela de ${BRL(val * p.pct / 100)} gerada para faturar.`);
+    }
+    render();
+  });
+  render();
+  window.addEventListener('load', icons);
+})();
+</script>
+</body>
+</html>

@@ -484,7 +484,7 @@ Aceito e a etapa Proposta; CNPJ de faturamento e herança completa), depois o é
 | [US-0098](stories/5-pronto/US-0098-configuracoes-alertas-de-renovacao.md) | Alertas de renovação configurados pelo admin | Admin | Pronto | Pronta |
 | [US-0099](stories/9-arquivadas/US-0099-comercial-ganho-sem-projeto-no-chat.md) | O chat avisa do Ganho sem projeto e diz como criar | Comercial | Arquivada (todo Ganho gera projeto) | Pronta |
 | [US-0100](stories/5-pronto/US-0100-comercial-oportunidades-no-lugar-de-prospeccao.md) | Oportunidades no lugar de Prospecção, e o título pela empresa | Comercial | Pronto | PR #203 |
-| [US-0101](stories/4-em-desenvolvimento/01-US-0101-comercial-nova-oportunidade-do-cliente.md) | Nova Oportunidade de quem já é cliente, já qualificada | Comercial | Em desenvolvimento | Testada na 8080; PR aberto |
+| [US-0101](stories/5-pronto/US-0101-comercial-nova-oportunidade-do-cliente.md) | Nova Oportunidade de quem já é cliente, já qualificada | Comercial | Pronto | PR #204 |
 
 ### Férias lançadas pelo sistema (aberto em 2026-11-25, a refinar)
 
@@ -535,6 +535,17 @@ da Origami ligado ao projeto de Dev. de Software (opção A: dois cards ligados)
 Mapa de módulos (Victor Couto, 03/12/2026): o fomento para clientes é vendido no Comercial e gerido
 no Fomento (pipe Comercial → Fomento); os editais para a própria empresa têm um pipe específico
 dentro do Fomento.
+
+Direção do Victor Couto (05/12/2026), em [`refino-esteira-de-fomento.md`](refino-esteira-de-fomento.md)
+e no protótipo [`prototipos/esteira-de-fomento.html`](prototipos/esteira-de-fomento.html): o menu
+Fomento tem **Editais** (a busca, do Radar ao Resultado, com pleitos próprios e de clientes) e
+**Portfólio** (uma tela só, com um quadro de Lei do Bem por ano-base e um de Acesso a Capital por
+pleito). Passagem no Ganho; um card por pleito; card por ano-base a aprovar. Uma tela por quadro
+foi tentada e descartada. O fomento interno é executado num projeto do Portfólio de projetos,
+ligado ao card do pleito (D4). As 12 histórias do épico, em três fatias, estão na seção 6 da
+proposta; as três fatias foram aprovadas em 05/12/2026 e as histórias são refinadas uma por vez,
+a partir da 1.1 (as do Comercial, US-0100 e US-0101, já fecharam). As decisões D5 a D12 seguem
+abertas.
 
 **Para refinar**
 - Lei do Bem: um card por ano-base (item 6.2 de 25/11) ou o mesmo card renovado a cada ano, com os

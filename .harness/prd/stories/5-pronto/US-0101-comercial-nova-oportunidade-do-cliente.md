@@ -1,6 +1,6 @@
 # US-0101 — Nova Oportunidade de quem já é cliente, já qualificada
 
-- **Status:** Em desenvolvimento
+- **Status:** Pronto (PR #204, mesclado em 05/12/2026)
 - **Tipo:** história
 - **Prontidão:** PRONTA
 - **Módulo:** Comercial (com a entrada pelo projeto, em Projetos)
